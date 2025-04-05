@@ -1,0 +1,32 @@
+
+import { Group, Profile, Permission, UserProfile, PermissionType } from '@/types/permissionGroups';
+
+export interface UseGroupsReturn {
+  groups: Group[];
+  loading: boolean;
+  fetchGroups: () => Promise<void>;
+  createGroup: (name: string) => Promise<Group | null>;
+}
+
+export interface UseProfilesReturn {
+  profiles: Profile[];
+  selectedProfile: Profile | null;
+  loading: boolean;
+  fetchProfiles: (groupId: string) => Promise<void>;
+  selectProfile: (profile: Profile) => Promise<void>;
+  createProfile: (groupId: string, name: string) => Promise<Profile | null>;
+}
+
+export interface UsePermissionsReturn {
+  fetchPermissions: (profileId: string) => Promise<Permission[]>;
+  savePermissions: (profileId: string, permissions: PermissionType[]) => Promise<boolean>;
+}
+
+export interface UseProfileUsersReturn {
+  users: UserProfile[];
+  loading: boolean;
+  fetchProfileUsers: (profileId: string) => Promise<void>;
+  addUserToProfile: (profileId: string, userId: string) => Promise<boolean>;
+  removeUserFromProfile: (userProfileId: string) => Promise<boolean>;
+  findUserByIdentifier: (identifier: string) => Promise<any>;
+}
