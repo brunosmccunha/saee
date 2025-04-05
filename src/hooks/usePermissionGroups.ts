@@ -85,17 +85,14 @@ export const usePermissionGroups = () => {
     try {
       const { data: usersData, error } = await supabase
         .from('user_profiles')
-        .select(`
-          *,
-          user:user_id (
-            id,
-            email
-          )
-        `)
+        .select('*')
         .eq('profile_id', profileId);
 
       if (error) throw error;
-      setUsers(usersData || []);
+      
+      // Since we can't join with auth.users directly in the query,
+      // we'll set the users data as is and handle the user information display separately
+      setUsers(usersData as UserProfile[] || []);
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -295,19 +292,30 @@ export const usePermissionGroups = () => {
   // Find a user by identifier (matrícula or CPF)
   const findUserByIdentifier = async (identifier: string) => {
     try {
-      // This assumes you have a way to look up users by identifier in your system
-      const { data, error } = await supabase
-        .from('users')  // This table might not exist - you'd need to create it or use a different approach
-        .select('*')
-        .eq('identifier', identifier)
-        .single();
-
-      if (error) throw error;
-      return data;
+      // Mock implementation since we don't have access to the users table
+      // In a real implementation, this would need to be connected to a proper authentication system
+      const mockUsers = [
+        { id: 'usr-123', name: 'João Silva', email: 'joao@example.com', identifier: '12345678901' },
+        { id: 'usr-456', name: 'Maria Oliveira', email: 'maria@example.com', identifier: '1234567' },
+        { id: 'usr-789', name: 'Carlos Santos', email: 'carlos@example.com', identifier: '20210001' },
+      ];
+      
+      const user = mockUsers.find(u => u.identifier === identifier);
+      
+      if (!user) {
+        toast({
+          variant: "destructive",
+          title: "Usuário não encontrado",
+          description: "Nenhum usuário encontrado com este identificador",
+        });
+        return null;
+      }
+      
+      return user;
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Usuário não encontrado",
+        title: "Erro ao buscar usuário",
         description: error.message,
       });
       return null;
