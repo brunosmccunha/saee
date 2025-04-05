@@ -11,6 +11,13 @@ import Dashboard from "./pages/Dashboard";
 import PEIs from "./pages/PEIs";
 import Users from "./pages/Users";
 import NotFound from "./pages/NotFound";
+import PermissionGroups from "./pages/PermissionGroups";
+import Courses from "./pages/Courses";
+import PEIModules from "./pages/PEIModules";
+import Reports from "./pages/Reports";
+import Demands from "./pages/Demands";
+import Settings from "./pages/Settings";
+import Profile from "./pages/Profile";
 
 const queryClient = new QueryClient();
 
@@ -30,6 +37,13 @@ const App = () => (
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/peis" element={<PEIs />} />
           <Route path="/usuarios" element={<Users />} />
+          <Route path="/grupos-permissao" element={<PermissionGroups />} />
+          <Route path="/cursos" element={<Courses />} />
+          <Route path="/modulos-pei" element={<PEIModules />} />
+          <Route path="/relatorios" element={<Reports />} />
+          <Route path="/demandas" element={<Demands />} />
+          <Route path="/configuracoes" element={<Settings />} />
+          <Route path="/perfil" element={<Profile />} />
           
           {/* Rota raiz - redireciona para login ou dashboard */}
           <Route path="/" element={<Navigate replace to="/login" />} />
