@@ -69,7 +69,7 @@ export const useProfileUsers = (): UseProfileUsersReturn => {
 
       if (existingUsers && existingUsers.length > 0) {
         toast({
-          variant: "warning",
+          variant: "destructive", // Changed from "warning" to "destructive"
           title: "Usuário já adicionado",
           description: "Este usuário já está associado a este perfil.",
         });

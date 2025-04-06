@@ -14,7 +14,7 @@ export interface Course {
   group?: {
     id: string;
     name: string;
-  };
+  } | null;
 }
 
 export const useCourses = () => {
@@ -45,7 +45,20 @@ export const useCourses = () => {
       const { data, error } = await query;
 
       if (error) throw error;
-      setCourses(data || []);
+      
+      // Ensure we correctly transform the data to match our Course type
+      const formattedCourses: Course[] = data?.map(item => ({
+        id: item.id,
+        name: item.name,
+        year: item.year,
+        semester: item.semester,
+        group_id: item.group_id,
+        created_at: item.created_at,
+        updated_at: item.updated_at,
+        group: item.group
+      })) || [];
+      
+      setCourses(formattedCourses);
     } catch (error: any) {
       toast({
         variant: "destructive",
