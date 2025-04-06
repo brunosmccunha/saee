@@ -12,18 +12,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Group } from '@/types/permissionGroups';
 
 interface CourseFormProps {
   open: boolean;
   onClose: () => void;
-  onSave: (name: string, year: number, semester: number) => Promise<void>;
+  onSave: (name: string, year: number, semester: number, groupId: string | null) => Promise<void>;
   course?: {
     id: string;
     name: string;
     year: number;
     semester: number;
+    group_id: string | null;
   } | null;
   availableYears: number[];
+  groups: Group[];
 }
 
 const CourseForm: React.FC<CourseFormProps> = ({ 
@@ -31,11 +34,13 @@ const CourseForm: React.FC<CourseFormProps> = ({
   onClose, 
   onSave, 
   course = null,
-  availableYears 
+  availableYears,
+  groups
 }) => {
   const [name, setName] = useState('');
   const [year, setYear] = useState<string>('');
   const [semester, setSemester] = useState<string>('');
+  const [groupId, setGroupId] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Initialize form values if editing an existing course
@@ -44,12 +49,14 @@ const CourseForm: React.FC<CourseFormProps> = ({
       setName(course.name);
       setYear(course.year.toString());
       setSemester(course.semester.toString());
+      setGroupId(course.group_id || '');
     } else {
       // Default to current year and first semester for new courses
       const currentYear = new Date().getFullYear();
       setName('');
       setYear(currentYear.toString());
       setSemester('1');
+      setGroupId('');
     }
   }, [course, open]);
 
@@ -60,7 +67,8 @@ const CourseForm: React.FC<CourseFormProps> = ({
     await onSave(
       name, 
       parseInt(year, 10), 
-      parseInt(semester, 10)
+      parseInt(semester, 10),
+      groupId || null
     );
     setIsSubmitting(false);
     onClose();
@@ -113,6 +121,25 @@ const CourseForm: React.FC<CourseFormProps> = ({
                 <SelectGroup>
                   <SelectItem value="1">1º</SelectItem>
                   <SelectItem value="2">2º</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="group">Grupo de Permissão</Label>
+            <Select value={groupId} onValueChange={setGroupId}>
+              <SelectTrigger id="group">
+                <SelectValue placeholder="Selecione o grupo (opcional)" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="">Nenhum</SelectItem>
+                  {groups.map((group) => (
+                    <SelectItem key={group.id} value={group.id}>
+                      {group.name}
+                    </SelectItem>
+                  ))}
                 </SelectGroup>
               </SelectContent>
             </Select>

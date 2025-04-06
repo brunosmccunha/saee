@@ -289,11 +289,11 @@ const Users: React.FC = () => {
       </div>
 
       <Dialog open={isNewUserDialogOpen} onOpenChange={setIsNewUserDialogOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Adicionar Novo Usuário</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-4">
+          <div className="space-y-4 py-2">
             <div className="space-y-2">
               <Label htmlFor="userType">Tipo de Usuário *</Label>
               <Select value={newUser.type} onValueChange={handleUserTypeChange}>
@@ -399,7 +399,7 @@ const Users: React.FC = () => {
               </div>
             </div>
           </div>
-          <DialogFooter>
+          <DialogFooter className="mt-4">
             <Button 
               variant="outline" 
               onClick={() => setIsNewUserDialogOpen(false)}

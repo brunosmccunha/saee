@@ -8,8 +8,13 @@ export interface Course {
   name: string;
   year: number;
   semester: number;
+  group_id: string | null;
   created_at: string;
   updated_at: string;
+  group?: {
+    id: string;
+    name: string;
+  };
 }
 
 export const useCourses = () => {
@@ -25,7 +30,7 @@ export const useCourses = () => {
     try {
       let query = supabase
         .from('courses')
-        .select('*')
+        .select('*, group:groups(id, name)')
         .order('year', { ascending: false })
         .order('semester');
       
@@ -53,11 +58,11 @@ export const useCourses = () => {
   };
 
   // Create a new course
-  const createCourse = async (name: string, year: number, semester: number) => {
+  const createCourse = async (name: string, year: number, semester: number, groupId: string | null) => {
     try {
       const { data, error } = await supabase
         .from('courses')
-        .insert([{ name, year, semester }])
+        .insert([{ name, year, semester, group_id: groupId }])
         .select();
 
       if (error) throw error;
@@ -80,11 +85,11 @@ export const useCourses = () => {
   };
 
   // Update a course
-  const updateCourse = async (id: string, name: string, year: number, semester: number) => {
+  const updateCourse = async (id: string, name: string, year: number, semester: number, groupId: string | null) => {
     try {
       const { error } = await supabase
         .from('courses')
-        .update({ name, year, semester })
+        .update({ name, year, semester, group_id: groupId })
         .eq('id', id);
 
       if (error) throw error;

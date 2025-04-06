@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import MainLayout from '@/components/layout/MainLayout';
 import { Button } from '@/components/ui/button';
 import { 
@@ -32,6 +32,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import CourseForm from '@/components/courses/CourseForm';
 import { useCourses, Course } from '@/hooks/useCourses';
+import { useGroups } from '@/hooks/permissionGroups/useGroups';
 
 const Courses: React.FC = () => {
   const {
@@ -46,6 +47,8 @@ const Courses: React.FC = () => {
     getAvailableYears
   } = useCourses();
 
+  const { groups, fetchGroups } = useGroups();
+
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
@@ -53,13 +56,18 @@ const Courses: React.FC = () => {
 
   const availableYears = getAvailableYears();
 
-  const handleCreate = async (name: string, year: number, semester: number) => {
-    await createCourse(name, year, semester);
+  useEffect(() => {
+    // Carrega os grupos ao montar o componente
+    fetchGroups();
+  }, []);
+
+  const handleCreate = async (name: string, year: number, semester: number, groupId: string | null) => {
+    await createCourse(name, year, semester, groupId);
   };
 
-  const handleUpdate = async (name: string, year: number, semester: number) => {
+  const handleUpdate = async (name: string, year: number, semester: number, groupId: string | null) => {
     if (selectedCourse) {
-      await updateCourse(selectedCourse.id, name, year, semester);
+      await updateCourse(selectedCourse.id, name, year, semester, groupId);
     }
   };
 
@@ -155,6 +163,7 @@ const Courses: React.FC = () => {
                 <TableHead>Nome do Curso</TableHead>
                 <TableHead>Ano</TableHead>
                 <TableHead>Semestre</TableHead>
+                <TableHead>Grupo</TableHead>
                 <TableHead className="text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
@@ -165,6 +174,7 @@ const Courses: React.FC = () => {
                     <TableCell className="font-medium">{course.name}</TableCell>
                     <TableCell>{course.year}</TableCell>
                     <TableCell>{course.semester}º</TableCell>
+                    <TableCell>{course.group?.name || 'Nenhum'}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
                         <Button variant="outline" size="icon">
@@ -196,7 +206,7 @@ const Courses: React.FC = () => {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
+                  <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
                     {loading ? 'Carregando cursos...' : 'Nenhum curso encontrado com os critérios de filtro.'}
                   </TableCell>
                 </TableRow>
@@ -212,6 +222,7 @@ const Courses: React.FC = () => {
         onSave={selectedCourse ? handleUpdate : handleCreate}
         course={selectedCourse}
         availableYears={availableYears}
+        groups={groups}
       />
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
