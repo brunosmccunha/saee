@@ -10,12 +10,18 @@ export const usePermissions = (): UsePermissionsReturn => {
   // Fetch permissions for a specific profile
   const fetchPermissions = async (profileId: string) => {
     try {
+      console.log('Buscando permissões para o perfil:', profileId);
       const { data: permissionsData, error } = await supabase
         .from('permissions')
         .select('*')
         .eq('profile_id', profileId);
 
-      if (error) throw error;
+      if (error) {
+        console.error('Erro ao buscar permissões:', error);
+        throw error;
+      }
+      
+      console.log('Permissões encontradas:', permissionsData);
       return permissionsData || [];
     } catch (error: any) {
       toast({
@@ -30,13 +36,17 @@ export const usePermissions = (): UsePermissionsReturn => {
   // Save permissions for a profile
   const savePermissions = async (profileId: string, permissions: PermissionType[]) => {
     try {
+      console.log('Salvando permissões para o perfil:', profileId, permissions);
       // First delete all existing permissions
       const { error: deleteError } = await supabase
         .from('permissions')
         .delete()
         .eq('profile_id', profileId);
 
-      if (deleteError) throw deleteError;
+      if (deleteError) {
+        console.error('Erro ao deletar permissões existentes:', deleteError);
+        throw deleteError;
+      }
 
       // Then insert new permissions
       const permissionsToInsert = permissions.map(permission => ({
@@ -48,7 +58,10 @@ export const usePermissions = (): UsePermissionsReturn => {
         .from('permissions')
         .insert(permissionsToInsert);
 
-      if (insertError) throw insertError;
+      if (insertError) {
+        console.error('Erro ao inserir novas permissões:', insertError);
+        throw insertError;
+      }
       
       toast({
         title: "Permissões salvas",

@@ -14,6 +14,7 @@ export const useProfileUsers = (): UseProfileUsersReturn => {
   const fetchProfileUsers = async (profileId: string) => {
     setLoading(true);
     try {
+      console.log('Buscando usuários para o perfil:', profileId);
       const { data, error } = await supabase
         .from('user_profiles')
         .select(`
@@ -24,24 +25,48 @@ export const useProfileUsers = (): UseProfileUsersReturn => {
         `)
         .eq('profile_id', profileId);
 
-      if (error) throw error;
+      if (error) {
+        console.error('Erro ao buscar usuários do perfil:', error);
+        throw error;
+      }
       
-      // Obter detalhes dos usuários (mock para fins de demonstração)
-      // Em um sistema real, você precisaria obter esses dados de uma tabela 'users' ou similar
-      const usersWithDetails = data.map(userProfile => {
-        // Simula o retorno de dados do usuário
-        const mockUser = {
-          id: userProfile.user_id,
-          name: `Usuário ${userProfile.user_id.substring(0, 4)}`,
-          identifier: `ID-${userProfile.user_id.substring(0, 6)}`,
-          email: `usuario-${userProfile.user_id.substring(0, 4)}@exemplo.com`
-        };
-        
-        return {
-          ...userProfile,
-          user: mockUser
-        };
-      });
+      console.log('Usuários encontrados:', data);
+      
+      // Obter detalhes dos usuários
+      const usersWithDetails = await Promise.all(data.map(async (userProfile) => {
+        try {
+          // Buscar informações do usuário real no banco de dados
+          const { data: userData, error: userError } = await supabase
+            .from('users')
+            .select('*')
+            .eq('id', userProfile.user_id)
+            .single();
+          
+          if (userError) throw userError;
+          
+          return {
+            ...userProfile,
+            user: userData ? {
+              id: userData.id,
+              name: userData.name,
+              identifier: userData.identifier,
+              email: userData.email
+            } : undefined
+          };
+        } catch (err) {
+          console.error('Erro ao buscar detalhes do usuário:', err);
+          // Fallback para dados fictícios se o usuário real não for encontrado
+          return {
+            ...userProfile,
+            user: {
+              id: userProfile.user_id,
+              name: `Usuário ${userProfile.user_id.substring(0, 4)}`,
+              identifier: `ID-${userProfile.user_id.substring(0, 6)}`,
+              email: `usuario-${userProfile.user_id.substring(0, 4)}@exemplo.com`
+            }
+          };
+        }
+      }));
       
       setUsers(usersWithDetails);
     } catch (error: any) {
@@ -58,6 +83,7 @@ export const useProfileUsers = (): UseProfileUsersReturn => {
   // Add a user to a profile
   const addUserToProfile = async (profileId: string, userId: string) => {
     try {
+      console.log('Adicionando usuário ao perfil:', userId, profileId);
       // Verificar se o usuário já está associado ao perfil
       const { data: existingUsers, error: checkError } = await supabase
         .from('user_profiles')
@@ -65,11 +91,14 @@ export const useProfileUsers = (): UseProfileUsersReturn => {
         .eq('profile_id', profileId)
         .eq('user_id', userId);
 
-      if (checkError) throw checkError;
+      if (checkError) {
+        console.error('Erro ao verificar usuário existente:', checkError);
+        throw checkError;
+      }
 
       if (existingUsers && existingUsers.length > 0) {
         toast({
-          variant: "destructive", // Changed from "warning" to "destructive"
+          variant: "destructive",
           title: "Usuário já adicionado",
           description: "Este usuário já está associado a este perfil.",
         });
@@ -80,7 +109,10 @@ export const useProfileUsers = (): UseProfileUsersReturn => {
         .from('user_profiles')
         .insert([{ profile_id: profileId, user_id: userId }]);
 
-      if (error) throw error;
+      if (error) {
+        console.error('Erro ao adicionar usuário ao perfil:', error);
+        throw error;
+      }
       
       toast({
         title: "Usuário adicionado",
@@ -102,6 +134,7 @@ export const useProfileUsers = (): UseProfileUsersReturn => {
   // Remove a user from a profile
   const removeUserFromProfile = async (userProfileId: string) => {
     try {
+      console.log('Removendo usuário do perfil, id:', userProfileId);
       // Obter o perfil_id antes de remover para poder atualizar a lista depois
       const { data: userProfileData, error: fetchError } = await supabase
         .from('user_profiles')
@@ -109,7 +142,10 @@ export const useProfileUsers = (): UseProfileUsersReturn => {
         .eq('id', userProfileId)
         .single();
 
-      if (fetchError) throw fetchError;
+      if (fetchError) {
+        console.error('Erro ao buscar informações do perfil:', fetchError);
+        throw fetchError;
+      }
 
       const profileId = userProfileData.profile_id;
 
@@ -118,7 +154,10 @@ export const useProfileUsers = (): UseProfileUsersReturn => {
         .delete()
         .eq('id', userProfileId);
 
-      if (error) throw error;
+      if (error) {
+        console.error('Erro ao remover usuário do perfil:', error);
+        throw error;
+      }
       
       toast({
         title: "Usuário removido",
@@ -140,28 +179,35 @@ export const useProfileUsers = (): UseProfileUsersReturn => {
   // Find a user by identifier (matrícula or CPF)
   const findUserByIdentifier = async (identifier: string) => {
     try {
-      // Simula a busca por um usuário por identificador (mock para demonstração)
-      // Em um sistema real, você precisaria consultar uma tabela 'users' ou similar
+      console.log('Buscando usuário pelo identificador:', identifier);
       
-      // Simular atraso de rede
-      await new Promise(resolve => setTimeout(resolve, 500));
+      // Buscar o usuário pelo identificador (matrícula/CPF)
+      const { data: userData, error: userError } = await supabase
+        .from('users')
+        .select('*')
+        .eq('identifier', identifier)
+        .single();
       
-      // Gera um ID de usuário fictício baseado no identificador
-      const mockUserId = `user-${new Date().getTime()}-${Math.floor(Math.random() * 1000)}`;
-      
-      // Verifica se o identificador tem pelo menos 4 caracteres (validação simples)
-      if (identifier.length < 4) {
-        return null; // Usuário não encontrado
+      if (userError) {
+        if (userError.code === 'PGRST116') {
+          // Usuário não encontrado (código para "No rows found")
+          return null;
+        }
+        throw userError;
       }
       
-      // Retorna dados fictícios de usuário
-      return {
-        id: mockUserId,
-        name: `Usuário ${identifier.substring(0, 4)}`,
-        identifier: identifier,
-        email: `usuario-${identifier.substring(0, 4)}@exemplo.com`
-      };
+      if (userData) {
+        return {
+          id: userData.id,
+          name: userData.name,
+          identifier: userData.identifier,
+          email: userData.email
+        };
+      }
+      
+      return null;
     } catch (error: any) {
+      console.error('Erro ao buscar usuário:', error);
       toast({
         variant: "destructive",
         title: "Erro ao buscar usuário",

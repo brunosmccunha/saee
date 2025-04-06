@@ -20,8 +20,19 @@ export const useGroups = (): UseGroupsReturn => {
         .order('name');
 
       if (error) throw error;
-      setGroups(groupsData || []);
+      
+      // Formatar os dados para o tipo Group
+      const formattedGroups: Group[] = groupsData?.map(group => ({
+        id: group.id,
+        name: group.name,
+        created_at: group.created_at,
+        updated_at: group.updated_at
+      })) || [];
+      
+      setGroups(formattedGroups);
+      console.log('Grupos carregados:', formattedGroups);
     } catch (error: any) {
+      console.error('Erro ao carregar grupos:', error);
       toast({
         variant: "destructive",
         title: "Erro ao carregar grupos",
@@ -35,13 +46,18 @@ export const useGroups = (): UseGroupsReturn => {
   // Create a new group
   const createGroup = async (name: string) => {
     try {
+      console.log('Criando grupo:', name);
       const { data, error } = await supabase
         .from('groups')
         .insert([{ name }])
         .select();
 
-      if (error) throw error;
+      if (error) {
+        console.error('Erro ao criar grupo:', error);
+        throw error;
+      }
       
+      console.log('Grupo criado:', data);
       toast({
         title: "Grupo criado",
         description: `Grupo ${name} criado com sucesso`,

@@ -17,3 +17,11 @@ export const validatePassword = (password: string): boolean => {
   
   return hasMinLength && hasUpperCase && hasLowerCase && hasNumber && hasSpecialChar;
 };
+
+export const formatId = (id: string): string => {
+  // Se o ID for muito longo (como UUIDs), truncar para exibição
+  if (id && id.length > 8) {
+    return `${id.substring(0, 8)}...`;
+  }
+  return id;
+};
