@@ -46,17 +46,30 @@ export const useCourses = () => {
 
       if (error) throw error;
       
-      // Ensure we correctly transform the data to match our Course type
-      const formattedCourses: Course[] = data?.map(item => ({
-        id: item.id,
-        name: item.name,
-        year: item.year,
-        semester: item.semester,
-        group_id: item.group_id,
-        created_at: item.created_at,
-        updated_at: item.updated_at,
-        group: item.group
-      })) || [];
+      // Safely transform the data to match our Course type by checking for errors
+      const formattedCourses: Course[] = data?.map(item => {
+        // Create a base course object
+        const course: Course = {
+          id: item.id,
+          name: item.name,
+          year: item.year,
+          semester: item.semester,
+          group_id: item.group_id,
+          created_at: item.created_at,
+          updated_at: item.updated_at,
+          group: null // Default to null
+        };
+        
+        // Only set the group if it exists and is not an error object
+        if (item.group && typeof item.group === 'object' && !('error' in item.group)) {
+          course.group = {
+            id: item.group.id,
+            name: item.group.name
+          };
+        }
+        
+        return course;
+      }) || [];
       
       setCourses(formattedCourses);
     } catch (error: any) {
