@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import MainLayout from '@/components/layout/MainLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,31 +22,29 @@ import {
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { Eye, Pencil, Plus, Search, Eye as EyeIcon, EyeOff } from 'lucide-react';
-
-// Dados simulados
-const userData = [
-  { id: '1', name: 'Ana Professora', type: 'Servidor', identifier: '1234567', email: 'ana@edu.br', createdAt: '15/01/2023' },
-  { id: '2', name: 'João Silva', type: 'Estudante', identifier: '20210001', email: 'joao@estudante.edu.br', createdAt: '10/02/2023' },
-  { id: '3', name: 'Maria Oliveira', type: 'Responsável', identifier: '12345678901', email: 'maria@gmail.com', createdAt: '05/03/2023' },
-  { id: '4', name: 'Carlos Mendes', type: 'Estudante', identifier: '20210015', email: 'carlos@estudante.edu.br', createdAt: '20/01/2023' },
-  { id: '5', name: 'Pedro Santos', type: 'Colaborador externo', identifier: '98765432101', email: 'pedro@colaborador.org', createdAt: '12/03/2023' },
-];
+import { Eye, Pencil, Plus, Search, Eye as EyeIcon, EyeOff, Trash2 } from 'lucide-react';
+import { useUsers } from '@/hooks/useUsers';
+import { format } from 'date-fns';
+import { pt } from 'date-fns/locale';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 
 const userTypeOptions = [
   { value: 'all', label: 'Todos' },
-  { value: 'servidor', label: 'Servidor' },
-  { value: 'estudante', label: 'Estudante' },
-  { value: 'responsavel', label: 'Responsável' },
-  { value: 'colaborador-externo', label: 'Colaborador externo' },
+  { value: 'Servidor', label: 'Servidor' },
+  { value: 'Estudante', label: 'Estudante' },
+  { value: 'Responsável', label: 'Responsável' },
+  { value: 'Colaborador externo', label: 'Colaborador externo' },
 ];
 
 const Users: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedType, setSelectedType] = useState('all');
   const [isNewUserDialogOpen, setIsNewUserDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [userToDelete, setUserToDelete] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
+  const { users, loading, fetchUsers, createUser, deleteUser } = useUsers();
 
   // Estado do formulário de novo usuário
   const [newUser, setNewUser] = useState({
@@ -96,8 +94,8 @@ const Users: React.FC = () => {
     return hasMinLength && hasUpperCase && hasLowerCase && hasNumber && hasSpecialChar;
   };
 
-  const handleNewUserSubmit = () => {
-    // Validações
+  const handleNewUserSubmit = async () => {
+    // Validações locais
     if (!newUser.type) {
       toast({
         variant: "destructive",
@@ -163,36 +161,66 @@ const Users: React.FC = () => {
 
     setIsSubmitting(true);
 
-    // Simulação de cadastro de usuário
-    setTimeout(() => {
+    try {
+      // Chamar a função de criação de usuário que interage com o Supabase
+      const success = await createUser({
+        name: newUser.name,
+        type: newUser.type,
+        identifier: newUser.identifier,
+        email: newUser.email,
+        password: newUser.password
+      });
+
+      if (success) {
+        setIsNewUserDialogOpen(false);
+        // Resetar formulário
+        setNewUser({
+          type: '',
+          identifier: '',
+          name: '',
+          email: '',
+          password: '',
+          confirmPassword: '',
+        });
+      }
+    } finally {
       setIsSubmitting(false);
-      setIsNewUserDialogOpen(false);
-      toast({
-        title: "Usuário cadastrado com sucesso",
-        description: `${newUser.name} foi adicionado como ${newUser.type}.`,
-      });
-      
-      // Resetar formulário
-      setNewUser({
-        type: '',
-        identifier: '',
-        name: '',
-        email: '',
-        password: '',
-        confirmPassword: '',
-      });
-    }, 1000);
+    }
   };
 
+  const handleDeleteUser = async () => {
+    if (!userToDelete) return;
+    
+    try {
+      await deleteUser(userToDelete);
+    } finally {
+      setIsDeleteDialogOpen(false);
+      setUserToDelete(null);
+    }
+  };
+
+  const formatDate = (dateString: string) => {
+    try {
+      return format(new Date(dateString), 'dd/MM/yyyy', { locale: pt });
+    } catch (e) {
+      return dateString;
+    }
+  };
+
+  // Atualizar a lista quando o componente for montado
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
   // Filtragem dos dados
-  const filteredData = userData.filter(user => {
+  const filteredData = users.filter(user => {
     const matchesSearch = 
       user.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
       user.identifier.includes(searchTerm) ||
       user.email.toLowerCase().includes(searchTerm.toLowerCase());
     
     const matchesType = selectedType === 'all' || 
-      user.type.toLowerCase() === userTypeOptions.find(t => t.value === selectedType)?.label.toLowerCase();
+      user.type === selectedType;
     
     return matchesSearch && matchesType;
   });
@@ -256,14 +284,20 @@ const Users: React.FC = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredData.length > 0 ? (
+              {loading ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center py-8">
+                    Carregando usuários...
+                  </TableCell>
+                </TableRow>
+              ) : filteredData.length > 0 ? (
                 filteredData.map(user => (
                   <TableRow key={user.id}>
                     <TableCell className="font-medium">{user.name}</TableCell>
                     <TableCell>{user.type}</TableCell>
                     <TableCell className="hidden md:table-cell">{user.identifier}</TableCell>
                     <TableCell className="hidden md:table-cell">{user.email}</TableCell>
-                    <TableCell className="hidden md:table-cell">{user.createdAt}</TableCell>
+                    <TableCell className="hidden md:table-cell">{formatDate(user.created_at)}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
                         <Button variant="outline" size="icon">
@@ -271,6 +305,17 @@ const Users: React.FC = () => {
                         </Button>
                         <Button variant="outline" size="icon">
                           <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          size="icon" 
+                          className="text-red-500 hover:text-red-700"
+                          onClick={() => {
+                            setUserToDelete(user.id);
+                            setIsDeleteDialogOpen(true);
+                          }}
+                        >
+                          <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
                     </TableCell>
@@ -417,6 +462,23 @@ const Users: React.FC = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir este usuário? Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteUser} className="bg-red-500 hover:bg-red-600">
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </MainLayout>
   );
 };

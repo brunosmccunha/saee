@@ -1,0 +1,195 @@
+
+import { useState, useEffect } from 'react';
+import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
+import * as bcrypt from 'bcryptjs-react';
+
+export interface User {
+  id: string;
+  name: string;
+  type: string;
+  identifier: string;
+  email: string;
+  created_at: string;
+}
+
+export const useUsers = () => {
+  const [users, setUsers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(false);
+  const { toast } = useToast();
+
+  // Fetch all users
+  const fetchUsers = async () => {
+    setLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('users')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      
+      setUsers(data || []);
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao carregar usuários",
+        description: error.message,
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Create a new user
+  const createUser = async (userData: { 
+    name: string; 
+    type: string; 
+    identifier: string; 
+    email: string; 
+    password: string 
+  }) => {
+    try {
+      // Verificar se o usuário já existe
+      const { data: existingUser, error: checkError } = await supabase
+        .from('users')
+        .select('*')
+        .or(`email.eq.${userData.email},identifier.eq.${userData.identifier}`)
+        .limit(1);
+
+      if (checkError) throw checkError;
+
+      if (existingUser && existingUser.length > 0) {
+        let message = "Usuário já existe";
+        if (existingUser[0].email === userData.email) {
+          message = "Este e-mail já está registrado.";
+        } else if (existingUser[0].identifier === userData.identifier) {
+          message = "Este identificador (matrícula/CPF) já está registrado.";
+        }
+        
+        toast({
+          variant: "destructive",
+          title: "Erro ao criar usuário",
+          description: message,
+        });
+        return false;
+      }
+
+      // Verificar força da senha (feito também no backend)
+      const { data: passwordCheck, error: passwordError } = await supabase
+        .rpc('check_password_strength', { password: userData.password });
+
+      if (passwordError) throw passwordError;
+
+      if (!passwordCheck) {
+        toast({
+          variant: "destructive",
+          title: "Senha fraca",
+          description: "A senha não atende aos requisitos de segurança.",
+        });
+        return false;
+      }
+
+      // Hash da senha (tipicamente isso seria feito no servidor, mas para demonstração)
+      const salt = await bcrypt.genSalt(10);
+      const hashedPassword = await bcrypt.hash(userData.password, salt);
+
+      // Inserir usuário
+      const { data, error } = await supabase
+        .from('users')
+        .insert([{ 
+          name: userData.name, 
+          type: userData.type, 
+          identifier: userData.identifier, 
+          email: userData.email,
+          password_hash: hashedPassword
+        }])
+        .select();
+
+      if (error) throw error;
+      
+      toast({
+        title: "Usuário criado",
+        description: `Usuário ${userData.name} criado com sucesso`,
+      });
+      
+      await fetchUsers();
+      return true;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao criar usuário",
+        description: error.message,
+      });
+      return false;
+    }
+  };
+
+  // Update a user
+  const updateUser = async (id: string, userData: Partial<Omit<User, 'id' | 'created_at'>>) => {
+    try {
+      const { error } = await supabase
+        .from('users')
+        .update(userData)
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Usuário atualizado",
+        description: `Usuário atualizado com sucesso`,
+      });
+      
+      await fetchUsers();
+      return true;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao atualizar usuário",
+        description: error.message,
+      });
+      return false;
+    }
+  };
+
+  // Delete a user
+  const deleteUser = async (id: string) => {
+    try {
+      const { error } = await supabase
+        .from('users')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Usuário excluído",
+        description: "Usuário excluído com sucesso",
+      });
+      
+      await fetchUsers();
+      return true;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao excluir usuário",
+        description: error.message,
+      });
+      return false;
+    }
+  };
+
+  // Load users when the hook is first used
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  return {
+    users,
+    loading,
+    fetchUsers,
+    createUser,
+    updateUser,
+    deleteUser
+  };
+};
