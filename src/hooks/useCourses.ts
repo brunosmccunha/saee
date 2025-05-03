@@ -73,6 +73,7 @@ export const useCourses = () => {
       
       setCourses(formattedCourses);
     } catch (error: any) {
+      console.error('Error fetching courses:', error);
       toast({
         variant: "destructive",
         title: "Erro ao carregar cursos",
@@ -86,12 +87,17 @@ export const useCourses = () => {
   // Create a new course
   const createCourse = async (name: string, year: number, semester: number, groupId: string | null) => {
     try {
+      console.log('Creating course with data:', { name, year, semester, group_id: groupId });
+      
       const { data, error } = await supabase
         .from('courses')
         .insert([{ name, year, semester, group_id: groupId }])
         .select();
 
-      if (error) throw error;
+      if (error) {
+        console.error('Supabase error creating course:', error);
+        throw error;
+      }
       
       toast({
         title: "Curso criado",
@@ -101,6 +107,7 @@ export const useCourses = () => {
       await fetchCourses();
       return data?.[0] || null;
     } catch (error: any) {
+      console.error('Error creating course:', error);
       toast({
         variant: "destructive",
         title: "Erro ao criar curso",
@@ -113,12 +120,17 @@ export const useCourses = () => {
   // Update a course
   const updateCourse = async (id: string, name: string, year: number, semester: number, groupId: string | null) => {
     try {
+      console.log('Updating course with data:', { id, name, year, semester, group_id: groupId });
+      
       const { error } = await supabase
         .from('courses')
         .update({ name, year, semester, group_id: groupId })
         .eq('id', id);
 
-      if (error) throw error;
+      if (error) {
+        console.error('Supabase error updating course:', error);
+        throw error;
+      }
       
       toast({
         title: "Curso atualizado",
@@ -128,6 +140,7 @@ export const useCourses = () => {
       await fetchCourses();
       return true;
     } catch (error: any) {
+      console.error('Error updating course:', error);
       toast({
         variant: "destructive",
         title: "Erro ao atualizar curso",

@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -64,14 +64,19 @@ const CourseForm: React.FC<CourseFormProps> = ({
     if (!name.trim() || !year || !semester) return;
     
     setIsSubmitting(true);
-    await onSave(
-      name, 
-      parseInt(year, 10), 
-      parseInt(semester, 10),
-      groupId === 'none' ? null : groupId
-    );
-    setIsSubmitting(false);
-    onClose();
+    try {
+      await onSave(
+        name, 
+        parseInt(year, 10), 
+        parseInt(semester, 10),
+        groupId === 'none' ? null : groupId
+      );
+      onClose();
+    } catch (error) {
+      console.error('Error saving course:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -81,6 +86,9 @@ const CourseForm: React.FC<CourseFormProps> = ({
           <DialogTitle>
             {course ? 'Editar Curso' : 'Adicionar Curso'}
           </DialogTitle>
+          <DialogDescription>
+            {course ? 'Modifique os dados do curso.' : 'Preencha os dados para adicionar um novo curso.'}
+          </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4">
           <div className="space-y-2">
