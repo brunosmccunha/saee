@@ -1,0 +1,84 @@
+
+import React from 'react';
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
+import { Eye, Pencil, Trash } from 'lucide-react';
+import { Course } from '@/types/courseTypes';
+
+interface CoursesTableProps {
+  courses: Course[];
+  loading: boolean;
+  onEdit: (course: Course) => void;
+  onDelete: (course: Course) => void;
+}
+
+const CoursesTable: React.FC<CoursesTableProps> = ({ 
+  courses, 
+  loading, 
+  onEdit, 
+  onDelete 
+}) => {
+  return (
+    <div className="border rounded-md">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Nome do Curso</TableHead>
+            <TableHead>Ano</TableHead>
+            <TableHead>Semestre</TableHead>
+            <TableHead>Grupo</TableHead>
+            <TableHead className="text-right">Ações</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {courses.length > 0 ? (
+            courses.map(course => (
+              <TableRow key={course.id}>
+                <TableCell className="font-medium">{course.name}</TableCell>
+                <TableCell>{course.year}</TableCell>
+                <TableCell>{course.semester}º</TableCell>
+                <TableCell>{course.group?.name || 'Nenhum'}</TableCell>
+                <TableCell className="text-right">
+                  <div className="flex justify-end gap-2">
+                    <Button variant="outline" size="icon">
+                      <Eye className="h-4 w-4" />
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      size="icon"
+                      onClick={() => onEdit(course)}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      size="icon"
+                      onClick={() => onDelete(course)}
+                    >
+                      <Trash className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))
+          ) : (
+            <TableRow>
+              <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                {loading ? 'Carregando cursos...' : 'Nenhum curso encontrado com os critérios de filtro.'}
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
+    </div>
+  );
+};
+
+export default CoursesTable;

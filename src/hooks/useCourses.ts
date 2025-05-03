@@ -5,7 +5,8 @@ import { Course, CourseFilters } from '@/types/courseTypes';
 import { fetchCoursesData, createCourseData, updateCourseData, deleteCourseData } from '@/services/courseService';
 import { useYears } from './useYears';
 
-export { Course } from '@/types/courseTypes';
+// Fix the re-export by using 'export type' instead of just 'export'
+export type { Course } from '@/types/courseTypes';
 
 export const useCourses = () => {
   const [courses, setCourses] = useState<Course[]>([]);
