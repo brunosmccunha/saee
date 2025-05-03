@@ -13,7 +13,7 @@ export interface UseProfilesReturn {
   selectedProfile: Profile | null;
   loading: boolean;
   fetchProfiles: (groupId: string) => Promise<void>;
-  selectProfile: (profile: Profile) => Promise<void>;
+  selectProfile: (profile: Profile) => Promise<Profile>;  // Atualizado para retornar Promise<Profile>
   createProfile: (groupId: string, name: string) => Promise<Profile | null>;
 }
 

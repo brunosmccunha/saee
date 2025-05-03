@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { Group, Profile } from '@/types/permissionGroups';
 import { useGroups } from './permissionGroups/useGroups';
@@ -50,10 +49,11 @@ export const usePermissionGroups = () => {
 
   // Handle selecting a profile and fetching its users
   const handleSelectProfile = async (profile: Profile) => {
-    await selectProfile(profile);
-    if (profile) {
-      fetchProfileUsers(profile.id);
+    const updatedProfile = await selectProfile(profile);
+    if (updatedProfile) {
+      fetchProfileUsers(updatedProfile.id);
     }
+    return updatedProfile;
   };
 
   // Load groups when the hook is first used
