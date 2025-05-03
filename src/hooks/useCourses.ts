@@ -1,21 +1,11 @@
 
 import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { supabase } from '@/integrations/supabase/client';
+import { Course, CourseFilters } from '@/types/courseTypes';
+import { fetchCoursesData, createCourseData, updateCourseData, deleteCourseData } from '@/services/courseService';
+import { useYears } from './useYears';
 
-export interface Course {
-  id: string;
-  name: string;
-  year: number;
-  semester: number;
-  group_id: string | null;
-  created_at: string;
-  updated_at: string;
-  group?: {
-    id: string;
-    name: string;
-  } | null;
-}
+export { Course } from '@/types/courseTypes';
 
 export const useCourses = () => {
   const [courses, setCourses] = useState<Course[]>([]);
@@ -23,57 +13,19 @@ export const useCourses = () => {
   const [selectedYear, setSelectedYear] = useState<number | null>(null);
   const [selectedSemester, setSelectedSemester] = useState<number | null>(null);
   const { toast } = useToast();
+  const { getAvailableYears } = useYears();
 
-  // Fetch all courses or filter by year and semester
+  // Buscar todos os cursos ou filtrar por ano e semestre
   const fetchCourses = async () => {
     setLoading(true);
     try {
-      let query = supabase
-        .from('courses')
-        .select('*, group:groups(id, name)')
-        .order('year', { ascending: false })
-        .order('semester');
+      const { courses, error } = await fetchCoursesData(selectedYear, selectedSemester);
       
-      if (selectedYear) {
-        query = query.eq('year', selectedYear);
-      }
-      
-      if (selectedSemester) {
-        query = query.eq('semester', selectedSemester);
-      }
-      
-      const { data, error } = await query;
-
       if (error) throw error;
       
-      // Safely transform the data to match our Course type by checking for errors
-      const formattedCourses: Course[] = data?.map(item => {
-        // Create a base course object
-        const course: Course = {
-          id: item.id,
-          name: item.name,
-          year: item.year,
-          semester: item.semester,
-          group_id: item.group_id,
-          created_at: item.created_at,
-          updated_at: item.updated_at,
-          group: null // Default to null
-        };
-        
-        // Only set the group if it exists and is not an error object
-        if (item.group && typeof item.group === 'object' && !('error' in item.group)) {
-          course.group = {
-            id: item.group.id,
-            name: item.group.name
-          };
-        }
-        
-        return course;
-      }) || [];
-      
-      setCourses(formattedCourses);
+      setCourses(courses);
     } catch (error: any) {
-      console.error('Error fetching courses:', error);
+      console.error('Erro ao buscar cursos:', error);
       toast({
         variant: "destructive",
         title: "Erro ao carregar cursos",
@@ -84,20 +36,17 @@ export const useCourses = () => {
     }
   };
 
-  // Create a new course
+  // Criar um novo curso
   const createCourse = async (name: string, year: number, semester: number, groupId: string | null) => {
     try {
-      console.log('Creating course with data:', { name, year, semester, group_id: groupId });
-      
-      const { data, error } = await supabase
-        .from('courses')
-        .insert([{ name, year, semester, group_id: groupId }])
-        .select();
+      const { data, error } = await createCourseData({ 
+        name, 
+        year, 
+        semester, 
+        group_id: groupId 
+      });
 
-      if (error) {
-        console.error('Supabase error creating course:', error);
-        throw error;
-      }
+      if (error) throw error;
       
       toast({
         title: "Curso criado",
@@ -105,9 +54,8 @@ export const useCourses = () => {
       });
       
       await fetchCourses();
-      return data?.[0] || null;
+      return data;
     } catch (error: any) {
-      console.error('Error creating course:', error);
       toast({
         variant: "destructive",
         title: "Erro ao criar curso",
@@ -117,20 +65,18 @@ export const useCourses = () => {
     }
   };
 
-  // Update a course
+  // Atualizar um curso
   const updateCourse = async (id: string, name: string, year: number, semester: number, groupId: string | null) => {
     try {
-      console.log('Updating course with data:', { id, name, year, semester, group_id: groupId });
-      
-      const { error } = await supabase
-        .from('courses')
-        .update({ name, year, semester, group_id: groupId })
-        .eq('id', id);
+      const { success, error } = await updateCourseData({ 
+        id, 
+        name, 
+        year, 
+        semester, 
+        group_id: groupId 
+      });
 
-      if (error) {
-        console.error('Supabase error updating course:', error);
-        throw error;
-      }
+      if (error) throw error;
       
       toast({
         title: "Curso atualizado",
@@ -138,9 +84,8 @@ export const useCourses = () => {
       });
       
       await fetchCourses();
-      return true;
+      return success;
     } catch (error: any) {
-      console.error('Error updating course:', error);
       toast({
         variant: "destructive",
         title: "Erro ao atualizar curso",
@@ -150,13 +95,10 @@ export const useCourses = () => {
     }
   };
 
-  // Delete a course
+  // Excluir um curso
   const deleteCourse = async (id: string) => {
     try {
-      const { error } = await supabase
-        .from('courses')
-        .delete()
-        .eq('id', id);
+      const { success, error } = await deleteCourseData(id);
 
       if (error) throw error;
       
@@ -166,7 +108,7 @@ export const useCourses = () => {
       });
       
       await fetchCourses();
-      return true;
+      return success;
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -177,23 +119,13 @@ export const useCourses = () => {
     }
   };
 
-  // Filter courses by year and semester
+  // Filtrar cursos por ano e semestre
   const filterCourses = (year: number | null, semester: number | null) => {
     setSelectedYear(year);
     setSelectedSemester(semester);
   };
 
-  // Generate available years (from current year back 10 years)
-  const getAvailableYears = () => {
-    const currentYear = new Date().getFullYear();
-    const years = [];
-    for (let i = 0; i <= 10; i++) {
-      years.push(currentYear - i);
-    }
-    return years;
-  };
-
-  // Load courses when the hook is first used or filters change
+  // Carregar cursos quando o hook é usado pela primeira vez ou os filtros mudam
   useEffect(() => {
     fetchCourses();
   }, [selectedYear, selectedSemester]);
