@@ -40,7 +40,7 @@ const CourseForm: React.FC<CourseFormProps> = ({
   const [name, setName] = useState('');
   const [year, setYear] = useState<string>('');
   const [semester, setSemester] = useState<string>('');
-  const [groupId, setGroupId] = useState<string>('');
+  const [groupId, setGroupId] = useState<string>('none');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Initialize form values if editing an existing course
@@ -49,14 +49,14 @@ const CourseForm: React.FC<CourseFormProps> = ({
       setName(course.name);
       setYear(course.year.toString());
       setSemester(course.semester.toString());
-      setGroupId(course.group_id || '');
+      setGroupId(course.group_id || 'none');
     } else {
       // Default to current year and first semester for new courses
       const currentYear = new Date().getFullYear();
       setName('');
       setYear(currentYear.toString());
       setSemester('1');
-      setGroupId('');
+      setGroupId('none');
     }
   }, [course, open]);
 
@@ -68,7 +68,7 @@ const CourseForm: React.FC<CourseFormProps> = ({
       name, 
       parseInt(year, 10), 
       parseInt(semester, 10),
-      groupId || null
+      groupId === 'none' ? null : groupId
     );
     setIsSubmitting(false);
     onClose();
@@ -134,7 +134,7 @@ const CourseForm: React.FC<CourseFormProps> = ({
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  <SelectItem value="">Nenhum</SelectItem>
+                  <SelectItem value="none">Nenhum</SelectItem>
                   {groups.map((group) => (
                     <SelectItem key={group.id} value={group.id}>
                       {group.name}
