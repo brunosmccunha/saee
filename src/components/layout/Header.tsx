@@ -12,16 +12,20 @@ import {
 import { User, LogOut, Settings } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import AppLogo from '../AppLogo';
+import { useAuth } from '@/context/AuthContext';
 
 interface HeaderProps {
   userName?: string;
 }
 
-const Header: React.FC<HeaderProps> = ({ userName = 'Usuário' }) => {
+const Header: React.FC<HeaderProps> = ({ userName }) => {
   const navigate = useNavigate();
+  const { user, signOut } = useAuth();
   
-  const handleLogout = () => {
-    // Will implement actual logout logic later
+  const displayName = userName || user?.user_metadata?.name || user?.email || 'Usuário';
+  
+  const handleLogout = async () => {
+    await signOut();
     navigate('/login');
   };
 
@@ -37,7 +41,7 @@ const Header: React.FC<HeaderProps> = ({ userName = 'Usuário' }) => {
             <DropdownMenuTrigger asChild>
               <Button variant="outline" className="flex items-center gap-2">
                 <User size={18} />
-                <span className="hidden md:inline">{userName}</span>
+                <span className="hidden md:inline">{displayName}</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">

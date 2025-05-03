@@ -4,6 +4,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { AuthProvider } from "@/context/AuthContext";
 import Login from "./pages/Login";
 import PasswordRecovery from "./pages/PasswordRecovery";
 import ResetPassword from "./pages/ResetPassword";
@@ -23,36 +24,38 @@ const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <Routes>
-          {/* Rotas públicas */}
-          <Route path="/login" element={<Login />} />
-          <Route path="/recuperar-senha" element={<PasswordRecovery />} />
-          <Route path="/redefinir-senha" element={<ResetPassword />} />
-          
-          {/* Rotas protegidas */}
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/peis" element={<PEIs />} />
-          <Route path="/usuarios" element={<Users />} />
-          <Route path="/grupos-permissao" element={<PermissionGroups />} />
-          <Route path="/cursos" element={<Courses />} />
-          <Route path="/modulos-pei" element={<PEIModules />} />
-          <Route path="/relatorios" element={<Reports />} />
-          <Route path="/demandas" element={<Demands />} />
-          <Route path="/configuracoes" element={<Settings />} />
-          <Route path="/perfil" element={<Profile />} />
-          
-          {/* Rota raiz - redireciona para login ou dashboard */}
-          <Route path="/" element={<Navigate replace to="/login" />} />
-          
-          {/* Rota 404 */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
-    </TooltipProvider>
+    <AuthProvider>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <Routes>
+            {/* Rotas públicas */}
+            <Route path="/login" element={<Login />} />
+            <Route path="/recuperar-senha" element={<PasswordRecovery />} />
+            <Route path="/redefinir-senha" element={<ResetPassword />} />
+            
+            {/* Rotas protegidas */}
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/peis" element={<PEIs />} />
+            <Route path="/usuarios" element={<Users />} />
+            <Route path="/grupos-permissao" element={<PermissionGroups />} />
+            <Route path="/cursos" element={<Courses />} />
+            <Route path="/modulos-pei" element={<PEIModules />} />
+            <Route path="/relatorios" element={<Reports />} />
+            <Route path="/demandas" element={<Demands />} />
+            <Route path="/configuracoes" element={<Settings />} />
+            <Route path="/perfil" element={<Profile />} />
+            
+            {/* Rota raiz - redireciona para login ou dashboard */}
+            <Route path="/" element={<Navigate replace to="/login" />} />
+            
+            {/* Rota 404 */}
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </BrowserRouter>
+      </TooltipProvider>
+    </AuthProvider>
   </QueryClientProvider>
 );
 
