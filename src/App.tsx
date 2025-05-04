@@ -35,7 +35,7 @@ const App = () => (
             <Route path="/recuperar-senha" element={<PasswordRecovery />} />
             <Route path="/redefinir-senha" element={<ResetPassword />} />
             
-            {/* Rotas protegidas */}
+            {/* Rotas desprotegidas (temporariamente) */}
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/peis" element={<PEIs />} />
             <Route path="/usuarios" element={<Users />} />
@@ -47,8 +47,8 @@ const App = () => (
             <Route path="/configuracoes" element={<Settings />} />
             <Route path="/perfil" element={<Profile />} />
             
-            {/* Rota raiz - redireciona para login ou dashboard */}
-            <Route path="/" element={<Navigate replace to="/login" />} />
+            {/* Rota raiz - redireciona para dashboard diretamente */}
+            <Route path="/" element={<Navigate replace to="/dashboard" />} />
             
             {/* Rota 404 */}
             <Route path="*" element={<NotFound />} />
