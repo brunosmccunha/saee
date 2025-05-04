@@ -11,6 +11,7 @@ type AuthContextType = {
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, name: string) => Promise<void>;
   signOut: () => Promise<void>;
+  createAdminUser: (email: string, password: string, name: string) => Promise<boolean>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -112,6 +113,51 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const createAdminUser = async (email: string, password: string, name: string) => {
+    try {
+      // Primeiro criar o usuário via auth
+      const { error: authError } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            name,
+          },
+        },
+      });
+
+      if (authError) throw authError;
+
+      // Agora criar entrada na tabela de usuários como administrador
+      const { error: usersError } = await supabase
+        .from('users')
+        .insert([{
+          name: name,
+          type: 'Administrador',
+          identifier: 'ADMIN' + Math.floor(100000 + Math.random() * 900000),
+          email: email,
+          password_hash: 'handled_by_auth_schema'
+        }]);
+
+      if (usersError) throw usersError;
+
+      toast({
+        title: "Usuário administrador criado com sucesso",
+        description: "Use as credenciais fornecidas para fazer login",
+      });
+
+      return true;
+    } catch (error: any) {
+      console.error('Erro ao criar usuário administrador:', error);
+      toast({
+        variant: "destructive",
+        title: "Erro ao criar usuário administrador",
+        description: error.message,
+      });
+      return false;
+    }
+  };
+
   const value = {
     user,
     session,
@@ -119,6 +165,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     signIn,
     signUp,
     signOut,
+    createAdminUser
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
