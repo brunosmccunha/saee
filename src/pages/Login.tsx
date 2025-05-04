@@ -3,7 +3,6 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import AppLogo from '@/components/AppLogo';
 import LoginForm from '@/components/auth/LoginForm';
-import CreateAdminUser from '@/components/auth/CreateAdminUser';
 
 const Login: React.FC = () => {
   return (
@@ -30,10 +29,6 @@ const Login: React.FC = () => {
           >
             Esqueceu sua senha?
           </Link>
-        </div>
-
-        <div className="mt-8">
-          <CreateAdminUser />
         </div>
       </div>
     </div>

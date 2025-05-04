@@ -6,28 +6,39 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { useAuth } from '@/context/AuthContext';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { useToast } from '@/hooks/use-toast';
 
 const LoginForm = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const { signIn } = useAuth();
   const navigate = useNavigate();
+  const { toast } = useToast();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!email || !password) {
+      setErrorMessage("Preencha todos os campos");
       return;
     }
 
     setIsLoading(true);
+    setErrorMessage(null);
     
     try {
       await signIn(email, password);
       navigate('/dashboard');
-    } catch (error) {
+    } catch (error: any) {
       console.error('Erro no login:', error);
+      if (error.message === 'Invalid login credentials') {
+        setErrorMessage("Credenciais inválidas. Verifique seu e-mail e senha.");
+      } else {
+        setErrorMessage(error.message || "Erro ao fazer login");
+      }
     } finally {
       setIsLoading(false);
     }
@@ -41,6 +52,12 @@ const LoginForm = () => {
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
+          {errorMessage && (
+            <Alert variant="destructive">
+              <AlertDescription>{errorMessage}</AlertDescription>
+            </Alert>
+          )}
+          
           <div className="space-y-2">
             <Label htmlFor="email">E-mail</Label>
             <Input
@@ -71,6 +88,12 @@ const LoginForm = () => {
             {isLoading ? 'Entrando...' : 'Entrar'}
           </Button>
         </form>
+        
+        <div className="mt-4 text-sm text-gray-500">
+          <p className="font-medium mb-1">Usuários de teste disponíveis:</p>
+          <p>Email: admin@pei.sistema.gov.br</p>
+          <p>Senha: Admin@123456</p>
+        </div>
       </CardContent>
       <CardFooter className="flex justify-center">
         <p className="text-sm text-muted-foreground">

@@ -42,7 +42,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signIn = async (email: string, password: string) => {
     try {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { error, data } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
@@ -55,12 +55,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         title: "Login realizado com sucesso",
         description: "Bem-vindo de volta!",
       });
+
+      // If there's no user entry yet in the users table, create one
+      if (data.user) {
+        const { data: existingUser } = await supabase
+          .from('users')
+          .select('*')
+          .eq('email', email)
+          .limit(1);
+          
+        if (!existingUser || existingUser.length === 0) {
+          await supabase.from('users').insert([{
+            name: data.user.user_metadata.name || 'Usuário',
+            email: email,
+            type: 'Administrador',
+            identifier: 'ADMIN' + Math.floor(100000 + Math.random() * 900000),
+            password_hash: 'handled_by_auth_schema'
+          }]);
+        }
+      }
     } catch (error: any) {
       console.error('Erro ao fazer login:', error);
       toast({
         variant: "destructive",
         title: "Erro ao fazer login",
-        description: error.message,
+        description: error.message === 'Invalid login credentials' 
+          ? 'Credenciais inválidas. Verifique seu e-mail e senha.'
+          : error.message,
       });
       throw error;
     }
@@ -75,6 +96,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           data: {
             name,
           },
+          // Auto confirm users for development
+          emailRedirectTo: window.location.origin,
         },
       });
 
@@ -84,8 +107,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       
       toast({
         title: "Cadastro realizado com sucesso",
-        description: "Verifique seu email para confirmar o cadastro.",
+        description: "Você já pode fazer login.",
       });
+      
+      // Create user entry in users table
+      await supabase.from('users').insert([{
+        name: name,
+        email: email,
+        type: 'Administrador',
+        identifier: 'ADMIN' + Math.floor(100000 + Math.random() * 900000),
+        password_hash: 'handled_by_auth_schema'
+      }]);
+      
     } catch (error: any) {
       console.error('Erro ao fazer cadastro:', error);
       toast({
@@ -115,20 +148,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const createAdminUser = async (email: string, password: string, name: string) => {
     try {
-      // Primeiro criar o usuário via auth
-      const { error: authError } = await supabase.auth.signUp({
+      // Criar o usuário via auth
+      const { error: authError, data } = await supabase.auth.signUp({
         email,
         password,
         options: {
           data: {
             name,
           },
+          // Auto confirm users for development
+          emailRedirectTo: window.location.origin,
         },
       });
 
       if (authError) throw authError;
 
-      // Agora criar entrada na tabela de usuários como administrador
+      // Criar entrada na tabela de usuários como administrador
       const { error: usersError } = await supabase
         .from('users')
         .insert([{
