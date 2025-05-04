@@ -40,10 +40,11 @@ const AddUserForm: React.FC<AddUserFormProps> = ({
       if (user) {
         setFoundUser(user);
       } else {
-        setError('Usuário não encontrado');
+        setError('Usuário não encontrado. Verifique o identificador (matrícula/CPF) e tente novamente.');
       }
     } catch (err) {
-      setError('Erro ao buscar usuário');
+      console.error("Erro ao buscar usuário:", err);
+      setError('Erro ao buscar usuário. Tente novamente mais tarde.');
     } finally {
       setIsSearching(false);
     }
@@ -53,10 +54,16 @@ const AddUserForm: React.FC<AddUserFormProps> = ({
     if (!profile || !foundUser) return;
     
     setIsAdding(true);
-    await onAdd(profile.id, foundUser.id);
-    setIsAdding(false);
-    resetForm();
-    onClose();
+    try {
+      await onAdd(profile.id, foundUser.id);
+      resetForm();
+      onClose();
+    } catch (error) {
+      console.error("Erro ao adicionar usuário:", error);
+      setError('Erro ao adicionar usuário ao perfil.');
+    } finally {
+      setIsAdding(false);
+    }
   };
 
   const resetForm = () => {

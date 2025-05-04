@@ -19,6 +19,7 @@ import Reports from "./pages/Reports";
 import Demands from "./pages/Demands";
 import Settings from "./pages/Settings";
 import Profile from "./pages/Profile";
+import ProtectedRoute from "./components/auth/ProtectedRoute";
 
 const queryClient = new QueryClient();
 
@@ -35,20 +36,20 @@ const App = () => (
             <Route path="/recuperar-senha" element={<PasswordRecovery />} />
             <Route path="/redefinir-senha" element={<ResetPassword />} />
             
-            {/* Rotas desprotegidas (temporariamente) */}
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/peis" element={<PEIs />} />
-            <Route path="/usuarios" element={<Users />} />
-            <Route path="/grupos-permissao" element={<PermissionGroups />} />
-            <Route path="/cursos" element={<Courses />} />
-            <Route path="/modulos-pei" element={<PEIModules />} />
-            <Route path="/relatorios" element={<Reports />} />
-            <Route path="/demandas" element={<Demands />} />
-            <Route path="/configuracoes" element={<Settings />} />
-            <Route path="/perfil" element={<Profile />} />
+            {/* Rotas protegidas */}
+            <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+            <Route path="/peis" element={<ProtectedRoute><PEIs /></ProtectedRoute>} />
+            <Route path="/usuarios" element={<ProtectedRoute><Users /></ProtectedRoute>} />
+            <Route path="/grupos-permissao" element={<ProtectedRoute><PermissionGroups /></ProtectedRoute>} />
+            <Route path="/cursos" element={<ProtectedRoute><Courses /></ProtectedRoute>} />
+            <Route path="/modulos-pei" element={<ProtectedRoute><PEIModules /></ProtectedRoute>} />
+            <Route path="/relatorios" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
+            <Route path="/demandas" element={<ProtectedRoute><Demands /></ProtectedRoute>} />
+            <Route path="/configuracoes" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+            <Route path="/perfil" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
             
-            {/* Rota raiz - redireciona para dashboard diretamente */}
-            <Route path="/" element={<Navigate replace to="/dashboard" />} />
+            {/* Rota raiz - redireciona para login */}
+            <Route path="/" element={<Navigate replace to="/login" />} />
             
             {/* Rota 404 */}
             <Route path="*" element={<NotFound />} />

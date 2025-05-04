@@ -84,6 +84,24 @@ export const useProfileUsers = (): UseProfileUsersReturn => {
   const addUserToProfile = async (profileId: string, userId: string) => {
     try {
       console.log('Adicionando usuário ao perfil:', userId, profileId);
+      
+      // Primeiro, precisamos verificar se o usuário realmente existe na tabela users
+      const { data: userExists, error: userCheckError } = await supabase
+        .from('users')
+        .select('id')
+        .eq('id', userId)
+        .single();
+      
+      if (userCheckError) {
+        console.error('Erro ao verificar usuário:', userCheckError);
+        toast({
+          variant: "destructive",
+          title: "Usuário não encontrado",
+          description: "Não foi possível encontrar o usuário no sistema.",
+        });
+        return false;
+      }
+      
       // Verificar se o usuário já está associado ao perfil
       const { data: existingUsers, error: checkError } = await supabase
         .from('user_profiles')
@@ -105,6 +123,7 @@ export const useProfileUsers = (): UseProfileUsersReturn => {
         return false;
       }
 
+      // Inserir o usuário no perfil
       const { error } = await supabase
         .from('user_profiles')
         .insert([{ profile_id: profileId, user_id: userId }]);
@@ -186,17 +205,14 @@ export const useProfileUsers = (): UseProfileUsersReturn => {
         .from('users')
         .select('*')
         .eq('identifier', identifier)
-        .single();
+        .maybeSingle();
       
       if (userError) {
-        if (userError.code === 'PGRST116') {
-          // Usuário não encontrado (código para "No rows found")
-          return null;
-        }
         throw userError;
       }
       
       if (userData) {
+        console.log('Usuário encontrado:', userData);
         return {
           id: userData.id,
           name: userData.name,
@@ -205,6 +221,11 @@ export const useProfileUsers = (): UseProfileUsersReturn => {
         };
       }
       
+      toast({
+        variant: "destructive",
+        title: "Usuário não encontrado",
+        description: "Nenhum usuário encontrado com este identificador.",
+      });
       return null;
     } catch (error: any) {
       console.error('Erro ao buscar usuário:', error);
