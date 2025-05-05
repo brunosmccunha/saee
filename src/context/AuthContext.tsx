@@ -3,6 +3,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import * as bcrypt from 'bcryptjs-react';
 
 type AuthContextType = {
   user: User | null;
@@ -42,37 +43,74 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signIn = async (email: string, password: string) => {
     try {
+      // First, check if the user exists in our users table
+      const { data: userData, error: userError } = await supabase
+        .from('users')
+        .select('*')
+        .eq('email', email)
+        .single();
+
+      if (userError) {
+        console.error('Error fetching user:', userError);
+        throw new Error('Usuário não encontrado. Verifique seu e-mail.');
+      }
+
+      if (!userData) {
+        throw new Error('Usuário não encontrado. Verifique seu e-mail.');
+      }
+
+      // For users created through the Users interface, attempt to sign in with Supabase Auth
       const { error, data } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
 
-      if (error) {
-        throw error;
+      // If there's no error, the sign in was successful
+      if (!error) {
+        toast({
+          title: "Login realizado com sucesso",
+          description: "Bem-vindo de volta!",
+        });
+        return;
       }
-      
-      toast({
-        title: "Login realizado com sucesso",
-        description: "Bem-vindo de volta!",
-      });
 
-      // If there's no user entry yet in the users table, create one
-      if (data.user) {
-        const { data: existingUser } = await supabase
-          .from('users')
-          .select('*')
-          .eq('email', email)
-          .limit(1);
-          
-        if (!existingUser || existingUser.length === 0) {
-          await supabase.from('users').insert([{
-            name: data.user.user_metadata.name || 'Usuário',
-            email: email,
-            type: 'Administrador',
-            identifier: 'ADMIN' + Math.floor(100000 + Math.random() * 900000),
-            password_hash: 'handled_by_auth_schema'
-          }]);
+      // If we have an auth error, but we found the user in our users table,
+      // create an auth user for them now (this is a one-time correction)
+      if (error.message === 'Invalid login credentials' && userData) {
+        // Create a new auth user with the provided credentials
+        const { error: signUpError } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: {
+              name: userData.name,
+            },
+          },
+        });
+
+        if (signUpError) {
+          console.error('Error creating auth user:', signUpError);
+          throw new Error('Erro ao criar credenciais de autenticação. Por favor, tente novamente.');
         }
+
+        // Now try to sign in again
+        const { error: secondSignInError } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+
+        if (secondSignInError) {
+          console.error('Error signing in after creating auth user:', secondSignInError);
+          throw new Error('Erro ao fazer login após criar credenciais. Por favor, tente novamente.');
+        }
+
+        toast({
+          title: "Login realizado com sucesso",
+          description: "Credenciais de autenticação criadas e login realizado com sucesso!",
+        });
+      } else {
+        // If it's some other error, throw it
+        throw error;
       }
     } catch (error: any) {
       console.error('Erro ao fazer login:', error);
