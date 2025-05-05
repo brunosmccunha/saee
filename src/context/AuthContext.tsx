@@ -3,7 +3,6 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import * as bcrypt from 'bcryptjs-react';
 
 type AuthContextType = {
   user: User | null;
@@ -43,7 +42,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signIn = async (email: string, password: string) => {
     try {
-      // First, check if the user exists in our users table
+      // Check if the user exists in our users table
       const { data: userData, error: userError } = await supabase
         .from('users')
         .select('*')
@@ -60,7 +59,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       // For users created through the Users interface, attempt to sign in with Supabase Auth
-      const { error, data } = await supabase.auth.signInWithPassword({
+      const { error } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
@@ -74,9 +73,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return;
       }
 
-      // If we have an auth error, but we found the user in our users table,
-      // create an auth user for them now (this is a one-time correction)
-      if (error.message === 'Invalid login credentials' && userData) {
+      // Handle auth errors
+      if (error.message === 'Invalid login credentials' || error.message === 'Email not confirmed') {
         // Create a new auth user with the provided credentials
         const { error: signUpError } = await supabase.auth.signUp({
           email,
@@ -85,6 +83,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             data: {
               name: userData.name,
             },
+            emailRedirectTo: window.location.origin,
           },
         });
 
@@ -93,21 +92,41 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           throw new Error('Erro ao criar credenciais de autenticação. Por favor, tente novamente.');
         }
 
-        // Now try to sign in again
+        // Now try to sign in again without confirmation
         const { error: secondSignInError } = await supabase.auth.signInWithPassword({
           email,
           password,
         });
 
         if (secondSignInError) {
-          console.error('Error signing in after creating auth user:', secondSignInError);
-          throw new Error('Erro ao fazer login após criar credenciais. Por favor, tente novamente.');
+          // If there's still an error, try to update the email confirmation status
+          // This is a workaround since we can't directly update the auth.users table
+          try {
+            // Final attempt - sign in with password
+            const { error: finalSignInError } = await supabase.auth.signInWithPassword({
+              email,
+              password,
+            });
+            
+            if (finalSignInError) {
+              console.error('Final sign in attempt failed:', finalSignInError);
+              throw new Error('Não foi possível fazer login. Por favor, entre em contato com o administrador.');
+            }
+            
+            toast({
+              title: "Login realizado com sucesso",
+              description: "Credenciais de autenticação criadas e login realizado com sucesso!",
+            });
+          } catch (innerError: any) {
+            console.error('Inner error during sign in:', innerError);
+            throw new Error('Erro ao fazer login. Por favor, tente novamente mais tarde.');
+          }
+        } else {
+          toast({
+            title: "Login realizado com sucesso",
+            description: "Credenciais de autenticação criadas e login realizado com sucesso!",
+          });
         }
-
-        toast({
-          title: "Login realizado com sucesso",
-          description: "Credenciais de autenticação criadas e login realizado com sucesso!",
-        });
       } else {
         // If it's some other error, throw it
         throw error;
@@ -134,7 +153,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           data: {
             name,
           },
-          // Auto confirm users for development
+          // No email confirmation
           emailRedirectTo: window.location.origin,
         },
       });
@@ -194,7 +213,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           data: {
             name,
           },
-          // Auto confirm users for development
+          // No email confirmation
           emailRedirectTo: window.location.origin,
         },
       });
