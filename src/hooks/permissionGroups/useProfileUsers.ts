@@ -85,21 +85,57 @@ export const useProfileUsers = (): UseProfileUsersReturn => {
     try {
       console.log('Adicionando usuário ao perfil:', userId, profileId);
       
-      // Primeiro, precisamos verificar se o usuário realmente existe na tabela users
-      const { data: userExists, error: userCheckError } = await supabase
-        .from('users')
-        .select('id')
-        .eq('id', userId)
-        .single();
+      // Verificar se o usuário é válido na tabela auth.users
+      const { data: authUser, error: authUserError } = await supabase.auth
+        .admin.getUserById(userId);
       
-      if (userCheckError) {
-        console.error('Erro ao verificar usuário:', userCheckError);
-        toast({
-          variant: "destructive",
-          title: "Usuário não encontrado",
-          description: "Não foi possível encontrar o usuário no sistema.",
+      if (authUserError) {
+        console.error('Erro ao verificar usuário no auth:', authUserError);
+        
+        // Se não encontrou no auth, tentar criar o usuário no auth
+        // Obter os dados do usuário da tabela users
+        const { data: userData, error: userDataError } = await supabase
+          .from('users')
+          .select('*')
+          .eq('id', userId)
+          .single();
+        
+        if (userDataError) {
+          console.error('Erro ao buscar dados do usuário:', userDataError);
+          toast({
+            variant: "destructive",
+            title: "Usuário não encontrado",
+            description: "Não foi possível encontrar o usuário no sistema.",
+          });
+          return false;
+        }
+        
+        // Gerar uma senha temporária aleatória
+        const tempPassword = Math.random().toString(36).slice(-8) + 
+                            Math.random().toString(36).toUpperCase().slice(-2) + 
+                            "!2@";
+        
+        // Criar o usuário no auth com os dados existentes
+        const { error: signUpError } = await supabase.auth.signUp({
+          email: userData.email,
+          password: tempPassword,
+          options: {
+            data: {
+              name: userData.name,
+            },
+            emailRedirectTo: window.location.origin,
+          },
         });
-        return false;
+        
+        if (signUpError) {
+          console.error('Erro ao criar usuário no auth:', signUpError);
+          toast({
+            variant: "destructive",
+            title: "Erro ao sincronizar usuário",
+            description: "Não foi possível criar o usuário no sistema de autenticação.",
+          });
+          return false;
+        }
       }
       
       // Verificar se o usuário já está associado ao perfil
