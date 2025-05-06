@@ -8,7 +8,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { useAuth } from '@/context/AuthContext';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
-import { InfoIcon } from 'lucide-react';
 
 const LoginForm = () => {
   const [email, setEmail] = useState('');
@@ -89,17 +88,6 @@ const LoginForm = () => {
             {isLoading ? 'Entrando...' : 'Entrar'}
           </Button>
         </form>
-        
-        <div className="mt-6 p-4 bg-blue-50 rounded-md border border-blue-100">
-          <div className="flex items-start gap-2">
-            <InfoIcon className="h-5 w-5 text-blue-500 mt-0.5" />
-            <div className="text-sm text-blue-800">
-              <p className="font-medium mb-1">Importante:</p>
-              <p className="mb-2">Use as credenciais de um usuário cadastrado no sistema através da tela de Usuários.</p>
-              <p>Você precisa estar logado para acessar o sistema. Se ainda não possui um usuário, contate um administrador para criar um para você.</p>
-            </div>
-          </div>
-        </div>
       </CardContent>
       <CardFooter className="flex justify-center">
         <p className="text-sm text-muted-foreground">

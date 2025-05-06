@@ -1,13 +1,11 @@
 
 import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 
 /**
  * Finds a user by their identifier (matricula/CPF)
  */
 export const findUserByIdentifier = async (identifier: string) => {
-  const { toast } = useToast();
-  
   try {
     console.log('Buscando usuário pelo identificador:', identifier);
     

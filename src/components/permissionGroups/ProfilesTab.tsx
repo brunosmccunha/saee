@@ -1,9 +1,10 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Settings, Users, Trash } from 'lucide-react';
 import { Profile } from '@/types/permissionGroups';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 
 interface ProfilesTabProps {
   profiles: Profile[];
@@ -22,6 +23,20 @@ const ProfilesTab: React.FC<ProfilesTabProps> = ({
   onConfigurePermissions,
   onDeleteProfile
 }) => {
+  const [profileToDelete, setProfileToDelete] = useState<Profile | null>(null);
+
+  const handleDeleteClick = (profile: Profile, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setProfileToDelete(profile);
+  };
+
+  const handleConfirmDelete = () => {
+    if (profileToDelete) {
+      onDeleteProfile(profileToDelete);
+      setProfileToDelete(null);
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -33,10 +48,7 @@ const ProfilesTab: React.FC<ProfilesTabProps> = ({
                 <Button
                   variant="ghost"
                   size="icon"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onDeleteProfile(profile);
-                  }}
+                  onClick={(e) => handleDeleteClick(profile, e)}
                   title="Excluir perfil"
                 >
                   <Trash className="h-4 w-4 text-destructive" />
@@ -72,6 +84,26 @@ const ProfilesTab: React.FC<ProfilesTabProps> = ({
           Nenhum perfil encontrado neste grupo
         </p>
       )}
+
+      <AlertDialog open={!!profileToDelete} onOpenChange={(open) => !open && setProfileToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir o perfil "{profileToDelete?.name}"? Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={handleConfirmDelete}
+              className="bg-destructive hover:bg-destructive/90"
+            >
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
