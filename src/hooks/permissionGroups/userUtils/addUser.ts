@@ -64,10 +64,18 @@ export const addUserToProfile = async (profileId: string, userId: string) => {
       return false;
     }
 
-    // Insert user to profile
+    // Insert user to profile - let's log the exact values being inserted
+    console.log('Inserindo relação user_profiles com:', {
+      profile_id: profileId,
+      user_id: userId
+    });
+    
     const { error } = await supabase
       .from('user_profiles')
-      .insert([{ profile_id: profileId, user_id: userId }]);
+      .insert([{ 
+        profile_id: profileId, 
+        user_id: userId 
+      }]);
 
     if (error) {
       console.error('Erro ao adicionar usuário ao perfil:', error);
@@ -81,6 +89,7 @@ export const addUserToProfile = async (profileId: string, userId: string) => {
     
     return true;
   } catch (error: any) {
+    console.error('Erro na função addUserToProfile:', error);
     toast({
       variant: "destructive",
       title: "Erro ao adicionar usuário",

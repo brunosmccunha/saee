@@ -17,6 +17,7 @@ export const findUserByIdentifier = async (identifier: string) => {
       .maybeSingle();
     
     if (userError) {
+      console.error('Erro ao buscar usuário:', userError);
       throw userError;
     }
     

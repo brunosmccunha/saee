@@ -38,6 +38,7 @@ const AddUserForm: React.FC<AddUserFormProps> = ({
     try {
       const user = await onSearch(identifier);
       if (user) {
+        console.log('Usuário encontrado no formulário:', user);
         setFoundUser(user);
       } else {
         setError('Usuário não encontrado. Verifique o identificador (matrícula/CPF) e tente novamente.');
@@ -55,6 +56,7 @@ const AddUserForm: React.FC<AddUserFormProps> = ({
     
     setIsAdding(true);
     try {
+      console.log('Adicionando usuário ao perfil:', foundUser.id, profile.id);
       await onAdd(profile.id, foundUser.id);
       resetForm();
       onClose();
