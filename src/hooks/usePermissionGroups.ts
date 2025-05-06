@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { Group, Profile } from '@/types/permissionGroups';
 import { useGroups } from './permissionGroups/useGroups';
@@ -12,7 +13,8 @@ export const usePermissionGroups = () => {
     groups,
     loading: groupsLoading,
     fetchGroups,
-    createGroup
+    createGroup,
+    deleteGroup
   } = useGroups();
   
   const {
@@ -21,7 +23,8 @@ export const usePermissionGroups = () => {
     loading: profilesLoading,
     fetchProfiles,
     selectProfile,
-    createProfile
+    createProfile,
+    deleteProfile
   } = useProfiles();
   
   const {
@@ -56,6 +59,20 @@ export const usePermissionGroups = () => {
     return updatedProfile;
   };
 
+  // Handle deleting a group
+  const handleDeleteGroup = async (group: Group) => {
+    const success = await deleteGroup(group.id);
+    if (success && selectedGroup?.id === group.id) {
+      setSelectedGroup(null);
+    }
+    return success;
+  };
+
+  // Handle deleting a profile
+  const handleDeleteProfile = async (profile: Profile) => {
+    return await deleteProfile(profile.id);
+  };
+
   // Load groups when the hook is first used
   useEffect(() => {
     fetchGroups();
@@ -79,6 +96,8 @@ export const usePermissionGroups = () => {
     savePermissions,
     addUserToProfile,
     removeUserFromProfile,
-    findUserByIdentifier
+    findUserByIdentifier,
+    deleteGroup: handleDeleteGroup,
+    deleteProfile: handleDeleteProfile
   };
 };

@@ -1,13 +1,11 @@
 
 import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 
 /**
  * Removes a user from a profile
  */
 export const removeUserFromProfile = async (userProfileId: string) => {
-  const { toast } = useToast();
-  
   try {
     console.log('Removendo usuário do perfil, id:', userProfileId);
     // Obter o perfil_id antes de remover para poder atualizar a lista depois

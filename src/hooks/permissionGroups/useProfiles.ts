@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -96,12 +95,95 @@ export const useProfiles = (): UseProfilesReturn => {
     }
   };
 
+  // Delete a profile
+  const deleteProfile = async (id: string) => {
+    try {
+      console.log('Excluindo perfil:', id);
+      
+      // Check if profile has users
+      const { data: users, error: checkError } = await supabase
+        .from('user_profiles')
+        .select('id')
+        .eq('profile_id', id);
+        
+      if (checkError) {
+        console.error('Erro ao verificar usuários do perfil:', checkError);
+        throw checkError;
+      }
+        
+      if (users && users.length > 0) {
+        toast({
+          variant: "destructive",
+          title: "Perfil possui usuários",
+          description: `O perfil possui ${users.length} usuário(s) associado(s). Remova os usuários antes de excluir o perfil.`,
+        });
+        return { success: false, groupId: null };
+      }
+        
+      // Get group ID before deleting
+      const { data: profileData, error: profileError } = await supabase
+        .from('profiles')
+        .select('group_id')
+        .eq('id', id)
+        .single();
+        
+      if (profileError) {
+        console.error('Erro ao buscar informações do perfil:', profileError);
+        throw profileError;
+      }
+        
+      const groupId = profileData.group_id;
+
+      // Delete permissions first
+      const { error: permError } = await supabase
+        .from('permissions')
+        .delete()
+        .eq('profile_id', id);
+        
+      if (permError) {
+        console.error('Erro ao excluir permissões do perfil:', permError);
+        throw permError;
+      }
+        
+      // Then delete profile
+      const { error } = await supabase
+        .from('profiles')
+        .delete()
+        .eq('id', id);
+
+      if (error) {
+        console.error('Erro ao excluir perfil:', error);
+        throw error;
+      }
+        
+      toast({
+        title: "Perfil excluído",
+        description: "Perfil excluído com sucesso",
+      });
+        
+      if (selectedProfile?.id === id) {
+        setSelectedProfile(null);
+      }
+        
+      await fetchProfiles(groupId);
+      return { success: true, groupId };
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao excluir perfil",
+        description: error.message,
+      });
+      return { success: false, groupId: null };
+    }
+  };
+
   return {
     profiles,
     selectedProfile,
     loading,
     fetchProfiles,
     selectProfile,
-    createProfile
+    createProfile,
+    deleteProfile
   };
 };

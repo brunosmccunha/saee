@@ -27,7 +27,9 @@ const PermissionGroups: React.FC = () => {
     savePermissions,
     addUserToProfile,
     removeUserFromProfile,
-    findUserByIdentifier
+    findUserByIdentifier,
+    deleteGroup,
+    deleteProfile
   } = usePermissionGroups();
 
   const [isGroupFormOpen, setIsGroupFormOpen] = useState(false);
@@ -61,6 +63,14 @@ const PermissionGroups: React.FC = () => {
     });
   };
 
+  const handleDeleteGroup = async (group: any) => {
+    await deleteGroup(group);
+  };
+
+  const handleDeleteProfile = async (profile: any) => {
+    await deleteProfile(profile);
+  };
+
   return (
     <MainLayout>
       <div className="space-y-6">
@@ -87,6 +97,7 @@ const PermissionGroups: React.FC = () => {
             selectedGroup={selectedGroup}
             loading={loading}
             onSelectGroup={selectGroup}
+            onDeleteGroup={handleDeleteGroup}
           />
 
           {/* Profiles and Users */}
@@ -101,6 +112,7 @@ const PermissionGroups: React.FC = () => {
             onConfigurePermissions={handleConfigurePermissions}
             onAddUser={() => setIsAddUserFormOpen(true)}
             onRemoveUser={handleRemoveUser}
+            onDeleteProfile={handleDeleteProfile}
           />
         </div>
       </div>

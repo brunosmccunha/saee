@@ -19,6 +19,7 @@ interface ProfilesAndUsersProps {
   onConfigurePermissions: (profile: Profile) => void;
   onAddUser: () => void;
   onRemoveUser: (userProfileId: string) => void;
+  onDeleteProfile: (profile: Profile) => void;
 }
 
 const ProfilesAndUsers: React.FC<ProfilesAndUsersProps> = ({
@@ -31,7 +32,8 @@ const ProfilesAndUsers: React.FC<ProfilesAndUsersProps> = ({
   onSelectProfile,
   onConfigurePermissions,
   onAddUser,
-  onRemoveUser
+  onRemoveUser,
+  onDeleteProfile
 }) => {
   return (
     <Card className="md:col-span-9">
@@ -72,6 +74,7 @@ const ProfilesAndUsers: React.FC<ProfilesAndUsersProps> = ({
                 loading={loading}
                 onSelectProfile={onSelectProfile}
                 onConfigurePermissions={onConfigurePermissions}
+                onDeleteProfile={onDeleteProfile}
               />
             </TabsContent>
             

@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -75,10 +74,63 @@ export const useGroups = (): UseGroupsReturn => {
     }
   };
 
+  // Delete a group
+  const deleteGroup = async (id: string) => {
+    try {
+      console.log('Excluindo grupo:', id);
+      
+      // Check if group has profiles
+      const { data: profiles, error: checkError } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('group_id', id);
+      
+      if (checkError) {
+        console.error('Erro ao verificar perfis do grupo:', checkError);
+        throw checkError;
+      }
+      
+      if (profiles && profiles.length > 0) {
+        toast({
+          variant: "destructive",
+          title: "Grupo possui perfis",
+          description: `O grupo possui ${profiles.length} perfil(is) associado(s). Remova os perfis antes de excluir o grupo.`,
+        });
+        return false;
+      }
+
+      const { error } = await supabase
+        .from('groups')
+        .delete()
+        .eq('id', id);
+
+      if (error) {
+        console.error('Erro ao excluir grupo:', error);
+        throw error;
+      }
+      
+      toast({
+        title: "Grupo excluído",
+        description: "Grupo excluído com sucesso",
+      });
+      
+      await fetchGroups();
+      return true;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao excluir grupo",
+        description: error.message,
+      });
+      return false;
+    }
+  };
+
   return {
     groups,
     loading,
     fetchGroups,
-    createGroup
+    createGroup,
+    deleteGroup
   };
 };
