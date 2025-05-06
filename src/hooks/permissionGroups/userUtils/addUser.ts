@@ -9,7 +9,24 @@ export const addUserToProfile = async (profileId: string, userId: string) => {
   try {
     console.log('Adicionando usuário ao perfil:', userId, profileId);
     
-    // Check if user exists in users table first
+    // Check if profile exists first
+    const { data: profileData, error: profileError } = await supabase
+      .from('profiles')
+      .select('id')
+      .eq('id', profileId)
+      .single();
+    
+    if (profileError) {
+      console.error('Erro ao verificar perfil:', profileError);
+      toast({
+        variant: "destructive",
+        title: "Perfil não encontrado",
+        description: "O perfil informado não existe na base de dados.",
+      });
+      return false;
+    }
+    
+    // Check if user exists in users table
     const { data: userData, error: userError } = await supabase
       .from('users')
       .select('id')

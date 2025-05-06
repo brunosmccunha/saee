@@ -22,12 +22,7 @@ export const findUserByIdentifier = async (identifier: string) => {
     
     if (userData) {
       console.log('Usuário encontrado:', userData);
-      return {
-        id: userData.id,
-        name: userData.name,
-        identifier: userData.identifier,
-        email: userData.email
-      };
+      return userData;
     }
     
     toast({
