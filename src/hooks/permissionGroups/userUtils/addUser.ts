@@ -9,7 +9,17 @@ export const addUserToProfile = async (profileId: string, userId: string) => {
   try {
     console.log('Adicionando usuário ao perfil:', userId, profileId);
     
-    // Check if profile exists first
+    // First, verify that we have valid IDs
+    if (!profileId || !userId) {
+      toast({
+        variant: "destructive",
+        title: "Dados inválidos",
+        description: "ID do perfil ou do usuário inválidos.",
+      });
+      return false;
+    }
+    
+    // Check if profile exists
     const { data: profileData, error: profileError } = await supabase
       .from('profiles')
       .select('id')
@@ -26,15 +36,16 @@ export const addUserToProfile = async (profileId: string, userId: string) => {
       return false;
     }
     
-    // Check if user exists in users table
+    // Check if user exists in users table with detailed logging
+    console.log('Verificando existência do usuário com ID:', userId);
     const { data: userData, error: userError } = await supabase
       .from('users')
-      .select('id')
+      .select('id, name, email')
       .eq('id', userId)
       .single();
     
-    if (userError) {
-      console.error('Erro ao verificar usuário:', userError);
+    if (userError || !userData) {
+      console.error('Erro ou usuário não encontrado:', userError || 'Usuário não encontrado');
       toast({
         variant: "destructive",
         title: "Usuário não encontrado",
@@ -42,6 +53,8 @@ export const addUserToProfile = async (profileId: string, userId: string) => {
       });
       return false;
     }
+    
+    console.log('Usuário encontrado:', userData);
     
     // Check if user already has this profile
     const { data: existingUsers, error: checkError } = await supabase
@@ -64,7 +77,7 @@ export const addUserToProfile = async (profileId: string, userId: string) => {
       return false;
     }
 
-    // Insert user to profile - let's log the exact values being inserted
+    // Insert user to profile with detailed logging
     console.log('Inserindo relação user_profiles com:', {
       profile_id: profileId,
       user_id: userId
