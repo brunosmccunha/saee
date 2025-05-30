@@ -23,129 +23,107 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const { toast } = useToast();
 
   useEffect(() => {
-    // Configura o listener para mudanças no estado de autenticação
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    console.log('Configurando listener de autenticação...');
+    
+    // Configura o listener para mudanças no estado de autenticação PRIMEIRO
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      console.log('Auth state change:', event, session?.user?.email);
       setSession(session);
       setUser(session?.user ?? null);
       setLoading(false);
     });
 
-    // Verifica sessão existente
+    // DEPOIS verifica sessão existente
     supabase.auth.getSession().then(({ data: { session } }) => {
+      console.log('Sessão existente:', session?.user?.email);
       setSession(session);
       setUser(session?.user ?? null);
       setLoading(false);
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      console.log('Removendo listener de autenticação');
+      subscription.unsubscribe();
+    };
   }, []);
 
   const signIn = async (email: string, password: string) => {
     try {
-      // Check if the user exists in our users table
+      setLoading(true);
+      
+      // Verificar se o usuário existe na nossa tabela de usuários
       const { data: userData, error: userError } = await supabase
         .from('users')
         .select('*')
         .eq('email', email)
         .single();
 
-      if (userError) {
-        console.error('Error fetching user:', userError);
+      if (userError || !userData) {
         throw new Error('Usuário não encontrado. Verifique seu e-mail.');
       }
 
-      if (!userData) {
-        throw new Error('Usuário não encontrado. Verifique seu e-mail.');
-      }
-
-      // For users created through the Users interface, attempt to sign in with Supabase Auth
-      const { error } = await supabase.auth.signInWithPassword({
+      // Tentar fazer login com Supabase Auth
+      const { error: signInError } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
 
-      // If there's no error, the sign in was successful
-      if (!error) {
-        toast({
-          title: "Login realizado com sucesso",
-          description: "Bem-vindo de volta!",
-        });
-        return;
-      }
-
-      // Handle auth errors
-      if (error.message === 'Invalid login credentials' || error.message === 'Email not confirmed') {
-        // Create a new auth user with the provided credentials
-        const { error: signUpError } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: {
-              name: userData.name,
+      if (signInError) {
+        // Se o usuário não existe no auth, criar automaticamente
+        if (signInError.message === 'Invalid login credentials') {
+          console.log('Criando credenciais de auth para usuário existente...');
+          
+          const { error: signUpError } = await supabase.auth.signUp({
+            email,
+            password,
+            options: {
+              data: {
+                name: userData.name,
+              },
+              emailRedirectTo: window.location.origin,
             },
-            emailRedirectTo: window.location.origin,
-          },
-        });
+          });
 
-        if (signUpError) {
-          console.error('Error creating auth user:', signUpError);
-          throw new Error('Erro ao criar credenciais de autenticação. Por favor, tente novamente.');
-        }
+          if (signUpError) {
+            throw new Error('Erro ao criar credenciais de autenticação.');
+          }
 
-        // Now try to sign in again without confirmation
-        const { error: secondSignInError } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
+          // Tentar login novamente
+          const { error: secondSignInError } = await supabase.auth.signInWithPassword({
+            email,
+            password,
+          });
 
-        if (secondSignInError) {
-          // If there's still an error, try to update the email confirmation status
-          // This is a workaround since we can't directly update the auth.users table
-          try {
-            // Final attempt - sign in with password
-            const { error: finalSignInError } = await supabase.auth.signInWithPassword({
-              email,
-              password,
-            });
-            
-            if (finalSignInError) {
-              console.error('Final sign in attempt failed:', finalSignInError);
-              throw new Error('Não foi possível fazer login. Por favor, entre em contato com o administrador.');
-            }
-            
-            toast({
-              title: "Login realizado com sucesso",
-              description: "Credenciais de autenticação criadas e login realizado com sucesso!",
-            });
-          } catch (innerError: any) {
-            console.error('Inner error during sign in:', innerError);
-            throw new Error('Erro ao fazer login. Por favor, tente novamente mais tarde.');
+          if (secondSignInError) {
+            throw secondSignInError;
           }
         } else {
-          toast({
-            title: "Login realizado com sucesso",
-            description: "Credenciais de autenticação criadas e login realizado com sucesso!",
-          });
+          throw signInError;
         }
-      } else {
-        // If it's some other error, throw it
-        throw error;
       }
+
+      toast({
+        title: "Login realizado com sucesso",
+        description: "Bem-vindo de volta!",
+      });
+      
     } catch (error: any) {
       console.error('Erro ao fazer login:', error);
       toast({
         variant: "destructive",
         title: "Erro ao fazer login",
-        description: error.message === 'Invalid login credentials' 
-          ? 'Credenciais inválidas. Verifique seu e-mail e senha.'
-          : error.message,
+        description: error.message || "Erro ao fazer login",
       });
       throw error;
+    } finally {
+      setLoading(false);
     }
   };
 
   const signUp = async (email: string, password: string, name: string) => {
     try {
+      setLoading(true);
+      
       const { error } = await supabase.auth.signUp({
         email,
         password,
@@ -153,7 +131,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           data: {
             name,
           },
-          // No email confirmation
           emailRedirectTo: window.location.origin,
         },
       });
@@ -167,7 +144,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         description: "Você já pode fazer login.",
       });
       
-      // Create user entry in users table
+      // Criar entrada na tabela de usuários
       await supabase.from('users').insert([{
         name: name,
         email: email,
@@ -184,6 +161,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         description: error.message,
       });
       throw error;
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -206,14 +185,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const createAdminUser = async (email: string, password: string, name: string) => {
     try {
       // Criar o usuário via auth
-      const { error: authError, data } = await supabase.auth.signUp({
+      const { error: authError } = await supabase.auth.signUp({
         email,
         password,
         options: {
           data: {
             name,
           },
-          // No email confirmation
           emailRedirectTo: window.location.origin,
         },
       });
