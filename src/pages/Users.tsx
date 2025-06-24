@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { MainLayout } from '@/components/layout/MainLayout';
+import MainLayout from '@/components/layout/MainLayout';
 import { UsersHeader } from '@/components/users/UsersHeader';
 import { UsersFilters } from '@/components/users/UsersFilters';
 import { UsersTable } from '@/components/users/UsersTable';
@@ -37,8 +37,11 @@ const Users = () => {
     setSelectedType(value);
   };
 
-  const handleDeleteUser = (user: User) => {
-    setUserToDelete(user);
+  const handleDeleteUser = (userId: string) => {
+    const user = users.find(u => u.id === userId);
+    if (user) {
+      setUserToDelete(user);
+    }
   };
 
   const handleDeleteConfirm = async () => {
@@ -50,6 +53,10 @@ const Users = () => {
 
   const handleViewUser = (user: User) => {
     setUserToView(user);
+  };
+
+  const handleCreateUser = async (userData: { name: string; type: string; identifier: string; email: string; password: string }) => {
+    await createUser(userData);
   };
 
   return (
@@ -74,13 +81,12 @@ const Users = () => {
         <NewUserForm
           open={showNewUserForm}
           onOpenChange={setShowNewUserForm}
-          onSubmit={createUser}
+          onSubmit={handleCreateUser}
         />
 
         <DeleteUserDialog
-          open={!!userToDelete}
+          isOpen={!!userToDelete}
           onOpenChange={() => setUserToDelete(null)}
-          user={userToDelete}
           onConfirm={handleDeleteConfirm}
         />
 
