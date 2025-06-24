@@ -15,6 +15,7 @@ const Users = () => {
   const [userToView, setUserToView] = useState<User | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedType, setSelectedType] = useState('all');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { users, loading, createUser, deleteUser } = useUsers();
 
@@ -56,7 +57,15 @@ const Users = () => {
   };
 
   const handleCreateUser = async (userData: { name: string; type: string; identifier: string; email: string; password: string }) => {
-    await createUser(userData);
+    setIsSubmitting(true);
+    try {
+      const success = await createUser(userData);
+      if (success) {
+        setShowNewUserForm(false);
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -79,9 +88,10 @@ const Users = () => {
         />
 
         <NewUserForm
-          open={showNewUserForm}
+          isOpen={showNewUserForm}
           onOpenChange={setShowNewUserForm}
           onSubmit={handleCreateUser}
+          isSubmitting={isSubmitting}
         />
 
         <DeleteUserDialog
