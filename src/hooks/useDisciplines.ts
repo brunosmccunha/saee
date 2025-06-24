@@ -1,0 +1,222 @@
+
+import { useState, useEffect } from 'react';
+import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
+
+export interface Discipline {
+  id: string;
+  name: string;
+  code: string;
+  description: string | null;
+  group_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UserDiscipline {
+  id: string;
+  user_id: string;
+  discipline_id: string;
+  role: string;
+  group_id: string | null;
+  created_at: string;
+  discipline?: Discipline;
+  user?: {
+    id: string;
+    name: string;
+    email: string;
+    identifier: string;
+  };
+}
+
+export const useDisciplines = () => {
+  const [disciplines, setDisciplines] = useState<Discipline[]>([]);
+  const [userDisciplines, setUserDisciplines] = useState<UserDiscipline[]>([]);
+  const [loading, setLoading] = useState(false);
+  const { toast } = useToast();
+
+  // Fetch all disciplines
+  const fetchDisciplines = async () => {
+    setLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('disciplines')
+        .select('*')
+        .order('name');
+
+      if (error) throw error;
+      
+      setDisciplines(data || []);
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao carregar disciplinas",
+        description: error.message,
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Fetch user-discipline relationships
+  const fetchUserDisciplines = async () => {
+    setLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('user_disciplines')
+        .select(`
+          *,
+          discipline:disciplines(*),
+          user:users(id, name, email, identifier)
+        `)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      
+      setUserDisciplines(data || []);
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao carregar relacionamentos",
+        description: error.message,
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Create a new discipline
+  const createDiscipline = async (disciplineData: { 
+    name: string; 
+    code: string; 
+    description?: string;
+    group_id?: string;
+  }) => {
+    try {
+      const { data, error } = await supabase
+        .from('disciplines')
+        .insert([disciplineData])
+        .select();
+
+      if (error) throw error;
+      
+      toast({
+        title: "Disciplina criada",
+        description: `Disciplina ${disciplineData.name} criada com sucesso`,
+      });
+      
+      await fetchDisciplines();
+      return true;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao criar disciplina",
+        description: error.message,
+      });
+      return false;
+    }
+  };
+
+  // Assign user to discipline
+  const assignUserToDiscipline = async (assignment: {
+    user_id: string;
+    discipline_id: string;
+    role: string;
+    group_id?: string;
+  }) => {
+    try {
+      const { data, error } = await supabase
+        .from('user_disciplines')
+        .insert([assignment])
+        .select();
+
+      if (error) throw error;
+      
+      toast({
+        title: "Professor atribuído",
+        description: "Professor atribuído à disciplina com sucesso",
+      });
+      
+      await fetchUserDisciplines();
+      return true;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao atribuir professor",
+        description: error.message,
+      });
+      return false;
+    }
+  };
+
+  // Remove user from discipline
+  const removeUserFromDiscipline = async (assignmentId: string) => {
+    try {
+      const { error } = await supabase
+        .from('user_disciplines')
+        .delete()
+        .eq('id', assignmentId);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Atribuição removida",
+        description: "Professor removido da disciplina com sucesso",
+      });
+      
+      await fetchUserDisciplines();
+      return true;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao remover atribuição",
+        description: error.message,
+      });
+      return false;
+    }
+  };
+
+  // Delete discipline
+  const deleteDiscipline = async (id: string) => {
+    try {
+      const { error } = await supabase
+        .from('disciplines')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Disciplina excluída",
+        description: "Disciplina excluída com sucesso",
+      });
+      
+      await fetchDisciplines();
+      return true;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao excluir disciplina",
+        description: error.message,
+      });
+      return false;
+    }
+  };
+
+  useEffect(() => {
+    fetchDisciplines();
+    fetchUserDisciplines();
+  }, []);
+
+  return {
+    disciplines,
+    userDisciplines,
+    loading,
+    fetchDisciplines,
+    fetchUserDisciplines,
+    createDiscipline,
+    assignUserToDiscipline,
+    removeUserFromDiscipline,
+    deleteDiscipline
+  };
+};

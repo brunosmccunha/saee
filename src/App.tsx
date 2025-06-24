@@ -14,6 +14,7 @@ import Users from "./pages/Users";
 import NotFound from "./pages/NotFound";
 import PermissionGroups from "./pages/PermissionGroups";
 import Courses from "./pages/Courses";
+import Disciplines from "./pages/Disciplines";
 import PEIModules from "./pages/PEIModules";
 import Reports from "./pages/Reports";
 import Demands from "./pages/Demands";
@@ -42,6 +43,7 @@ const App = () => (
             <Route path="/usuarios" element={<ProtectedRoute><Users /></ProtectedRoute>} />
             <Route path="/grupos-permissao" element={<ProtectedRoute><PermissionGroups /></ProtectedRoute>} />
             <Route path="/cursos" element={<ProtectedRoute><Courses /></ProtectedRoute>} />
+            <Route path="/disciplinas" element={<ProtectedRoute><Disciplines /></ProtectedRoute>} />
             <Route path="/modulos-pei" element={<ProtectedRoute><PEIModules /></ProtectedRoute>} />
             <Route path="/relatorios" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
             <Route path="/demandas" element={<ProtectedRoute><Demands /></ProtectedRoute>} />
