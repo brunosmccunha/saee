@@ -49,11 +49,11 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
         {/* Mobile sidebar */}
         <aside 
           className={cn(
-            "h-screen fixed left-0 top-0 bottom-0 pt-16 flex flex-col bg-white border-r shadow-lg transition-transform duration-300 z-50 w-64 md:hidden",
+            "h-screen fixed left-0 top-0 bottom-0 flex flex-col bg-white border-r shadow-lg transition-transform duration-300 z-50 w-64 md:hidden",
             collapsed ? "-translate-x-full" : "translate-x-0"
           )}
         >
-          <div className="flex items-center justify-between p-4 border-b">
+          <div className="flex items-center justify-between p-4 border-b mt-16">
             <h2 className="font-semibold">Menu</h2>
             <Button variant="ghost" size="icon" onClick={onToggle}>
               <X size={20} />
@@ -92,7 +92,7 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
   return (
     <aside 
       className={cn(
-        "h-screen fixed left-0 top-0 bottom-0 pt-16 flex flex-col bg-white border-r shadow-sm transition-all duration-300 hidden md:flex",
+        "h-full fixed left-0 top-16 bottom-0 flex flex-col bg-white border-r shadow-sm transition-all duration-300 hidden md:flex z-30",
         collapsed ? "w-16" : "w-64"
       )}
     >
