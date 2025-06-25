@@ -36,12 +36,12 @@ const Header: React.FC<HeaderProps> = ({ userName, onToggleSidebar }) => {
     <header className="w-full py-3 px-4 border-b bg-white shadow-sm fixed top-0 left-0 right-0 z-50">
       <div className="container mx-auto flex justify-between items-center">
         <div className="flex items-center gap-3">
-          {isMobile && (
+          {isMobile && onToggleSidebar && (
             <Button
               variant="ghost"
               size="icon"
               onClick={onToggleSidebar}
-              className="md:hidden"
+              className="flex md:hidden"
             >
               <Menu size={20} />
             </Button>

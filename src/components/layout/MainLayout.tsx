@@ -21,7 +21,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
   return (
     <div className="flex flex-col min-h-screen bg-gray-50">
       <Header onToggleSidebar={toggleSidebar} />
-      <div className="flex flex-1 pt-16">
+      <div className="flex flex-1">
         <Sidebar 
           collapsed={isMobile ? sidebarCollapsed : sidebarCollapsed} 
           onToggle={toggleSidebar}
@@ -29,7 +29,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
         />
         <main 
           className={cn(
-            "flex-1 transition-all duration-300",
+            "flex-1 transition-all duration-300 pt-16",
             isMobile 
               ? "ml-0" 
               : sidebarCollapsed 
