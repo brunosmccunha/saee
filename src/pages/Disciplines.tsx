@@ -57,16 +57,16 @@ const Disciplines = () => {
     <MainLayout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex justify-between items-center">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Disciplinas</h1>
-            <p className="text-muted-foreground">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Disciplinas</h1>
+            <p className="text-muted-foreground text-sm sm:text-base">
               Gerencie as disciplinas e suas atribuições de professores.
             </p>
           </div>
           <Button 
             onClick={() => setShowForm(true)} 
-            className="bg-brasil-green hover:bg-brasil-green/90"
+            className="bg-brasil-green hover:bg-brasil-green/90 w-full sm:w-auto"
           >
             <Plus className="mr-2 h-4 w-4" />
             Nova Disciplina

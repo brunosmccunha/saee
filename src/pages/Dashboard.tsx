@@ -10,17 +10,23 @@ const Dashboard: React.FC = () => {
     <MainLayout>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Dashboard</h1>
+          <p className="text-muted-foreground text-sm sm:text-base">
             Bem-vindo(a) ao Sistema PEI - Plano Educacional Individualizado.
           </p>
         </div>
         
         <Tabs defaultValue="overview" className="space-y-6">
-          <TabsList>
-            <TabsTrigger value="overview">Visão Geral</TabsTrigger>
-            <TabsTrigger value="my-peis">Meus PEIs</TabsTrigger>
-            <TabsTrigger value="my-demands">Minhas Demandas</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="overview" className="text-xs sm:text-sm">
+              Visão Geral
+            </TabsTrigger>
+            <TabsTrigger value="my-peis" className="text-xs sm:text-sm">
+              Meus PEIs
+            </TabsTrigger>
+            <TabsTrigger value="my-demands" className="text-xs sm:text-sm">
+              Minhas Demandas
+            </TabsTrigger>
           </TabsList>
           
           <TabsContent value="overview" className="space-y-6">

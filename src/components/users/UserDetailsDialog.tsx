@@ -11,6 +11,7 @@ import { User } from '@/hooks/useUsers';
 import { UserDisciplinesView } from './UserDisciplinesView';
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 interface UserDetailsDialogProps {
   open: boolean;
@@ -23,6 +24,8 @@ export const UserDetailsDialog: React.FC<UserDetailsDialogProps> = ({
   onOpenChange,
   user
 }) => {
+  const isMobile = useIsMobile();
+
   if (!user) return null;
 
   const formatDate = (dateString: string) => {
@@ -35,14 +38,14 @@ export const UserDetailsDialog: React.FC<UserDetailsDialogProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px]">
+      <DialogContent className={`${isMobile ? 'w-[95vw] max-w-[95vw] h-[90vh] max-h-[90vh]' : 'sm:max-w-[600px]'}`}>
         <DialogHeader>
           <DialogTitle>Detalhes do Usuário</DialogTitle>
         </DialogHeader>
         
-        <div className="space-y-6">
+        <div className="space-y-6 overflow-y-auto">
           {/* Informações Básicas */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className={`grid ${isMobile ? 'grid-cols-1' : 'grid-cols-2'} gap-4`}>
             <div>
               <h4 className="font-medium mb-2">Informações Pessoais</h4>
               <div className="space-y-2 text-sm">
@@ -50,7 +53,8 @@ export const UserDetailsDialog: React.FC<UserDetailsDialogProps> = ({
                   <span className="font-medium">Nome:</span> {user.name}
                 </div>
                 <div>
-                  <span className="font-medium">E-mail:</span> {user.email}
+                  <span className="font-medium">E-mail:</span> 
+                  <span className="break-all ml-1">{user.email}</span>
                 </div>
                 <div>
                   <span className="font-medium">Tipo:</span> {user.type}
@@ -70,7 +74,7 @@ export const UserDetailsDialog: React.FC<UserDetailsDialogProps> = ({
           </div>
         </div>
 
-        <div className="flex justify-end pt-4">
+        <div className="flex justify-end pt-4 border-t">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Fechar
           </Button>

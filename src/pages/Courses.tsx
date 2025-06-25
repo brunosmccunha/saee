@@ -81,22 +81,26 @@ const Courses: React.FC = () => {
   return (
     <MainLayout>
       <div className="space-y-6">
-        <CoursesHeader onAddClick={handleAddCourse} />
+        <div className="space-y-4">
+          <CoursesHeader onAddClick={handleAddCourse} />
 
-        <CourseFilters
-          selectedYear={selectedYear}
-          selectedSemester={selectedSemester}
-          handleYearFilter={handleYearFilter}
-          handleSemesterFilter={handleSemesterFilter}
-          availableYears={availableYears}
-        />
+          <CourseFilters
+            selectedYear={selectedYear}
+            selectedSemester={selectedSemester}
+            handleYearFilter={handleYearFilter}
+            handleSemesterFilter={handleSemesterFilter}
+            availableYears={availableYears}
+          />
+        </div>
 
-        <CoursesTable
-          courses={courses}
-          loading={loading}
-          onEdit={handleEditCourse}
-          onDelete={handleDeleteCourse}
-        />
+        <div className="overflow-x-auto">
+          <CoursesTable
+            courses={courses}
+            loading={loading}
+            onEdit={handleEditCourse}
+            onDelete={handleDeleteCourse}
+          />
+        </div>
       </div>
 
       <CourseForm
