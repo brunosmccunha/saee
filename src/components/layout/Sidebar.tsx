@@ -35,6 +35,13 @@ const navItems = [
 ];
 
 const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile = false }) => {
+  const handleNavClick = () => {
+    // Fecha o sidebar em mobile após navegação
+    if (isMobile && onToggle) {
+      onToggle();
+    }
+  };
+
   if (isMobile) {
     return (
       <>
@@ -67,7 +74,7 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
                   <li key={item.href}>
                     <NavLink
                       to={item.href}
-                      onClick={onToggle}
+                      onClick={handleNavClick}
                       className={({ isActive }) => cn(
                         "flex items-center gap-x-3 py-3 px-3 rounded-md text-sm font-medium transition-colors",
                         isActive 

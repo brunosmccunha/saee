@@ -23,7 +23,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
       <Header onToggleSidebar={toggleSidebar} />
       <div className="flex flex-1">
         <Sidebar 
-          collapsed={isMobile ? sidebarCollapsed : sidebarCollapsed} 
+          collapsed={sidebarCollapsed} 
           onToggle={toggleSidebar}
           isMobile={isMobile}
         />
