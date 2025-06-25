@@ -73,24 +73,25 @@ const PermissionGroups: React.FC = () => {
 
   return (
     <MainLayout>
-      <div className="space-y-6">
-        <div className="flex justify-between items-center">
+      <div className="space-y-4 sm:space-y-6">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Grupos de Permissão</h1>
-            <p className="text-muted-foreground">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Grupos de Permissão</h1>
+            <p className="text-muted-foreground text-sm sm:text-base">
               Gerencie os grupos de permissão e perfis de acesso dos usuários do sistema.
             </p>
           </div>
           <Button
             onClick={() => setIsGroupFormOpen(true)}
-            className="bg-brasil-green hover:bg-brasil-green/90"
+            className="bg-brasil-green hover:bg-brasil-green/90 w-full sm:w-auto"
+            size="sm"
           >
-            <Plus className="mr-2 h-4 w-4" />
-            Adicionar Grupo
+            <Plus className="mr-1 sm:mr-2 h-3 w-3 sm:h-4 sm:w-4" />
+            <span className="text-xs sm:text-sm">Adicionar Grupo</span>
           </Button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
           {/* Groups List */}
           <GroupsList
             groups={groups}

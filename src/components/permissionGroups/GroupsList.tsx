@@ -35,10 +35,10 @@ const GroupsList: React.FC<GroupsListProps> = ({
   };
 
   return (
-    <Card className="md:col-span-3">
-      <CardHeader>
-        <CardTitle>Grupos</CardTitle>
-        <CardDescription>Selecione um grupo para gerenciar seus perfis</CardDescription>
+    <Card className="lg:col-span-4">
+      <CardHeader className="pb-3">
+        <CardTitle className="text-lg sm:text-xl">Grupos</CardTitle>
+        <CardDescription className="text-sm">Selecione um grupo para gerenciar seus perfis</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="space-y-2">
@@ -46,23 +46,25 @@ const GroupsList: React.FC<GroupsListProps> = ({
             <div key={group.id} className="flex items-center space-x-2">
               <Button
                 variant={selectedGroup?.id === group.id ? "default" : "outline"}
-                className={`w-full justify-start ${selectedGroup?.id === group.id ? "bg-brasil-green hover:bg-brasil-green/90" : ""}`}
+                className={`w-full justify-start text-sm sm:text-base ${selectedGroup?.id === group.id ? "bg-brasil-green hover:bg-brasil-green/90" : ""}`}
+                size="sm"
                 onClick={() => onSelectGroup(group)}
               >
-                {group.name}
+                <span className="truncate">{group.name}</span>
               </Button>
               <Button 
                 variant="outline" 
                 size="icon"
+                className="shrink-0 w-8 h-8 sm:w-10 sm:h-10"
                 onClick={() => handleDeleteClick(group)}
                 title="Excluir grupo"
               >
-                <Trash className="h-4 w-4 text-destructive" />
+                <Trash className="h-3 w-3 sm:h-4 sm:w-4 text-destructive" />
               </Button>
             </div>
           ))}
           {groups.length === 0 && !loading && (
-            <p className="text-center text-muted-foreground py-4">
+            <p className="text-center text-muted-foreground py-4 text-sm">
               Nenhum grupo encontrado
             </p>
           )}

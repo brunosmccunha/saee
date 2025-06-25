@@ -39,39 +39,40 @@ const ProfilesTab: React.FC<ProfilesTabProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
         {profiles.map(profile => (
           <Card key={profile.id} className={`cursor-pointer transition-colors ${selectedProfile?.id === profile.id ? 'border-brasil-green' : ''}`}>
-            <div className="p-6">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-lg font-medium">{profile.name}</h3>
+            <div className="p-4 sm:p-6">
+              <div className="flex items-start justify-between mb-3">
+                <h3 className="text-sm sm:text-lg font-medium truncate pr-2">{profile.name}</h3>
                 <Button
                   variant="ghost"
                   size="icon"
+                  className="shrink-0 w-6 h-6 sm:w-8 sm:h-8 -mt-1"
                   onClick={(e) => handleDeleteClick(profile, e)}
                   title="Excluir perfil"
                 >
-                  <Trash className="h-4 w-4 text-destructive" />
+                  <Trash className="h-3 w-3 sm:h-4 sm:w-4 text-destructive" />
                 </Button>
               </div>
               <div className="space-y-2">
                 <Button
                   variant="outline"
                   size="sm"
-                  className="w-full"
+                  className="w-full text-xs sm:text-sm"
                   onClick={() => onSelectProfile(profile)}
                 >
-                  <Users className="mr-2 h-4 w-4" />
-                  Ver Usuários
+                  <Users className="mr-1 sm:mr-2 h-3 w-3 sm:h-4 sm:w-4" />
+                  <span>Ver Usuários</span>
                 </Button>
                 <Button
                   variant="outline"
                   size="sm"
-                  className="w-full"
+                  className="w-full text-xs sm:text-sm"
                   onClick={() => onConfigurePermissions(profile)}
                 >
-                  <Settings className="mr-2 h-4 w-4" />
-                  Configurar Permissões
+                  <Settings className="mr-1 sm:mr-2 h-3 w-3 sm:h-4 sm:w-4" />
+                  <span>Configurar Permissões</span>
                 </Button>
               </div>
             </div>
@@ -80,7 +81,7 @@ const ProfilesTab: React.FC<ProfilesTabProps> = ({
       </div>
       
       {profiles.length === 0 && !loading && (
-        <p className="text-center text-muted-foreground py-4">
+        <p className="text-center text-muted-foreground py-4 text-sm">
           Nenhum perfil encontrado neste grupo
         </p>
       )}

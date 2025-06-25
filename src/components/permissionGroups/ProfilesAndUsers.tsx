@@ -36,11 +36,11 @@ const ProfilesAndUsers: React.FC<ProfilesAndUsersProps> = ({
   onDeleteProfile
 }) => {
   return (
-    <Card className="md:col-span-9">
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <div>
-          <CardTitle>Perfis e Usuários</CardTitle>
-          <CardDescription>
+    <Card className="lg:col-span-8">
+      <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between space-y-2 sm:space-y-0 pb-3">
+        <div className="w-full sm:w-auto">
+          <CardTitle className="text-lg sm:text-xl">Perfis e Usuários</CardTitle>
+          <CardDescription className="text-sm">
             {selectedGroup 
               ? `Gerencie os perfis do grupo ${selectedGroup.name}` 
               : "Selecione um grupo para ver seus perfis"}
@@ -50,20 +50,20 @@ const ProfilesAndUsers: React.FC<ProfilesAndUsersProps> = ({
           <Button
             onClick={onAddProfile}
             size="sm"
-            className="bg-brasil-green hover:bg-brasil-green/90"
+            className="bg-brasil-green hover:bg-brasil-green/90 w-full sm:w-auto"
           >
-            <Plus className="mr-2 h-4 w-4" />
-            Adicionar Perfil
+            <Plus className="mr-1 sm:mr-2 h-3 w-3 sm:h-4 sm:w-4" />
+            <span className="text-xs sm:text-sm">Adicionar Perfil</span>
           </Button>
         )}
       </CardHeader>
       <CardContent>
         {selectedGroup ? (
           <Tabs defaultValue="profiles" className="space-y-4">
-            <TabsList>
-              <TabsTrigger value="profiles">Perfis</TabsTrigger>
+            <TabsList className="grid w-full grid-cols-1 sm:grid-cols-2">
+              <TabsTrigger value="profiles" className="text-xs sm:text-sm">Perfis</TabsTrigger>
               {selectedProfile && (
-                <TabsTrigger value="users">Usuários do Perfil</TabsTrigger>
+                <TabsTrigger value="users" className="text-xs sm:text-sm">Usuários do Perfil</TabsTrigger>
               )}
             </TabsList>
             
@@ -90,8 +90,8 @@ const ProfilesAndUsers: React.FC<ProfilesAndUsersProps> = ({
             )}
           </Tabs>
         ) : (
-          <div className="flex flex-col items-center justify-center h-40">
-            <p className="text-muted-foreground">
+          <div className="flex flex-col items-center justify-center h-32 sm:h-40">
+            <p className="text-muted-foreground text-sm text-center">
               Selecione um grupo para gerenciar seus perfis e usuários
             </p>
           </div>
