@@ -37,7 +37,7 @@ const navItems = [
 const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile = false }) => {
   const handleNavClick = () => {
     // Fecha o sidebar em mobile após navegação
-    if (isMobile && onToggle) {
+    if (isMobile && onToggle && !collapsed) {
       onToggle();
     }
   };
