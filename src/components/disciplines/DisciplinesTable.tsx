@@ -9,10 +9,17 @@ import {
   TableRow 
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { Pencil, Trash2, Users } from 'lucide-react';
+import { Pencil, Trash2, Users, MoreHorizontal } from 'lucide-react';
 import { Discipline } from '@/hooks/useDisciplines';
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 interface DisciplinesTableProps {
   disciplines: Discipline[];
@@ -29,6 +36,8 @@ export const DisciplinesTable: React.FC<DisciplinesTableProps> = ({
   onEdit,
   onManageUsers
 }) => {
+  const isMobile = useIsMobile();
+
   const formatDate = (dateString: string) => {
     try {
       return format(new Date(dateString), 'dd/MM/yyyy', { locale: pt });
@@ -39,102 +48,161 @@ export const DisciplinesTable: React.FC<DisciplinesTableProps> = ({
 
   if (loading) {
     return (
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Nome</TableHead>
-            <TableHead>Código</TableHead>
-            <TableHead className="hidden md:table-cell">Descrição</TableHead>
-            <TableHead className="hidden md:table-cell">Criado em</TableHead>
-            <TableHead className="text-right">Ações</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          <TableRow>
-            <TableCell colSpan={5} className="text-center py-8">
-              Carregando disciplinas...
-            </TableCell>
-          </TableRow>
-        </TableBody>
-      </Table>
+      <div className="w-full overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="min-w-[150px]">Nome</TableHead>
+              <TableHead className="min-w-[100px]">Código</TableHead>
+              {!isMobile && <TableHead className="min-w-[200px]">Descrição</TableHead>}
+              {!isMobile && <TableHead className="min-w-[120px]">Criado em</TableHead>}
+              <TableHead className="text-right min-w-[120px]">Ações</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            <TableRow>
+              <TableCell colSpan={isMobile ? 3 : 5} className="text-center py-8">
+                Carregando disciplinas...
+              </TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>
+      </div>
     );
   }
 
   if (disciplines.length === 0) {
     return (
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Nome</TableHead>
-            <TableHead>Código</TableHead>
-            <TableHead className="hidden md:table-cell">Descrição</TableHead>
-            <TableHead className="hidden md:table-cell">Criado em</TableHead>
-            <TableHead className="text-right">Ações</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          <TableRow>
-            <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-              Nenhuma disciplina encontrada.
-            </TableCell>
-          </TableRow>
-        </TableBody>
-      </Table>
+      <div className="w-full overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="min-w-[150px]">Nome</TableHead>
+              <TableHead className="min-w-[100px]">Código</TableHead>
+              {!isMobile && <TableHead className="min-w-[200px]">Descrição</TableHead>}
+              {!isMobile && <TableHead className="min-w-[120px]">Criado em</TableHead>}
+              <TableHead className="text-right min-w-[120px]">Ações</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            <TableRow>
+              <TableCell colSpan={isMobile ? 3 : 5} className="text-center py-8 text-muted-foreground">
+                Nenhuma disciplina encontrada.
+              </TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>
+      </div>
     );
   }
 
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Nome</TableHead>
-          <TableHead>Código</TableHead>
-          <TableHead className="hidden md:table-cell">Descrição</TableHead>
-          <TableHead className="hidden md:table-cell">Criado em</TableHead>
-          <TableHead className="text-right">Ações</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {disciplines.map(discipline => (
-          <TableRow key={discipline.id}>
-            <TableCell className="font-medium">{discipline.name}</TableCell>
-            <TableCell>{discipline.code}</TableCell>
-            <TableCell className="hidden md:table-cell">
-              {discipline.description || '-'}
-            </TableCell>
-            <TableCell className="hidden md:table-cell">
-              {formatDate(discipline.created_at)}
-            </TableCell>
-            <TableCell className="text-right">
-              <div className="flex justify-end gap-2">
-                <Button 
-                  variant="outline" 
-                  size="icon"
-                  onClick={() => onManageUsers && onManageUsers(discipline)}
-                  title="Gerenciar Professores"
-                >
-                  <Users className="h-4 w-4" />
-                </Button>
-                <Button 
-                  variant="outline" 
-                  size="icon"
-                  onClick={() => onEdit && onEdit(discipline)}
-                >
-                  <Pencil className="h-4 w-4" />
-                </Button>
-                <Button 
-                  variant="outline" 
-                  size="icon" 
-                  className="text-red-500 hover:text-red-700"
-                  onClick={() => onDelete(discipline.id)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </div>
-            </TableCell>
+    <div className="w-full overflow-x-auto">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="min-w-[150px]">Nome</TableHead>
+            <TableHead className="min-w-[100px]">Código</TableHead>
+            {!isMobile && <TableHead className="min-w-[200px]">Descrição</TableHead>}
+            {!isMobile && <TableHead className="min-w-[120px]">Criado em</TableHead>}
+            <TableHead className="text-right min-w-[120px]">Ações</TableHead>
           </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+        </TableHeader>
+        <TableBody>
+          {disciplines.map(discipline => (
+            <TableRow key={discipline.id}>
+              <TableCell className="font-medium">
+                <div>
+                  <div className="font-medium text-sm sm:text-base">{discipline.name}</div>
+                  {isMobile && (
+                    <div className="text-xs text-muted-foreground mt-1 space-y-1">
+                      {discipline.description && (
+                        <div className="flex items-start gap-1">
+                          <span className="font-medium shrink-0">Desc:</span>
+                          <span className="break-words">{discipline.description}</span>
+                        </div>
+                      )}
+                      <div className="flex items-center gap-1">
+                        <span className="font-medium">Criado:</span>
+                        <span>{formatDate(discipline.created_at)}</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </TableCell>
+              <TableCell className="text-sm font-mono">{discipline.code}</TableCell>
+              {!isMobile && (
+                <TableCell className="text-sm max-w-[200px]">
+                  <div className="truncate" title={discipline.description || '-'}>
+                    {discipline.description || '-'}
+                  </div>
+                </TableCell>
+              )}
+              {!isMobile && (
+                <TableCell className="text-sm">
+                  {formatDate(discipline.created_at)}
+                </TableCell>
+              )}
+              <TableCell className="text-right">
+                {isMobile ? (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-48">
+                      <DropdownMenuItem onClick={() => onManageUsers && onManageUsers(discipline)}>
+                        <Users className="mr-2 h-4 w-4" />
+                        Gerenciar Professores
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => onEdit && onEdit(discipline)}>
+                        <Pencil className="mr-2 h-4 w-4" />
+                        Editar
+                      </DropdownMenuItem>
+                      <DropdownMenuItem 
+                        onClick={() => onDelete(discipline.id)}
+                        className="text-red-600"
+                      >
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        Excluir
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                ) : (
+                  <div className="flex justify-end gap-1">
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      className="h-8 w-8 p-0"
+                      onClick={() => onManageUsers && onManageUsers(discipline)}
+                      title="Gerenciar Professores"
+                    >
+                      <Users className="h-3 w-3" />
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      className="h-8 w-8 p-0"
+                      onClick={() => onEdit && onEdit(discipline)}
+                    >
+                      <Pencil className="h-3 w-3" />
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      className="h-8 w-8 p-0 text-red-500 hover:text-red-700"
+                      onClick={() => onDelete(discipline.id)}
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
+                  </div>
+                )}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
   );
 };

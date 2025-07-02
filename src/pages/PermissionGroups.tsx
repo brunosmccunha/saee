@@ -11,8 +11,11 @@ import AddUserForm from '@/components/permissionGroups/AddUserForm';
 import { PermissionType } from '@/types/permissionGroups';
 import GroupsList from '@/components/permissionGroups/GroupsList';
 import ProfilesAndUsers from '@/components/permissionGroups/ProfilesAndUsers';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 const PermissionGroups: React.FC = () => {
+  const isMobile = useIsMobile();
+  
   const {
     groups,
     selectedGroup,
@@ -76,18 +79,18 @@ const PermissionGroups: React.FC = () => {
       <div className="space-y-4 sm:space-y-6">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Grupos de Permissão</h1>
-            <p className="text-muted-foreground text-sm sm:text-base">
+            <h1 className={`${isMobile ? 'text-xl' : 'text-xl sm:text-2xl'} font-bold tracking-tight`}>Grupos de Permissão</h1>
+            <p className={`text-muted-foreground ${isMobile ? 'text-sm' : 'text-sm sm:text-base'}`}>
               Gerencie os grupos de permissão e perfis de acesso dos usuários do sistema.
             </p>
           </div>
           <Button
             onClick={() => setIsGroupFormOpen(true)}
-            className="bg-brasil-green hover:bg-brasil-green/90 w-full sm:w-auto"
-            size="sm"
+            className={`bg-brasil-green hover:bg-brasil-green/90 ${isMobile ? 'w-full text-sm' : 'w-auto'}`}
+            size={isMobile ? 'sm' : 'default'}
           >
-            <Plus className="mr-1 sm:mr-2 h-3 w-3 sm:h-4 sm:w-4" />
-            <span className="text-xs sm:text-sm">Adicionar Grupo</span>
+            <Plus className={`${isMobile ? 'mr-1 h-3 w-3' : 'mr-2 h-4 w-4'}`} />
+            <span className={isMobile ? 'text-xs' : 'text-sm'}>Adicionar Grupo</span>
           </Button>
         </div>
 

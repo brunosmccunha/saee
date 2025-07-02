@@ -52,12 +52,12 @@ export const UsersTable: React.FC<UsersTableProps> = ({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Nome</TableHead>
-              <TableHead>Tipo</TableHead>
-              {!isMobile && <TableHead>Matrícula/CPF</TableHead>}
-              {!isMobile && <TableHead>E-mail</TableHead>}
-              {!isMobile && <TableHead>Cadastrado em</TableHead>}
-              <TableHead className="text-right">Ações</TableHead>
+              <TableHead className="min-w-[150px]">Nome</TableHead>
+              <TableHead className="min-w-[100px]">Tipo</TableHead>
+              {!isMobile && <TableHead className="min-w-[120px]">Matrícula/CPF</TableHead>}
+              {!isMobile && <TableHead className="min-w-[200px]">E-mail</TableHead>}
+              {!isMobile && <TableHead className="min-w-[120px]">Cadastrado em</TableHead>}
+              <TableHead className="text-right min-w-[100px]">Ações</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -78,12 +78,12 @@ export const UsersTable: React.FC<UsersTableProps> = ({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Nome</TableHead>
-              <TableHead>Tipo</TableHead>
-              {!isMobile && <TableHead>Matrícula/CPF</TableHead>}
-              {!isMobile && <TableHead>E-mail</TableHead>}
-              {!isMobile && <TableHead>Cadastrado em</TableHead>}
-              <TableHead className="text-right">Ações</TableHead>
+              <TableHead className="min-w-[150px]">Nome</TableHead>
+              <TableHead className="min-w-[100px]">Tipo</TableHead>
+              {!isMobile && <TableHead className="min-w-[120px]">Matrícula/CPF</TableHead>}
+              {!isMobile && <TableHead className="min-w-[200px]">E-mail</TableHead>}
+              {!isMobile && <TableHead className="min-w-[120px]">Cadastrado em</TableHead>}
+              <TableHead className="text-right min-w-[100px]">Ações</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -103,12 +103,12 @@ export const UsersTable: React.FC<UsersTableProps> = ({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Nome</TableHead>
-            <TableHead>Tipo</TableHead>
-            {!isMobile && <TableHead>Matrícula/CPF</TableHead>}
-            {!isMobile && <TableHead>E-mail</TableHead>}
-            {!isMobile && <TableHead>Cadastrado em</TableHead>}
-            <TableHead className="text-right">Ações</TableHead>
+            <TableHead className="min-w-[150px]">Nome</TableHead>
+            <TableHead className="min-w-[100px]">Tipo</TableHead>
+            {!isMobile && <TableHead className="min-w-[120px]">Matrícula/CPF</TableHead>}
+            {!isMobile && <TableHead className="min-w-[200px]">E-mail</TableHead>}
+            {!isMobile && <TableHead className="min-w-[120px]">Cadastrado em</TableHead>}
+            <TableHead className="text-right min-w-[100px]">Ações</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -116,28 +116,38 @@ export const UsersTable: React.FC<UsersTableProps> = ({
             <TableRow key={user.id}>
               <TableCell className="font-medium">
                 <div>
-                  <div className="font-medium">{user.name}</div>
+                  <div className="font-medium text-sm sm:text-base">{user.name}</div>
                   {isMobile && (
-                    <div className="text-sm text-muted-foreground">
-                      <div>{user.identifier}</div>
-                      <div>{user.email}</div>
+                    <div className="text-xs text-muted-foreground mt-1 space-y-1">
+                      <div className="flex items-center gap-1">
+                        <span className="font-medium">ID:</span>
+                        <span className="break-all">{user.identifier}</span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <span className="font-medium">Email:</span>
+                        <span className="break-all">{user.email}</span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <span className="font-medium">Cadastro:</span>
+                        <span>{formatDate(user.created_at)}</span>
+                      </div>
                     </div>
                   )}
                 </div>
               </TableCell>
-              <TableCell>{user.type}</TableCell>
-              {!isMobile && <TableCell>{user.identifier}</TableCell>}
-              {!isMobile && <TableCell>{user.email}</TableCell>}
-              {!isMobile && <TableCell>{formatDate(user.created_at)}</TableCell>}
+              <TableCell className="text-sm">{user.type}</TableCell>
+              {!isMobile && <TableCell className="text-sm">{user.identifier}</TableCell>}
+              {!isMobile && <TableCell className="text-sm break-all">{user.email}</TableCell>}
+              {!isMobile && <TableCell className="text-sm">{formatDate(user.created_at)}</TableCell>}
               <TableCell className="text-right">
                 {isMobile ? (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon">
+                      <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
                         <MoreHorizontal className="h-4 w-4" />
                       </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
+                    <DropdownMenuContent align="end" className="w-48">
                       <DropdownMenuItem onClick={() => onView && onView(user)}>
                         <Eye className="mr-2 h-4 w-4" />
                         Visualizar
@@ -156,28 +166,30 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                     </DropdownMenuContent>
                   </DropdownMenu>
                 ) : (
-                  <div className="flex justify-end gap-2">
+                  <div className="flex justify-end gap-1">
                     <Button 
                       variant="outline" 
-                      size="icon" 
+                      size="sm"
+                      className="h-8 w-8 p-0"
                       onClick={() => onView && onView(user)}
                     >
-                      <Eye className="h-4 w-4" />
+                      <Eye className="h-3 w-3" />
                     </Button>
                     <Button 
                       variant="outline" 
-                      size="icon"
+                      size="sm"
+                      className="h-8 w-8 p-0"
                       onClick={() => onEdit && onEdit(user)}
                     >
-                      <Pencil className="h-4 w-4" />
+                      <Pencil className="h-3 w-3" />
                     </Button>
                     <Button 
                       variant="outline" 
-                      size="icon" 
-                      className="text-red-500 hover:text-red-700"
+                      size="sm"
+                      className="h-8 w-8 p-0 text-red-500 hover:text-red-700"
                       onClick={() => onDelete(user.id)}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="h-3 w-3" />
                     </Button>
                   </div>
                 )}

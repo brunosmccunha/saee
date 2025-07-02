@@ -38,44 +38,54 @@ export const UserDetailsDialog: React.FC<UserDetailsDialogProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={`${isMobile ? 'w-[95vw] max-w-[95vw] h-[90vh] max-h-[90vh]' : 'sm:max-w-[600px]'}`}>
-        <DialogHeader>
-          <DialogTitle>Detalhes do Usuário</DialogTitle>
+      <DialogContent className={`max-w-4xl ${isMobile ? 'w-[95vw] max-w-[95vw] h-[90vh] max-h-[90vh] p-4' : 'sm:max-w-[600px] max-h-[80vh]'}`}>
+        <DialogHeader className={isMobile ? 'pb-2' : ''}>
+          <DialogTitle className={isMobile ? 'text-lg' : 'text-xl'}>Detalhes do Usuário</DialogTitle>
         </DialogHeader>
         
-        <div className="space-y-6 overflow-y-auto">
+        <div className={`space-y-4 overflow-y-auto ${isMobile ? 'flex-1' : ''}`}>
           {/* Informações Básicas */}
           <div className={`grid ${isMobile ? 'grid-cols-1' : 'grid-cols-2'} gap-4`}>
-            <div>
-              <h4 className="font-medium mb-2">Informações Pessoais</h4>
-              <div className="space-y-2 text-sm">
-                <div>
-                  <span className="font-medium">Nome:</span> {user.name}
+            <div className="space-y-3">
+              <h4 className={`font-semibold ${isMobile ? 'text-base' : 'text-lg'} text-gray-800 border-b pb-2`}>
+                Informações Pessoais
+              </h4>
+              <div className="space-y-3">
+                <div className="bg-gray-50 p-3 rounded-lg">
+                  <span className="block text-sm font-medium text-gray-600 mb-1">Nome</span>
+                  <span className={`${isMobile ? 'text-sm' : 'text-base'} text-gray-900`}>{user.name}</span>
                 </div>
-                <div>
-                  <span className="font-medium">E-mail:</span> 
-                  <span className="break-all ml-1">{user.email}</span>
+                <div className="bg-gray-50 p-3 rounded-lg">
+                  <span className="block text-sm font-medium text-gray-600 mb-1">E-mail</span>
+                  <span className={`${isMobile ? 'text-sm' : 'text-base'} text-gray-900 break-all`}>{user.email}</span>
                 </div>
-                <div>
-                  <span className="font-medium">Tipo:</span> {user.type}
+                <div className="bg-gray-50 p-3 rounded-lg">
+                  <span className="block text-sm font-medium text-gray-600 mb-1">Tipo</span>
+                  <span className={`${isMobile ? 'text-sm' : 'text-base'} text-gray-900`}>{user.type}</span>
                 </div>
-                <div>
-                  <span className="font-medium">Identificador:</span> {user.identifier}
+                <div className="bg-gray-50 p-3 rounded-lg">
+                  <span className="block text-sm font-medium text-gray-600 mb-1">Identificador</span>
+                  <span className={`${isMobile ? 'text-sm' : 'text-base'} text-gray-900`}>{user.identifier}</span>
                 </div>
-                <div>
-                  <span className="font-medium">Cadastrado em:</span> {formatDate(user.created_at)}
+                <div className="bg-gray-50 p-3 rounded-lg">
+                  <span className="block text-sm font-medium text-gray-600 mb-1">Cadastrado em</span>
+                  <span className={`${isMobile ? 'text-sm' : 'text-base'} text-gray-900`}>{formatDate(user.created_at)}</span>
                 </div>
               </div>
             </div>
 
-            <div>
+            <div className="space-y-3">
               <UserDisciplinesView user={user} isEditable={true} />
             </div>
           </div>
         </div>
 
-        <div className="flex justify-end pt-4 border-t">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+        <div className={`flex justify-end pt-4 border-t ${isMobile ? 'mt-auto' : ''}`}>
+          <Button 
+            variant="outline" 
+            onClick={() => onOpenChange(false)}
+            className={isMobile ? 'w-full' : ''}
+          >
             Fechar
           </Button>
         </div>
