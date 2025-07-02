@@ -1,91 +1,147 @@
 
 import React, { useState } from 'react';
-import MainLayout from '@/components/layout/MainLayout';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { UsersTable } from '@/components/users/UsersTable';
 import { UsersHeader } from '@/components/users/UsersHeader';
 import { UsersFilters } from '@/components/users/UsersFilters';
-import { UsersTable } from '@/components/users/UsersTable';
 import { NewUserForm } from '@/components/users/NewUserForm';
-import { DeleteUserDialog } from '@/components/users/DeleteUserDialog';
+import { EditUserDialog } from '@/components/users/EditUserDialog';
 import { UserDetailsDialog } from '@/components/users/UserDetailsDialog';
+import { DeleteUserDialog } from '@/components/users/DeleteUserDialog';
 import { useUsers, User } from '@/hooks/useUsers';
+import MainLayout from '@/components/layout/MainLayout';
+import { useToast } from '@/hooks/use-toast';
 
-const Users = () => {
+const Users: React.FC = () => {
+  const { users, loading, createUser, updateUser, deleteUser } = useUsers();
   const [showNewUserForm, setShowNewUserForm] = useState(false);
-  const [userToDelete, setUserToDelete] = useState<User | null>(null);
-  const [userToView, setUserToView] = useState<User | null>(null);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedType, setSelectedType] = useState('all');
+  const [showEditDialog, setShowEditDialog] = useState(false);
+  const [showDetailsDialog, setShowDetailsDialog] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const { users, loading, createUser, deleteUser } = useUsers();
-
-  // Filter users based on search term and type
-  const filteredUsers = users.filter(user => {
-    const matchesSearch = user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         user.identifier.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         user.email.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    const matchesType = selectedType === 'all' || user.type === selectedType;
-    
-    return matchesSearch && matchesType;
+  const [filters, setFilters] = useState({
+    search: '',
+    type: '',
   });
+  const { toast } = useToast();
 
-  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setSearchTerm(e.target.value);
+  const handleAddUser = () => {
+    setShowNewUserForm(true);
   };
 
-  const handleTypeChange = (value: string) => {
-    setSelectedType(value);
+  const handleEditUser = (user: User) => {
+    setSelectedUser(user);
+    setShowEditDialog(true);
+  };
+
+  const handleViewUser = (user: User) => {
+    setSelectedUser(user);
+    setShowDetailsDialog(true);
   };
 
   const handleDeleteUser = (userId: string) => {
     const user = users.find(u => u.id === userId);
     if (user) {
-      setUserToDelete(user);
+      setSelectedUser(user);
+      setShowDeleteDialog(true);
     }
   };
 
-  const handleDeleteConfirm = async () => {
-    if (userToDelete) {
-      await deleteUser(userToDelete.id);
-      setUserToDelete(null);
-    }
-  };
-
-  const handleViewUser = (user: User) => {
-    setUserToView(user);
-  };
-
-  const handleCreateUser = async (userData: { name: string; type: string; identifier: string; email: string; password: string }) => {
+  const handleCreateUser = async (userData: {
+    name: string;
+    type: string;
+    identifier: string;
+    email: string;
+    password: string;
+  }) => {
     setIsSubmitting(true);
     try {
       const success = await createUser(userData);
       if (success) {
         setShowNewUserForm(false);
+        toast({
+          title: "Usuário criado",
+          description: "Usuário criado com sucesso",
+        });
+      }
+      return success;
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleUpdateUser = async (userData: Partial<User>) => {
+    if (!selectedUser) return false;
+    
+    setIsSubmitting(true);
+    try {
+      const success = await updateUser(selectedUser.id, userData);
+      if (success) {
+        toast({
+          title: "Usuário atualizado",
+          description: "Usuário atualizado com sucesso",
+        });
+      }
+      return success;
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!selectedUser) return;
+    
+    setIsSubmitting(true);
+    try {
+      const success = await deleteUser(selectedUser.id);
+      if (success) {
+        setShowDeleteDialog(false);
+        setSelectedUser(null);
+        toast({
+          title: "Usuário excluído",
+          description: "Usuário excluído com sucesso",
+        });
       }
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  // Filter users based on search and type
+  const filteredUsers = users.filter(user => {
+    const matchesSearch = !filters.search || 
+      user.name.toLowerCase().includes(filters.search.toLowerCase()) ||
+      user.email.toLowerCase().includes(filters.search.toLowerCase()) ||
+      user.identifier.includes(filters.search);
+    
+    const matchesType = !filters.type || user.type === filters.type;
+    
+    return matchesSearch && matchesType;
+  });
+
   return (
     <MainLayout>
-      <div className="space-y-6">
-        <UsersHeader onAddUser={() => setShowNewUserForm(true)} />
+      <div className="space-y-4 sm:space-y-6">
+        <UsersHeader onAddClick={handleAddUser} />
         
-        <UsersFilters
-          searchTerm={searchTerm}
-          selectedType={selectedType}
-          onSearchChange={handleSearchChange}
-          onTypeChange={handleTypeChange}
-        />
+        <Card className="p-4 sm:p-6">
+          <UsersFilters 
+            filters={filters}
+            onFiltersChange={setFilters}
+          />
+        </Card>
 
-        <UsersTable
-          users={filteredUsers}
-          loading={loading}
-          onDelete={handleDeleteUser}
-          onView={handleViewUser}
-        />
+        <Card className="p-4 sm:p-6">
+          <UsersTable
+            users={filteredUsers}
+            loading={loading}
+            onEdit={handleEditUser}
+            onView={handleViewUser}
+            onDelete={handleDeleteUser}
+          />
+        </Card>
 
         <NewUserForm
           isOpen={showNewUserForm}
@@ -94,16 +150,24 @@ const Users = () => {
           isSubmitting={isSubmitting}
         />
 
-        <DeleteUserDialog
-          isOpen={!!userToDelete}
-          onOpenChange={() => setUserToDelete(null)}
-          onConfirm={handleDeleteConfirm}
+        <EditUserDialog
+          open={showEditDialog}
+          onOpenChange={setShowEditDialog}
+          user={selectedUser}
+          onSave={handleUpdateUser}
+          isSubmitting={isSubmitting}
         />
 
         <UserDetailsDialog
-          open={!!userToView}
-          onOpenChange={() => setUserToView(null)}
-          user={userToView}
+          open={showDetailsDialog}
+          onOpenChange={setShowDetailsDialog}
+          user={selectedUser}
+        />
+
+        <DeleteUserDialog
+          isOpen={showDeleteDialog}
+          onOpenChange={setShowDeleteDialog}
+          onConfirm={handleConfirmDelete}
         />
       </div>
     </MainLayout>

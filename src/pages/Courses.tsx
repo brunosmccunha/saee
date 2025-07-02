@@ -1,123 +1,113 @@
 
-import React, { useState, useEffect } from 'react';
-import MainLayout from '@/components/layout/MainLayout';
-import { useCourses } from '@/hooks/useCourses';
-import { useGroups } from '@/hooks/permissionGroups/useGroups';
-import { Course } from '@/types/courseTypes';
-import CourseForm from '@/components/courses/CourseForm';
+import React, { useState } from 'react';
+import { Card } from '@/components/ui/card';
 import CoursesHeader from '@/components/courses/CoursesHeader';
 import CourseFilters from '@/components/courses/CourseFilters';
 import CoursesTable from '@/components/courses/CoursesTable';
+import CourseForm from '@/components/courses/CourseForm';
 import DeleteCourseDialog from '@/components/courses/DeleteCourseDialog';
+import { useCourses, Course } from '@/hooks/useCourses';
+import { usePermissionGroups } from '@/hooks/usePermissionGroups';
+import MainLayout from '@/components/layout/MainLayout';
+import { useToast } from '@/hooks/use-toast';
 
 const Courses: React.FC = () => {
-  const {
-    courses,
-    loading,
+  const { 
+    courses, 
+    loading, 
+    createCourse, 
+    updateCourse, 
+    deleteCourse, 
+    filterCourses,
     selectedYear,
     selectedSemester,
-    createCourse,
-    updateCourse,
-    deleteCourse,
-    filterCourses,
     getAvailableYears
   } = useCourses();
-
-  const { groups, fetchGroups } = useGroups();
-
-  const [isFormOpen, setIsFormOpen] = useState(false);
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  
+  const { groups } = usePermissionGroups();
+  const [showCourseForm, setShowCourseForm] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
-  const [courseToDelete, setCourseToDelete] = useState<Course | null>(null);
-
-  const availableYears = getAvailableYears();
-
-  useEffect(() => {
-    // Carrega os grupos ao montar o componente
-    fetchGroups();
-  }, []);
-
-  const handleCreate = async (name: string, year: number, semester: number, groupId: string | null) => {
-    await createCourse(name, year, semester, groupId);
-  };
-
-  const handleUpdate = async (name: string, year: number, semester: number, groupId: string | null) => {
-    if (selectedCourse) {
-      await updateCourse(selectedCourse.id, name, year, semester, groupId);
-    }
-  };
-
-  const handleDelete = async () => {
-    if (courseToDelete) {
-      await deleteCourse(courseToDelete.id);
-      setCourseToDelete(null);
-    }
-    setIsDeleteDialogOpen(false);
-  };
-
-  const handleYearFilter = (value: string) => {
-    filterCourses(value === 'all' ? null : parseInt(value, 10), selectedSemester);
-  };
-
-  const handleSemesterFilter = (value: string) => {
-    filterCourses(selectedYear, value === 'all' ? null : parseInt(value, 10));
-  };
+  const { toast } = useToast();
 
   const handleAddCourse = () => {
     setSelectedCourse(null);
-    setIsFormOpen(true);
+    setShowCourseForm(true);
   };
 
   const handleEditCourse = (course: Course) => {
     setSelectedCourse(course);
-    setIsFormOpen(true);
+    setShowCourseForm(true);
   };
 
   const handleDeleteCourse = (course: Course) => {
-    setCourseToDelete(course);
-    setIsDeleteDialogOpen(true);
+    setSelectedCourse(course);
+    setShowDeleteDialog(true);
+  };
+
+  const handleSaveCourse = async (name: string, year: number, semester: number, groupId: string | null) => {
+    if (selectedCourse) {
+      // Update existing course
+      await updateCourse(selectedCourse.id, name, year, semester, groupId);
+    } else {
+      // Create new course
+      await createCourse(name, year, semester, groupId);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!selectedCourse) return;
+    
+    const success = await deleteCourse(selectedCourse.id);
+    if (success) {
+      setShowDeleteDialog(false);
+      setSelectedCourse(null);
+    }
+  };
+
+  const handleFilterChange = (year: number | null, semester: number | null) => {
+    filterCourses(year, semester);
   };
 
   return (
     <MainLayout>
-      <div className="space-y-6">
-        <div className="space-y-4">
-          <CoursesHeader onAddClick={handleAddCourse} />
-
+      <div className="space-y-4 sm:space-y-6">
+        <CoursesHeader onAddClick={handleAddCourse} />
+        
+        <Card className="p-4 sm:p-6">
           <CourseFilters
             selectedYear={selectedYear}
             selectedSemester={selectedSemester}
-            handleYearFilter={handleYearFilter}
-            handleSemesterFilter={handleSemesterFilter}
-            availableYears={availableYears}
+            availableYears={getAvailableYears()}
+            onFilterChange={handleFilterChange}
           />
-        </div>
+        </Card>
 
-        <div className="overflow-x-auto">
+        <Card className="p-4 sm:p-6">
           <CoursesTable
             courses={courses}
             loading={loading}
             onEdit={handleEditCourse}
             onDelete={handleDeleteCourse}
           />
-        </div>
+        </Card>
+
+        <CourseForm
+          open={showCourseForm}
+          onClose={() => setShowCourseForm(false)}
+          onSave={handleSaveCourse}
+          course={selectedCourse}
+          availableYears={getAvailableYears()}
+          groups={groups}
+        />
+
+        <DeleteCourseDialog
+          open={showDeleteDialog}
+          onOpenChange={setShowDeleteDialog}
+          onDelete={handleConfirmDelete}
+          course={selectedCourse}
+        />
       </div>
-
-      <CourseForm
-        open={isFormOpen}
-        onClose={() => setIsFormOpen(false)}
-        onSave={selectedCourse ? handleUpdate : handleCreate}
-        course={selectedCourse}
-        availableYears={availableYears}
-        groups={groups}
-      />
-
-      <DeleteCourseDialog
-        open={isDeleteDialogOpen}
-        onOpenChange={setIsDeleteDialogOpen}
-        onDelete={handleDelete}
-        course={courseToDelete}
-      />
     </MainLayout>
   );
 };

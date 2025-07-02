@@ -1,0 +1,162 @@
+
+import React, { useState, useEffect } from 'react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { User } from '@/hooks/useUsers';
+import { useIsMobile } from '@/hooks/use-mobile';
+
+interface EditUserDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  user: User | null;
+  onSave: (userData: Partial<User>) => Promise<boolean>;
+  isSubmitting: boolean;
+}
+
+export const EditUserDialog: React.FC<EditUserDialogProps> = ({
+  open,
+  onOpenChange,
+  user,
+  onSave,
+  isSubmitting
+}) => {
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    type: '',
+    identifier: '',
+  });
+  const isMobile = useIsMobile();
+
+  useEffect(() => {
+    if (user) {
+      setFormData({
+        name: user.name,
+        email: user.email,
+        type: user.type,
+        identifier: user.identifier,
+      });
+    }
+  }, [user]);
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleTypeChange = (value: string) => {
+    setFormData(prev => ({ ...prev, type: value }));
+  };
+
+  const handleSubmit = async () => {
+    if (!user) return;
+    
+    const success = await onSave({
+      id: user.id,
+      ...formData
+    });
+    
+    if (success) {
+      onOpenChange(false);
+    }
+  };
+
+  if (!user) return null;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className={`${isMobile ? 'w-[95vw] max-w-[95vw] max-h-[90vh]' : 'sm:max-w-md'}`}>
+        <DialogHeader>
+          <DialogTitle className={isMobile ? 'text-base' : 'text-lg'}>Editar Usuário</DialogTitle>
+        </DialogHeader>
+        
+        <div className="space-y-4 py-2">
+          <div className="space-y-2">
+            <Label htmlFor="name" className={isMobile ? 'text-sm' : ''}>Nome Completo</Label>
+            <Input
+              id="name"
+              name="name"
+              value={formData.name}
+              onChange={handleInputChange}
+              className={isMobile ? 'text-sm' : ''}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="email" className={isMobile ? 'text-sm' : ''}>E-mail</Label>
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              value={formData.email}
+              onChange={handleInputChange}
+              className={isMobile ? 'text-sm' : ''}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="type" className={isMobile ? 'text-sm' : ''}>Tipo de Usuário</Label>
+            <Select value={formData.type} onValueChange={handleTypeChange}>
+              <SelectTrigger className={isMobile ? 'text-sm' : ''}>
+                <SelectValue placeholder="Selecione o tipo" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Colaborador externo">Colaborador externo</SelectItem>
+                <SelectItem value="Estudante">Estudante</SelectItem>
+                <SelectItem value="Servidor">Servidor</SelectItem>
+                <SelectItem value="Responsável">Responsável</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="identifier" className={isMobile ? 'text-sm' : ''}>
+              {formData.type === 'Estudante' ? 'Matrícula' : 
+               formData.type === 'Servidor' ? 'Matrícula' : 'CPF'}
+            </Label>
+            <Input
+              id="identifier"
+              name="identifier"
+              value={formData.identifier}
+              onChange={handleInputChange}
+              className={isMobile ? 'text-sm' : ''}
+            />
+          </div>
+        </div>
+
+        <DialogFooter className={isMobile ? 'flex-col space-y-2' : ''}>
+          <Button 
+            variant="outline" 
+            onClick={() => onOpenChange(false)}
+            disabled={isSubmitting}
+            className={isMobile ? 'w-full' : ''}
+          >
+            Cancelar
+          </Button>
+          <Button 
+            onClick={handleSubmit}
+            disabled={isSubmitting}
+            className={`bg-brasil-green hover:bg-brasil-green/90 ${isMobile ? 'w-full' : ''}`}
+          >
+            {isSubmitting ? "Salvando..." : "Salvar"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};

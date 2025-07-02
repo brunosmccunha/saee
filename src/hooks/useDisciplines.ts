@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -117,6 +116,38 @@ export const useDisciplines = () => {
     }
   };
 
+  // Update a discipline
+  const updateDiscipline = async (id: string, disciplineData: { 
+    name: string; 
+    code: string; 
+    description?: string;
+    group_id?: string;
+  }) => {
+    try {
+      const { error } = await supabase
+        .from('disciplines')
+        .update(disciplineData)
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Disciplina atualizada",
+        description: "Disciplina atualizada com sucesso",
+      });
+      
+      await fetchDisciplines();
+      return true;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao atualizar disciplina",
+        description: error.message,
+      });
+      return false;
+    }
+  };
+
   // Assign user to discipline
   const assignUserToDiscipline = async (assignment: {
     user_id: string;
@@ -215,6 +246,7 @@ export const useDisciplines = () => {
     fetchDisciplines,
     fetchUserDisciplines,
     createDiscipline,
+    updateDiscipline,
     assignUserToDiscipline,
     removeUserFromDiscipline,
     deleteDiscipline
