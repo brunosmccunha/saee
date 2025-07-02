@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Header from './Header';
 import Sidebar from './Sidebar';
 import { cn } from '@/lib/utils';
@@ -12,8 +12,14 @@ interface MainLayoutProps {
 
 const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
   const isMobile = useIsMobile();
-  // Para mobile: iniciar fechado, para desktop: iniciar aberto
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(isMobile);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
+
+  // Ajusta o estado inicial baseado no dispositivo após o primeiro render
+  useEffect(() => {
+    if (isMobile !== undefined) {
+      setSidebarCollapsed(isMobile);
+    }
+  }, [isMobile]);
 
   const toggleSidebar = () => {
     setSidebarCollapsed(!sidebarCollapsed);
