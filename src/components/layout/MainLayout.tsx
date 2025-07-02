@@ -11,8 +11,9 @@ interface MainLayoutProps {
 }
 
 const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(true); // Iniciar fechado em mobile
   const isMobile = useIsMobile();
+  // Para mobile: iniciar fechado, para desktop: iniciar aberto
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(isMobile);
 
   const toggleSidebar = () => {
     setSidebarCollapsed(!sidebarCollapsed);

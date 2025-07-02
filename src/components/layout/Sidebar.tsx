@@ -111,7 +111,8 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
                 <NavLink
                   to={item.href}
                   className={({ isActive }) => cn(
-                    "flex items-center gap-x-2 py-2 px-3 rounded-md text-sm font-medium transition-colors",
+                    "flex items-center py-2 px-3 rounded-md text-sm font-medium transition-colors",
+                    collapsed ? "gap-x-0 justify-center" : "gap-x-2",
                     isActive 
                       ? "bg-brasil-green text-white" 
                       : "text-gray-700 hover:bg-gray-100"
