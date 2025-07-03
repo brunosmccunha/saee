@@ -69,9 +69,12 @@ const Disciplines: React.FC = () => {
     }
   };
 
-  const handleDeleteDiscipline = (discipline: Discipline) => {
-    setSelectedDiscipline(discipline);
-    setShowDeleteDialog(true);
+  const handleDeleteDiscipline = (disciplineId: string) => {
+    const discipline = disciplines.find(d => d.id === disciplineId);
+    if (discipline) {
+      setSelectedDiscipline(discipline);
+      setShowDeleteDialog(true);
+    }
   };
 
   const handleConfirmDelete = async () => {
@@ -120,7 +123,7 @@ const Disciplines: React.FC = () => {
         </Card>
 
         <DisciplineForm
-          isOpen={showCreateForm}
+          open={showCreateForm}
           onOpenChange={setShowCreateForm}
           onSubmit={handleCreateDiscipline}
           isSubmitting={isSubmitting}
@@ -143,7 +146,7 @@ const Disciplines: React.FC = () => {
 
         {selectedDiscipline && (
           <UserDisciplineManager
-            isOpen={showUserManager}
+            open={showUserManager}
             onOpenChange={setShowUserManager}
             discipline={selectedDiscipline}
           />

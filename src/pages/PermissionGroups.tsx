@@ -8,6 +8,7 @@ import GroupsList from '@/components/permissionGroups/GroupsList';
 import ProfilesAndUsers from '@/components/permissionGroups/ProfilesAndUsers';
 import GroupForm from '@/components/permissionGroups/GroupForm';
 import ProfileForm from '@/components/permissionGroups/ProfileForm';
+import AddUserForm from '@/components/permissionGroups/AddUserForm';
 import { usePermissionGroups } from '@/hooks/usePermissionGroups';
 import MainLayout from '@/components/layout/MainLayout';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -33,6 +34,7 @@ const PermissionGroups: React.FC = () => {
 
   const [showGroupForm, setShowGroupForm] = useState(false);
   const [showProfileForm, setShowProfileForm] = useState(false);
+  const [showAddUserForm, setShowAddUserForm] = useState(false);
   const isMobile = useIsMobile();
 
   const handleCreateGroup = async (name: string) => {
@@ -60,7 +62,11 @@ const PermissionGroups: React.FC = () => {
     await deleteProfile(profile);
   };
 
-  const handleAddUser = async (identifier: string) => {
+  const handleAddUser = () => {
+    setShowAddUserForm(true);
+  };
+
+  const handleSearchAndAddUser = async (identifier: string) => {
     if (!selectedProfile) return false;
     
     const user = await findUserByIdentifier(identifier);
@@ -136,15 +142,23 @@ const PermissionGroups: React.FC = () => {
         </div>
 
         <GroupForm
-          isOpen={showGroupForm}
+          open={showGroupForm}
           onOpenChange={setShowGroupForm}
           onSubmit={handleCreateGroup}
         />
 
         <ProfileForm
-          isOpen={showProfileForm}
+          open={showProfileForm}
           onOpenChange={setShowProfileForm}
           onSubmit={handleCreateProfile}
+        />
+
+        <AddUserForm
+          open={showAddUserForm}
+          profile={selectedProfile}
+          onClose={() => setShowAddUserForm(false)}
+          onSearch={findUserByIdentifier}
+          onAdd={handleSearchAndAddUser}
         />
       </div>
     </MainLayout>
