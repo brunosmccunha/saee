@@ -1,16 +1,15 @@
 
 import React, { useState } from 'react';
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogHeader, 
-  DialogTitle, 
-  DialogFooter 
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
 } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Eye as EyeIcon, EyeOff } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
   Select,
   SelectContent,
@@ -18,9 +17,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 interface NewUserFormProps {
-  isOpen: boolean;
+  open: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (userData: {
     name: string;
@@ -28,26 +28,25 @@ interface NewUserFormProps {
     identifier: string;
     email: string;
     password: string;
-  }) => Promise<void>;
+  }) => Promise<boolean>;
   isSubmitting: boolean;
 }
 
 export const NewUserForm: React.FC<NewUserFormProps> = ({
-  isOpen,
+  open,
   onOpenChange,
   onSubmit,
   isSubmitting
 }) => {
   const [formData, setFormData] = useState({
-    type: '',
-    identifier: '',
     name: '',
     email: '',
+    type: '',
+    identifier: '',
     password: '',
     confirmPassword: '',
   });
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const isMobile = useIsMobile();
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -59,7 +58,11 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
   };
 
   const handleSubmit = async () => {
-    await onSubmit({
+    if (formData.password !== formData.confirmPassword) {
+      return;
+    }
+    
+    const success = await onSubmit({
       name: formData.name,
       type: formData.type,
       identifier: formData.identifier,
@@ -67,29 +70,59 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
       password: formData.password
     });
     
-    // Reset form on successful submission
-    setFormData({
-      type: '',
-      identifier: '',
-      name: '',
-      email: '',
-      password: '',
-      confirmPassword: '',
-    });
+    if (success) {
+      setFormData({
+        name: '',
+        email: '',
+        type: '',
+        identifier: '',
+        password: '',
+        confirmPassword: '',
+      });
+      onOpenChange(false);
+    }
   };
 
+  const isFormValid = formData.name && formData.email && formData.type && 
+                     formData.identifier && formData.password && 
+                     formData.password === formData.confirmPassword;
+
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className={`${isMobile ? 'w-[95vw] max-w-[95vw] max-h-[90vh]' : 'sm:max-w-md'}`}>
         <DialogHeader>
-          <DialogTitle>Adicionar Novo Usuário</DialogTitle>
+          <DialogTitle className={isMobile ? 'text-base' : 'text-lg'}>Adicionar Novo Usuário</DialogTitle>
         </DialogHeader>
+        
         <div className="space-y-4 py-2">
           <div className="space-y-2">
-            <Label htmlFor="userType">Tipo de Usuário *</Label>
+            <Label htmlFor="name" className={isMobile ? 'text-sm' : ''}>Nome Completo</Label>
+            <Input
+              id="name"
+              name="name"
+              value={formData.name}
+              onChange={handleInputChange}
+              className={isMobile ? 'text-sm' : ''}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="email" className={isMobile ? 'text-sm' : ''}>E-mail</Label>
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              value={formData.email}
+              onChange={handleInputChange}
+              className={isMobile ? 'text-sm' : ''}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="type" className={isMobile ? 'text-sm' : ''}>Tipo de Usuário</Label>
             <Select value={formData.type} onValueChange={handleTypeChange}>
-              <SelectTrigger>
-                <SelectValue placeholder="Selecione o tipo de usuário" />
+              <SelectTrigger className={isMobile ? 'text-sm' : ''}>
+                <SelectValue placeholder="Selecione o tipo" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="Colaborador externo">Colaborador externo</SelectItem>
@@ -101,109 +134,62 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="identifier">
-              {formData.type === 'Estudante' ? 'Matrícula (11 dígitos) *' : 
-               formData.type === 'Servidor' ? 'Matrícula (7 dígitos) *' : 
-               'CPF (11 dígitos) *'}
+            <Label htmlFor="identifier" className={isMobile ? 'text-sm' : ''}>
+              {formData.type === 'Estudante' ? 'Matrícula' : 
+               formData.type === 'Servidor' ? 'Matrícula' : 'CPF'}
             </Label>
             <Input
               id="identifier"
               name="identifier"
-              type="text"
-              maxLength={formData.type === 'Servidor' ? 7 : 11}
-              placeholder={
-                formData.type === 'Estudante' ? 'Digite a matrícula do estudante' : 
-                formData.type === 'Servidor' ? 'Digite a matrícula do servidor' : 
-                'Digite o CPF (somente números)'
-              }
               value={formData.identifier}
               onChange={handleInputChange}
+              className={isMobile ? 'text-sm' : ''}
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="name">Nome Completo *</Label>
+            <Label htmlFor="password" className={isMobile ? 'text-sm' : ''}>Senha</Label>
             <Input
-              id="name"
-              name="name"
-              type="text"
-              placeholder="Digite o nome completo"
-              value={formData.name}
+              id="password"
+              name="password"
+              type="password"
+              value={formData.password}
               onChange={handleInputChange}
+              className={isMobile ? 'text-sm' : ''}
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="email">E-mail *</Label>
+            <Label htmlFor="confirmPassword" className={isMobile ? 'text-sm' : ''}>Confirmar Senha</Label>
             <Input
-              id="email"
-              name="email"
-              type="email"
-              placeholder="Digite o e-mail"
-              value={formData.email}
+              id="confirmPassword"
+              name="confirmPassword"
+              type="password"
+              value={formData.confirmPassword}
               onChange={handleInputChange}
+              className={isMobile ? 'text-sm' : ''}
             />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="password">Senha *</Label>
-            <div className="relative">
-              <Input
-                id="password"
-                name="password"
-                type={showPassword ? "text" : "password"}
-                placeholder="Digite a senha"
-                value={formData.password}
-                onChange={handleInputChange}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
-              >
-                {showPassword ? <EyeOff size={16} /> : <EyeIcon size={16} />}
-              </button>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              A senha deve ter pelo menos 8 caracteres, incluindo uma letra maiúscula, uma minúscula, um número e um caractere especial.
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="confirmPassword">Confirmar Senha *</Label>
-            <div className="relative">
-              <Input
-                id="confirmPassword"
-                name="confirmPassword"
-                type={showConfirmPassword ? "text" : "password"}
-                placeholder="Confirme a senha"
-                value={formData.confirmPassword}
-                onChange={handleInputChange}
-              />
-              <button
-                type="button"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
-              >
-                {showConfirmPassword ? <EyeOff size={16} /> : <EyeIcon size={16} />}
-              </button>
-            </div>
+            {formData.password && formData.confirmPassword && formData.password !== formData.confirmPassword && (
+              <p className="text-sm text-red-500">As senhas não conferem</p>
+            )}
           </div>
         </div>
-        <DialogFooter className="mt-4">
+
+        <DialogFooter className={isMobile ? 'flex-col space-y-2' : ''}>
           <Button 
             variant="outline" 
             onClick={() => onOpenChange(false)}
             disabled={isSubmitting}
+            className={isMobile ? 'w-full' : ''}
           >
             Cancelar
           </Button>
           <Button 
-            className="bg-brasil-green hover:bg-brasil-green/90"
             onClick={handleSubmit}
-            disabled={isSubmitting}
+            disabled={isSubmitting || !isFormValid}
+            className={`bg-brasil-green hover:bg-brasil-green/90 ${isMobile ? 'w-full' : ''}`}
           >
-            {isSubmitting ? "Salvando..." : "Salvar"}
+            {isSubmitting ? "Criando..." : "Criar Usuário"}
           </Button>
         </DialogFooter>
       </DialogContent>

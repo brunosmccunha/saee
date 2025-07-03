@@ -144,7 +144,7 @@ const Users: React.FC = () => {
         </Card>
 
         <NewUserForm
-          isOpen={showNewUserForm}
+          open={showNewUserForm}
           onOpenChange={setShowNewUserForm}
           onSubmit={handleCreateUser}
           isSubmitting={isSubmitting}
