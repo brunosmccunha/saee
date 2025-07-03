@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card } from '@/components/ui/card';
 import MainLayout from '@/components/layout/MainLayout';
@@ -7,15 +7,18 @@ import GroupsList from '@/components/permissionGroups/GroupsList';
 import ProfilesAndUsers from '@/components/permissionGroups/ProfilesAndUsers';
 import GroupForm from '@/components/permissionGroups/GroupForm';
 import ProfileForm from '@/components/permissionGroups/ProfileForm';
+import AddUserForm from '@/components/permissionGroups/AddUserForm';
 import { useGroups } from '@/hooks/permissionGroups/useGroups';
 import { useProfiles } from '@/hooks/permissionGroups/useProfiles';
 import { usePermissions } from '@/hooks/permissionGroups/usePermissions';
+import { useProfileUsers } from '@/hooks/permissionGroups/useProfileUsers';
 import { Group, Profile } from '@/types/permissionGroups';
 
 const PermissionGroups: React.FC = () => {
   const { 
     groups, 
     loading: groupsLoading, 
+    fetchGroups,
     createGroup, 
     updateGroup, 
     deleteGroup 
@@ -23,79 +26,124 @@ const PermissionGroups: React.FC = () => {
   
   const { 
     profiles, 
+    selectedProfile,
     loading: profilesLoading, 
+    fetchProfiles,
+    selectProfile,
     createProfile, 
     updateProfile, 
     deleteProfile 
   } = useProfiles();
 
   const { fetchPermissions } = usePermissions();
+  const { 
+    users, 
+    fetchProfileUsers, 
+    addUserToProfile, 
+    removeUserFromProfile,
+    findUserByIdentifier 
+  } = useProfileUsers();
 
+  const [selectedGroup, setSelectedGroup] = useState<Group | null>(null);
   const [showGroupForm, setShowGroupForm] = useState(false);
   const [showProfileForm, setShowProfileForm] = useState(false);
-  const [selectedGroup, setSelectedGroup] = useState<Group | null>(null);
-  const [selectedProfile, setSelectedProfile] = useState<Profile | null>(null);
+  const [showAddUserForm, setShowAddUserForm] = useState(false);
+  const [editingGroup, setEditingGroup] = useState<Group | null>(null);
+  const [editingProfile, setEditingProfile] = useState<Profile | null>(null);
+
+  // Load groups when component mounts
+  useEffect(() => {
+    fetchGroups();
+  }, []);
+
+  const handleSelectGroup = (group: Group) => {
+    console.log('Selecionando grupo:', group);
+    setSelectedGroup(group);
+    fetchProfiles(group.id);
+  };
 
   const handleAddGroup = () => {
-    setSelectedGroup(null);
+    setEditingGroup(null);
     setShowGroupForm(true);
   };
 
   const handleEditGroup = (group: Group) => {
-    setSelectedGroup(group);
+    setEditingGroup(group);
     setShowGroupForm(true);
   };
 
-  const handleSaveGroup = async (name: string): Promise<boolean> => {
-    try {
-      if (selectedGroup) {
-        await updateGroup(selectedGroup.id, name);
-      } else {
-        await createGroup(name);
-      }
-      setShowGroupForm(false);
-      return true;
-    } catch (error) {
-      return false;
+  const handleSaveGroup = async (name: string): Promise<void> => {
+    if (editingGroup) {
+      await updateGroup(editingGroup.id, name);
+    } else {
+      await createGroup(name);
+    }
+    setShowGroupForm(false);
+    setEditingGroup(null);
+  };
+
+  const handleDeleteGroup = async (group: Group) => {
+    await deleteGroup(group.id);
+    if (selectedGroup?.id === group.id) {
+      setSelectedGroup(null);
     }
   };
 
-  const handleDeleteGroup = async (groupId: string) => {
-    await deleteGroup(groupId);
-  };
-
   const handleAddProfile = () => {
-    setSelectedProfile(null);
+    setEditingProfile(null);
     setShowProfileForm(true);
   };
 
   const handleEditProfile = (profile: Profile) => {
-    setSelectedProfile(profile);
+    setEditingProfile(profile);
     setShowProfileForm(true);
   };
 
-  const handleSaveProfile = async (name: string, groupId: string): Promise<boolean> => {
+  const handleSelectProfile = async (profile: Profile) => {
+    const updatedProfile = await selectProfile(profile);
+    fetchProfileUsers(updatedProfile.id);
+  };
+
+  const handleSaveProfile = async (name: string): Promise<boolean> => {
+    if (!selectedGroup) return false;
+    
     try {
-      if (selectedProfile) {
-        await updateProfile(selectedProfile.id, name, groupId);
+      if (editingProfile) {
+        await updateProfile(editingProfile.id, name, selectedGroup.id);
       } else {
-        await createProfile(name, groupId);
+        await createProfile(name, selectedGroup.id);
       }
       setShowProfileForm(false);
+      setEditingProfile(null);
       return true;
     } catch (error) {
       return false;
     }
   };
 
-  const handleDeleteProfile = async (profileId: string) => {
-    await deleteProfile(profileId);
+  const handleDeleteProfile = async (profile: Profile) => {
+    await deleteProfile(profile.id);
   };
 
-  // Corrigir a função para corresponder à interface esperada
+  const handleAddUser = () => {
+    setShowAddUserForm(true);
+  };
+
   const handleAddUserToProfile = async (profileId: string, userId: string): Promise<void> => {
-    // Implementar lógica de adicionar usuário ao perfil
-    console.log('Adicionando usuário', userId, 'ao perfil', profileId);
+    await addUserToProfile(profileId, userId);
+    fetchProfileUsers(profileId);
+  };
+
+  const handleRemoveUser = async (userProfileId: string) => {
+    await removeUserFromProfile(userProfileId);
+    if (selectedProfile) {
+      fetchProfileUsers(selectedProfile.id);
+    }
+  };
+
+  const handleConfigurePermissions = (profile: Profile) => {
+    // Implementar navegação para configuração de permissões
+    console.log('Configurar permissões para:', profile);
   };
 
   return (
@@ -108,52 +156,57 @@ const PermissionGroups: React.FC = () => {
           </p>
         </div>
 
-        <Tabs defaultValue="groups" className="space-y-4">
-          <TabsList>
-            <TabsTrigger value="groups">Grupos</TabsTrigger>
-            <TabsTrigger value="profiles">Perfis e Usuários</TabsTrigger>
-          </TabsList>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-4">
+            <GroupsList
+              groups={groups}
+              selectedGroup={selectedGroup}
+              loading={groupsLoading}
+              onSelectGroup={handleSelectGroup}
+              onDeleteGroup={handleDeleteGroup}
+              onAddGroup={handleAddGroup}
+              onEditGroup={handleEditGroup}
+            />
+          </div>
 
-          <TabsContent value="groups">
-            <Card className="p-6">
-              <GroupsList
-                groups={groups}
-                loading={groupsLoading}
-                onAdd={handleAddGroup}
-                onEdit={handleEditGroup}
-                onDelete={handleDeleteGroup}
-              />
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="profiles">
-            <Card className="p-6">
-              <ProfilesAndUsers
-                profiles={profiles}
-                groups={groups}
-                loading={profilesLoading}
-                onAddProfile={handleAddProfile}
-                onEditProfile={handleEditProfile}
-                onDeleteProfile={handleDeleteProfile}
-                onAddUser={handleAddUserToProfile}
-              />
-            </Card>
-          </TabsContent>
-        </Tabs>
+          <div className="lg:col-span-8">
+            <ProfilesAndUsers
+              selectedGroup={selectedGroup}
+              profiles={profiles}
+              selectedProfile={selectedProfile}
+              users={users}
+              loading={profilesLoading}
+              onAddProfile={handleAddProfile}
+              onSelectProfile={handleSelectProfile}
+              onConfigurePermissions={handleConfigurePermissions}
+              onAddUser={handleAddUser}
+              onRemoveUser={handleRemoveUser}
+              onDeleteProfile={handleDeleteProfile}
+            />
+          </div>
+        </div>
 
         <GroupForm
           open={showGroupForm}
           onOpenChange={setShowGroupForm}
           onSubmit={handleSaveGroup}
-          group={selectedGroup}
+          group={editingGroup}
         />
 
         <ProfileForm
           open={showProfileForm}
           onOpenChange={setShowProfileForm}
           onSubmit={handleSaveProfile}
-          profile={selectedProfile}
+          profile={editingProfile}
           groups={groups}
+        />
+
+        <AddUserForm
+          open={showAddUserForm}
+          profile={selectedProfile}
+          onClose={() => setShowAddUserForm(false)}
+          onSearch={findUserByIdentifier}
+          onAdd={handleAddUserToProfile}
         />
       </div>
     </MainLayout>

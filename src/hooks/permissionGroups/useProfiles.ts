@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -64,7 +65,7 @@ export const useProfiles = (): UseProfilesReturn => {
   };
 
   // Create a new profile
-  const createProfile = async (groupId: string, name: string) => {
+  const createProfile = async (name: string, groupId: string) => {
     try {
       console.log('Criando perfil:', name, 'para o grupo:', groupId);
       const { data, error } = await supabase
@@ -89,6 +90,39 @@ export const useProfiles = (): UseProfilesReturn => {
       toast({
         variant: "destructive",
         title: "Erro ao criar perfil",
+        description: error.message,
+      });
+      return null;
+    }
+  };
+
+  // Update a profile
+  const updateProfile = async (id: string, name: string, groupId: string) => {
+    try {
+      console.log('Atualizando perfil:', id, name);
+      const { data, error } = await supabase
+        .from('profiles')
+        .update({ name, updated_at: new Date().toISOString() })
+        .eq('id', id)
+        .select();
+
+      if (error) {
+        console.error('Erro ao atualizar perfil:', error);
+        throw error;
+      }
+      
+      console.log('Perfil atualizado:', data);
+      toast({
+        title: "Perfil atualizado",
+        description: `Perfil ${name} atualizado com sucesso`,
+      });
+      
+      await fetchProfiles(groupId);
+      return data?.[0] || null;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao atualizar perfil",
         description: error.message,
       });
       return null;
@@ -184,6 +218,7 @@ export const useProfiles = (): UseProfilesReturn => {
     fetchProfiles,
     selectProfile,
     createProfile,
+    updateProfile,
     deleteProfile
   };
 };

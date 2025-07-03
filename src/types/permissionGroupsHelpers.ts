@@ -6,6 +6,7 @@ export interface UseGroupsReturn {
   loading: boolean;
   fetchGroups: () => Promise<void>;
   createGroup: (name: string) => Promise<Group | null>;
+  updateGroup: (id: string, name: string) => Promise<Group | null>;
   deleteGroup: (id: string) => Promise<boolean>;
 }
 
@@ -15,7 +16,8 @@ export interface UseProfilesReturn {
   loading: boolean;
   fetchProfiles: (groupId: string) => Promise<void>;
   selectProfile: (profile: Profile) => Promise<Profile>;
-  createProfile: (groupId: string, name: string) => Promise<Profile | null>;
+  createProfile: (name: string, groupId: string) => Promise<Profile | null>;
+  updateProfile: (id: string, name: string, groupId: string) => Promise<Profile | null>;
   deleteProfile: (id: string) => Promise<{ success: boolean, groupId: string | null }>;
 }
 

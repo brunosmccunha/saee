@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -74,6 +75,39 @@ export const useGroups = (): UseGroupsReturn => {
     }
   };
 
+  // Update a group
+  const updateGroup = async (id: string, name: string) => {
+    try {
+      console.log('Atualizando grupo:', id, name);
+      const { data, error } = await supabase
+        .from('groups')
+        .update({ name, updated_at: new Date().toISOString() })
+        .eq('id', id)
+        .select();
+
+      if (error) {
+        console.error('Erro ao atualizar grupo:', error);
+        throw error;
+      }
+      
+      console.log('Grupo atualizado:', data);
+      toast({
+        title: "Grupo atualizado",
+        description: `Grupo ${name} atualizado com sucesso`,
+      });
+      
+      await fetchGroups();
+      return data?.[0] || null;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao atualizar grupo",
+        description: error.message,
+      });
+      return null;
+    }
+  };
+
   // Delete a group
   const deleteGroup = async (id: string) => {
     try {
@@ -131,6 +165,7 @@ export const useGroups = (): UseGroupsReturn => {
     loading,
     fetchGroups,
     createGroup,
+    updateGroup,
     deleteGroup
   };
 };

@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Group } from '@/types/permissionGroups';
-import { Trash } from 'lucide-react';
+import { Trash, Plus, Edit } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useIsMobile } from '@/hooks/use-mobile';
 
@@ -13,6 +13,8 @@ interface GroupsListProps {
   loading: boolean;
   onSelectGroup: (group: Group) => void;
   onDeleteGroup: (group: Group) => void;
+  onAddGroup: () => void;
+  onEditGroup: (group: Group) => void;
 }
 
 const GroupsList: React.FC<GroupsListProps> = ({ 
@@ -20,7 +22,9 @@ const GroupsList: React.FC<GroupsListProps> = ({
   selectedGroup, 
   loading, 
   onSelectGroup,
-  onDeleteGroup
+  onDeleteGroup,
+  onAddGroup,
+  onEditGroup
 }) => {
   const [groupToDelete, setGroupToDelete] = useState<Group | null>(null);
   const isMobile = useIsMobile();
@@ -38,11 +42,21 @@ const GroupsList: React.FC<GroupsListProps> = ({
 
   return (
     <Card className="lg:col-span-4">
-      <CardHeader className={`${isMobile ? 'pb-2' : 'pb-3'}`}>
-        <CardTitle className={`${isMobile ? 'text-base' : 'text-lg sm:text-xl'}`}>Grupos</CardTitle>
-        <CardDescription className="text-xs sm:text-sm">
-          Selecione um grupo para gerenciar seus perfis
-        </CardDescription>
+      <CardHeader className={`${isMobile ? 'pb-2' : 'pb-3'} flex flex-row items-center justify-between`}>
+        <div>
+          <CardTitle className={`${isMobile ? 'text-base' : 'text-lg sm:text-xl'}`}>Grupos</CardTitle>
+          <CardDescription className="text-xs sm:text-sm">
+            Selecione um grupo para gerenciar seus perfis
+          </CardDescription>
+        </div>
+        <Button
+          onClick={onAddGroup}
+          size="sm"
+          className="bg-brasil-green hover:bg-brasil-green/90"
+        >
+          <Plus className="h-4 w-4 mr-1" />
+          Novo
+        </Button>
       </CardHeader>
       <CardContent className={isMobile ? 'px-3' : ''}>
         <div className="space-y-2">
@@ -58,6 +72,15 @@ const GroupsList: React.FC<GroupsListProps> = ({
                 onClick={() => onSelectGroup(group)}
               >
                 <span className="truncate">{group.name}</span>
+              </Button>
+              <Button 
+                variant="outline" 
+                size="sm"
+                className={`shrink-0 ${isMobile ? 'w-10 h-10 p-0' : 'w-11 h-11 p-0'}`}
+                onClick={() => onEditGroup(group)}
+                title="Editar grupo"
+              >
+                <Edit className={`${isMobile ? 'h-3 w-3' : 'h-4 w-4'}`} />
               </Button>
               <Button 
                 variant="outline" 
