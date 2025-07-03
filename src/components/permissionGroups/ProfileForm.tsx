@@ -6,12 +6,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 interface ProfileFormProps {
-  isOpen: boolean;
+  open: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (name: string) => Promise<boolean>;
 }
 
-const ProfileForm: React.FC<ProfileFormProps> = ({ isOpen, onOpenChange, onSubmit }) => {
+const ProfileForm: React.FC<ProfileFormProps> = ({ open, onOpenChange, onSubmit }) => {
   const [name, setName] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -29,7 +29,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ isOpen, onOpenChange, onSubmi
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Adicionar Perfil</DialogTitle>

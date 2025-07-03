@@ -19,18 +19,80 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { Eye, Pencil, Plus, Search } from 'lucide-react';
+import { Eye, Pencil, Plus, Search, Trash } from 'lucide-react';
+import { PEIForm, PEIFormData } from '@/components/peis/PEIForm';
+import { PEIDetailsDialog } from '@/components/peis/PEIDetailsDialog';
+import { DeletePEIDialog } from '@/components/peis/DeletePEIDialog';
+import { useIsMobile } from '@/hooks/use-mobile';
 
-// Dados simulados
-const peiData = [
-  { id: '1', studentName: 'João Silva', matriculation: '20210001', course: 'Engenharia Civil', status: 'Ativo', updatedAt: '15/03/2023' },
-  { id: '2', studentName: 'Maria Santos', matriculation: '20210015', course: 'Ciência da Computação', status: 'Ativo', updatedAt: '22/04/2023' },
-  { id: '3', studentName: 'Pedro Oliveira', matriculation: '20210022', course: 'Medicina', status: 'Em revisão', updatedAt: '10/05/2023' },
-  { id: '4', studentName: 'Ana Costa', matriculation: '20210037', course: 'Psicologia', status: 'Ativo', updatedAt: '05/06/2023' },
-  { id: '5', studentName: 'Lucas Ferreira', matriculation: '20210043', course: 'Administração', status: 'Inativo', updatedAt: '18/03/2023' },
+interface PEI {
+  id: string;
+  studentName: string;
+  matriculation: string;
+  course: string;
+  status: string;
+  updatedAt: string;
+  description?: string;
+  objectives?: string;
+  adaptations?: string;
+  evaluationMethods?: string;
+}
+
+// Dados simulados expandidos
+const initialPeiData: PEI[] = [
+  { 
+    id: '1', 
+    studentName: 'João Silva', 
+    matriculation: '20210001', 
+    course: 'Engenharia Civil', 
+    status: 'Ativo', 
+    updatedAt: '15/03/2023',
+    description: 'Estudante com deficiência visual parcial, necessita de adaptações para melhor aproveitamento das aulas.',
+    objectives: 'Desenvolver habilidades de cálculo estrutural e compreensão de projetos arquitetônicos.',
+    adaptations: 'Material em braile, software de leitura de tela, tempo adicional para provas.',
+    evaluationMethods: 'Provas orais complementares, projetos práticos com apoio tecnológico.'
+  },
+  { 
+    id: '2', 
+    studentName: 'Maria Santos', 
+    matriculation: '20210015', 
+    course: 'Ciência da Computação', 
+    status: 'Ativo', 
+    updatedAt: '22/04/2023',
+    description: 'Estudante com TDAH, apresenta dificuldades de concentração em aulas longas.',
+    objectives: 'Melhorar foco e produtividade em programação e resolução de problemas.',
+    adaptations: 'Pausas regulares, ambiente com menos distrações, divisão de tarefas em etapas menores.',
+    evaluationMethods: 'Avaliações fragmentadas, projetos práticos, apresentações orais.'
+  },
+  { 
+    id: '3', 
+    studentName: 'Pedro Oliveira', 
+    matriculation: '20210022', 
+    course: 'Medicina', 
+    status: 'Em revisão', 
+    updatedAt: '10/05/2023',
+    description: 'Estudante com deficiência auditiva, utiliza aparelho auditivo.',
+    objectives: 'Acompanhar adequadamente as aulas práticas e teóricas de medicina.',
+    adaptations: 'Intérprete de libras quando necessário, material visual complementar.',
+    evaluationMethods: 'Provas escritas com tempo adicional, avaliações práticas supervisionadas.'
+  },
+  { 
+    id: '4', 
+    studentName: 'Ana Costa', 
+    matriculation: '20210037', 
+    course: 'Psicologia', 
+    status: 'Ativo', 
+    updatedAt: '05/06/2023' 
+  },
+  { 
+    id: '5', 
+    studentName: 'Lucas Ferreira', 
+    matriculation: '20210043', 
+    course: 'Administração', 
+    status: 'Inativo', 
+    updatedAt: '18/03/2023' 
+  },
 ];
 
 const courseOptions = [
@@ -43,12 +105,16 @@ const courseOptions = [
 ];
 
 const PEIs: React.FC = () => {
+  const [peiData, setPeiData] = useState<PEI[]>(initialPeiData);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCourse, setSelectedCourse] = useState('all');
-  const [isNewPEIDialogOpen, setIsNewPEIDialogOpen] = useState(false);
-  const [newPEIMatriculation, setNewPEIMatriculation] = useState('');
-  const [isValidating, setIsValidating] = useState(false);
+  const [showPEIForm, setShowPEIForm] = useState(false);
+  const [showDetailsDialog, setShowDetailsDialog] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [selectedPEI, setSelectedPEI] = useState<PEI | null>(null);
+  const [editingPEI, setEditingPEI] = useState<PEI | null>(null);
   const { toast } = useToast();
+  const isMobile = useIsMobile();
 
   const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchTerm(e.target.value);
@@ -58,38 +124,103 @@ const PEIs: React.FC = () => {
     setSelectedCourse(value);
   };
 
-  const handleNewPEISubmit = () => {
-    if (!newPEIMatriculation) {
+  const handleCreatePEI = async (data: PEIFormData) => {
+    try {
+      const newPEI: PEI = {
+        id: (Date.now()).toString(),
+        studentName: data.studentName,
+        matriculation: data.matriculation,
+        course: data.course,
+        status: 'Ativo',
+        updatedAt: new Date().toLocaleDateString('pt-BR'),
+        description: data.description,
+        objectives: data.objectives,
+        adaptations: data.adaptations,
+        evaluationMethods: data.evaluationMethods
+      };
+
+      setPeiData(prev => [newPEI, ...prev]);
+      
+      toast({
+        title: "PEI criado",
+        description: `PEI para ${data.studentName} criado com sucesso.`,
+      });
+      
+      return true;
+    } catch (error) {
       toast({
         variant: "destructive",
-        title: "Campo obrigatório",
-        description: "Por favor, insira a matrícula do estudante.",
+        title: "Erro ao criar PEI",
+        description: "Ocorreu um erro ao criar o PEI. Tente novamente.",
       });
-      return;
+      return false;
     }
+  };
 
-    setIsValidating(true);
+  const handleEditPEI = async (data: PEIFormData) => {
+    if (!editingPEI) return false;
 
-    // Simulação de validação de matrícula
-    setTimeout(() => {
-      setIsValidating(false);
-      
-      // Simulando uma matrícula válida - em um cenário real, isso seria uma validação no backend
-      if (newPEIMatriculation === '20210050') {
-        toast({
-          title: "Matrícula válida",
-          description: "Redirecionando para o formulário de PEI...",
-        });
-        setIsNewPEIDialogOpen(false);
-        // Em um cenário real, redirecionaríamos para o formulário de criação do PEI
-      } else {
-        toast({
-          variant: "destructive",
-          title: "Matrícula inválida",
-          description: "A matrícula informada não foi encontrada ou o estudante não pertence ao seu grupo.",
-        });
-      }
-    }, 1000);
+    try {
+      const updatedPEI: PEI = {
+        ...editingPEI,
+        studentName: data.studentName,
+        matriculation: data.matriculation,
+        course: data.course,
+        updatedAt: new Date().toLocaleDateString('pt-BR'),
+        description: data.description,
+        objectives: data.objectives,
+        adaptations: data.adaptations,
+        evaluationMethods: data.evaluationMethods
+      };
+
+      setPeiData(prev => 
+        prev.map(pei => pei.id === editingPEI.id ? updatedPEI : pei)
+      );
+
+      toast({
+        title: "PEI atualizado",
+        description: `PEI de ${data.studentName} atualizado com sucesso.`,
+      });
+
+      setEditingPEI(null);
+      return true;
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao atualizar PEI",
+        description: "Ocorreu um erro ao atualizar o PEI. Tente novamente.",
+      });
+      return false;
+    }
+  };
+
+  const handleViewPEI = (pei: PEI) => {
+    setSelectedPEI(pei);
+    setShowDetailsDialog(true);
+  };
+
+  const handleEditClick = (pei: PEI) => {
+    setEditingPEI(pei);
+    setShowPEIForm(true);
+  };
+
+  const handleDeleteClick = (pei: PEI) => {
+    setSelectedPEI(pei);
+    setShowDeleteDialog(true);
+  };
+
+  const handleConfirmDelete = () => {
+    if (!selectedPEI) return;
+
+    setPeiData(prev => prev.filter(pei => pei.id !== selectedPEI.id));
+    
+    toast({
+      title: "PEI excluído",
+      description: `PEI de ${selectedPEI.studentName} excluído com sucesso.`,
+    });
+
+    setShowDeleteDialog(false);
+    setSelectedPEI(null);
   };
 
   // Filtragem dos dados
@@ -107,18 +238,24 @@ const PEIs: React.FC = () => {
   return (
     <MainLayout>
       <div className="space-y-6">
-        <div className="flex justify-between items-center">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Planos Educacionais Individualizados</h1>
-            <p className="text-muted-foreground">
+            <h1 className={`${isMobile ? 'text-xl' : 'text-2xl'} font-bold tracking-tight`}>
+              Planos Educacionais Individualizados
+            </h1>
+            <p className={`text-muted-foreground ${isMobile ? 'text-sm' : 'text-base'}`}>
               Gerencie os PEIs dos estudantes.
             </p>
           </div>
           <Button 
-            onClick={() => setIsNewPEIDialogOpen(true)} 
-            className="bg-brasil-green hover:bg-brasil-green/90"
+            onClick={() => {
+              setEditingPEI(null);
+              setShowPEIForm(true);
+            }} 
+            className={`bg-brasil-green hover:bg-brasil-green/90 ${isMobile ? 'w-full text-sm' : ''}`}
+            size={isMobile ? 'sm' : 'default'}
           >
-            <Plus className="mr-2 h-4 w-4" />
+            <Plus className={`mr-2 ${isMobile ? 'h-3 w-3' : 'h-4 w-4'}`} />
             Adicionar PEI
           </Button>
         </div>
@@ -181,11 +318,29 @@ const PEIs: React.FC = () => {
                     <TableCell className="hidden md:table-cell">{pei.updatedAt}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
-                        <Button variant="outline" size="icon">
+                        <Button 
+                          variant="outline" 
+                          size="icon"
+                          onClick={() => handleViewPEI(pei)}
+                          title="Visualizar PEI"
+                        >
                           <Eye className="h-4 w-4" />
                         </Button>
-                        <Button variant="outline" size="icon">
+                        <Button 
+                          variant="outline" 
+                          size="icon"
+                          onClick={() => handleEditClick(pei)}
+                          title="Editar PEI"
+                        >
                           <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          size="icon"
+                          onClick={() => handleDeleteClick(pei)}
+                          title="Excluir PEI"
+                        >
+                          <Trash className="h-4 w-4 text-destructive" />
                         </Button>
                       </div>
                     </TableCell>
@@ -203,44 +358,34 @@ const PEIs: React.FC = () => {
         </div>
       </div>
 
-      <Dialog open={isNewPEIDialogOpen} onOpenChange={setIsNewPEIDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Adicionar Novo PEI</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="matriculation">Matrícula do Estudante</Label>
-              <Input
-                id="matriculation"
-                type="text"
-                placeholder="Digite a matrícula do estudante"
-                value={newPEIMatriculation}
-                onChange={(e) => setNewPEIMatriculation(e.target.value)}
-              />
-              <p className="text-xs text-muted-foreground">
-                A matrícula deve ser de um estudante cadastrado no sistema e do mesmo grupo.
-              </p>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button 
-              variant="outline" 
-              onClick={() => setIsNewPEIDialogOpen(false)}
-              disabled={isValidating}
-            >
-              Cancelar
-            </Button>
-            <Button 
-              className="bg-brasil-green hover:bg-brasil-green/90"
-              onClick={handleNewPEISubmit}
-              disabled={isValidating}
-            >
-              {isValidating ? "Verificando..." : "Continuar"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <PEIForm
+        open={showPEIForm}
+        onOpenChange={setShowPEIForm}
+        onSubmit={editingPEI ? handleEditPEI : handleCreatePEI}
+        initialData={editingPEI ? {
+          studentName: editingPEI.studentName,
+          matriculation: editingPEI.matriculation,
+          course: editingPEI.course,
+          description: editingPEI.description || '',
+          objectives: editingPEI.objectives || '',
+          adaptations: editingPEI.adaptations || '',
+          evaluationMethods: editingPEI.evaluationMethods || ''
+        } : undefined}
+        mode={editingPEI ? 'edit' : 'create'}
+      />
+
+      <PEIDetailsDialog
+        open={showDetailsDialog}
+        onOpenChange={setShowDetailsDialog}
+        pei={selectedPEI}
+      />
+
+      <DeletePEIDialog
+        isOpen={showDeleteDialog}
+        onOpenChange={setShowDeleteDialog}
+        onConfirm={handleConfirmDelete}
+        pei={selectedPEI}
+      />
     </MainLayout>
   );
 };

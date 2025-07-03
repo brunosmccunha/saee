@@ -1,67 +1,45 @@
 
 import React, { useState } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Discipline } from '@/hooks/useDisciplines';
 
 interface DisciplineFormProps {
-  isOpen: boolean;
+  open: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (data: { name: string; code: string; description?: string }) => Promise<boolean>;
-  discipline?: Discipline | null;
-  isSubmitting?: boolean;
+  isSubmitting: boolean;
 }
 
 export const DisciplineForm: React.FC<DisciplineFormProps> = ({
-  isOpen,
+  open,
   onOpenChange,
   onSubmit,
-  discipline,
-  isSubmitting = false
+  isSubmitting
 }) => {
   const [formData, setFormData] = useState({
-    name: discipline?.name || '',
-    code: discipline?.code || '',
-    description: discipline?.description || ''
+    name: '',
+    code: '',
+    description: ''
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    const success = await onSubmit({
-      name: formData.name.trim(),
-      code: formData.code.trim(),
-      description: formData.description.trim() || undefined
-    });
-
+    const success = await onSubmit(formData);
     if (success) {
       setFormData({ name: '', code: '', description: '' });
       onOpenChange(false);
     }
   };
 
-  const handleClose = () => {
-    setFormData({ name: '', code: '', description: '' });
-    onOpenChange(false);
-  };
-
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[500px]">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>
-            {discipline ? 'Editar Disciplina' : 'Nova Disciplina'}
-          </DialogTitle>
+          <DialogTitle>Adicionar Disciplina</DialogTitle>
         </DialogHeader>
-        
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="name">Nome da Disciplina *</Label>
@@ -69,49 +47,37 @@ export const DisciplineForm: React.FC<DisciplineFormProps> = ({
               id="name"
               value={formData.name}
               onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-              placeholder="Ex: Algoritmos e Estruturas de Dados"
+              placeholder="Digite o nome da disciplina"
               required
             />
           </div>
-
           <div className="space-y-2">
             <Label htmlFor="code">Código *</Label>
             <Input
               id="code"
               value={formData.code}
               onChange={(e) => setFormData(prev => ({ ...prev, code: e.target.value }))}
-              placeholder="Ex: AED001"
+              placeholder="Digite o código da disciplina"
               required
             />
           </div>
-
           <div className="space-y-2">
             <Label htmlFor="description">Descrição</Label>
             <Textarea
               id="description"
               value={formData.description}
               onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-              placeholder="Descrição opcional da disciplina"
-              rows={3}
+              placeholder="Digite a descrição da disciplina (opcional)"
             />
           </div>
-
-          <div className="flex justify-end gap-3 pt-4">
-            <Button 
-              type="button" 
-              variant="outline" 
-              onClick={handleClose}
-            >
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
               Cancelar
             </Button>
-            <Button 
-              type="submit" 
-              disabled={isSubmitting || !formData.name.trim() || !formData.code.trim()}
-              className="bg-brasil-green hover:bg-brasil-green/90"
-            >
-              {isSubmitting ? 'Salvando...' : discipline ? 'Atualizar' : 'Criar'}
+            <Button type="submit" className="bg-brasil-green hover:bg-brasil-green/90" disabled={isSubmitting}>
+              {isSubmitting ? "Salvando..." : "Salvar"}
             </Button>
-          </div>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

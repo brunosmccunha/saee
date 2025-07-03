@@ -6,12 +6,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 interface GroupFormProps {
-  isOpen: boolean;
+  open: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (name: string) => Promise<void>;
 }
 
-const GroupForm: React.FC<GroupFormProps> = ({ isOpen, onOpenChange, onSubmit }) => {
+const GroupForm: React.FC<GroupFormProps> = ({ open, onOpenChange, onSubmit }) => {
   const [name, setName] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -26,7 +26,7 @@ const GroupForm: React.FC<GroupFormProps> = ({ isOpen, onOpenChange, onSubmit })
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Adicionar Grupo</DialogTitle>

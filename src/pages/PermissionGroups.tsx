@@ -38,20 +38,14 @@ const PermissionGroups: React.FC = () => {
   const isMobile = useIsMobile();
 
   const handleCreateGroup = async (name: string) => {
-    const success = await createGroup(name);
-    if (success) {
-      setShowGroupForm(false);
-    }
+    await createGroup(name);
   };
 
   const handleCreateProfile = async (name: string) => {
     if (!selectedGroup) return false;
     
     const success = await createProfile(selectedGroup.id, name);
-    if (success) {
-      setShowProfileForm(false);
-    }
-    return success;
+    return !!success;
   };
 
   const handleDeleteGroup = async (group: any) => {
@@ -78,6 +72,11 @@ const PermissionGroups: React.FC = () => {
 
   const handleRemoveUser = async (userProfileId: string) => {
     return await removeUserFromProfile(userProfileId);
+  };
+
+  const handleConfigurePermissions = (profile: any) => {
+    // Implementar configuração de permissões
+    console.log('Configurar permissões para:', profile);
   };
 
   return (
@@ -110,34 +109,19 @@ const PermissionGroups: React.FC = () => {
           />
 
           {selectedGroup && (
-            <Card className={`${isMobile ? '' : 'lg:col-span-8'}`}>
-              <div className={`p-4 sm:p-6 ${isMobile ? 'space-y-4' : ''}`}>
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4 sm:mb-6">
-                  <h2 className={`${isMobile ? 'text-lg' : 'text-xl'} font-bold`}>
-                    Grupo: <span className="text-brasil-green">{selectedGroup.name}</span>
-                  </h2>
-                  <Button
-                    onClick={() => setShowProfileForm(true)}
-                    size="sm"
-                    className={`bg-brasil-green hover:bg-brasil-green/90 ${isMobile ? 'w-full' : ''}`}
-                  >
-                    <Plus className={`mr-1 sm:mr-2 h-3 w-3 sm:h-4 sm:w-4`} />
-                    <span className="text-xs sm:text-sm">Novo Perfil</span>
-                  </Button>
-                </div>
-
-                <ProfilesAndUsers
-                  profiles={profiles}
-                  selectedProfile={selectedProfile}
-                  users={users}
-                  loading={loading}
-                  onSelectProfile={selectProfile}
-                  onDeleteProfile={handleDeleteProfile}
-                  onAddUser={handleAddUser}
-                  onRemoveUser={handleRemoveUser}
-                />
-              </div>
-            </Card>
+            <ProfilesAndUsers
+              selectedGroup={selectedGroup}
+              profiles={profiles}
+              selectedProfile={selectedProfile}
+              users={users}
+              loading={loading}
+              onAddProfile={() => setShowProfileForm(true)}
+              onSelectProfile={selectProfile}
+              onConfigurePermissions={handleConfigurePermissions}
+              onAddUser={handleAddUser}
+              onRemoveUser={handleRemoveUser}
+              onDeleteProfile={handleDeleteProfile}
+            />
           )}
         </div>
 
