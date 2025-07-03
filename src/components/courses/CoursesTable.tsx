@@ -15,6 +15,7 @@ import { Course } from '@/types/courseTypes';
 interface CoursesTableProps {
   courses: Course[];
   loading: boolean;
+  onView: (course: Course) => void;
   onEdit: (course: Course) => void;
   onDelete: (course: Course) => void;
 }
@@ -22,6 +23,7 @@ interface CoursesTableProps {
 const CoursesTable: React.FC<CoursesTableProps> = ({ 
   courses, 
   loading, 
+  onView,
   onEdit, 
   onDelete 
 }) => {
@@ -47,7 +49,11 @@ const CoursesTable: React.FC<CoursesTableProps> = ({
                 <TableCell>{course.group?.name || 'Nenhum'}</TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-2">
-                    <Button variant="outline" size="icon">
+                    <Button 
+                      variant="outline" 
+                      size="icon"
+                      onClick={() => onView(course)}
+                    >
                       <Eye className="h-4 w-4" />
                     </Button>
                     <Button 

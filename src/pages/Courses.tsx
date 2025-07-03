@@ -6,6 +6,7 @@ import CourseFilters from '@/components/courses/CourseFilters';
 import CoursesTable from '@/components/courses/CoursesTable';
 import CourseForm from '@/components/courses/CourseForm';
 import DeleteCourseDialog from '@/components/courses/DeleteCourseDialog';
+import CourseDetailsDialog from '@/components/courses/CourseDetailsDialog';
 import { useCourses, Course } from '@/hooks/useCourses';
 import { usePermissionGroups } from '@/hooks/usePermissionGroups';
 import MainLayout from '@/components/layout/MainLayout';
@@ -27,12 +28,18 @@ const Courses: React.FC = () => {
   const { groups } = usePermissionGroups();
   const [showCourseForm, setShowCourseForm] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [showDetailsDialog, setShowDetailsDialog] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
   const { toast } = useToast();
 
   const handleAddCourse = () => {
     setSelectedCourse(null);
     setShowCourseForm(true);
+  };
+
+  const handleViewCourse = (course: Course) => {
+    setSelectedCourse(course);
+    setShowDetailsDialog(true);
   };
 
   const handleEditCourse = (course: Course) => {
@@ -87,6 +94,7 @@ const Courses: React.FC = () => {
           <CoursesTable
             courses={courses}
             loading={loading}
+            onView={handleViewCourse}
             onEdit={handleEditCourse}
             onDelete={handleDeleteCourse}
           />
@@ -99,6 +107,12 @@ const Courses: React.FC = () => {
           course={selectedCourse}
           availableYears={getAvailableYears()}
           groups={groups}
+        />
+
+        <CourseDetailsDialog
+          open={showDetailsDialog}
+          onOpenChange={setShowDetailsDialog}
+          course={selectedCourse}
         />
 
         <DeleteCourseDialog

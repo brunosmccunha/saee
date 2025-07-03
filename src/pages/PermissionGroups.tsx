@@ -1,148 +1,159 @@
 
 import React, { useState } from 'react';
-import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Button } from '@/components/ui/button';
-import { Plus } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import MainLayout from '@/components/layout/MainLayout';
 import GroupsList from '@/components/permissionGroups/GroupsList';
 import ProfilesAndUsers from '@/components/permissionGroups/ProfilesAndUsers';
 import GroupForm from '@/components/permissionGroups/GroupForm';
 import ProfileForm from '@/components/permissionGroups/ProfileForm';
-import AddUserForm from '@/components/permissionGroups/AddUserForm';
-import { usePermissionGroups } from '@/hooks/usePermissionGroups';
-import MainLayout from '@/components/layout/MainLayout';
-import { useIsMobile } from '@/hooks/use-mobile';
+import { useGroups } from '@/hooks/permissionGroups/useGroups';
+import { useProfiles } from '@/hooks/permissionGroups/useProfiles';
+import { usePermissions } from '@/hooks/permissionGroups/usePermissions';
+import { Group, Profile } from '@/types/permissionGroups';
 
 const PermissionGroups: React.FC = () => {
-  const {
-    groups,
-    selectedGroup,
-    profiles,
-    selectedProfile,
-    users,
-    loading,
-    selectGroup,
-    selectProfile,
-    createGroup,
-    createProfile,
-    deleteGroup,
-    deleteProfile,
-    addUserToProfile,
-    removeUserFromProfile,
-    findUserByIdentifier
-  } = usePermissionGroups();
+  const { 
+    groups, 
+    loading: groupsLoading, 
+    createGroup, 
+    updateGroup, 
+    deleteGroup 
+  } = useGroups();
+  
+  const { 
+    profiles, 
+    loading: profilesLoading, 
+    createProfile, 
+    updateProfile, 
+    deleteProfile 
+  } = useProfiles();
+
+  const { fetchPermissions } = usePermissions();
 
   const [showGroupForm, setShowGroupForm] = useState(false);
   const [showProfileForm, setShowProfileForm] = useState(false);
-  const [showAddUserForm, setShowAddUserForm] = useState(false);
-  const isMobile = useIsMobile();
+  const [selectedGroup, setSelectedGroup] = useState<Group | null>(null);
+  const [selectedProfile, setSelectedProfile] = useState<Profile | null>(null);
 
-  const handleCreateGroup = async (name: string) => {
-    await createGroup(name);
+  const handleAddGroup = () => {
+    setSelectedGroup(null);
+    setShowGroupForm(true);
   };
 
-  const handleCreateProfile = async (name: string) => {
-    if (!selectedGroup) return false;
-    
-    const success = await createProfile(selectedGroup.id, name);
-    return !!success;
+  const handleEditGroup = (group: Group) => {
+    setSelectedGroup(group);
+    setShowGroupForm(true);
   };
 
-  const handleDeleteGroup = async (group: any) => {
-    await deleteGroup(group);
-  };
-
-  const handleDeleteProfile = async (profile: any) => {
-    await deleteProfile(profile);
-  };
-
-  const handleAddUser = () => {
-    setShowAddUserForm(true);
-  };
-
-  const handleSearchAndAddUser = async (identifier: string) => {
-    if (!selectedProfile) return false;
-    
-    const user = await findUserByIdentifier(identifier);
-    if (user) {
-      return await addUserToProfile(selectedProfile.id, user.id);
+  const handleSaveGroup = async (name: string): Promise<boolean> => {
+    try {
+      if (selectedGroup) {
+        await updateGroup(selectedGroup.id, name);
+      } else {
+        await createGroup(name);
+      }
+      setShowGroupForm(false);
+      return true;
+    } catch (error) {
+      return false;
     }
-    return false;
   };
 
-  const handleRemoveUser = async (userProfileId: string) => {
-    return await removeUserFromProfile(userProfileId);
+  const handleDeleteGroup = async (groupId: string) => {
+    await deleteGroup(groupId);
   };
 
-  const handleConfigurePermissions = (profile: any) => {
-    // Implementar configuração de permissões
-    console.log('Configurar permissões para:', profile);
+  const handleAddProfile = () => {
+    setSelectedProfile(null);
+    setShowProfileForm(true);
+  };
+
+  const handleEditProfile = (profile: Profile) => {
+    setSelectedProfile(profile);
+    setShowProfileForm(true);
+  };
+
+  const handleSaveProfile = async (name: string, groupId: string): Promise<boolean> => {
+    try {
+      if (selectedProfile) {
+        await updateProfile(selectedProfile.id, name, groupId);
+      } else {
+        await createProfile(name, groupId);
+      }
+      setShowProfileForm(false);
+      return true;
+    } catch (error) {
+      return false;
+    }
+  };
+
+  const handleDeleteProfile = async (profileId: string) => {
+    await deleteProfile(profileId);
+  };
+
+  // Corrigir a função para corresponder à interface esperada
+  const handleAddUserToProfile = async (profileId: string, userId: string): Promise<void> => {
+    // Implementar lógica de adicionar usuário ao perfil
+    console.log('Adicionando usuário', userId, 'ao perfil', profileId);
   };
 
   return (
     <MainLayout>
-      <div className="space-y-4 sm:space-y-6">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div>
-            <h1 className={`${isMobile ? 'text-xl' : 'text-2xl'} font-bold tracking-tight`}>Grupos de Permissão</h1>
-            <p className={`text-muted-foreground ${isMobile ? 'text-sm' : 'text-base'}`}>
-              Gerencie grupos, perfis e permissões de usuários no sistema.
-            </p>
-          </div>
-          <Button
-            onClick={() => setShowGroupForm(true)}
-            className={`bg-brasil-green hover:bg-brasil-green/90 ${isMobile ? 'w-full text-sm' : ''}`}
-            size={isMobile ? 'sm' : 'default'}
-          >
-            <Plus className={`mr-2 ${isMobile ? 'h-3 w-3' : 'h-4 w-4'}`} />
-            Novo Grupo
-          </Button>
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Grupos de Permissão</h1>
+          <p className="text-muted-foreground">
+            Gerencie grupos, perfis e suas permissões no sistema.
+          </p>
         </div>
 
-        <div className={`grid ${isMobile ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-12'} gap-4 sm:gap-6`}>
-          <GroupsList
-            groups={groups}
-            selectedGroup={selectedGroup}
-            loading={loading}
-            onSelectGroup={selectGroup}
-            onDeleteGroup={handleDeleteGroup}
-          />
+        <Tabs defaultValue="groups" className="space-y-4">
+          <TabsList>
+            <TabsTrigger value="groups">Grupos</TabsTrigger>
+            <TabsTrigger value="profiles">Perfis e Usuários</TabsTrigger>
+          </TabsList>
 
-          {selectedGroup && (
-            <ProfilesAndUsers
-              selectedGroup={selectedGroup}
-              profiles={profiles}
-              selectedProfile={selectedProfile}
-              users={users}
-              loading={loading}
-              onAddProfile={() => setShowProfileForm(true)}
-              onSelectProfile={selectProfile}
-              onConfigurePermissions={handleConfigurePermissions}
-              onAddUser={handleAddUser}
-              onRemoveUser={handleRemoveUser}
-              onDeleteProfile={handleDeleteProfile}
-            />
-          )}
-        </div>
+          <TabsContent value="groups">
+            <Card className="p-6">
+              <GroupsList
+                groups={groups}
+                loading={groupsLoading}
+                onAdd={handleAddGroup}
+                onEdit={handleEditGroup}
+                onDelete={handleDeleteGroup}
+              />
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="profiles">
+            <Card className="p-6">
+              <ProfilesAndUsers
+                profiles={profiles}
+                groups={groups}
+                loading={profilesLoading}
+                onAddProfile={handleAddProfile}
+                onEditProfile={handleEditProfile}
+                onDeleteProfile={handleDeleteProfile}
+                onAddUser={handleAddUserToProfile}
+              />
+            </Card>
+          </TabsContent>
+        </Tabs>
 
         <GroupForm
           open={showGroupForm}
           onOpenChange={setShowGroupForm}
-          onSubmit={handleCreateGroup}
+          onSubmit={handleSaveGroup}
+          group={selectedGroup}
         />
 
         <ProfileForm
           open={showProfileForm}
           onOpenChange={setShowProfileForm}
-          onSubmit={handleCreateProfile}
-        />
-
-        <AddUserForm
-          open={showAddUserForm}
+          onSubmit={handleSaveProfile}
           profile={selectedProfile}
-          onClose={() => setShowAddUserForm(false)}
-          onSearch={findUserByIdentifier}
-          onAdd={handleSearchAndAddUser}
+          groups={groups}
         />
       </div>
     </MainLayout>
