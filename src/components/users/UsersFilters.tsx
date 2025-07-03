@@ -20,31 +20,44 @@ export const userTypeOptions = [
 ];
 
 interface UsersFiltersProps {
-  searchTerm: string;
-  selectedType: string;
-  onSearchChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  onTypeChange: (value: string) => void;
+  filters: {
+    search: string;
+    type: string;
+  };
+  onFiltersChange: (filters: { search: string; type: string }) => void;
 }
 
 export const UsersFilters: React.FC<UsersFiltersProps> = ({
-  searchTerm,
-  selectedType,
-  onSearchChange,
-  onTypeChange
+  filters,
+  onFiltersChange
 }) => {
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    onFiltersChange({
+      ...filters,
+      search: e.target.value
+    });
+  };
+
+  const handleTypeChange = (value: string) => {
+    onFiltersChange({
+      ...filters,
+      type: value === 'all' ? '' : value
+    });
+  };
+
   return (
     <div className="flex flex-col sm:flex-row gap-4">
       <div className="relative flex-1 sm:max-w-md">
         <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-500 h-4 w-4" />
         <Input
           placeholder="Buscar por nome, matrícula ou CPF"
-          value={searchTerm}
-          onChange={onSearchChange}
+          value={filters.search}
+          onChange={handleSearchChange}
           className="pl-8"
         />
       </div>
       
-      <Select value={selectedType} onValueChange={onTypeChange}>
+      <Select value={filters.type || 'all'} onValueChange={handleTypeChange}>
         <SelectTrigger className="w-full sm:w-48">
           <SelectValue placeholder="Filtrar por tipo" />
         </SelectTrigger>

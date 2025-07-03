@@ -13,19 +13,19 @@ import {
 import { Discipline } from '@/hooks/useDisciplines';
 
 interface DisciplineFormProps {
-  open: boolean;
+  isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (data: { name: string; code: string; description?: string }) => Promise<boolean>;
   discipline?: Discipline | null;
-  loading?: boolean;
+  isSubmitting?: boolean;
 }
 
 export const DisciplineForm: React.FC<DisciplineFormProps> = ({
-  open,
+  isOpen,
   onOpenChange,
   onSubmit,
   discipline,
-  loading = false
+  isSubmitting = false
 }) => {
   const [formData, setFormData] = useState({
     name: discipline?.name || '',
@@ -54,7 +54,7 @@ export const DisciplineForm: React.FC<DisciplineFormProps> = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={handleClose}>
+    <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>
@@ -106,10 +106,10 @@ export const DisciplineForm: React.FC<DisciplineFormProps> = ({
             </Button>
             <Button 
               type="submit" 
-              disabled={loading || !formData.name.trim() || !formData.code.trim()}
+              disabled={isSubmitting || !formData.name.trim() || !formData.code.trim()}
               className="bg-brasil-green hover:bg-brasil-green/90"
             >
-              {loading ? 'Salvando...' : discipline ? 'Atualizar' : 'Criar'}
+              {isSubmitting ? 'Salvando...' : discipline ? 'Atualizar' : 'Criar'}
             </Button>
           </div>
         </form>

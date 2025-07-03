@@ -4,44 +4,37 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Group } from '@/types/permissionGroups';
 
 interface ProfileFormProps {
-  open: boolean;
-  group: Group | null;
-  onClose: () => void;
-  onSave: (groupId: string, name: string) => Promise<void>;
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSubmit: (name: string) => Promise<boolean>;
 }
 
-const ProfileForm: React.FC<ProfileFormProps> = ({ open, group, onClose, onSave }) => {
+const ProfileForm: React.FC<ProfileFormProps> = ({ isOpen, onOpenChange, onSubmit }) => {
   const [name, setName] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async () => {
-    if (!name.trim() || !group) return;
+    if (!name.trim()) return;
     
     setIsSubmitting(true);
-    await onSave(group.id, name);
+    const success = await onSubmit(name);
     setIsSubmitting(false);
-    setName('');
-    onClose();
+    
+    if (success) {
+      setName('');
+      onOpenChange(false);
+    }
   };
 
   return (
-    <Dialog open={open} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Adicionar Perfil</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-4">
-          <div className="space-y-2">
-            <Label htmlFor="group">Grupo</Label>
-            <Input
-              id="group"
-              value={group?.name || ''}
-              disabled
-            />
-          </div>
           <div className="space-y-2">
             <Label htmlFor="name">Nome do Perfil *</Label>
             <Input
@@ -53,13 +46,13 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ open, group, onClose, onSave 
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
             Cancelar
           </Button>
           <Button 
             className="bg-brasil-green hover:bg-brasil-green/90"
             onClick={handleSubmit}
-            disabled={isSubmitting || !name.trim() || !group}
+            disabled={isSubmitting || !name.trim()}
           >
             {isSubmitting ? "Salvando..." : "Salvar"}
           </Button>

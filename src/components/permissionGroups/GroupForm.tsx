@@ -6,12 +6,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 interface GroupFormProps {
-  open: boolean;
-  onClose: () => void;
-  onSave: (name: string) => Promise<void>;
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSubmit: (name: string) => Promise<void>;
 }
 
-const GroupForm: React.FC<GroupFormProps> = ({ open, onClose, onSave }) => {
+const GroupForm: React.FC<GroupFormProps> = ({ isOpen, onOpenChange, onSubmit }) => {
   const [name, setName] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -19,14 +19,14 @@ const GroupForm: React.FC<GroupFormProps> = ({ open, onClose, onSave }) => {
     if (!name.trim()) return;
     
     setIsSubmitting(true);
-    await onSave(name);
+    await onSubmit(name);
     setIsSubmitting(false);
     setName('');
-    onClose();
+    onOpenChange(false);
   };
 
   return (
-    <Dialog open={open} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Adicionar Grupo</DialogTitle>
@@ -43,7 +43,7 @@ const GroupForm: React.FC<GroupFormProps> = ({ open, onClose, onSave }) => {
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
             Cancelar
           </Button>
           <Button 
