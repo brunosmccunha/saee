@@ -7,7 +7,9 @@ import CoursesTable from '@/components/courses/CoursesTable';
 import CourseForm from '@/components/courses/CourseForm';
 import DeleteCourseDialog from '@/components/courses/DeleteCourseDialog';
 import CourseDetailsDialog from '@/components/courses/CourseDetailsDialog';
+import ManageCourseDisciplinesDialog from '@/components/courses/ManageCourseDisciplinesDialog';
 import { useCourses, Course } from '@/hooks/useCourses';
+import { useDisciplines } from '@/hooks/useDisciplines';
 import { usePermissionGroups } from '@/hooks/usePermissionGroups';
 import MainLayout from '@/components/layout/MainLayout';
 import { useToast } from '@/hooks/use-toast';
@@ -25,10 +27,12 @@ const Courses: React.FC = () => {
     getAvailableYears
   } = useCourses();
   
+  const { disciplines } = useDisciplines();
   const { groups } = usePermissionGroups();
   const [showCourseForm, setShowCourseForm] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showDetailsDialog, setShowDetailsDialog] = useState(false);
+  const [showManageDisciplinesDialog, setShowManageDisciplinesDialog] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
   const { toast } = useToast();
 
@@ -50,6 +54,11 @@ const Courses: React.FC = () => {
   const handleDeleteCourse = (course: Course) => {
     setSelectedCourse(course);
     setShowDeleteDialog(true);
+  };
+
+  const handleManageDisciplines = (course: Course) => {
+    setSelectedCourse(course);
+    setShowManageDisciplinesDialog(true);
   };
 
   const handleSaveCourse = async (name: string, year: number, semester: number, groupId: string | null) => {
@@ -97,6 +106,7 @@ const Courses: React.FC = () => {
             onView={handleViewCourse}
             onEdit={handleEditCourse}
             onDelete={handleDeleteCourse}
+            onManageDisciplines={handleManageDisciplines}
           />
         </Card>
 
@@ -113,6 +123,13 @@ const Courses: React.FC = () => {
           open={showDetailsDialog}
           onOpenChange={setShowDetailsDialog}
           course={selectedCourse}
+        />
+
+        <ManageCourseDisciplinesDialog
+          open={showManageDisciplinesDialog}
+          onOpenChange={setShowManageDisciplinesDialog}
+          course={selectedCourse}
+          disciplines={disciplines}
         />
 
         <DeleteCourseDialog

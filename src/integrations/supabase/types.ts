@@ -9,6 +9,42 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      course_disciplines: {
+        Row: {
+          course_id: string
+          created_at: string
+          discipline_id: string
+          id: string
+        }
+        Insert: {
+          course_id: string
+          created_at?: string
+          discipline_id: string
+          id?: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          discipline_id?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_disciplines_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "course_disciplines_discipline_id_fkey"
+            columns: ["discipline_id"]
+            isOneToOne: false
+            referencedRelation: "disciplines"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       courses: {
         Row: {
           created_at: string

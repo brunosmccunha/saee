@@ -9,7 +9,7 @@ import {
   TableRow 
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { Eye, Pencil, Trash } from 'lucide-react';
+import { Eye, Pencil, Trash, BookOpen } from 'lucide-react';
 import { Course } from '@/types/courseTypes';
 
 interface CoursesTableProps {
@@ -18,6 +18,7 @@ interface CoursesTableProps {
   onView: (course: Course) => void;
   onEdit: (course: Course) => void;
   onDelete: (course: Course) => void;
+  onManageDisciplines: (course: Course) => void;
 }
 
 const CoursesTable: React.FC<CoursesTableProps> = ({ 
@@ -25,7 +26,8 @@ const CoursesTable: React.FC<CoursesTableProps> = ({
   loading, 
   onView,
   onEdit, 
-  onDelete 
+  onDelete,
+  onManageDisciplines
 }) => {
   return (
     <div className="border rounded-md">
@@ -53,13 +55,23 @@ const CoursesTable: React.FC<CoursesTableProps> = ({
                       variant="outline" 
                       size="icon"
                       onClick={() => onView(course)}
+                      title="Visualizar detalhes"
                     >
                       <Eye className="h-4 w-4" />
                     </Button>
                     <Button 
                       variant="outline" 
                       size="icon"
+                      onClick={() => onManageDisciplines(course)}
+                      title="Gerenciar disciplinas"
+                    >
+                      <BookOpen className="h-4 w-4" />
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      size="icon"
                       onClick={() => onEdit(course)}
+                      title="Editar curso"
                     >
                       <Pencil className="h-4 w-4" />
                     </Button>
@@ -67,6 +79,7 @@ const CoursesTable: React.FC<CoursesTableProps> = ({
                       variant="outline" 
                       size="icon"
                       onClick={() => onDelete(course)}
+                      title="Excluir curso"
                     >
                       <Trash className="h-4 w-4" />
                     </Button>
