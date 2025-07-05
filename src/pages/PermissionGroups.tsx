@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card } from '@/components/ui/card';
@@ -8,6 +7,7 @@ import ProfilesAndUsers from '@/components/permissionGroups/ProfilesAndUsers';
 import GroupForm from '@/components/permissionGroups/GroupForm';
 import ProfileForm from '@/components/permissionGroups/ProfileForm';
 import AddUserForm from '@/components/permissionGroups/AddUserForm';
+import PermissionsForm from '@/components/permissionGroups/PermissionsForm';
 import { useGroups } from '@/hooks/permissionGroups/useGroups';
 import { useProfiles } from '@/hooks/permissionGroups/useProfiles';
 import { usePermissions } from '@/hooks/permissionGroups/usePermissions';
@@ -35,7 +35,7 @@ const PermissionGroups: React.FC = () => {
     deleteProfile 
   } = useProfiles();
 
-  const { fetchPermissions } = usePermissions();
+  const { savePermissions } = usePermissions();
   const { 
     users, 
     fetchProfileUsers, 
@@ -48,8 +48,10 @@ const PermissionGroups: React.FC = () => {
   const [showGroupForm, setShowGroupForm] = useState(false);
   const [showProfileForm, setShowProfileForm] = useState(false);
   const [showAddUserForm, setShowAddUserForm] = useState(false);
+  const [showPermissionsForm, setShowPermissionsForm] = useState(false);
   const [editingGroup, setEditingGroup] = useState<Group | null>(null);
   const [editingProfile, setEditingProfile] = useState<Profile | null>(null);
+  const [profileForPermissions, setProfileForPermissions] = useState<Profile | null>(null);
 
   // Load groups when component mounts
   useEffect(() => {
@@ -141,9 +143,22 @@ const PermissionGroups: React.FC = () => {
     }
   };
 
-  const handleConfigurePermissions = (profile: Profile) => {
-    // Implementar navegação para configuração de permissões
+  const handleConfigurePermissions = async (profile: Profile) => {
     console.log('Configurar permissões para:', profile);
+    const updatedProfile = await selectProfile(profile);
+    setProfileForPermissions(updatedProfile);
+    setShowPermissionsForm(true);
+  };
+
+  const handleSavePermissions = async (profileId: string, permissions: any[]) => {
+    await savePermissions(profileId, permissions);
+    setShowPermissionsForm(false);
+    setProfileForPermissions(null);
+  };
+
+  const handleClosePermissions = () => {
+    setShowPermissionsForm(false);
+    setProfileForPermissions(null);
   };
 
   return (
@@ -207,6 +222,13 @@ const PermissionGroups: React.FC = () => {
           onClose={() => setShowAddUserForm(false)}
           onSearch={findUserByIdentifier}
           onAdd={handleAddUserToProfile}
+        />
+
+        <PermissionsForm
+          open={showPermissionsForm}
+          profile={profileForPermissions}
+          onClose={handleClosePermissions}
+          onSave={handleSavePermissions}
         />
       </div>
     </MainLayout>
