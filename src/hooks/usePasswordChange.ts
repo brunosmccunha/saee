@@ -37,7 +37,7 @@ export const usePasswordChange = () => {
       });
 
       if (signInError) {
-        throw new Error('Senha atual incorreta');
+        throw new Error('A senha atual está incorreta');
       }
 
       // Se chegou até aqui, a senha atual está correta, então pode alterar
@@ -46,7 +46,14 @@ export const usePasswordChange = () => {
       });
 
       if (updateError) {
-        throw updateError;
+        // Tratar erros específicos do Supabase de forma mais amigável
+        if (updateError.message.includes('Password should contain at least one character')) {
+          throw new Error('A senha deve conter pelo menos: uma letra minúscula, uma maiúscula, um número e um caractere especial');
+        } else if (updateError.message.includes('weak_password')) {
+          throw new Error('A senha é muito fraca. Use uma combinação de letras, números e símbolos');
+        } else {
+          throw new Error('Erro ao alterar a senha. Tente novamente');
+        }
       }
 
       toast({
