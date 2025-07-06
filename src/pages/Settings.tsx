@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import MainLayout from '@/components/layout/MainLayout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -10,17 +10,24 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@/components/ui/separator';
 import { useSettings } from '@/hooks/useSettings';
 import { usePasswordChange } from '@/hooks/usePasswordChange';
+import { useAuth } from '@/context/AuthContext';
+import { useUsers } from '@/hooks/useUsers';
 
 const Settings: React.FC = () => {
   const { settings, loading, saveSettings, updateSetting } = useSettings();
   const { changePassword, loading: passwordLoading } = usePasswordChange();
+  const { user } = useAuth();
+  const { users } = useUsers();
+  
+  // Find current logged user data
+  const currentUser = users.find(u => u.email === user?.email);
   
   // Form states
   const [profileForm, setProfileForm] = useState({
-    name: settings.name,
-    role: settings.role,
-    department: settings.department,
-    bio: settings.bio
+    name: currentUser?.name || '',
+    email: currentUser?.email || '',
+    type: currentUser?.type || '',
+    identifier: currentUser?.identifier || ''
   });
 
   const [passwordForm, setPasswordForm] = useState({
@@ -29,8 +36,23 @@ const Settings: React.FC = () => {
     confirmPassword: ''
   });
 
+  // Update form when user data is loaded
+  useEffect(() => {
+    if (currentUser) {
+      setProfileForm({
+        name: currentUser.name,
+        email: currentUser.email,
+        type: currentUser.type,
+        identifier: currentUser.identifier
+      });
+    }
+  }, [currentUser]);
+
   const handleProfileSave = () => {
-    saveSettings(profileForm);
+    // Here you would typically update the user data in the database
+    console.log('Saving profile:', profileForm);
+    // For now, just show success message
+    saveSettings({ name: profileForm.name });
   };
 
   const handlePasswordChange = async () => {
@@ -72,7 +94,7 @@ const Settings: React.FC = () => {
               <CardHeader>
                 <CardTitle>Informações do Perfil</CardTitle>
                 <CardDescription>
-                  Atualize suas informações pessoais. Estas informações serão exibidas publicamente.
+                  Suas informações pessoais e profissionais.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -91,47 +113,40 @@ const Settings: React.FC = () => {
                     <Input 
                       id="email" 
                       type="email" 
-                      value={settings.email}
+                      value={profileForm.email}
                       disabled 
                       placeholder="Seu email" 
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="role">Cargo</Label>
+                    <Label htmlFor="type">Tipo de Usuário</Label>
                     <Input 
-                      id="role" 
-                      value={profileForm.role}
-                      onChange={(e) => setProfileForm({...profileForm, role: e.target.value})}
-                      placeholder="Seu cargo" 
+                      id="type" 
+                      value={profileForm.type}
+                      disabled
+                      placeholder="Tipo de usuário" 
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="department">Departamento</Label>
+                    <Label htmlFor="identifier">Matrícula/CPF</Label>
                     <Input 
-                      id="department" 
-                      value={profileForm.department}
-                      onChange={(e) => setProfileForm({...profileForm, department: e.target.value})}
-                      placeholder="Seu departamento" 
+                      id="identifier" 
+                      value={profileForm.identifier}
+                      disabled
+                      placeholder="Seu identificador" 
                     />
                   </div>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="bio">Biografia</Label>
-                  <textarea
-                    id="bio"
-                    value={profileForm.bio}
-                    onChange={(e) => setProfileForm({...profileForm, bio: e.target.value})}
-                    placeholder="Conte um pouco sobre você"
-                    className="w-full min-h-24 p-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-brasil-green"
-                  />
+                
+                <div className="pt-4">
+                  <Button 
+                    className="bg-brasil-green hover:bg-brasil-green/90" 
+                    onClick={handleProfileSave}
+                    disabled={loading}
+                  >
+                    {loading ? "Salvando..." : "Salvar Alterações"}
+                  </Button>
                 </div>
-                <Button 
-                  className="bg-brasil-green hover:bg-brasil-green/90" 
-                  onClick={handleProfileSave}
-                  disabled={loading}
-                >
-                  {loading ? "Salvando..." : "Salvar Alterações"}
-                </Button>
               </CardContent>
             </Card>
           </TabsContent>
