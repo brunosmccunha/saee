@@ -17,7 +17,7 @@ const Settings: React.FC = () => {
   const { settings, loading, saveSettings, updateSetting } = useSettings();
   const { changePassword, loading: passwordLoading } = usePasswordChange();
   const { user } = useAuth();
-  const { users } = useUsers();
+  const { users, updateUser, loading: usersLoading } = useUsers();
   
   // Find current logged user data
   const currentUser = users.find(u => u.email === user?.email);
@@ -48,11 +48,24 @@ const Settings: React.FC = () => {
     }
   }, [currentUser]);
 
-  const handleProfileSave = () => {
-    // Here you would typically update the user data in the database
-    console.log('Saving profile:', profileForm);
-    // For now, just show success message
-    saveSettings({ name: profileForm.name });
+  const handleProfileSave = async () => {
+    if (!currentUser) {
+      console.error('Usuário não encontrado');
+      return;
+    }
+
+    console.log('Salvando perfil:', profileForm);
+    
+    // Update user in database
+    const success = await updateUser(currentUser.id, {
+      name: profileForm.name,
+      // Email, type, and identifier are not editable in this form
+    });
+
+    if (success) {
+      // Also save to settings for any additional settings data
+      saveSettings({ name: profileForm.name });
+    }
   };
 
   const handlePasswordChange = async () => {
@@ -142,9 +155,9 @@ const Settings: React.FC = () => {
                   <Button 
                     className="bg-brasil-green hover:bg-brasil-green/90" 
                     onClick={handleProfileSave}
-                    disabled={loading}
+                    disabled={loading || usersLoading}
                   >
-                    {loading ? "Salvando..." : "Salvar Alterações"}
+                    {(loading || usersLoading) ? "Salvando..." : "Salvar Alterações"}
                   </Button>
                 </div>
               </CardContent>
