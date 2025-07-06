@@ -1,6 +1,7 @@
 
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 
 export const usePasswordChange = () => {
   const [loading, setLoading] = useState(false);
@@ -23,8 +24,30 @@ export const usePasswordChange = () => {
         throw new Error('A nova senha deve ter pelo menos 8 caracteres');
       }
 
-      // Simular chamada para API (aqui você implementaria a lógica real)
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      // Primeiro, verificar se a senha atual está correta tentando fazer login
+      const { data: user } = await supabase.auth.getUser();
+      if (!user?.user?.email) {
+        throw new Error('Usuário não encontrado');
+      }
+
+      // Tentar fazer login com a senha atual para verificar se está correta
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: user.user.email,
+        password: currentPassword,
+      });
+
+      if (signInError) {
+        throw new Error('Senha atual incorreta');
+      }
+
+      // Se chegou até aqui, a senha atual está correta, então pode alterar
+      const { error: updateError } = await supabase.auth.updateUser({
+        password: newPassword
+      });
+
+      if (updateError) {
+        throw updateError;
+      }
 
       toast({
         title: "Senha alterada",
@@ -33,6 +56,7 @@ export const usePasswordChange = () => {
 
       return true;
     } catch (error: any) {
+      console.error('Erro ao alterar senha:', error);
       toast({
         variant: "destructive",
         title: "Erro ao alterar senha",
