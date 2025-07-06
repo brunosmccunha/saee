@@ -1,5 +1,4 @@
-
-import React from 'react';
+import React, { useState } from 'react';
 import MainLayout from '@/components/layout/MainLayout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -9,16 +8,45 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
-import { useToast } from '@/hooks/use-toast';
+import { useSettings } from '@/hooks/useSettings';
+import { usePasswordChange } from '@/hooks/usePasswordChange';
 
 const Settings: React.FC = () => {
-  const { toast } = useToast();
+  const { settings, loading, saveSettings, updateSetting } = useSettings();
+  const { changePassword, loading: passwordLoading } = usePasswordChange();
+  
+  // Form states
+  const [profileForm, setProfileForm] = useState({
+    name: settings.name,
+    role: settings.role,
+    department: settings.department,
+    bio: settings.bio
+  });
 
-  const handleSave = () => {
-    toast({
-      title: "Configurações salvas",
-      description: "Suas configurações foram atualizadas com sucesso.",
-    });
+  const [passwordForm, setPasswordForm] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: ''
+  });
+
+  const handleProfileSave = () => {
+    saveSettings(profileForm);
+  };
+
+  const handlePasswordChange = async () => {
+    const success = await changePassword(
+      passwordForm.currentPassword,
+      passwordForm.newPassword,
+      passwordForm.confirmPassword
+    );
+    
+    if (success) {
+      setPasswordForm({
+        currentPassword: '',
+        newPassword: '',
+        confirmPassword: ''
+      });
+    }
   };
 
   return (
@@ -51,32 +79,58 @@ const Settings: React.FC = () => {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="name">Nome Completo</Label>
-                    <Input id="name" placeholder="Seu nome completo" defaultValue="João Silva" />
+                    <Input 
+                      id="name" 
+                      value={profileForm.name}
+                      onChange={(e) => setProfileForm({...profileForm, name: e.target.value})}
+                      placeholder="Seu nome completo" 
+                    />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="email">Email</Label>
-                    <Input id="email" type="email" placeholder="Seu email" defaultValue="joao.silva@exemplo.com" disabled />
+                    <Input 
+                      id="email" 
+                      type="email" 
+                      value={settings.email}
+                      disabled 
+                      placeholder="Seu email" 
+                    />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="role">Cargo</Label>
-                    <Input id="role" placeholder="Seu cargo" defaultValue="Professor" />
+                    <Input 
+                      id="role" 
+                      value={profileForm.role}
+                      onChange={(e) => setProfileForm({...profileForm, role: e.target.value})}
+                      placeholder="Seu cargo" 
+                    />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="department">Departamento</Label>
-                    <Input id="department" placeholder="Seu departamento" defaultValue="Coordenação de Cursos" />
+                    <Input 
+                      id="department" 
+                      value={profileForm.department}
+                      onChange={(e) => setProfileForm({...profileForm, department: e.target.value})}
+                      placeholder="Seu departamento" 
+                    />
                   </div>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="bio">Biografia</Label>
                   <textarea
                     id="bio"
+                    value={profileForm.bio}
+                    onChange={(e) => setProfileForm({...profileForm, bio: e.target.value})}
                     placeholder="Conte um pouco sobre você"
                     className="w-full min-h-24 p-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-brasil-green"
-                    defaultValue="Professor de Informática com especialização em educação inclusiva."
                   />
                 </div>
-                <Button className="bg-brasil-green hover:bg-brasil-green/90" onClick={handleSave}>
-                  Salvar Alterações
+                <Button 
+                  className="bg-brasil-green hover:bg-brasil-green/90" 
+                  onClick={handleProfileSave}
+                  disabled={loading}
+                >
+                  {loading ? "Salvando..." : "Salvar Alterações"}
                 </Button>
               </CardContent>
             </Card>
@@ -94,19 +148,38 @@ const Settings: React.FC = () => {
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="current-password">Senha Atual</Label>
-                    <Input id="current-password" type="password" />
+                    <Input 
+                      id="current-password" 
+                      type="password" 
+                      value={passwordForm.currentPassword}
+                      onChange={(e) => setPasswordForm({...passwordForm, currentPassword: e.target.value})}
+                    />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="new-password">Nova Senha</Label>
-                    <Input id="new-password" type="password" />
+                    <Input 
+                      id="new-password" 
+                      type="password" 
+                      value={passwordForm.newPassword}
+                      onChange={(e) => setPasswordForm({...passwordForm, newPassword: e.target.value})}
+                    />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="confirm-password">Confirmar Nova Senha</Label>
-                    <Input id="confirm-password" type="password" />
+                    <Input 
+                      id="confirm-password" 
+                      type="password" 
+                      value={passwordForm.confirmPassword}
+                      onChange={(e) => setPasswordForm({...passwordForm, confirmPassword: e.target.value})}
+                    />
                   </div>
                 </div>
-                <Button className="bg-brasil-green hover:bg-brasil-green/90" onClick={handleSave}>
-                  Alterar Senha
+                <Button 
+                  className="bg-brasil-green hover:bg-brasil-green/90" 
+                  onClick={handlePasswordChange}
+                  disabled={passwordLoading}
+                >
+                  {passwordLoading ? "Alterando..." : "Alterar Senha"}
                 </Button>
               </CardContent>
             </Card>
@@ -165,21 +238,30 @@ const Settings: React.FC = () => {
                         <p className="font-medium">Atualizações de PEIs</p>
                         <p className="text-sm text-muted-foreground">Receba notificações quando um PEI for atualizado</p>
                       </div>
-                      <Switch defaultChecked />
+                      <Switch 
+                        checked={settings.systemUpdates}
+                        onCheckedChange={(checked) => updateSetting('systemUpdates', checked)}
+                      />
                     </div>
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="font-medium">Novas demandas</p>
                         <p className="text-sm text-muted-foreground">Receba notificações sobre novas demandas</p>
                       </div>
-                      <Switch defaultChecked />
+                      <Switch 
+                        checked={settings.newDemands}
+                        onCheckedChange={(checked) => updateSetting('newDemands', checked)}
+                      />
                     </div>
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="font-medium">Prazos próximos</p>
                         <p className="text-sm text-muted-foreground">Receba lembretes sobre prazos se aproximando</p>
                       </div>
-                      <Switch defaultChecked />
+                      <Switch 
+                        checked={settings.nearDeadlines}
+                        onCheckedChange={(checked) => updateSetting('nearDeadlines', checked)}
+                      />
                     </div>
                   </div>
                 </div>
@@ -194,28 +276,33 @@ const Settings: React.FC = () => {
                         <p className="font-medium">Resumo diário</p>
                         <p className="text-sm text-muted-foreground">Receba um resumo diário das atividades</p>
                       </div>
-                      <Switch />
+                      <Switch 
+                        checked={settings.dailySummary}
+                        onCheckedChange={(checked) => updateSetting('dailySummary', checked)}
+                      />
                     </div>
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="font-medium">Notificações importantes</p>
                         <p className="text-sm text-muted-foreground">Receba emails para ações que exigem sua atenção</p>
                       </div>
-                      <Switch defaultChecked />
+                      <Switch 
+                        checked={settings.importantNotifications}
+                        onCheckedChange={(checked) => updateSetting('importantNotifications', checked)}
+                      />
                     </div>
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="font-medium">Boletim informativo</p>
                         <p className="text-sm text-muted-foreground">Receba novidades e atualizações sobre o sistema</p>
                       </div>
-                      <Switch />
+                      <Switch 
+                        checked={settings.newsletter}
+                        onCheckedChange={(checked) => updateSetting('newsletter', checked)}
+                      />
                     </div>
                   </div>
                 </div>
-
-                <Button className="bg-brasil-green hover:bg-brasil-green/90" onClick={handleSave}>
-                  Salvar Preferências
-                </Button>
               </CardContent>
             </Card>
           </TabsContent>
@@ -231,7 +318,10 @@ const Settings: React.FC = () => {
               <CardContent className="space-y-6">
                 <div className="space-y-2">
                   <Label htmlFor="theme">Tema</Label>
-                  <Select defaultValue="light">
+                  <Select 
+                    value={settings.theme} 
+                    onValueChange={(value: 'light' | 'dark' | 'system') => updateSetting('theme', value)}
+                  >
                     <SelectTrigger id="theme">
                       <SelectValue placeholder="Selecione um tema" />
                     </SelectTrigger>
@@ -248,7 +338,10 @@ const Settings: React.FC = () => {
 
                 <div className="space-y-2">
                   <Label htmlFor="density">Densidade</Label>
-                  <Select defaultValue="comfortable">
+                  <Select 
+                    value={settings.density} 
+                    onValueChange={(value: 'compact' | 'comfortable' | 'spacious') => updateSetting('density', value)}
+                  >
                     <SelectTrigger id="density">
                       <SelectValue placeholder="Selecione a densidade" />
                     </SelectTrigger>
@@ -265,7 +358,10 @@ const Settings: React.FC = () => {
 
                 <div className="space-y-2">
                   <Label htmlFor="font-size">Tamanho da fonte</Label>
-                  <Select defaultValue="medium">
+                  <Select 
+                    value={settings.fontSize} 
+                    onValueChange={(value: 'small' | 'medium' | 'large') => updateSetting('fontSize', value)}
+                  >
                     <SelectTrigger id="font-size">
                       <SelectValue placeholder="Selecione o tamanho da fonte" />
                     </SelectTrigger>
@@ -279,10 +375,6 @@ const Settings: React.FC = () => {
                     Ajuste o tamanho da fonte em toda a interface.
                   </p>
                 </div>
-
-                <Button className="bg-brasil-green hover:bg-brasil-green/90" onClick={handleSave}>
-                  Salvar Configurações
-                </Button>
               </CardContent>
             </Card>
           </TabsContent>
