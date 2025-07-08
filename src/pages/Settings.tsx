@@ -12,12 +12,15 @@ import { useSettings } from '@/hooks/useSettings';
 import { usePasswordChange } from '@/hooks/usePasswordChange';
 import { useAuth } from '@/context/AuthContext';
 import { useUsers } from '@/hooks/useUsers';
+import { useActiveSessions } from '@/hooks/useActiveSessions';
+import { Smartphone, Monitor, Globe, AlertTriangle } from 'lucide-react';
 
 const Settings: React.FC = () => {
   const { settings, loading, saveSettings, updateSetting } = useSettings();
   const { changePassword, loading: passwordLoading } = usePasswordChange();
   const { user } = useAuth();
   const { users, updateUser, loading: usersLoading } = useUsers();
+  const { sessions, loading: sessionsLoading, terminateSession, terminateAllOtherSessions } = useActiveSessions();
   
   // Find current logged user data
   const currentUser = users.find(u => u.email === user?.email);
@@ -82,6 +85,13 @@ const Settings: React.FC = () => {
         confirmPassword: ''
       });
     }
+  };
+
+  const getDeviceIcon = (device: string) => {
+    if (device.includes('Android') || device.includes('iOS')) {
+      return <Smartphone className="h-4 w-4" />;
+    }
+    return <Monitor className="h-4 w-4" />;
   };
 
   return (
@@ -216,35 +226,75 @@ const Settings: React.FC = () => {
               <CardHeader>
                 <CardTitle>Sessões Ativas</CardTitle>
                 <CardDescription>
-                  Gerencie seus dispositivos e sessões ativas.
+                  Gerencie seus dispositivos e sessões ativas. Encerre sessões suspeitas para manter sua conta segura.
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between border-b pb-4">
-                    <div>
-                      <p className="font-medium">Chrome em Windows</p>
-                      <p className="text-xs text-muted-foreground">Última atividade: Agora mesmo</p>
-                    </div>
-                    <p className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full">
-                      Atual
-                    </p>
+                {sessionsLoading ? (
+                  <div className="flex items-center justify-center py-8">
+                    <div className="text-muted-foreground">Carregando sessões...</div>
                   </div>
-                  <div className="flex items-center justify-between border-b pb-4">
-                    <div>
-                      <p className="font-medium">Safari em macOS</p>
-                      <p className="text-xs text-muted-foreground">Última atividade: Ontem, 14:30</p>
-                    </div>
-                    <Button variant="outline" size="sm">Encerrar</Button>
+                ) : (
+                  <div className="space-y-4">
+                    {sessions.length === 0 ? (
+                      <div className="text-center py-8 text-muted-foreground">
+                        Nenhuma sessão ativa encontrada.
+                      </div>
+                    ) : (
+                      <>
+                        {sessions.map((session, index) => (
+                          <div key={session.id} className={`flex items-center justify-between border-b pb-4 ${index === sessions.length - 1 ? 'border-b-0 pb-0' : ''}`}>
+                            <div className="flex items-center space-x-3">
+                              {getDeviceIcon(session.device)}
+                              <div>
+                                <p className="font-medium flex items-center gap-2">
+                                  {session.browser} em {session.device}
+                                  {session.isCurrent && (
+                                    <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full">
+                                      Atual
+                                    </span>
+                                  )}
+                                </p>
+                                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                  <Globe className="h-3 w-3" />
+                                  <span>{session.location}</span>
+                                  <span>•</span>
+                                  <span>Última atividade: {session.lastActivity}</span>
+                                </div>
+                              </div>
+                            </div>
+                            {!session.isCurrent && (
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => terminateSession(session.id)}
+                              >
+                                Encerrar
+                              </Button>
+                            )}
+                          </div>
+                        ))}
+                        
+                        {sessions.filter(s => !s.isCurrent).length > 0 && (
+                          <div className="pt-4 border-t">
+                            <Button 
+                              variant="destructive" 
+                              size="sm"
+                              onClick={terminateAllOtherSessions}
+                              className="flex items-center gap-2"
+                            >
+                              <AlertTriangle className="h-4 w-4" />
+                              Encerrar todas as outras sessões
+                            </Button>
+                            <p className="text-xs text-muted-foreground mt-2">
+                              Isso irá desconectar todos os outros dispositivos, mantendo apenas esta sessão ativa.
+                            </p>
+                          </div>
+                        )}
+                      </>
+                    )}
                   </div>
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="font-medium">Aplicativo móvel em Android</p>
-                      <p className="text-xs text-muted-foreground">Última atividade: 15/03/2023, 10:22</p>
-                    </div>
-                    <Button variant="outline" size="sm">Encerrar</Button>
-                  </div>
-                </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
