@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -156,6 +157,24 @@ export const useDisciplines = () => {
     group_id?: string;
   }) => {
     try {
+      // Verificar se o usuário é professor antes de fazer a atribuição
+      const { data: userData, error: userError } = await supabase
+        .from('users')
+        .select('type')
+        .eq('id', assignment.user_id)
+        .single();
+
+      if (userError) throw userError;
+
+      if (userData.type.toLowerCase() !== 'professor') {
+        toast({
+          variant: "destructive",
+          title: "Acesso negado",
+          description: "Apenas professores podem receber disciplinas.",
+        });
+        return false;
+      }
+
       const { data, error } = await supabase
         .from('user_disciplines')
         .insert([assignment])

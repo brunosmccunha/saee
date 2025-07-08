@@ -19,6 +19,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { User } from '@/hooks/useUsers';
 import { useDisciplines, UserDiscipline } from '@/hooks/useDisciplines';
+import { useToast } from '@/hooks/use-toast';
 
 interface UserDisciplinesViewProps {
   user: User;
@@ -32,6 +33,7 @@ export const UserDisciplinesView: React.FC<UserDisciplinesViewProps> = ({
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [selectedDisciplineId, setSelectedDisciplineId] = useState('');
   const [selectedRole, setSelectedRole] = useState('titular');
+  const { toast } = useToast();
 
   const {
     disciplines,
@@ -47,8 +49,21 @@ export const UserDisciplinesView: React.FC<UserDisciplinesViewProps> = ({
     !userAssignments.some(assignment => assignment.discipline_id === discipline.id)
   );
 
+  // Verificar se o usuário é professor
+  const isTeacher = user.type.toLowerCase() === 'professor';
+
   const handleAddDiscipline = async () => {
     if (!selectedDisciplineId) return;
+
+    // Verificação adicional no frontend
+    if (!isTeacher) {
+      toast({
+        variant: "destructive",
+        title: "Acesso negado",
+        description: "Apenas professores podem receber disciplinas.",
+      });
+      return;
+    }
 
     const success = await assignUserToDiscipline({
       user_id: user.id,
@@ -61,6 +76,18 @@ export const UserDisciplinesView: React.FC<UserDisciplinesViewProps> = ({
       setSelectedRole('titular');
       setShowAddDialog(false);
     }
+  };
+
+  const handleAddClick = () => {
+    if (!isTeacher) {
+      toast({
+        variant: "destructive",
+        title: "Acesso negado",
+        description: "Apenas professores podem receber disciplinas.",
+      });
+      return;
+    }
+    setShowAddDialog(true);
   };
 
   const getRoleLabel = (role: string) => {
@@ -96,14 +123,23 @@ export const UserDisciplinesView: React.FC<UserDisciplinesViewProps> = ({
         {isEditable && (
           <Button
             size="sm"
-            onClick={() => setShowAddDialog(true)}
+            onClick={handleAddClick}
             className="bg-brasil-green hover:bg-brasil-green/90"
+            disabled={!isTeacher}
           >
             <Plus className="h-3 w-3 mr-1" />
             Adicionar
           </Button>
         )}
       </div>
+
+      {!isTeacher && isEditable && (
+        <div className="p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+          <p className="text-sm text-yellow-800">
+            <strong>Nota:</strong> Apenas professores podem receber disciplinas.
+          </p>
+        </div>
+      )}
 
       {userAssignments.length === 0 ? (
         <p className="text-muted-foreground text-sm">
