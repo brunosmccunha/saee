@@ -13,14 +13,14 @@ import { usePasswordChange } from '@/hooks/usePasswordChange';
 import { useAuth } from '@/context/AuthContext';
 import { useUsers } from '@/hooks/useUsers';
 import { useActiveSessions } from '@/hooks/useActiveSessions';
-import { Smartphone, Monitor, Globe, AlertTriangle } from 'lucide-react';
+import { Smartphone, Monitor, Globe, Shield } from 'lucide-react';
 
 const Settings: React.FC = () => {
   const { settings, loading, saveSettings, updateSetting } = useSettings();
   const { changePassword, loading: passwordLoading } = usePasswordChange();
   const { user } = useAuth();
   const { users, updateUser, loading: usersLoading } = useUsers();
-  const { sessions, loading: sessionsLoading, terminateSession, terminateAllOtherSessions } = useActiveSessions();
+  const { sessions, loading: sessionsLoading, terminateSession } = useActiveSessions();
   
   // Find current logged user data
   const currentUser = users.find(u => u.email === user?.email);
@@ -224,15 +224,15 @@ const Settings: React.FC = () => {
 
             <Card>
               <CardHeader>
-                <CardTitle>Sessões Ativas</CardTitle>
+                <CardTitle>Sessão Ativa</CardTitle>
                 <CardDescription>
-                  Gerencie seus dispositivos e sessões ativas. Encerre sessões suspeitas para manter sua conta segura.
+                  Visualize informações sobre sua sessão atual.
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 {sessionsLoading ? (
                   <div className="flex items-center justify-center py-8">
-                    <div className="text-muted-foreground">Carregando sessões...</div>
+                    <div className="text-muted-foreground">Carregando sessão...</div>
                   </div>
                 ) : (
                   <div className="space-y-4">
@@ -242,18 +242,17 @@ const Settings: React.FC = () => {
                       </div>
                     ) : (
                       <>
-                        {sessions.map((session, index) => (
-                          <div key={session.id} className={`flex items-center justify-between border-b pb-4 ${index === sessions.length - 1 ? 'border-b-0 pb-0' : ''}`}>
+                        {sessions.map((session) => (
+                          <div key={session.id} className="flex items-center justify-between border-b pb-4">
                             <div className="flex items-center space-x-3">
                               {getDeviceIcon(session.device)}
                               <div>
                                 <p className="font-medium flex items-center gap-2">
                                   {session.browser} em {session.device}
-                                  {session.isCurrent && (
-                                    <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full">
-                                      Atual
-                                    </span>
-                                  )}
+                                  <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full flex items-center gap-1">
+                                    <Shield className="h-3 w-3" />
+                                    Sessão Atual
+                                  </span>
                                 </p>
                                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                   <Globe className="h-3 w-3" />
@@ -263,34 +262,23 @@ const Settings: React.FC = () => {
                                 </div>
                               </div>
                             </div>
-                            {!session.isCurrent && (
-                              <Button 
-                                variant="outline" 
-                                size="sm"
-                                onClick={() => terminateSession(session.id)}
-                              >
-                                Encerrar
-                              </Button>
-                            )}
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => terminateSession(session.id)}
+                              className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                            >
+                              Sair
+                            </Button>
                           </div>
                         ))}
                         
-                        {sessions.filter(s => !s.isCurrent).length > 0 && (
-                          <div className="pt-4 border-t">
-                            <Button 
-                              variant="destructive" 
-                              size="sm"
-                              onClick={terminateAllOtherSessions}
-                              className="flex items-center gap-2"
-                            >
-                              <AlertTriangle className="h-4 w-4" />
-                              Encerrar todas as outras sessões
-                            </Button>
-                            <p className="text-xs text-muted-foreground mt-2">
-                              Isso irá desconectar todos os outros dispositivos, mantendo apenas esta sessão ativa.
-                            </p>
+                        <div className="pt-4 border-t">
+                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <Shield className="h-4 w-4" />
+                            <span>Esta é sua sessão atual. Outras sessões aparecerão aqui quando você fizer login em outros dispositivos.</span>
                           </div>
-                        )}
+                        </div>
                       </>
                     )}
                   </div>
