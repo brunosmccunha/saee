@@ -31,9 +31,22 @@ const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
   const currentUserData = users.find(u => u.email === user?.email);
   
   // Use real user data or fallback to auth user data
-  const displayName = currentUserData?.name || user?.user_metadata?.name || user?.email || 'Usuário';
+  const fullName = currentUserData?.name || user?.user_metadata?.name || user?.email || 'Usuário';
   const userType = currentUserData?.type || 'Usuário';
   const userIdentifier = currentUserData?.identifier || '';
+  
+  // Extract first and last name from full name
+  const getFirstAndLastName = (name: string) => {
+    const nameParts = name.trim().split(' ').filter(part => part.length > 0);
+    if (nameParts.length === 1) {
+      return nameParts[0];
+    } else if (nameParts.length >= 2) {
+      return `${nameParts[0]} ${nameParts[nameParts.length - 1]}`;
+    }
+    return name;
+  };
+  
+  const displayName = getFirstAndLastName(fullName);
   
   const handleLogout = async () => {
     await signOut();
@@ -70,7 +83,7 @@ const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel>
                 <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-medium leading-none">{displayName}</p>
+                  <p className="text-sm font-medium leading-none">{fullName}</p>
                   <p className="text-xs leading-none text-muted-foreground">{userType}</p>
                   {userIdentifier && (
                     <p className="text-xs leading-none text-muted-foreground">{userIdentifier}</p>
