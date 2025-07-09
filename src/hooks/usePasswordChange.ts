@@ -24,15 +24,15 @@ export const usePasswordChange = () => {
         throw new Error('A nova senha deve ter pelo menos 8 caracteres');
       }
 
-      // Primeiro, verificar se a senha atual está correta tentando fazer login
-      const { data: user } = await supabase.auth.getUser();
-      if (!user?.user?.email) {
-        throw new Error('Usuário não encontrado');
+      // Verificar se o usuário está autenticado
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError || !user?.email) {
+        throw new Error('Usuário não encontrado ou não autenticado');
       }
 
-      // Tentar fazer login com a senha atual para verificar se está correta
+      // Verificar a senha atual fazendo uma nova autenticação
       const { error: signInError } = await supabase.auth.signInWithPassword({
-        email: user.user.email,
+        email: user.email,
         password: currentPassword,
       });
 
@@ -40,19 +40,19 @@ export const usePasswordChange = () => {
         throw new Error('A senha atual está incorreta');
       }
 
-      // Se chegou até aqui, a senha atual está correta, então pode alterar
+      // Alterar a senha
       const { error: updateError } = await supabase.auth.updateUser({
         password: newPassword
       });
 
       if (updateError) {
-        // Tratar erros específicos do Supabase de forma mais amigável
-        if (updateError.message.includes('Password should contain at least one character')) {
-          throw new Error('A senha deve conter pelo menos: uma letra minúscula, uma maiúscula, um número e um caractere especial');
+        // Tratar erros específicos do Supabase
+        if (updateError.message.includes('Password should be at least')) {
+          throw new Error('A senha deve ter pelo menos 6 caracteres');
         } else if (updateError.message.includes('weak_password')) {
           throw new Error('A senha é muito fraca. Use uma combinação de letras, números e símbolos');
         } else {
-          throw new Error('Erro ao alterar a senha. Tente novamente');
+          throw new Error(`Erro ao alterar a senha: ${updateError.message}`);
         }
       }
 

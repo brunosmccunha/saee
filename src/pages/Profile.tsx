@@ -1,13 +1,18 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import MainLayout from '@/components/layout/MainLayout';
 import { useAuth } from '@/context/AuthContext';
 import { useUsers } from '@/hooks/useUsers';
 import { usePasswordChange } from '@/hooks/usePasswordChange';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
 
 const Profile: React.FC = () => {
   const { user } = useAuth();
-  const { users, updateUser, loading: usersLoading } = useUsers();
+  const { users, loading: usersLoading } = useUsers();
   const { changePassword, loading: passwordLoading } = usePasswordChange();
   
   // Find current logged user data
@@ -20,7 +25,9 @@ const Profile: React.FC = () => {
     confirmPassword: ''
   });
 
-  const handlePasswordChange = async () => {
+  const handlePasswordChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
     const success = await changePassword(
       passwordForm.currentPassword,
       passwordForm.newPassword,
@@ -51,100 +58,111 @@ const Profile: React.FC = () => {
   return (
     <MainLayout>
       <div className="space-y-6">
-        <h1 className="text-3xl font-bold text-gray-900">Meu Perfil</h1>
-        <p className="text-gray-600">
-          Visualize e edite as informações do seu perfil.
-        </p>
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900">Meu Perfil</h1>
+          <p className="text-gray-600">
+            Visualize e edite as informações do seu perfil.
+          </p>
+        </div>
         
-        <div className="bg-white rounded-lg shadow p-6">
-          <h2 className="text-xl font-semibold mb-4">Informações Pessoais</h2>
-          
-          <div className="space-y-4">
-            <div>
-              <p className="text-sm font-medium text-gray-500">Nome</p>
-              <p className="text-gray-900">{currentUser.name}</p>
-            </div>
-            
-            <div>
-              <p className="text-sm font-medium text-gray-500">E-mail</p>
-              <p className="text-gray-900">{currentUser.email}</p>
-            </div>
-            
-            <div>
-              <p className="text-sm font-medium text-gray-500">Tipo de Usuário</p>
-              <p className="text-gray-900">{currentUser.type}</p>
-            </div>
-            
-            <div>
-              <p className="text-sm font-medium text-gray-500">Matrícula/CPF</p>
-              <p className="text-gray-900">{currentUser.identifier}</p>
-            </div>
-            
-            <div>
-              <p className="text-sm font-medium text-gray-500">Data de Cadastro</p>
-              <p className="text-gray-900">
-                {new Date(currentUser.created_at).toLocaleDateString('pt-BR')}
-              </p>
-            </div>
-          </div>
-          
-          <div className="mt-6 pt-6 border-t border-gray-200">
-            <h2 className="text-xl font-semibold mb-4">Alterar Senha</h2>
-            <p className="text-gray-600 mb-4">
-              Para alterar sua senha, preencha os campos abaixo:
-            </p>
-            
-            <div className="space-y-4">
+        <Card>
+          <CardHeader>
+            <CardTitle>Informações Pessoais</CardTitle>
+            <CardDescription>
+              Suas informações básicas de cadastro
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="current-password" className="block text-sm font-medium text-gray-700">
-                  Senha Atual
-                </label>
-                <input
+                <Label className="text-sm font-medium text-gray-500">Nome</Label>
+                <p className="text-gray-900 mt-1">{currentUser.name}</p>
+              </div>
+              
+              <div>
+                <Label className="text-sm font-medium text-gray-500">E-mail</Label>
+                <p className="text-gray-900 mt-1">{currentUser.email}</p>
+              </div>
+              
+              <div>
+                <Label className="text-sm font-medium text-gray-500">Tipo de Usuário</Label>
+                <p className="text-gray-900 mt-1">{currentUser.type}</p>
+              </div>
+              
+              <div>
+                <Label className="text-sm font-medium text-gray-500">Matrícula/CPF</Label>
+                <p className="text-gray-900 mt-1">{currentUser.identifier}</p>
+              </div>
+              
+              <div>
+                <Label className="text-sm font-medium text-gray-500">Data de Cadastro</Label>
+                <p className="text-gray-900 mt-1">
+                  {new Date(currentUser.created_at).toLocaleDateString('pt-BR')}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Alterar Senha</CardTitle>
+            <CardDescription>
+              Para alterar sua senha, preencha os campos abaixo
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handlePasswordChange} className="space-y-4">
+              <div>
+                <Label htmlFor="current-password">Senha Atual</Label>
+                <Input
                   type="password"
                   id="current-password"
                   value={passwordForm.currentPassword}
                   onChange={(e) => setPasswordForm({...passwordForm, currentPassword: e.target.value})}
-                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-brasil-green focus:ring-brasil-green"
+                  className="mt-1"
+                  required
                 />
               </div>
               
               <div>
-                <label htmlFor="new-password" className="block text-sm font-medium text-gray-700">
-                  Nova Senha
-                </label>
-                <input
+                <Label htmlFor="new-password">Nova Senha</Label>
+                <Input
                   type="password"
                   id="new-password"
                   value={passwordForm.newPassword}
                   onChange={(e) => setPasswordForm({...passwordForm, newPassword: e.target.value})}
-                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-brasil-green focus:ring-brasil-green"
+                  className="mt-1"
+                  required
+                  minLength={8}
                 />
+                <p className="text-xs text-gray-500 mt-1">
+                  A senha deve ter pelo menos 8 caracteres
+                </p>
               </div>
               
               <div>
-                <label htmlFor="confirm-password" className="block text-sm font-medium text-gray-700">
-                  Confirmar Nova Senha
-                </label>
-                <input
+                <Label htmlFor="confirm-password">Confirmar Nova Senha</Label>
+                <Input
                   type="password"
                   id="confirm-password"
                   value={passwordForm.confirmPassword}
                   onChange={(e) => setPasswordForm({...passwordForm, confirmPassword: e.target.value})}
-                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-brasil-green focus:ring-brasil-green"
+                  className="mt-1"
+                  required
                 />
               </div>
               
-              <button
-                type="button"
-                onClick={handlePasswordChange}
+              <Button
+                type="submit"
                 disabled={passwordLoading}
-                className="bg-brasil-green text-white px-4 py-2 rounded-md hover:bg-brasil-green/90 transition-colors disabled:opacity-50"
+                className="bg-brasil-green text-white hover:bg-brasil-green/90"
               >
                 {passwordLoading ? 'Alterando...' : 'Alterar Senha'}
-              </button>
-            </div>
-          </div>
-        </div>
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
       </div>
     </MainLayout>
   );
