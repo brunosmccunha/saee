@@ -14,18 +14,26 @@ import { Link, useNavigate } from 'react-router-dom';
 import AppLogo from '../AppLogo';
 import { useAuth } from '@/context/AuthContext';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useUsers } from '@/hooks/useUsers';
 
 interface HeaderProps {
   userName?: string;
   onToggleSidebar?: () => void;
 }
 
-const Header: React.FC<HeaderProps> = ({ userName, onToggleSidebar }) => {
+const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
+  const { users } = useUsers();
   const isMobile = useIsMobile();
   
-  const displayName = userName || user?.user_metadata?.name || user?.email || 'Usuário';
+  // Find the current user's data from the users table
+  const currentUserData = users.find(u => u.email === user?.email);
+  
+  // Use real user data or fallback to auth user data
+  const displayName = currentUserData?.name || user?.user_metadata?.name || user?.email || 'Usuário';
+  const userType = currentUserData?.type || 'Usuário';
+  const userIdentifier = currentUserData?.identifier || '';
   
   const handleLogout = async () => {
     await signOut();
@@ -60,7 +68,16 @@ const Header: React.FC<HeaderProps> = ({ userName, onToggleSidebar }) => {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
+              <DropdownMenuLabel>
+                <div className="flex flex-col space-y-1">
+                  <p className="text-sm font-medium leading-none">{displayName}</p>
+                  <p className="text-xs leading-none text-muted-foreground">{userType}</p>
+                  {userIdentifier && (
+                    <p className="text-xs leading-none text-muted-foreground">{userIdentifier}</p>
+                  )}
+                  <p className="text-xs leading-none text-muted-foreground">{user?.email}</p>
+                </div>
+              </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => navigate('/perfil')}>
                 <Settings className="mr-2 h-4 w-4" />
