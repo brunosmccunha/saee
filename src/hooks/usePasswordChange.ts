@@ -47,7 +47,9 @@ export const usePasswordChange = () => {
 
       if (updateError) {
         // Tratar erros específicos do Supabase
-        if (updateError.message.includes('Password should be at least')) {
+        if (updateError.message.includes('same_password') || updateError.message.includes('New password should be different')) {
+          throw new Error('A nova senha deve ser diferente da senha atual');
+        } else if (updateError.message.includes('Password should be at least')) {
           throw new Error('A senha deve ter pelo menos 6 caracteres');
         } else if (updateError.message.includes('weak_password')) {
           throw new Error('A senha é muito fraca. Use uma combinação de letras, números e símbolos');
