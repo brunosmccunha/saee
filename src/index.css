@@ -93,6 +93,45 @@
   body {
     @apply bg-background text-foreground;
   }
+
+  /* Cursor pointer para elementos clicáveis */
+  button,
+  [role="button"],
+  a,
+  select,
+  input[type="button"],
+  input[type="submit"],
+  input[type="reset"],
+  input[type="checkbox"],
+  input[type="radio"],
+  [tabindex]:not([tabindex="-1"]),
+  [data-state="open"],
+  [data-state="closed"],
+  .cursor-pointer {
+    @apply cursor-pointer;
+  }
+
+  /* Cursor pointer para elementos com handlers de click */
+  [onclick],
+  [onmousedown],
+  [onmouseup] {
+    @apply cursor-pointer;
+  }
+
+  /* Cursor pointer para elementos interativos específicos do Radix UI */
+  [data-radix-collection-item],
+  [data-radix-dropdown-menu-trigger],
+  [data-radix-dialog-trigger],
+  [data-radix-popover-trigger],
+  [data-radix-select-trigger],
+  [data-radix-accordion-trigger],
+  [data-radix-tabs-trigger],
+  [data-radix-toggle],
+  [data-radix-switch],
+  [data-radix-checkbox],
+  [data-radix-radio-group-item] {
+    @apply cursor-pointer;
+  }
 }
 
 @layer components {
