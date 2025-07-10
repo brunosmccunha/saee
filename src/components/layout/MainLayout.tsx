@@ -5,6 +5,7 @@ import Sidebar from './Sidebar';
 import { cn } from '@/lib/utils';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useTheme } from '@/hooks/useTheme';
 
 interface MainLayoutProps {
   children: React.ReactNode;
@@ -13,6 +14,9 @@ interface MainLayoutProps {
 const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
   const isMobile = useIsMobile();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
+  
+  // Apply theme settings
+  useTheme();
 
   // Ajusta o estado inicial baseado no dispositivo após o primeiro render
   useEffect(() => {
@@ -26,7 +30,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-gray-50">
+    <div className="flex flex-col min-h-screen bg-gray-50 dark:bg-background">
       <Header onToggleSidebar={toggleSidebar} />
       <div className="flex flex-1">
         <Sidebar 
