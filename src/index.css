@@ -106,16 +106,15 @@
   input[type="radio"],
   [tabindex]:not([tabindex="-1"]),
   [data-state="open"],
-  [data-state="closed"],
-  .cursor-pointer {
-    @apply cursor-pointer;
+  [data-state="closed"] {
+    cursor: pointer;
   }
 
   /* Cursor pointer para elementos com handlers de click */
   [onclick],
   [onmousedown],
   [onmouseup] {
-    @apply cursor-pointer;
+    cursor: pointer;
   }
 
   /* Cursor pointer para elementos interativos específicos do Radix UI */
@@ -130,7 +129,7 @@
   [data-radix-switch],
   [data-radix-checkbox],
   [data-radix-radio-group-item] {
-    @apply cursor-pointer;
+    cursor: pointer;
   }
 }
 
@@ -143,5 +142,10 @@
   }
   .border-brasil-green {
     border-color: #009c3b;
+  }
+  
+  /* Classe utilitária para cursor pointer */
+  .cursor-pointer {
+    cursor: pointer;
   }
 }
