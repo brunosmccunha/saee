@@ -7,10 +7,10 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instanciate createClient with right options
+  // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "12.2.3 (519615d)"
+    PostgrestVersion: "13.0.5"
   }
   public: {
     Tables: {
@@ -52,6 +52,7 @@ export type Database = {
       }
       courses: {
         Row: {
+          active: boolean
           created_at: string
           group_id: string | null
           id: string
@@ -61,6 +62,7 @@ export type Database = {
           year: number
         }
         Insert: {
+          active?: boolean
           created_at?: string
           group_id?: string | null
           id?: string
@@ -70,6 +72,7 @@ export type Database = {
           year: number
         }
         Update: {
+          active?: boolean
           created_at?: string
           group_id?: string | null
           id?: string
@@ -90,6 +93,7 @@ export type Database = {
       }
       disciplines: {
         Row: {
+          active: boolean
           code: string
           created_at: string
           description: string | null
@@ -99,6 +103,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          active?: boolean
           code: string
           created_at?: string
           description?: string | null
@@ -108,6 +113,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          active?: boolean
           code?: string
           created_at?: string
           description?: string | null
@@ -330,6 +336,14 @@ export type Database = {
     Functions: {
       check_password_strength: {
         Args: { password: string }
+        Returns: boolean
+      }
+      course_has_disciplines: {
+        Args: { course_uuid: string }
+        Returns: boolean
+      }
+      discipline_has_teachers: {
+        Args: { discipline_uuid: string }
         Returns: boolean
       }
     }
