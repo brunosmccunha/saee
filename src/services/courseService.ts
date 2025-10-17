@@ -35,6 +35,7 @@ export const fetchCoursesData = async (
         year: item.year,
         semester: item.semester,
         group_id: item.group_id,
+        active: item.active ?? true,
         created_at: item.created_at,
         updated_at: item.updated_at,
         group: null // Padrão para null

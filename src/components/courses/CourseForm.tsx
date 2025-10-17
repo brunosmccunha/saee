@@ -4,6 +4,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
   Select,
   SelectContent,
@@ -13,6 +15,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Group } from '@/types/permissionGroups';
+import CourseDisciplinesManager from './CourseDisciplinesManager';
 
 interface CourseFormProps {
   open: boolean;
@@ -24,6 +27,7 @@ interface CourseFormProps {
     year: number;
     semester: number;
     group_id: string | null;
+    active?: boolean;
   } | null;
   availableYears: number[];
   groups: Group[];
@@ -41,6 +45,7 @@ const CourseForm: React.FC<CourseFormProps> = ({
   const [year, setYear] = useState<string>('');
   const [semester, setSemester] = useState<string>('');
   const [groupId, setGroupId] = useState<string>('none');
+  const [active, setActive] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Initialize form values if editing an existing course
@@ -50,6 +55,7 @@ const CourseForm: React.FC<CourseFormProps> = ({
       setYear(course.year.toString());
       setSemester(course.semester.toString());
       setGroupId(course.group_id || 'none');
+      setActive(course.active ?? true);
     } else {
       // Default to current year and first semester for new courses
       const currentYear = new Date().getFullYear();
@@ -57,6 +63,7 @@ const CourseForm: React.FC<CourseFormProps> = ({
       setYear(currentYear.toString());
       setSemester('1');
       setGroupId('none');
+      setActive(true);
     }
   }, [course, open]);
 
@@ -81,16 +88,23 @@ const CourseForm: React.FC<CourseFormProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
             {course ? 'Editar Curso' : 'Adicionar Curso'}
           </DialogTitle>
           <DialogDescription>
-            {course ? 'Modifique os dados do curso.' : 'Preencha os dados para adicionar um novo curso.'}
+            {course ? 'Modifique os dados do curso e gerencie suas disciplinas.' : 'Preencha os dados para adicionar um novo curso.'}
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 py-4">
+        
+        <Tabs defaultValue="info" className="w-full">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="info">Informações</TabsTrigger>
+            <TabsTrigger value="disciplines" disabled={!course}>Disciplinas</TabsTrigger>
+          </TabsList>
+          
+          <TabsContent value="info" className="space-y-4 py-4">
           <div className="space-y-2">
             <Label htmlFor="name">Nome do Curso *</Label>
             <Input
@@ -152,8 +166,25 @@ const CourseForm: React.FC<CourseFormProps> = ({
               </SelectContent>
             </Select>
           </div>
-        </div>
-        <DialogFooter>
+          
+          <div className="flex items-center space-x-2">
+            <Checkbox
+              id="active"
+              checked={active}
+              onCheckedChange={(checked) => setActive(checked as boolean)}
+            />
+            <Label htmlFor="active" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+              Curso Ativo
+            </Label>
+          </div>
+        </TabsContent>
+        
+        <TabsContent value="disciplines" className="py-4">
+          {course && <CourseDisciplinesManager courseId={course.id} />}
+        </TabsContent>
+      </Tabs>
+      
+      <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
             Cancelar
           </Button>

@@ -38,6 +38,7 @@ const CoursesTable: React.FC<CoursesTableProps> = ({
             <TableHead>Ano</TableHead>
             <TableHead>Semestre</TableHead>
             <TableHead>Grupo</TableHead>
+            <TableHead>Status</TableHead>
             <TableHead className="text-right">Ações</TableHead>
           </TableRow>
         </TableHeader>
@@ -49,6 +50,11 @@ const CoursesTable: React.FC<CoursesTableProps> = ({
                 <TableCell>{course.year}</TableCell>
                 <TableCell>{course.semester}º</TableCell>
                 <TableCell>{course.group?.name || 'Nenhum'}</TableCell>
+                <TableCell>
+                  <span className={course.active ? "text-green-600" : "text-destructive"}>
+                    {course.active ? "Ativo" : "Inativo"}
+                  </span>
+                </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-2">
                     <Button 
@@ -89,7 +95,7 @@ const CoursesTable: React.FC<CoursesTableProps> = ({
             ))
           ) : (
             <TableRow>
-              <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+              <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                 {loading ? 'Carregando cursos...' : 'Nenhum curso encontrado com os critérios de filtro.'}
               </TableCell>
             </TableRow>

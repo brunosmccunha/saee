@@ -44,7 +44,8 @@ export const useCourses = () => {
         name, 
         year, 
         semester, 
-        group_id: groupId 
+        group_id: groupId,
+        active: true
       });
 
       if (error) throw error;

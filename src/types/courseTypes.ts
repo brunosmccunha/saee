@@ -6,6 +6,7 @@ export interface Course {
   year: number;
   semester: number;
   group_id: string | null;
+  active: boolean;
   created_at: string;
   updated_at: string;
   group?: {
@@ -24,8 +25,20 @@ export interface CreateCourseParams {
   year: number;
   semester: number;
   group_id: string | null;
+  active?: boolean;
 }
 
 export interface UpdateCourseParams extends CreateCourseParams {
   id: string;
+}
+
+export interface Discipline {
+  id: string;
+  name: string;
+  code: string;
+  description?: string;
+  active: boolean;
+  group_id: string | null;
+  created_at: string;
+  updated_at: string;
 }
