@@ -1,0 +1,264 @@
+import React, { useState, useEffect } from 'react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Plus, Trash2 } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
+
+interface DisciplineTeachersManagerProps {
+  disciplineId: string;
+  disciplineName: string;
+}
+
+interface Teacher {
+  id: string;
+  user_id: string;
+  role: string;
+  user: {
+    id: string;
+    name: string;
+    email: string;
+  };
+}
+
+interface User {
+  id: string;
+  name: string;
+  email: string;
+  type: string;
+}
+
+const DisciplineTeachersManager: React.FC<DisciplineTeachersManagerProps> = ({ 
+  disciplineId,
+  disciplineName
+}) => {
+  const [teachers, setTeachers] = useState<Teacher[]>([]);
+  const [availableUsers, setAvailableUsers] = useState<User[]>([]);
+  const [selectedUserId, setSelectedUserId] = useState<string>('');
+  const [selectedRole, setSelectedRole] = useState<string>('titular');
+  const [loading, setLoading] = useState(false);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    loadTeachers();
+    loadAvailableUsers();
+  }, [disciplineId]);
+
+  const loadTeachers = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('user_disciplines')
+        .select(`
+          id,
+          user_id,
+          role,
+          user:users(id, name, email)
+        `)
+        .eq('discipline_id', disciplineId);
+
+      if (error) throw error;
+
+      setTeachers(data as unknown as Teacher[]);
+    } catch (error: any) {
+      console.error('Erro ao carregar docentes:', error);
+    }
+  };
+
+  const loadAvailableUsers = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('users')
+        .select('id, name, email, type')
+        .eq('type', 'docente')
+        .order('name');
+
+      if (error) throw error;
+
+      setAvailableUsers(data || []);
+    } catch (error: any) {
+      console.error('Erro ao carregar usuários:', error);
+    }
+  };
+
+  const handleAddTeacher = async () => {
+    if (!selectedUserId) {
+      toast({
+        variant: "destructive",
+        title: "Selecione um docente",
+        description: "É necessário selecionar um docente",
+      });
+      return;
+    }
+
+    // Verificar se o docente já está cadastrado
+    const alreadyAdded = teachers.some(t => t.user_id === selectedUserId);
+    if (alreadyAdded) {
+      toast({
+        variant: "destructive",
+        title: "Docente já cadastrado",
+        description: "Este docente já está vinculado a esta disciplina",
+      });
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('user_disciplines')
+        .insert({
+          user_id: selectedUserId,
+          discipline_id: disciplineId,
+          role: selectedRole
+        })
+        .select(`
+          id,
+          user_id,
+          role,
+          user:users(id, name, email)
+        `)
+        .single();
+
+      if (error) throw error;
+
+      setTeachers([...teachers, data as unknown as Teacher]);
+      setSelectedUserId('');
+      setSelectedRole('titular');
+
+      toast({
+        title: "Docente adicionado",
+        description: "Docente vinculado com sucesso à disciplina",
+      });
+    } catch (error: any) {
+      console.error('Erro ao adicionar docente:', error);
+      toast({
+        variant: "destructive",
+        title: "Erro ao adicionar docente",
+        description: error.message,
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRemoveTeacher = async (teacherId: string) => {
+    try {
+      const { error } = await supabase
+        .from('user_disciplines')
+        .delete()
+        .eq('id', teacherId);
+
+      if (error) throw error;
+
+      setTeachers(teachers.filter(t => t.id !== teacherId));
+
+      toast({
+        title: "Docente removido",
+        description: "Docente desvinculado da disciplina",
+      });
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao remover docente",
+        description: error.message,
+      });
+    }
+  };
+
+  const availableUsersFiltered = availableUsers.filter(
+    user => !teachers.some(t => t.user_id === user.id)
+  );
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Adicionar Docente - {disciplineName}</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="teacher">Docente *</Label>
+              <Select value={selectedUserId} onValueChange={setSelectedUserId}>
+                <SelectTrigger id="teacher">
+                  <SelectValue placeholder="Selecione um docente" />
+                </SelectTrigger>
+                <SelectContent>
+                  {availableUsersFiltered.map((user) => (
+                    <SelectItem key={user.id} value={user.id}>
+                      {user.name} ({user.email})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="role">Tipo *</Label>
+              <Select value={selectedRole} onValueChange={setSelectedRole}>
+                <SelectTrigger id="role">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="titular">Titular</SelectItem>
+                  <SelectItem value="substituto">Substituto</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <Button onClick={handleAddTeacher} disabled={loading} className="w-full">
+            <Plus className="mr-2 h-4 w-4" />
+            Adicionar Docente
+          </Button>
+        </CardContent>
+      </Card>
+
+      {teachers.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Docentes Cadastrados</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              {teachers.map((teacher) => (
+                <div
+                  key={teacher.id}
+                  className="flex items-center justify-between p-3 border rounded-lg"
+                >
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium">{teacher.user.name}</span>
+                      <span className="text-sm text-muted-foreground">({teacher.user.email})</span>
+                      <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded">
+                        {teacher.role === 'titular' ? 'Titular' : 'Substituto'}
+                      </span>
+                    </div>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleRemoveTeacher(teacher.id)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {teachers.length === 0 && (
+        <Card>
+          <CardContent className="py-8">
+            <p className="text-center text-muted-foreground">
+              Nenhum docente cadastrado nesta disciplina
+            </p>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+};
+
+export default DisciplineTeachersManager;

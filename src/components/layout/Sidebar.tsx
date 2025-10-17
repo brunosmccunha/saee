@@ -26,7 +26,6 @@ const navItems = [
   { href: '/peis', label: 'PEIs', icon: FileText },
   { href: '/usuarios', label: 'Usuários', icon: Users },
   { href: '/grupos-permissao', label: 'Grupos de Permissão', icon: ShieldCheck },
-  { href: '/disciplinas', label: 'Disciplinas', icon: BookOpen },
   { href: '/cursos', label: 'Cursos', icon: BookOpen },
   { href: '/modulos-pei', label: 'Módulos PEI', icon: Clipboard },
   { href: '/relatorios', label: 'Relatórios', icon: FileText },

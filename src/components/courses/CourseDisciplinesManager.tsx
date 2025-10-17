@@ -5,10 +5,11 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Plus, Trash2, Users } from 'lucide-react';
+import { Plus, Trash2, Edit } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { Discipline } from '@/types/courseTypes';
+import EditDisciplineDialog from './EditDisciplineDialog';
 
 interface CourseDisciplinesManagerProps {
   courseId: string | null;
@@ -22,6 +23,8 @@ const CourseDisciplinesManager: React.FC<CourseDisciplinesManagerProps> = ({
   const [disciplines, setDisciplines] = useState<Discipline[]>([]);
   const [newDiscipline, setNewDiscipline] = useState({ name: '', code: '', description: '' });
   const [loading, setLoading] = useState(false);
+  const [editingDiscipline, setEditingDiscipline] = useState<Discipline | null>(null);
+  const [showEditDialog, setShowEditDialog] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -191,7 +194,7 @@ const CourseDisciplinesManager: React.FC<CourseDisciplinesManagerProps> = ({
     }
   };
 
-  return (
+    return (
     <div className="space-y-4">
       <Card>
         <CardHeader>
@@ -272,6 +275,16 @@ const CourseDisciplinesManager: React.FC<CourseDisciplinesManagerProps> = ({
                     <Button
                       variant="ghost"
                       size="sm"
+                      onClick={() => {
+                        setEditingDiscipline(discipline);
+                        setShowEditDialog(true);
+                      }}
+                    >
+                      <Edit className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       onClick={() => handleRemoveDiscipline(discipline.id)}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -283,6 +296,13 @@ const CourseDisciplinesManager: React.FC<CourseDisciplinesManagerProps> = ({
           </CardContent>
         </Card>
       )}
+      
+      <EditDisciplineDialog
+        open={showEditDialog}
+        onOpenChange={setShowEditDialog}
+        discipline={editingDiscipline}
+        onUpdate={loadCourseDisciplines}
+      />
     </div>
   );
 };
