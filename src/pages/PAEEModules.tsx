@@ -10,6 +10,7 @@ import { ArrowLeft, ArrowRight, Loader2 } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Menu } from 'lucide-react';
+import { Module1Form } from '@/components/peis/modules/paee/Module1Form';
 
 const getModuleTitle = (moduleNumber: number): string => {
   const titles: { [key: number]: string } = {
@@ -27,17 +28,33 @@ const PAEEModules: React.FC = () => {
   const { paee_id } = useParams<{ paee_id: string }>();
   const navigate = useNavigate();
   const [currentModule, setCurrentModule] = useState(1);
-  const { modules, loading, saving } = usePAEEModules(paee_id!);
+  const { modules, loading, saving, saveModule } = usePAEEModules(paee_id!);
   const isMobile = useIsMobile();
 
   const renderModuleContent = () => {
-    return (
-      <div className="space-y-4">
-        <p className="text-muted-foreground">
-          Formulário do Módulo {currentModule} em desenvolvimento...
-        </p>
-      </div>
-    );
+    const moduleData = modules?.modules[currentModule]?.data || {};
+    
+    switch (currentModule) {
+      case 1:
+        return <Module1Form 
+          data={moduleData} 
+          onSave={(data) => saveModule(currentModule, data)}
+        />;
+      case 2:
+      case 3:
+      case 4:
+      case 5:
+      case 6:
+        return (
+          <div className="space-y-4">
+            <p className="text-muted-foreground">
+              Formulário do Módulo {currentModule} em desenvolvimento...
+            </p>
+          </div>
+        );
+      default:
+        return <div>Módulo não encontrado</div>;
+    }
   };
 
   if (loading) {

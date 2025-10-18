@@ -30,7 +30,6 @@ const navItems = [
   { href: '/usuarios', label: 'Usuários', icon: Users },
   { href: '/grupos-permissao', label: 'Grupos de Permissão', icon: ShieldCheck },
   { href: '/cursos', label: 'Cursos', icon: BookOpen },
-  { href: '/modulos-pei', label: 'Módulos PEI', icon: Clipboard },
   { href: '/relatorios', label: 'Relatórios', icon: FileText },
   { href: '/demandas', label: 'Demandas', icon: BellRing },
   { href: '/configuracoes', label: 'Configurações', icon: Settings }

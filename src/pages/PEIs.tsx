@@ -20,7 +20,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Eye, Pencil, Plus, Search, Trash } from 'lucide-react';
+import { Eye, Pencil, Plus, Search, Trash, Ban, Check } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
 import { PAEEForm } from '@/components/peis/PAEEForm';
 import { PEIDetailsDialog } from '@/components/peis/PEIDetailsDialog';
 import { DeletePEIDialog } from '@/components/peis/DeletePEIDialog';
@@ -36,6 +39,8 @@ const PEIs: React.FC = () => {
   const [selectedPEI, setSelectedPEI] = useState<any>(null);
   const isMobile = useIsMobile();
   const { paees, loading, deletePAEE, fetchPAEEs } = usePAEEs();
+  const navigate = useNavigate();
+  const { toast } = useToast();
 
   const handleViewPEI = (paee: any) => {
     setSelectedPEI(paee);
@@ -45,6 +50,32 @@ const PEIs: React.FC = () => {
   const handleDeleteClick = (paee: any) => {
     setSelectedPEI(paee);
     setShowDeleteDialog(true);
+  };
+
+  const handleEdit = (paee: any) => {
+    navigate(`/paees/${paee.id}`);
+  };
+
+  const handleToggleStatus = async (paee: any) => {
+    const newStatus = paee.status === 'Inativo' ? 'Ativo' : 'Inativo';
+    
+    const { error } = await supabase
+      .from('paees')
+      .update({ status: newStatus })
+      .eq('id', paee.id);
+      
+    if (!error) {
+      toast({ 
+        title: `PAEE ${newStatus === 'Inativo' ? 'desativado' : 'ativado'} com sucesso` 
+      });
+      fetchPAEEs();
+    } else {
+      toast({ 
+        variant: "destructive",
+        title: "Erro ao atualizar status",
+        description: error.message
+      });
+    }
   };
 
   const handleConfirmDelete = async () => {
@@ -174,6 +205,26 @@ const PEIs: React.FC = () => {
                           title="Visualizar PAEE"
                         >
                           <Eye className="h-4 w-4" />
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          size="icon"
+                          onClick={() => handleEdit(paee)}
+                          title="Editar PAEE"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          size="icon"
+                          onClick={() => handleToggleStatus(paee)}
+                          title={paee.status === 'Inativo' ? 'Ativar PAEE' : 'Desativar PAEE'}
+                        >
+                          {paee.status === 'Inativo' ? (
+                            <Check className="h-4 w-4 text-green-600" />
+                          ) : (
+                            <Ban className="h-4 w-4 text-orange-600" />
+                          )}
                         </Button>
                         <Button 
                           variant="outline" 
