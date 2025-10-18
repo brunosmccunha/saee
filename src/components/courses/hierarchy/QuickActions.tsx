@@ -1,0 +1,87 @@
+import React from 'react';
+import { Button } from '@/components/ui/button';
+import { Pencil, Trash, Power, PowerOff } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { MoreVertical } from 'lucide-react';
+
+interface QuickActionsProps {
+  onEdit?: () => void;
+  onDelete?: () => void;
+  onToggle?: () => void;
+  active?: boolean;
+  compact?: boolean;
+}
+
+export const QuickActions: React.FC<QuickActionsProps> = ({
+  onEdit,
+  onDelete,
+  onToggle,
+  active = true,
+  compact = false,
+}) => {
+  if (compact) {
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon" className="h-8 w-8">
+            <MoreVertical className="h-4 w-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {onEdit && (
+            <DropdownMenuItem onClick={onEdit}>
+              <Pencil className="h-4 w-4 mr-2" />
+              Editar
+            </DropdownMenuItem>
+          )}
+          {onToggle && (
+            <DropdownMenuItem onClick={onToggle}>
+              {active ? (
+                <>
+                  <PowerOff className="h-4 w-4 mr-2" />
+                  Desativar
+                </>
+              ) : (
+                <>
+                  <Power className="h-4 w-4 mr-2" />
+                  Ativar
+                </>
+              )}
+            </DropdownMenuItem>
+          )}
+          {onDelete && (
+            <DropdownMenuItem onClick={onDelete} className="text-destructive">
+              <Trash className="h-4 w-4 mr-2" />
+              Excluir
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-1">
+      {onEdit && (
+        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onEdit}>
+          <Pencil className="h-4 w-4" />
+        </Button>
+      )}
+      {onToggle && (
+        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onToggle}>
+          {active ? <PowerOff className="h-4 w-4" /> : <Power className="h-4 w-4" />}
+        </Button>
+      )}
+      {onDelete && (
+        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onDelete}>
+          <Trash className="h-4 w-4 text-destructive" />
+        </Button>
+      )}
+    </div>
+  );
+};

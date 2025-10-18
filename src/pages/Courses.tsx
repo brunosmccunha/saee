@@ -5,7 +5,7 @@ import CoursesHeader from '@/components/courses/CoursesHeader';
 import CoursesTable from '@/components/courses/CoursesTable';
 import CoursesFilters from '@/components/courses/CoursesFilters';
 import CourseForm from '@/components/courses/CourseForm';
-import CourseHierarchyManager from '@/components/courses/CourseHierarchyManager';
+import { CourseHierarchyViewer } from '@/components/courses/CourseHierarchyViewer';
 import DeleteCourseDialog from '@/components/courses/DeleteCourseDialog';
 import { useCourses, Course } from '@/hooks/useCourses';
 import { usePermissionGroups } from '@/hooks/usePermissionGroups';
@@ -30,7 +30,7 @@ const Courses: React.FC = () => {
   const { userGroupId, isGlobalAdmin } = useUserGroup();
   const [showCourseForm, setShowCourseForm] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const [showHierarchyManager, setShowHierarchyManager] = useState(false);
+  const [showHierarchyViewer, setShowHierarchyViewer] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [nivelFilter, setNivelFilter] = useState('all');
@@ -60,7 +60,7 @@ const Courses: React.FC = () => {
 
   const handleManageHierarchy = (course: Course) => {
     setSelectedCourse(course);
-    setShowHierarchyManager(true);
+    setShowHierarchyViewer(true);
   };
 
   const handleEditCourse = (course: Course) => {
@@ -129,14 +129,10 @@ const Courses: React.FC = () => {
           groups={groups}
         />
 
-        <CourseHierarchyManager
-          open={showHierarchyManager}
-          onOpenChange={setShowHierarchyManager}
+        <CourseHierarchyViewer
           course={selectedCourse}
-          onAddYear={addYear}
-          onAddSemester={addSemester}
-          onRemoveYear={removeYear}
-          onRemoveSemester={removeSemester}
+          open={showHierarchyViewer}
+          onOpenChange={setShowHierarchyViewer}
         />
 
         <DeleteCourseDialog

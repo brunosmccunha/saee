@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import MainLayout from '@/components/layout/MainLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
 import { 
   Table, 
   TableBody, 
@@ -19,150 +20,61 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useToast } from '@/hooks/use-toast';
 import { Eye, Pencil, Plus, Search, Trash } from 'lucide-react';
 import { PAEEForm } from '@/components/peis/PAEEForm';
 import { PEIDetailsDialog } from '@/components/peis/PEIDetailsDialog';
 import { DeletePEIDialog } from '@/components/peis/DeletePEIDialog';
 import { useIsMobile } from '@/hooks/use-mobile';
-
-interface PEI {
-  id: string;
-  studentName: string;
-  matriculation: string;
-  course: string;
-  status: string;
-  updatedAt: string;
-  description?: string;
-  objectives?: string;
-  adaptations?: string;
-  evaluationMethods?: string;
-}
-
-// Dados simulados expandidos
-const initialPeiData: PEI[] = [
-  { 
-    id: '1', 
-    studentName: 'João Silva', 
-    matriculation: '20210001', 
-    course: 'Engenharia Civil', 
-    status: 'Ativo', 
-    updatedAt: '15/03/2023',
-    description: 'Estudante com deficiência visual parcial, necessita de adaptações para melhor aproveitamento das aulas.',
-    objectives: 'Desenvolver habilidades de cálculo estrutural e compreensão de projetos arquitetônicos.',
-    adaptations: 'Material em braile, software de leitura de tela, tempo adicional para provas.',
-    evaluationMethods: 'Provas orais complementares, projetos práticos com apoio tecnológico.'
-  },
-  { 
-    id: '2', 
-    studentName: 'Maria Santos', 
-    matriculation: '20210015', 
-    course: 'Ciência da Computação', 
-    status: 'Ativo', 
-    updatedAt: '22/04/2023',
-    description: 'Estudante com TDAH, apresenta dificuldades de concentração em aulas longas.',
-    objectives: 'Melhorar foco e produtividade em programação e resolução de problemas.',
-    adaptations: 'Pausas regulares, ambiente com menos distrações, divisão de tarefas em etapas menores.',
-    evaluationMethods: 'Avaliações fragmentadas, projetos práticos, apresentações orais.'
-  },
-  { 
-    id: '3', 
-    studentName: 'Pedro Oliveira', 
-    matriculation: '20210022', 
-    course: 'Medicina', 
-    status: 'Em revisão', 
-    updatedAt: '10/05/2023',
-    description: 'Estudante com deficiência auditiva, utiliza aparelho auditivo.',
-    objectives: 'Acompanhar adequadamente as aulas práticas e teóricas de medicina.',
-    adaptations: 'Intérprete de libras quando necessário, material visual complementar.',
-    evaluationMethods: 'Provas escritas com tempo adicional, avaliações práticas supervisionadas.'
-  },
-  { 
-    id: '4', 
-    studentName: 'Ana Costa', 
-    matriculation: '20210037', 
-    course: 'Psicologia', 
-    status: 'Ativo', 
-    updatedAt: '05/06/2023' 
-  },
-  { 
-    id: '5', 
-    studentName: 'Lucas Ferreira', 
-    matriculation: '20210043', 
-    course: 'Administração', 
-    status: 'Inativo', 
-    updatedAt: '18/03/2023' 
-  },
-];
-
-const courseOptions = [
-  { value: 'all', label: 'Todos' },
-  { value: 'engenharia-civil', label: 'Engenharia Civil' },
-  { value: 'ciencia-da-computacao', label: 'Ciência da Computação' },
-  { value: 'medicina', label: 'Medicina' },
-  { value: 'psicologia', label: 'Psicologia' },
-  { value: 'administracao', label: 'Administração' },
-];
+import { usePAEEs } from '@/hooks/usePAEEs';
 
 const PEIs: React.FC = () => {
-  const [peiData, setPeiData] = useState<PEI[]>(initialPeiData);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCourse, setSelectedCourse] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [showPEIForm, setShowPEIForm] = useState(false);
   const [showDetailsDialog, setShowDetailsDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const [selectedPEI, setSelectedPEI] = useState<PEI | null>(null);
-  const [editingPEI, setEditingPEI] = useState<PEI | null>(null);
-  const { toast } = useToast();
+  const [selectedPEI, setSelectedPEI] = useState<any>(null);
   const isMobile = useIsMobile();
+  const { paees, loading, deletePAEE, fetchPAEEs } = usePAEEs();
 
-  const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setSearchTerm(e.target.value);
-  };
-
-  const handleCourseFilter = (value: string) => {
-    setSelectedCourse(value);
-  };
-
-  const handleViewPEI = (pei: PEI) => {
-    setSelectedPEI(pei);
+  const handleViewPEI = (paee: any) => {
+    setSelectedPEI(paee);
     setShowDetailsDialog(true);
   };
 
-  const handleEditClick = (pei: PEI) => {
-    setEditingPEI(pei);
-    setShowPEIForm(true);
-  };
-
-  const handleDeleteClick = (pei: PEI) => {
-    setSelectedPEI(pei);
+  const handleDeleteClick = (paee: any) => {
+    setSelectedPEI(paee);
     setShowDeleteDialog(true);
   };
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (!selectedPEI) return;
 
-    setPeiData(prev => prev.filter(pei => pei.id !== selectedPEI.id));
-    
-    toast({
-      title: "PEI excluído",
-      description: `PEI de ${selectedPEI.studentName} excluído com sucesso.`,
-    });
-
-    setShowDeleteDialog(false);
-    setSelectedPEI(null);
+    const success = await deletePAEE(selectedPEI.id);
+    if (success) {
+      setShowDeleteDialog(false);
+      setSelectedPEI(null);
+    }
   };
 
-  // Filtragem dos dados
-  const filteredData = peiData.filter(pei => {
+  const handleFormClose = (success?: boolean) => {
+    setShowPEIForm(false);
+    if (success) {
+      fetchPAEEs();
+    }
+  };
+
+  const filteredData = paees.filter(paee => {
+    const studentName = paee.student?.name || '';
+    const studentIdentifier = paee.student?.identifier || '';
+    
     const matchesSearch = 
-      pei.studentName.toLowerCase().includes(searchTerm.toLowerCase()) || 
-      pei.matriculation.includes(searchTerm);
+      studentName.toLowerCase().includes(searchTerm.toLowerCase()) || 
+      studentIdentifier.includes(searchTerm);
     
-    const matchesCourse = selectedCourse === 'all' || 
-      pei.course.toLowerCase() === courseOptions.find(c => c.value === selectedCourse)?.label.toLowerCase();
+    const matchesStatus = statusFilter === 'all' || paee.status === statusFilter;
     
-    return matchesSearch && matchesCourse;
+    return matchesSearch && matchesStatus;
   });
 
   return (
@@ -178,10 +90,7 @@ const PEIs: React.FC = () => {
             </p>
           </div>
           <Button 
-            onClick={() => {
-              setEditingPEI(null);
-              setShowPEIForm(true);
-            }} 
+            onClick={() => setShowPEIForm(true)}
             className={`bg-brasil-green hover:bg-brasil-green/90 ${isMobile ? 'w-full text-sm' : ''}`}
             size={isMobile ? 'sm' : 'default'}
           >
@@ -196,22 +105,22 @@ const PEIs: React.FC = () => {
             <Input
               placeholder="Buscar por nome ou matrícula"
               value={searchTerm}
-              onChange={handleSearch}
+              onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-8"
             />
           </div>
           
-          <Select value={selectedCourse} onValueChange={handleCourseFilter}>
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
             <SelectTrigger className="w-full sm:w-48">
-              <SelectValue placeholder="Filtrar por curso" />
+              <SelectValue placeholder="Filtrar por status" />
             </SelectTrigger>
             <SelectContent>
               <SelectGroup>
-                {courseOptions.map(option => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
+                <SelectItem value="all">Todos</SelectItem>
+                <SelectItem value="Em elaboração">Em elaboração</SelectItem>
+                <SelectItem value="Ativo">Ativo</SelectItem>
+                <SelectItem value="Em revisão">Em revisão</SelectItem>
+                <SelectItem value="Inativo">Inativo</SelectItem>
               </SelectGroup>
             </SelectContent>
           </Select>
@@ -230,45 +139,47 @@ const PEIs: React.FC = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredData.length > 0 ? (
-                filteredData.map(pei => (
-                  <TableRow key={pei.id}>
-                    <TableCell className="font-medium">{pei.studentName}</TableCell>
-                    <TableCell>{pei.matriculation}</TableCell>
-                    <TableCell className="hidden md:table-cell">{pei.course}</TableCell>
+              {loading ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                    Carregando...
+                  </TableCell>
+                </TableRow>
+              ) : filteredData.length > 0 ? (
+                filteredData.map(paee => (
+                  <TableRow key={paee.id}>
+                    <TableCell className="font-medium">{paee.student?.name || '-'}</TableCell>
+                    <TableCell>{paee.student?.identifier || '-'}</TableCell>
                     <TableCell className="hidden md:table-cell">
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                        pei.status === 'Ativo' ? 'bg-green-100 text-green-800' :
-                        pei.status === 'Em revisão' ? 'bg-yellow-100 text-yellow-800' :
-                        'bg-gray-100 text-gray-800'
-                      }`}>
-                        {pei.status}
-                      </span>
+                      {paee.course_semester?.course_year?.course?.name || '-'}
                     </TableCell>
-                    <TableCell className="hidden md:table-cell">{pei.updatedAt}</TableCell>
+                    <TableCell className="hidden md:table-cell">
+                      <Badge variant={
+                        paee.status === 'Ativo' ? 'default' :
+                        paee.status === 'Em revisão' ? 'secondary' :
+                        'outline'
+                      }>
+                        {paee.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell">
+                      {new Date(paee.updated_at).toLocaleDateString('pt-BR')}
+                    </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
                         <Button 
                           variant="outline" 
                           size="icon"
-                          onClick={() => handleViewPEI(pei)}
-                          title="Visualizar PEI"
+                          onClick={() => handleViewPEI(paee)}
+                          title="Visualizar PAEE"
                         >
                           <Eye className="h-4 w-4" />
                         </Button>
                         <Button 
                           variant="outline" 
                           size="icon"
-                          onClick={() => handleEditClick(pei)}
-                          title="Editar PEI"
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button 
-                          variant="outline" 
-                          size="icon"
-                          onClick={() => handleDeleteClick(pei)}
-                          title="Excluir PEI"
+                          onClick={() => handleDeleteClick(paee)}
+                          title="Excluir PAEE"
                         >
                           <Trash className="h-4 w-4 text-destructive" />
                         </Button>
@@ -279,7 +190,7 @@ const PEIs: React.FC = () => {
               ) : (
                 <TableRow>
                   <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                    Nenhum PEI encontrado com os critérios de busca.
+                    Nenhum PAEE encontrado.
                   </TableCell>
                 </TableRow>
               )}
@@ -290,7 +201,7 @@ const PEIs: React.FC = () => {
 
       <PAEEForm
         open={showPEIForm}
-        onOpenChange={setShowPEIForm}
+        onOpenChange={handleFormClose}
       />
 
       <PEIDetailsDialog

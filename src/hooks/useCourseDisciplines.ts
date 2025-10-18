@@ -109,10 +109,129 @@ export const useCourseDisciplines = () => {
     }
   };
 
+  const getFullCourseHierarchy = async (courseId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from('courses')
+        .select(`
+          id,
+          name,
+          active,
+          years:course_years(
+            id,
+            year,
+            active,
+            semesters:course_semesters(
+              id,
+              semester,
+              turno,
+              active,
+              disciplines:course_disciplines(
+                discipline:disciplines(
+                  id,
+                  name,
+                  code,
+                  active,
+                  teachers:user_disciplines(
+                    id,
+                    role,
+                    user:users(id, name, email)
+                  )
+                )
+              )
+            )
+          )
+        `)
+        .eq('id', courseId)
+        .single();
+
+      if (error) throw error;
+      return data;
+    } catch (error) {
+      console.error('Error fetching course hierarchy:', error);
+      return null;
+    }
+  };
+
+  const getCourseStats = async (courseId: string) => {
+    const hierarchy = await getFullCourseHierarchy(courseId);
+    
+    if (!hierarchy || !hierarchy.years) {
+      return {
+        totalYears: 0,
+        totalSemesters: 0,
+        totalDisciplines: 0,
+        totalTeachers: 0,
+        activeYears: 0,
+        activeSemesters: 0,
+        activeDisciplines: 0,
+        activeTeachers: 0,
+        disciplinesWithoutTeachers: 0,
+      };
+    }
+
+    let totalSemesters = 0;
+    let totalDisciplines = 0;
+    let totalTeachers = 0;
+    let activeSemesters = 0;
+    let activeDisciplines = 0;
+    let activeTeachers = 0;
+    let disciplinesWithoutTeachers = 0;
+
+    const uniqueTeachers = new Set();
+
+    hierarchy.years.forEach((year: any) => {
+      if (year.semesters) {
+        totalSemesters += year.semesters.length;
+        activeSemesters += year.semesters.filter((s: any) => s.active).length;
+
+        year.semesters.forEach((semester: any) => {
+          if (semester.disciplines) {
+            semester.disciplines.forEach((cd: any) => {
+              if (cd.discipline) {
+                totalDisciplines++;
+                if (cd.discipline.active) activeDisciplines++;
+
+                if (cd.discipline.teachers && cd.discipline.teachers.length > 0) {
+                  cd.discipline.teachers.forEach((t: any) => {
+                    if (t.user) {
+                      uniqueTeachers.add(t.user.id);
+                      if (cd.discipline.active) {
+                        activeTeachers++;
+                      }
+                    }
+                  });
+                } else {
+                  disciplinesWithoutTeachers++;
+                }
+              }
+            });
+          }
+        });
+      }
+    });
+
+    totalTeachers = uniqueTeachers.size;
+
+    return {
+      totalYears: hierarchy.years.length,
+      totalSemesters,
+      totalDisciplines,
+      totalTeachers,
+      activeYears: hierarchy.years.filter((y: any) => y.active).length,
+      activeSemesters,
+      activeDisciplines,
+      activeTeachers,
+      disciplinesWithoutTeachers,
+    };
+  };
+
   return {
     loading,
     getCourseDisciplines,
     updateCourseDisciplines,
-    getDisciplineCourses
+    getDisciplineCourses,
+    getFullCourseHierarchy,
+    getCourseStats,
   };
 };
