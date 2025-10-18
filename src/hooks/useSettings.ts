@@ -67,6 +67,9 @@ export const useSettings = () => {
       setSettings(updatedSettings);
       localStorage.setItem('userSettings', JSON.stringify(updatedSettings));
       
+      // Dispatch custom event for same-tab updates
+      window.dispatchEvent(new Event('settingsChanged'));
+      
       toast({
         title: "Configurações salvas",
         description: "Suas configurações foram atualizadas com sucesso.",
