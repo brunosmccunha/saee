@@ -59,6 +59,36 @@ export const useCourses = () => {
     }
   };
 
+  const toggleCourseStatus = async (id: string, active: boolean) => {
+    try {
+      const { success, error } = await updateCourseData({ 
+        id, 
+        name: '', // será ignorado no update parcial
+        group_id: null,
+        nivel: null,
+        formacao: null,
+        active
+      });
+
+      if (error) throw error;
+      
+      toast({
+        title: active ? "Curso ativado" : "Curso desativado",
+        description: `Curso ${active ? 'ativado' : 'desativado'} com sucesso`,
+      });
+      
+      await fetchCourses();
+      return success;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao alterar status do curso",
+        description: error.message,
+      });
+      return false;
+    }
+  };
+
   const updateCourse = async (id: string, name: string, groupId: string | null, nivel: string | null, formacao: string | null) => {
     try {
       const { success, error } = await updateCourseData({ 
@@ -241,6 +271,7 @@ export const useCourses = () => {
     fetchCourses,
     createCourse,
     updateCourse,
+    toggleCourseStatus,
     deleteCourse,
     addYear,
     addSemester,

@@ -71,6 +71,7 @@ export interface CreateCourseParams {
 
 export interface UpdateCourseParams extends CreateCourseParams {
   id: string;
+  active?: boolean;
 }
 
 export interface CreateYearParams {

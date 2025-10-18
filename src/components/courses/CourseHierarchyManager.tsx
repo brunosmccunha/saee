@@ -209,13 +209,15 @@ const CourseHierarchyManager: React.FC<CourseHierarchyManagerProps> = ({
                 
                 <div>
                   <Label>Número do Semestre</Label>
-                  <Input
-                    type="number"
-                    placeholder="ex: 1"
+                  <select
+                    className="w-full p-2 border rounded-md bg-background"
                     value={newSemester}
                     onChange={(e) => setNewSemester(e.target.value)}
-                    min="1"
-                  />
+                  >
+                    <option value="">Selecione o semestre</option>
+                    <option value="1">Semestre 1</option>
+                    <option value="2">Semestre 2</option>
+                  </select>
                 </div>
 
                 <div>

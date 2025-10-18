@@ -1,8 +1,9 @@
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Card } from '@/components/ui/card';
 import CoursesHeader from '@/components/courses/CoursesHeader';
 import CoursesTable from '@/components/courses/CoursesTable';
+import CoursesFilters from '@/components/courses/CoursesFilters';
 import CourseForm from '@/components/courses/CourseForm';
 import CourseHierarchyManager from '@/components/courses/CourseHierarchyManager';
 import DeleteCourseDialog from '@/components/courses/DeleteCourseDialog';
@@ -17,6 +18,7 @@ const Courses: React.FC = () => {
     loading, 
     createCourse, 
     updateCourse, 
+    toggleCourseStatus,
     deleteCourse,
     addYear,
     addSemester,
@@ -28,7 +30,24 @@ const Courses: React.FC = () => {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showHierarchyManager, setShowHierarchyManager] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [nivelFilter, setNivelFilter] = useState('all');
+  const [formacaoFilter, setFormacaoFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
   const { toast } = useToast();
+
+  const filteredCourses = useMemo(() => {
+    return courses.filter(course => {
+      const matchesSearch = course.name.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesNivel = nivelFilter === 'all' || course.nivel === nivelFilter;
+      const matchesFormacao = formacaoFilter === 'all' || course.formacao === formacaoFilter;
+      const matchesStatus = statusFilter === 'all' || 
+        (statusFilter === 'active' && course.active) || 
+        (statusFilter === 'inactive' && !course.active);
+      
+      return matchesSearch && matchesNivel && matchesFormacao && matchesStatus;
+    });
+  }, [courses, searchTerm, nivelFilter, formacaoFilter, statusFilter]);
 
   const handleAddCourse = () => {
     setSelectedCourse(null);
@@ -58,6 +77,10 @@ const Courses: React.FC = () => {
     }
   };
 
+  const handleToggleStatus = async (course: Course) => {
+    await toggleCourseStatus(course.id, !course.active);
+  };
+
   const handleConfirmDelete = async () => {
     if (!selectedCourse) return;
     
@@ -74,12 +97,23 @@ const Courses: React.FC = () => {
         <CoursesHeader onAddClick={handleAddCourse} />
 
         <Card className="p-4 sm:p-6">
+          <CoursesFilters
+            searchTerm={searchTerm}
+            onSearchChange={setSearchTerm}
+            nivelFilter={nivelFilter}
+            onNivelFilterChange={setNivelFilter}
+            formacaoFilter={formacaoFilter}
+            onFormacaoFilterChange={setFormacaoFilter}
+            statusFilter={statusFilter}
+            onStatusFilterChange={setStatusFilter}
+          />
           <CoursesTable
-            courses={courses}
+            courses={filteredCourses}
             loading={loading}
             onManageHierarchy={handleManageHierarchy}
             onEdit={handleEditCourse}
             onDelete={handleDeleteCourse}
+            onToggleStatus={handleToggleStatus}
           />
         </Card>
 

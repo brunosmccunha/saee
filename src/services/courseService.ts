@@ -60,9 +60,14 @@ export const createCourseData = async (params: CreateCourseParams) => {
 // Atualizar um curso
 export const updateCourseData = async ({ id, ...params }: UpdateCourseParams) => {
   try {
+    // Remove campos vazios para não sobrescrever com valores vazios
+    const updateData = Object.fromEntries(
+      Object.entries(params).filter(([_, value]) => value !== '' && value !== undefined)
+    );
+    
     const { error } = await supabase
       .from('courses')
-      .update(params)
+      .update(updateData)
       .eq('id', id);
 
     if (error) throw error;

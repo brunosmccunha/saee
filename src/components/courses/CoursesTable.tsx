@@ -8,7 +8,8 @@ import {
   TableRow 
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { Pencil, Trash, FolderTree } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Pencil, Trash, FolderTree, Power, PowerOff } from 'lucide-react';
 import { Course } from '@/types/courseTypes';
 
 interface CoursesTableProps {
@@ -17,6 +18,7 @@ interface CoursesTableProps {
   onManageHierarchy: (course: Course) => void;
   onEdit: (course: Course) => void;
   onDelete: (course: Course) => void;
+  onToggleStatus: (course: Course) => void;
 }
 
 const CoursesTable: React.FC<CoursesTableProps> = ({ 
@@ -24,7 +26,8 @@ const CoursesTable: React.FC<CoursesTableProps> = ({
   loading, 
   onManageHierarchy,
   onEdit, 
-  onDelete
+  onDelete,
+  onToggleStatus
 }) => {
   return (
     <div className="border rounded-md">
@@ -32,6 +35,8 @@ const CoursesTable: React.FC<CoursesTableProps> = ({
         <TableHeader>
           <TableRow>
             <TableHead>Nome do Curso</TableHead>
+            <TableHead>Nível</TableHead>
+            <TableHead>Formação</TableHead>
             <TableHead>Grupo</TableHead>
             <TableHead>Anos</TableHead>
             <TableHead>Status</TableHead>
@@ -43,17 +48,23 @@ const CoursesTable: React.FC<CoursesTableProps> = ({
             courses.map(course => (
               <TableRow key={course.id}>
                 <TableCell className="font-medium">{course.name}</TableCell>
-                <TableCell>{course.group?.name || 'Nenhum'}</TableCell>
+                <TableCell>
+                  {course.nivel ? <Badge variant="outline">{course.nivel}</Badge> : '-'}
+                </TableCell>
+                <TableCell>
+                  {course.formacao ? <Badge variant="secondary">{course.formacao}</Badge> : '-'}
+                </TableCell>
+                <TableCell>{course.group?.name || '-'}</TableCell>
                 <TableCell>
                   {course.years && course.years.length > 0
                     ? course.years.map(y => y.year).join(', ')
-                    : 'Nenhum'
+                    : '-'
                   }
                 </TableCell>
                 <TableCell>
-                  <span className={course.active ? "text-green-600" : "text-destructive"}>
+                  <Badge variant={course.active ? "default" : "destructive"}>
                     {course.active ? "Ativo" : "Inativo"}
-                  </span>
+                  </Badge>
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-2">
@@ -61,7 +72,7 @@ const CoursesTable: React.FC<CoursesTableProps> = ({
                       variant="outline" 
                       size="icon"
                       onClick={() => onManageHierarchy(course)}
-                      title="Gerenciar anos e semestres"
+                      title="Gerenciar estrutura"
                     >
                       <FolderTree className="h-4 w-4" />
                     </Button>
@@ -72,6 +83,14 @@ const CoursesTable: React.FC<CoursesTableProps> = ({
                       title="Editar curso"
                     >
                       <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button 
+                      variant={course.active ? "outline" : "default"}
+                      size="icon"
+                      onClick={() => onToggleStatus(course)}
+                      title={course.active ? "Desativar curso" : "Ativar curso"}
+                    >
+                      {course.active ? <PowerOff className="h-4 w-4" /> : <Power className="h-4 w-4" />}
                     </Button>
                     <Button 
                       variant="outline" 
@@ -87,7 +106,7 @@ const CoursesTable: React.FC<CoursesTableProps> = ({
             ))
           ) : (
             <TableRow>
-              <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+              <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                 {loading ? 'Carregando cursos...' : 'Nenhum curso encontrado.'}
               </TableCell>
             </TableRow>
