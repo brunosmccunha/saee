@@ -23,7 +23,7 @@ interface SidebarProps {
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/peis', label: 'PEIs', icon: FileText },
+  { href: '/peis', label: 'PAEE/PEI', icon: FileText },
   { href: '/usuarios', label: 'Usuários', icon: Users },
   { href: '/grupos-permissao', label: 'Grupos de Permissão', icon: ShieldCheck },
   { href: '/cursos', label: 'Cursos', icon: BookOpen },

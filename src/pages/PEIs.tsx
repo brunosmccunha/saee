@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { Eye, Pencil, Plus, Search, Trash } from 'lucide-react';
-import { PEIForm, PEIFormData } from '@/components/peis/PEIForm';
+import { PAEEForm } from '@/components/peis/PAEEForm';
 import { PEIDetailsDialog } from '@/components/peis/PEIDetailsDialog';
 import { DeletePEIDialog } from '@/components/peis/DeletePEIDialog';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -124,76 +124,6 @@ const PEIs: React.FC = () => {
     setSelectedCourse(value);
   };
 
-  const handleCreatePEI = async (data: PEIFormData) => {
-    try {
-      const newPEI: PEI = {
-        id: (Date.now()).toString(),
-        studentName: data.studentName,
-        matriculation: data.matriculation,
-        course: data.course,
-        status: 'Ativo',
-        updatedAt: new Date().toLocaleDateString('pt-BR'),
-        description: data.description,
-        objectives: data.objectives,
-        adaptations: data.adaptations,
-        evaluationMethods: data.evaluationMethods
-      };
-
-      setPeiData(prev => [newPEI, ...prev]);
-      
-      toast({
-        title: "PEI criado",
-        description: `PEI para ${data.studentName} criado com sucesso.`,
-      });
-      
-      return true;
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Erro ao criar PEI",
-        description: "Ocorreu um erro ao criar o PEI. Tente novamente.",
-      });
-      return false;
-    }
-  };
-
-  const handleEditPEI = async (data: PEIFormData) => {
-    if (!editingPEI) return false;
-
-    try {
-      const updatedPEI: PEI = {
-        ...editingPEI,
-        studentName: data.studentName,
-        matriculation: data.matriculation,
-        course: data.course,
-        updatedAt: new Date().toLocaleDateString('pt-BR'),
-        description: data.description,
-        objectives: data.objectives,
-        adaptations: data.adaptations,
-        evaluationMethods: data.evaluationMethods
-      };
-
-      setPeiData(prev => 
-        prev.map(pei => pei.id === editingPEI.id ? updatedPEI : pei)
-      );
-
-      toast({
-        title: "PEI atualizado",
-        description: `PEI de ${data.studentName} atualizado com sucesso.`,
-      });
-
-      setEditingPEI(null);
-      return true;
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Erro ao atualizar PEI",
-        description: "Ocorreu um erro ao atualizar o PEI. Tente novamente.",
-      });
-      return false;
-    }
-  };
-
   const handleViewPEI = (pei: PEI) => {
     setSelectedPEI(pei);
     setShowDetailsDialog(true);
@@ -241,10 +171,10 @@ const PEIs: React.FC = () => {
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
             <h1 className={`${isMobile ? 'text-xl' : 'text-2xl'} font-bold tracking-tight`}>
-              Planos Educacionais Individualizados
+              PAEE/PEI
             </h1>
             <p className={`text-muted-foreground ${isMobile ? 'text-sm' : 'text-base'}`}>
-              Gerencie os PEIs dos estudantes.
+              Gerencie os Planos de Atendimento Educacional Especializado dos estudantes.
             </p>
           </div>
           <Button 
@@ -256,7 +186,7 @@ const PEIs: React.FC = () => {
             size={isMobile ? 'sm' : 'default'}
           >
             <Plus className={`mr-2 ${isMobile ? 'h-3 w-3' : 'h-4 w-4'}`} />
-            Adicionar PEI
+            Adicionar PAEE
           </Button>
         </div>
 
@@ -358,20 +288,9 @@ const PEIs: React.FC = () => {
         </div>
       </div>
 
-      <PEIForm
+      <PAEEForm
         open={showPEIForm}
         onOpenChange={setShowPEIForm}
-        onSubmit={editingPEI ? handleEditPEI : handleCreatePEI}
-        initialData={editingPEI ? {
-          studentName: editingPEI.studentName,
-          matriculation: editingPEI.matriculation,
-          course: editingPEI.course,
-          description: editingPEI.description || '',
-          objectives: editingPEI.objectives || '',
-          adaptations: editingPEI.adaptations || '',
-          evaluationMethods: editingPEI.evaluationMethods || ''
-        } : undefined}
-        mode={editingPEI ? 'edit' : 'create'}
       />
 
       <PEIDetailsDialog
