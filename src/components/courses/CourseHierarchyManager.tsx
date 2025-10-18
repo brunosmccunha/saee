@@ -1,14 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Card } from '@/components/ui/card';
-import { Plus, ChevronRight, Copy, Trash2 } from 'lucide-react';
-import { Course, CourseYear, CourseSemester } from '@/types/courseTypes';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Card } from '@/components/ui/card';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Course, CourseYear } from '@/types/courseTypes';
+import { Plus, Trash2, ChevronRight, ChevronDown } from 'lucide-react';
 import CourseDisciplinesManager from './CourseDisciplinesManager';
 import { fetchCoursesData } from '@/services/courseService';
 
@@ -35,13 +34,18 @@ const CourseHierarchyManager: React.FC<CourseHierarchyManagerProps> = ({
 }) => {
   const [course, setCourse] = useState<Course | null>(initialCourse);
   const [newYear, setNewYear] = useState('');
-  const [expandedYear, setExpandedYear] = useState<string | null>(null);
-  const [selectedSemester, setSelectedSemester] = useState<CourseSemester | null>(null);
-  const [showDisciplines, setShowDisciplines] = useState(false);
+  const [newSemester, setNewSemester] = useState('');
+  const [selectedYearId, setSelectedYearId] = useState<string | null>(null);
+  const [selectedTurnos, setSelectedTurnos] = useState<string[]>([]);
   const [copyFromPrevious, setCopyFromPrevious] = useState(false);
-  const [semesterTurno, setSemesterTurno] = useState<{ [key: string]: string[] }>({});
   const [deleteYearId, setDeleteYearId] = useState<string | null>(null);
   const [deleteSemesterId, setDeleteSemesterId] = useState<string | null>(null);
+  const [expandedYears, setExpandedYears] = useState<Set<string>>(new Set());
+  const [expandedSemesters, setExpandedSemesters] = useState<Set<string>>(new Set());
+  const [selectedSemesterForDisciplines, setSelectedSemesterForDisciplines] = useState<{
+    semesterId: string;
+    turno: string | null;
+  } | null>(null);
 
   // Atualizar curso local quando o prop mudar
   useEffect(() => {
@@ -73,19 +77,27 @@ const CourseHierarchyManager: React.FC<CourseHierarchyManagerProps> = ({
     await reloadCourse();
   };
 
-  const handleAddSemester = async (yearId: string, semesterNum: number, previousSemesterId?: string) => {
-    const turnoKey = `${yearId}-${semesterNum}`;
-    const turno = semesterTurno[turnoKey] || null;
+  const handleAddSemester = async () => {
+    if (!selectedYearId || !newSemester) return;
     
-    await onAddSemester(yearId, semesterNum, turno, copyFromPrevious, previousSemesterId);
+    const semesterNumber = parseInt(newSemester);
+    if (isNaN(semesterNumber)) return;
+
+    const selectedYear = course?.years?.find(y => y.id === selectedYearId);
+    const previousSemester = selectedYear?.semesters?.find(s => s.semester === semesterNumber - 1);
+
+    await onAddSemester(
+      selectedYearId, 
+      semesterNumber, 
+      selectedTurnos.length > 0 ? selectedTurnos : null,
+      copyFromPrevious && previousSemester !== undefined,
+      previousSemester?.id
+    );
     
-    // Limpar seleção de turno
-    setSemesterTurno(prev => {
-      const newState = { ...prev };
-      delete newState[turnoKey];
-      return newState;
-    });
-    
+    setNewSemester('');
+    setSelectedYearId(null);
+    setSelectedTurnos([]);
+    setCopyFromPrevious(false);
     await reloadCourse();
   };
 
@@ -109,242 +121,228 @@ const CourseHierarchyManager: React.FC<CourseHierarchyManagerProps> = ({
     setDeleteSemesterId(null);
   };
 
-  const toggleTurno = (yearId: string, semesterNum: number, turno: string) => {
-    const key = `${yearId}-${semesterNum}`;
-    setSemesterTurno(prev => {
-      const current = prev[key] || [];
-      const newTurnos = current.includes(turno)
-        ? current.filter(t => t !== turno)
-        : [...current, turno];
-      
-      return {
-        ...prev,
-        [key]: newTurnos
-      };
+  const toggleTurno = (turno: string) => {
+    setSelectedTurnos(prev => 
+      prev.includes(turno) 
+        ? prev.filter(t => t !== turno)
+        : [...prev, turno]
+    );
+  };
+
+  const toggleYear = (yearId: string) => {
+    setExpandedYears(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(yearId)) {
+        newSet.delete(yearId);
+      } else {
+        newSet.add(yearId);
+      }
+      return newSet;
     });
   };
 
-  const getPreviousSemester = (year: CourseYear, currentSemester: number): string | undefined => {
-    if (currentSemester === 2) {
-      return year.semesters?.find(s => s.semester === 1)?.id;
-    } else if (currentSemester === 1 && course?.years) {
-      const previousYear = course.years.find(y => y.year === year.year - 1);
-      return previousYear?.semesters?.find(s => s.semester === 2)?.id;
-    }
-    return undefined;
+  const toggleSemester = (semesterId: string) => {
+    setExpandedSemesters(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(semesterId)) {
+        newSet.delete(semesterId);
+      } else {
+        newSet.add(semesterId);
+      }
+      return newSet;
+    });
   };
 
-  const sortedYears = course?.years?.sort((a, b) => b.year - a.year) || [];
+  const sortedYears = course?.years?.sort((a, b) => a.year - b.year) || [];
 
   if (!course) return null;
 
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-5xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Gerenciar: {course.name}</DialogTitle>
+            <DialogTitle>Gerenciar Hierarquia: {course.name}</DialogTitle>
+            <DialogDescription>
+              Adicione e organize anos, semestres e turnos do curso
+            </DialogDescription>
           </DialogHeader>
 
-          {showDisciplines && selectedSemester ? (
-            <div>
-              <Button 
-                variant="outline" 
-                onClick={() => setShowDisciplines(false)}
-                className="mb-4"
-              >
-                ← Voltar
-              </Button>
-              <CourseDisciplinesManager 
-                courseId={selectedSemester.id} 
-                groupId={course.group_id} 
-              />
-            </div>
-          ) : (
-            <Tabs defaultValue="hierarchy" className="w-full">
-              <TabsList>
-                <TabsTrigger value="hierarchy">Hierarquia</TabsTrigger>
-              </TabsList>
+          <div className="space-y-6 py-4">
+            {/* Adicionar Ano */}
+            <Card className="p-4">
+              <h3 className="font-semibold mb-3">Adicionar Ano</h3>
+              <div className="flex gap-2">
+                <Input
+                  type="number"
+                  placeholder="Número do ano (ex: 1)"
+                  value={newYear}
+                  onChange={(e) => setNewYear(e.target.value)}
+                  min="1"
+                />
+                <Button onClick={handleAddYear} className="bg-brasil-green hover:bg-brasil-green/90">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Adicionar
+                </Button>
+              </div>
+            </Card>
 
-              <TabsContent value="hierarchy" className="space-y-4">
-                {/* Adicionar Ano */}
-                <Card className="p-4">
-                  <Label className="font-semibold mb-2 block">Adicionar Ano</Label>
-                  <div className="flex gap-2">
-                    <Input
-                      type="number"
-                      placeholder="Ex: 2025"
-                      value={newYear}
-                      onChange={(e) => setNewYear(e.target.value)}
-                      className="flex-1"
-                    />
-                    <Button onClick={handleAddYear} disabled={!newYear}>
-                      <Plus className="h-4 w-4 mr-2" />
-                      Adicionar
-                    </Button>
+            {/* Adicionar Semestre */}
+            <Card className="p-4">
+              <h3 className="font-semibold mb-3">Adicionar Semestre</h3>
+              <div className="space-y-3">
+                <div>
+                  <Label>Ano</Label>
+                  <select
+                    className="w-full p-2 border rounded-md bg-background"
+                    value={selectedYearId || ''}
+                    onChange={(e) => setSelectedYearId(e.target.value)}
+                  >
+                    <option value="">Selecione um ano</option>
+                    {sortedYears.map(year => (
+                      <option key={year.id} value={year.id}>
+                        {year.year}º Ano
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                
+                <div>
+                  <Label>Número do Semestre</Label>
+                  <Input
+                    type="number"
+                    placeholder="ex: 1"
+                    value={newSemester}
+                    onChange={(e) => setNewSemester(e.target.value)}
+                    min="1"
+                  />
+                </div>
+
+                <div>
+                  <Label className="mb-2 block">Turnos</Label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {TURNOS.map(turno => (
+                      <div key={turno} className="flex items-center space-x-2">
+                        <Checkbox
+                          id={`turno-${turno}`}
+                          checked={selectedTurnos.includes(turno)}
+                          onCheckedChange={() => toggleTurno(turno)}
+                        />
+                        <Label htmlFor={`turno-${turno}`} className="cursor-pointer">
+                          {turno}
+                        </Label>
+                      </div>
+                    ))}
                   </div>
-                </Card>
+                </div>
 
-                {/* Lista de Anos */}
-                <div className="space-y-2">
-                  {sortedYears.map((year) => (
-                    <Card key={year.id} className="p-4">
-                      <div className="flex items-center justify-between mb-3">
-                        <div className="flex items-center gap-2">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="copyPrevious"
+                    checked={copyFromPrevious}
+                    onCheckedChange={(checked) => setCopyFromPrevious(checked as boolean)}
+                  />
+                  <Label htmlFor="copyPrevious" className="cursor-pointer">
+                    Copiar disciplinas e docentes do semestre anterior
+                  </Label>
+                </div>
+
+                <Button 
+                  onClick={handleAddSemester}
+                  disabled={!selectedYearId || !newSemester}
+                  className="w-full bg-brasil-green hover:bg-brasil-green/90"
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  Adicionar Semestre
+                </Button>
+              </div>
+            </Card>
+
+            {/* Estrutura Hierárquica */}
+            <Card className="p-4">
+              <h3 className="font-semibold mb-3">Estrutura do Curso</h3>
+              <div className="space-y-2">
+                {sortedYears.length > 0 ? (
+                  sortedYears.map(year => {
+                    const isYearExpanded = expandedYears.has(year.id);
+                    
+                    return (
+                      <div key={year.id} className="border rounded-lg p-3">
+                        <div className="flex items-center justify-between">
+                          <button
+                            onClick={() => toggleYear(year.id)}
+                            className="flex items-center gap-2 flex-1 text-left font-medium"
+                          >
+                            {isYearExpanded ? (
+                              <ChevronDown className="h-4 w-4" />
+                            ) : (
+                              <ChevronRight className="h-4 w-4" />
+                            )}
+                            <span>{year.year}º Ano</span>
+                          </button>
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => setExpandedYear(expandedYear === year.id ? null : year.id)}
+                            onClick={() => setDeleteYearId(year.id)}
                           >
-                            <ChevronRight className={`h-4 w-4 transition-transform ${expandedYear === year.id ? 'rotate-90' : ''}`} />
+                            <Trash2 className="h-4 w-4 text-destructive" />
                           </Button>
-                          <span className="font-semibold text-lg">Ano {year.year}</span>
                         </div>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setDeleteYearId(year.id)}
-                        >
-                          <Trash2 className="h-4 w-4 text-destructive" />
-                        </Button>
+
+                        {isYearExpanded && year.semesters && year.semesters.length > 0 && (
+                          <div className="ml-6 mt-3 space-y-2">
+                            {year.semesters.map(semester => {
+                              const turnos = semester.turno || ['Geral'];
+                              
+                              return (
+                                <div key={semester.id} className="space-y-2">
+                                  <div className="font-medium text-sm text-muted-foreground">
+                                    {semester.semester}º Semestre
+                                  </div>
+                                  {turnos.map(turno => (
+                                    <div key={`${semester.id}-${turno}`} className="border rounded p-3 ml-4 bg-muted/50">
+                                      <div className="flex items-center justify-between">
+                                        <span className="text-sm font-medium">{turno}</span>
+                                        <div className="flex gap-2">
+                                          <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => setSelectedSemesterForDisciplines({
+                                              semesterId: semester.id,
+                                              turno: turno === 'Geral' ? null : turno
+                                            })}
+                                          >
+                                            Gerenciar Disciplinas
+                                          </Button>
+                                          {turnos.length === 1 && (
+                                            <Button
+                                              variant="ghost"
+                                              size="sm"
+                                              onClick={() => setDeleteSemesterId(semester.id)}
+                                            >
+                                              <Trash2 className="h-3 w-3 text-destructive" />
+                                            </Button>
+                                          )}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
                       </div>
-
-                      {expandedYear === year.id && (
-                        <div className="ml-8 space-y-3">
-                          {/* Opção de copiar do semestre anterior */}
-                          <div className="flex items-center space-x-2 mb-3">
-                            <Checkbox
-                              id={`copy-${year.id}`}
-                              checked={copyFromPrevious}
-                              onCheckedChange={(checked) => setCopyFromPrevious(checked as boolean)}
-                            />
-                            <Label htmlFor={`copy-${year.id}`} className="text-sm">
-                              <Copy className="h-3 w-3 inline mr-1" />
-                              Copiar disciplinas e docentes do semestre anterior
-                            </Label>
-                          </div>
-
-                          {/* Botões para adicionar semestres */}
-                          <div className="space-y-3">
-                            {/* Semestre 1 */}
-                            {!year.semesters?.find(s => s.semester === 1) && (
-                              <div className="space-y-2 p-3 border rounded-lg">
-                                <Label className="font-medium">1º Semestre</Label>
-                                <div className="space-y-2">
-                                  <Label className="text-sm">Turnos * (selecione um ou mais)</Label>
-                                  <div className="flex flex-wrap gap-2">
-                                    {TURNOS.map(turno => (
-                                      <div key={turno} className="flex items-center space-x-2">
-                                        <Checkbox
-                                          id={`${year.id}-1-${turno}`}
-                                          checked={semesterTurno[`${year.id}-1`]?.includes(turno) || false}
-                                          onCheckedChange={() => toggleTurno(year.id, 1, turno)}
-                                        />
-                                        <Label htmlFor={`${year.id}-1-${turno}`} className="text-sm cursor-pointer">
-                                          {turno}
-                                        </Label>
-                                      </div>
-                                    ))}
-                                  </div>
-                                </div>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => handleAddSemester(year.id, 1, getPreviousSemester(year, 1))}
-                                  disabled={!semesterTurno[`${year.id}-1`]?.length}
-                                  className="w-full"
-                                >
-                                  <Plus className="h-4 w-4 mr-1" />
-                                  Adicionar 1º Semestre
-                                </Button>
-                              </div>
-                            )}
-                            
-                            {/* Semestre 2 */}
-                            {!year.semesters?.find(s => s.semester === 2) && (
-                              <div className="space-y-2 p-3 border rounded-lg">
-                                <Label className="font-medium">2º Semestre</Label>
-                                <div className="space-y-2">
-                                  <Label className="text-sm">Turnos * (selecione um ou mais)</Label>
-                                  <div className="flex flex-wrap gap-2">
-                                    {TURNOS.map(turno => (
-                                      <div key={turno} className="flex items-center space-x-2">
-                                        <Checkbox
-                                          id={`${year.id}-2-${turno}`}
-                                          checked={semesterTurno[`${year.id}-2`]?.includes(turno) || false}
-                                          onCheckedChange={() => toggleTurno(year.id, 2, turno)}
-                                        />
-                                        <Label htmlFor={`${year.id}-2-${turno}`} className="text-sm cursor-pointer">
-                                          {turno}
-                                        </Label>
-                                      </div>
-                                    ))}
-                                  </div>
-                                </div>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => handleAddSemester(year.id, 2, getPreviousSemester(year, 2))}
-                                  disabled={!semesterTurno[`${year.id}-2`]?.length}
-                                  className="w-full"
-                                >
-                                  <Plus className="h-4 w-4 mr-1" />
-                                  Adicionar 2º Semestre
-                                </Button>
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Lista de Semestres */}
-                          <div className="space-y-2">
-                            {year.semesters?.sort((a, b) => a.semester - b.semester).map((semester) => (
-                              <Card key={semester.id} className="p-3 bg-muted">
-                                <div className="flex items-center justify-between">
-                                  <div>
-                                    <span className="font-medium">{semester.semester}º Semestre</span>
-                                    {semester.turno && semester.turno.length > 0 && (
-                                      <span className="ml-2 text-sm text-muted-foreground">
-                                        • {semester.turno.join(', ')}
-                                      </span>
-                                    )}
-                                  </div>
-                                  <div className="flex gap-2">
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      onClick={() => {
-                                        setSelectedSemester(semester);
-                                        setShowDisciplines(true);
-                                      }}
-                                    >
-                                      Gerenciar Disciplinas
-                                    </Button>
-                                    <Button
-                                      variant="ghost"
-                                      size="sm"
-                                      onClick={() => setDeleteSemesterId(semester.id)}
-                                    >
-                                      <Trash2 className="h-4 w-4 text-destructive" />
-                                    </Button>
-                                  </div>
-                                </div>
-                              </Card>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </Card>
-                  ))}
-                </div>
-
-                {sortedYears.length === 0 && (
-                  <p className="text-center text-muted-foreground py-8">
+                    );
+                  })
+                ) : (
+                  <p className="text-sm text-muted-foreground text-center py-4">
                     Nenhum ano cadastrado. Adicione um ano para começar.
                   </p>
                 )}
-              </TabsContent>
-            </Tabs>
-          )}
+              </div>
+            </Card>
+          </div>
         </DialogContent>
       </Dialog>
 
@@ -352,14 +350,14 @@ const CourseHierarchyManager: React.FC<CourseHierarchyManagerProps> = ({
       <AlertDialog open={!!deleteYearId} onOpenChange={(open) => !open && setDeleteYearId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Excluir Ano</AlertDialogTitle>
+            <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
             <AlertDialogDescription>
-              Tem certeza que deseja excluir este ano? Todos os semestres e disciplinas vinculados também serão excluídos. Esta ação não pode ser desfeita.
+              Tem certeza que deseja excluir este ano? Esta ação só é possível se o ano estiver vazio (sem semestres).
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={handleRemoveYear} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+            <AlertDialogAction onClick={handleRemoveYear} className="bg-destructive hover:bg-destructive/90">
               Excluir
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -370,19 +368,37 @@ const CourseHierarchyManager: React.FC<CourseHierarchyManagerProps> = ({
       <AlertDialog open={!!deleteSemesterId} onOpenChange={(open) => !open && setDeleteSemesterId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Excluir Semestre</AlertDialogTitle>
+            <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
             <AlertDialogDescription>
-              Tem certeza que deseja excluir este semestre? Todas as disciplinas vinculadas também serão excluídas. Esta ação não pode ser desfeita.
+              Tem certeza que deseja excluir este semestre? Esta ação só é possível se o semestre estiver vazio (sem disciplinas).
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={handleRemoveSemester} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+            <AlertDialogAction onClick={handleRemoveSemester} className="bg-destructive hover:bg-destructive/90">
               Excluir
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Dialog para Gerenciar Disciplinas */}
+      {selectedSemesterForDisciplines && (
+        <Dialog open={!!selectedSemesterForDisciplines} onOpenChange={() => setSelectedSemesterForDisciplines(null)}>
+          <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Gerenciar Disciplinas</DialogTitle>
+              <DialogDescription>
+                Adicione e gerencie disciplinas para este semestre
+              </DialogDescription>
+            </DialogHeader>
+            <CourseDisciplinesManager
+              courseId={selectedSemesterForDisciplines.semesterId}
+              groupId={course?.group_id || null}
+            />
+          </DialogContent>
+        </Dialog>
+      )}
     </>
   );
 };

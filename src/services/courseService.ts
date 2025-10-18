@@ -22,6 +22,8 @@ export const fetchCoursesData = async () => {
       id: item.id,
       name: item.name,
       group_id: item.group_id,
+      nivel: item.nivel || null,
+      formacao: item.formacao || null,
       active: item.active ?? true,
       created_at: item.created_at,
       updated_at: item.updated_at,

@@ -4,6 +4,8 @@ export interface Course {
   id: string;
   name: string;
   group_id: string | null;
+  nivel: string | null;
+  formacao: string | null;
   active: boolean;
   created_at: string;
   updated_at: string;
@@ -62,6 +64,8 @@ export interface DisciplineTeacher {
 export interface CreateCourseParams {
   name: string;
   group_id: string | null;
+  nivel: string | null;
+  formacao: string | null;
   active?: boolean;
 }
 

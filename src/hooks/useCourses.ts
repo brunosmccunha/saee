@@ -30,11 +30,13 @@ export const useCourses = () => {
     }
   };
 
-  const createCourse = async (name: string, groupId: string | null) => {
+  const createCourse = async (name: string, groupId: string | null, nivel: string | null, formacao: string | null) => {
     try {
       const { data, error } = await createCourseData({ 
         name, 
         group_id: groupId,
+        nivel,
+        formacao,
         active: true
       });
 
@@ -57,12 +59,14 @@ export const useCourses = () => {
     }
   };
 
-  const updateCourse = async (id: string, name: string, groupId: string | null) => {
+  const updateCourse = async (id: string, name: string, groupId: string | null, nivel: string | null, formacao: string | null) => {
     try {
       const { success, error } = await updateCourseData({ 
         id, 
         name, 
-        group_id: groupId 
+        group_id: groupId,
+        nivel,
+        formacao
       });
 
       if (error) throw error;

@@ -127,25 +127,31 @@ export type Database = {
         Row: {
           active: boolean
           created_at: string
+          formacao: string | null
           group_id: string | null
           id: string
           name: string
+          nivel: string | null
           updated_at: string
         }
         Insert: {
           active?: boolean
           created_at?: string
+          formacao?: string | null
           group_id?: string | null
           id?: string
           name: string
+          nivel?: string | null
           updated_at?: string
         }
         Update: {
           active?: boolean
           created_at?: string
+          formacao?: string | null
           group_id?: string | null
           id?: string
           name?: string
+          nivel?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -471,8 +477,24 @@ export type Database = {
         Args: { course_uuid: string }
         Returns: boolean
       }
+      course_has_paees: {
+        Args: { course_uuid: string }
+        Returns: boolean
+      }
+      course_has_years: {
+        Args: { course_uuid: string }
+        Returns: boolean
+      }
       discipline_has_teachers: {
         Args: { discipline_uuid: string }
+        Returns: boolean
+      }
+      semester_has_disciplines: {
+        Args: { semester_uuid: string }
+        Returns: boolean
+      }
+      year_has_semesters: {
+        Args: { year_uuid: string }
         Returns: boolean
       }
     }
