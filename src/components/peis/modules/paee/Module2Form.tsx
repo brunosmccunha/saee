@@ -10,6 +10,7 @@ import { InfoIcon, AlertTriangle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
 
 interface Module2FormProps {
   data: any;
@@ -60,12 +61,7 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
               name,
               identifier,
               birth_date,
-              responsible_id,
-              responsible:users!users_responsible_id_fkey(
-                id,
-                name,
-                identifier
-              )
+              responsible_id
             )
           `)
           .eq('id', paeeId)
@@ -78,15 +74,28 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
         const minor = age < 18;
 
         setIsMinor(minor);
+
+        // Se for menor e tiver responsável, buscar os dados do responsável
+        if (minor && student?.responsible_id) {
+          const { data: responsibleData } = await supabase
+            .from('users')
+            .select('id, name, identifier')
+            .eq('id', student.responsible_id)
+            .single();
+
+          if (responsibleData) {
+            student.responsible = responsibleData;
+          }
+        }
+
         setStudentData(student);
 
         // Preencher automaticamente os dados do autorizador
-        if (minor && student?.responsible && typeof student.responsible === 'object' && 'name' in student.responsible) {
-          const responsible = student.responsible as { name: string; identifier: string };
-          setAuthorizerName(responsible.name);
-          setAuthorizerCPF(responsible.identifier);
-          form.setValue('nome_autorizador', responsible.name);
-          form.setValue('cpf_autorizador', responsible.identifier);
+        if (minor && student?.responsible) {
+          setAuthorizerName(student.responsible.name);
+          setAuthorizerCPF(student.responsible.identifier);
+          form.setValue('nome_autorizador', student.responsible.name);
+          form.setValue('cpf_autorizador', student.responsible.identifier);
           form.setValue('grau_parentesco', 'Responsável');
         } else if (!minor) {
           setAuthorizerName(student?.name || '');
@@ -113,43 +122,11 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
   }, [paeeId]);
 
   useEffect(() => {
-    const subscription = form.watch(async (value) => {
+    const subscription = form.watch((value) => {
       onSave(value);
-
-      // Se a resposta for "não", encerrar o PAEE
-      if (value.autoriza_avaliacao === 'nao') {
-        try {
-          const { error } = await supabase
-            .from('paees')
-            .update({ 
-              status: 'Não autorizado',
-              updated_at: new Date().toISOString()
-            })
-            .eq('id', paeeId);
-
-          if (error) throw error;
-
-          toast({
-            variant: "destructive",
-            title: "PAEE encerrado",
-            description: "O PAEE foi encerrado porque a autorização foi negada."
-          });
-
-          // Redirecionar após 2 segundos
-          setTimeout(() => {
-            navigate('/peis');
-          }, 2000);
-        } catch (error: any) {
-          toast({
-            variant: "destructive",
-            title: "Erro ao encerrar PAEE",
-            description: error.message
-          });
-        }
-      }
     });
     return () => subscription.unsubscribe();
-  }, [form.watch, onSave, paeeId, navigate]);
+  }, [form.watch, onSave]);
 
   const formatCPF = (value: string) => {
     return value
@@ -229,13 +206,51 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
         />
 
         {autorizaAvaliacao === 'nao' && (
-          <Alert variant="destructive">
-            <AlertTriangle className="h-4 w-4" />
-            <AlertDescription>
-              <strong>Atenção:</strong> Ao negar a autorização, este PAEE será encerrado automaticamente
-              e não poderá prosseguir com os módulos seguintes.
-            </AlertDescription>
-          </Alert>
+          <>
+            <Alert variant="destructive">
+              <AlertTriangle className="h-4 w-4" />
+              <AlertDescription>
+                <strong>Atenção:</strong> Ao negar a autorização, este PAEE será encerrado
+                e não poderá prosseguir com os módulos seguintes.
+              </AlertDescription>
+            </Alert>
+            <div className="flex justify-end pt-4">
+              <Button
+                variant="destructive"
+                onClick={async () => {
+                  try {
+                    await onSave(form.getValues());
+                    
+                    const { error } = await supabase
+                      .from('paees')
+                      .update({ 
+                        status: 'Não autorizado',
+                        updated_at: new Date().toISOString()
+                      })
+                      .eq('id', paeeId);
+
+                    if (error) throw error;
+
+                    toast({
+                      variant: "destructive",
+                      title: "PAEE encerrado",
+                      description: "O PAEE foi encerrado porque a autorização foi negada."
+                    });
+
+                    setTimeout(() => navigate('/peis'), 2000);
+                  } catch (error: any) {
+                    toast({
+                      variant: "destructive",
+                      title: "Erro ao encerrar PAEE",
+                      description: error.message
+                    });
+                  }
+                }}
+              >
+                Salvar e Encerrar PAEE
+              </Button>
+            </div>
+          </>
         )}
 
         {autorizaAvaliacao === 'sim' && (
@@ -313,6 +328,32 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
                 </FormItem>
               )}
             />
+
+            <div className="flex justify-end pt-4">
+              <Button
+                onClick={async () => {
+                  const formData = form.getValues();
+                  
+                  if (!formData.data_autorizacao || !formData.assinatura) {
+                    toast({
+                      variant: "destructive",
+                      title: "Campos obrigatórios",
+                      description: "Preencha a data e a assinatura para confirmar a autorização."
+                    });
+                    return;
+                  }
+                  
+                  await onSave(formData);
+                  
+                  toast({
+                    title: "Autorização confirmada",
+                    description: "Os módulos 3 a 6 foram liberados para preenchimento."
+                  });
+                }}
+              >
+                Confirmar Autorização
+              </Button>
+            </div>
           </div>
         )}
 

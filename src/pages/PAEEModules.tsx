@@ -6,10 +6,11 @@ import { ModuleProgress } from '@/components/peis/modules/ModuleProgress';
 import { usePAEEModules } from '@/hooks/usePAEEModules';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, ArrowRight, Loader2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Loader2, AlertTriangle } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Menu } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Module1Form } from '@/components/peis/modules/paee/Module1Form';
 import { Module2Form } from '@/components/peis/modules/paee/Module2Form';
 import { Module3Form } from '@/components/peis/modules/paee/Module3Form';
@@ -36,7 +37,31 @@ const PAEEModules: React.FC = () => {
   const { modules, loading, saving, saveModule } = usePAEEModules(paee_id!);
   const isMobile = useIsMobile();
 
+  const isModule2Authorized = () => {
+    const module2Data = modules?.modules[2]?.data;
+    return module2Data?.autoriza_avaliacao === 'sim';
+  };
+
+  const canAccessModule = (moduleNumber: number) => {
+    if (moduleNumber <= 2) return true;
+    return isModule2Authorized();
+  };
+
   const renderModuleContent = () => {
+    if (!canAccessModule(currentModule)) {
+      return (
+        <Alert variant="destructive">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertDescription>
+            <strong>Módulo bloqueado.</strong>
+            <br />
+            Para acessar os módulos 3 a 6, é necessário completar a autorização no Módulo 2 
+            e responder "Sim" à autorização de avaliação.
+          </AlertDescription>
+        </Alert>
+      );
+    }
+
     const moduleData = modules?.modules[currentModule]?.data || {};
     
     switch (currentModule) {
@@ -99,6 +124,7 @@ const PAEEModules: React.FC = () => {
                   onModuleChange={setCurrentModule}
                   modules={modules}
                   type="paee"
+                  canAccessModule={canAccessModule}
                 />
               </CardContent>
             </Card>
@@ -145,7 +171,7 @@ const PAEEModules: React.FC = () => {
 
             <Button
               onClick={() => setCurrentModule(Math.min(6, currentModule + 1))}
-              disabled={currentModule === 6}
+              disabled={currentModule === 6 || !canAccessModule(currentModule + 1)}
             >
               Próximo Módulo
               <ArrowRight className="ml-2 h-4 w-4" />
@@ -170,6 +196,7 @@ const PAEEModules: React.FC = () => {
                 onModuleChange={setCurrentModule}
                 modules={modules}
                 type="paee"
+                canAccessModule={canAccessModule}
               />
             </SheetContent>
           </Sheet>

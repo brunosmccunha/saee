@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
 
@@ -14,6 +14,7 @@ interface ModuleSidebarProps {
   onModuleChange: (module: number) => void;
   modules: any;
   type: 'paee' | 'pei';
+  canAccessModule?: (moduleNumber: number) => boolean;
 }
 
 const paeeModules: ModuleItem[] = [
@@ -37,7 +38,8 @@ export const ModuleSidebar: React.FC<ModuleSidebarProps> = ({
   currentModule,
   onModuleChange,
   modules,
-  type
+  type,
+  canAccessModule
 }) => {
   const modulesList = type === 'paee' ? paeeModules : peiModules;
   
@@ -54,21 +56,29 @@ export const ModuleSidebar: React.FC<ModuleSidebarProps> = ({
       {modulesList.map((module) => {
         const isCompleted = getCompletionStatus(module.number);
         const isActive = currentModule === module.number;
+        const canAccess = canAccessModule ? canAccessModule(module.number) : true;
         
         return (
           <button
             key={module.number}
-            onClick={() => onModuleChange(module.number)}
+            onClick={() => canAccess && onModuleChange(module.number)}
+            disabled={!canAccess}
             className={cn(
               "w-full flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-colors",
-              isActive
+              !canAccess && "opacity-50 cursor-not-allowed",
+              isActive && canAccess
                 ? "bg-primary text-primary-foreground"
-                : "hover:bg-accent text-foreground"
+                : canAccess 
+                  ? "hover:bg-accent text-foreground"
+                  : "bg-muted text-muted-foreground"
             )}
           >
             <span className="font-medium">{module.number}.</span>
             <span className="flex-1 text-left truncate">{module.title}</span>
-            {isCompleted && (
+            {!canAccess && (
+              <Lock className="h-4 w-4 text-muted-foreground shrink-0" />
+            )}
+            {isCompleted && canAccess && (
               <CheckCircle2 className="h-4 w-4 text-green-600 shrink-0" />
             )}
           </button>
