@@ -5,7 +5,6 @@ import Sidebar from './Sidebar';
 import { cn } from '@/lib/utils';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { useTheme } from '@/hooks/useTheme';
 
 interface MainLayoutProps {
   children: React.ReactNode;
@@ -14,9 +13,6 @@ interface MainLayoutProps {
 const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
   const isMobile = useIsMobile();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
-  
-  // Apply theme settings
-  useTheme();
 
   // Ajusta o estado inicial baseado no dispositivo após o primeiro render
   useEffect(() => {

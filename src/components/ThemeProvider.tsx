@@ -18,13 +18,26 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
     // Apply theme
     if (settings.theme === 'dark') {
       root.classList.add('dark');
+    } else if (settings.theme === 'light') {
+      root.classList.remove('dark');
     } else if (settings.theme === 'system') {
-      const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      if (systemTheme) {
+      const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      if (systemTheme === 'dark') {
         root.classList.add('dark');
+      } else {
+        root.classList.remove('dark');
       }
     }
-  }, [settings.theme]);
+
+    // Apply density
+    root.classList.remove('density-compact', 'density-comfortable', 'density-spacious');
+    root.classList.add(`density-${settings.density}`);
+
+    // Apply font size
+    root.classList.remove('font-small', 'font-medium', 'font-large');
+    root.classList.add(`font-${settings.fontSize}`);
+
+  }, [settings.theme, settings.density, settings.fontSize]);
 
   // Listen for system theme changes
   useEffect(() => {
