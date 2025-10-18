@@ -543,6 +543,15 @@ export type Database = {
         | "edit_demand"
         | "delete_demand"
         | "view_demand"
+        | "menu_dashboard"
+        | "menu_pei"
+        | "menu_users"
+        | "menu_groups"
+        | "menu_courses"
+        | "menu_pei_modules"
+        | "menu_reports"
+        | "menu_demands"
+        | "menu_settings"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -695,6 +704,15 @@ export const Constants = {
         "edit_demand",
         "delete_demand",
         "view_demand",
+        "menu_dashboard",
+        "menu_pei",
+        "menu_users",
+        "menu_groups",
+        "menu_courses",
+        "menu_pei_modules",
+        "menu_reports",
+        "menu_demands",
+        "menu_settings",
       ],
     },
   },
