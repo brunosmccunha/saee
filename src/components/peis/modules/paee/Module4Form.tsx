@@ -33,6 +33,7 @@ export const Module4Form: React.FC<Module4FormProps> = ({ data, onSave }) => {
   const form = useForm({
     defaultValues: data || {
       // Pai
+      pai_nao_declarado: false,
       pai_nome: '',
       pai_cpf: '',
       pai_rg: '',
@@ -137,11 +138,33 @@ export const Module4Form: React.FC<Module4FormProps> = ({ data, onSave }) => {
 
   const renderPessoaFields = (prefix: 'pai' | 'mae' | 'outro', title: string) => {
     const mesmoEndereco = form.watch(`${prefix}_mesmo_endereco` as any);
+    const naoDeclarado = prefix === 'pai' ? form.watch('pai_nao_declarado') : false;
 
     return (
       <div className="space-y-4">
         <h3 className="font-semibold">{title}</h3>
 
+        {prefix === 'pai' && (
+          <FormField
+            control={form.control}
+            name="pai_nao_declarado"
+            render={({ field }) => (
+              <FormItem className="flex items-center space-x-2 mb-4 p-3 bg-muted rounded-md">
+                <FormControl>
+                  <Checkbox 
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                </FormControl>
+                <Label className="font-normal cursor-pointer">
+                  Pai não declarado
+                </Label>
+              </FormItem>
+            )}
+          />
+        )}
+
+        <fieldset disabled={naoDeclarado} className={naoDeclarado ? 'opacity-50' : ''}>
         <FormField
           control={form.control}
           name={`${prefix}_nome` as any}
@@ -411,6 +434,7 @@ export const Module4Form: React.FC<Module4FormProps> = ({ data, onSave }) => {
             </div>
           )}
         </div>
+        </fieldset>
       </div>
     );
   };
@@ -425,19 +449,34 @@ export const Module4Form: React.FC<Module4FormProps> = ({ data, onSave }) => {
           </AlertDescription>
         </Alert>
 
-        <Tabs defaultValue="pai" className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="pai">Dados do Pai</TabsTrigger>
-            <TabsTrigger value="mae">Dados da Mãe</TabsTrigger>
-            <TabsTrigger value="outro">Outro Responsável</TabsTrigger>
+        <Tabs defaultValue="mae" className="w-full">
+          <TabsList className="grid w-full grid-cols-3 bg-muted p-1 rounded-lg">
+            <TabsTrigger 
+              value="mae"
+              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all"
+            >
+              Dados da Mãe
+            </TabsTrigger>
+            <TabsTrigger 
+              value="pai"
+              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all"
+            >
+              Dados do Pai
+            </TabsTrigger>
+            <TabsTrigger 
+              value="outro"
+              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all"
+            >
+              Outro Responsável
+            </TabsTrigger>
           </TabsList>
-
-          <TabsContent value="pai" className="mt-4">
-            {renderPessoaFields('pai', 'Informações do Pai')}
-          </TabsContent>
 
           <TabsContent value="mae" className="mt-4">
             {renderPessoaFields('mae', 'Informações da Mãe')}
+          </TabsContent>
+
+          <TabsContent value="pai" className="mt-4">
+            {renderPessoaFields('pai', 'Informações do Pai')}
           </TabsContent>
 
           <TabsContent value="outro" className="mt-4">

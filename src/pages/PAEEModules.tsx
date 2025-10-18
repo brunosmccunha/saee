@@ -81,6 +81,7 @@ const PAEEModules: React.FC = () => {
         return <Module3Form 
           data={moduleData} 
           onSave={(data) => saveModule(currentModule, data)}
+          paeeId={paee_id!}
         />;
       case 4:
         return <Module4Form 

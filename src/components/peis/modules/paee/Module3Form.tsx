@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -6,10 +6,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { InfoIcon } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 
 interface Module3FormProps {
   data: any;
   onSave: (data: any) => void;
+  paeeId: string;
 }
 
 const estadosBrasileiros = [
@@ -17,7 +19,7 @@ const estadosBrasileiros = [
   'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'
 ];
 
-export const Module3Form: React.FC<Module3FormProps> = ({ data, onSave }) => {
+export const Module3Form: React.FC<Module3FormProps> = ({ data, onSave, paeeId }) => {
   const form = useForm({
     defaultValues: data || {
       data_nascimento: '',
@@ -41,6 +43,37 @@ export const Module3Form: React.FC<Module3FormProps> = ({ data, onSave }) => {
       email_institucional: ''
     }
   });
+
+  useEffect(() => {
+    const fetchStudentBirthDate = async () => {
+      try {
+        const { data: paeeData, error } = await supabase
+          .from('paees')
+          .select(`
+            student:users!paees_student_id_fkey(
+              birth_date
+            )
+          `)
+          .eq('id', paeeId)
+          .single();
+
+        if (error) throw error;
+
+        const student = paeeData.student as any;
+        
+        if (student?.birth_date) {
+          form.setValue('data_nascimento', student.birth_date);
+          form.setValue('idade', calcularIdade(student.birth_date));
+        }
+      } catch (error) {
+        console.error('Erro ao carregar data de nascimento:', error);
+      }
+    };
+
+    if (paeeId) {
+      fetchStudentBirthDate();
+    }
+  }, [paeeId]);
 
   useEffect(() => {
     const subscription = form.watch((value) => {
@@ -114,10 +147,25 @@ export const Module3Form: React.FC<Module3FormProps> = ({ data, onSave }) => {
         </Alert>
 
         <Tabs defaultValue="pessoais" className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="pessoais">Dados Pessoais</TabsTrigger>
-            <TabsTrigger value="endereco">Endereço</TabsTrigger>
-            <TabsTrigger value="contato">Contato</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-3 bg-muted p-1 rounded-lg">
+            <TabsTrigger 
+              value="pessoais"
+              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all"
+            >
+              Dados Pessoais
+            </TabsTrigger>
+            <TabsTrigger 
+              value="endereco"
+              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all"
+            >
+              Endereço
+            </TabsTrigger>
+            <TabsTrigger 
+              value="contato"
+              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all"
+            >
+              Contato
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="pessoais" className="space-y-4 mt-4">

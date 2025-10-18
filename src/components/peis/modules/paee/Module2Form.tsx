@@ -23,7 +23,6 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
   const [isMinor, setIsMinor] = useState(false);
   const [loading, setLoading] = useState(true);
   const [authorizerName, setAuthorizerName] = useState('');
-  const [authorizerCPF, setAuthorizerCPF] = useState('');
   const { toast } = useToast();
   const navigate = useNavigate();
   
@@ -93,16 +92,14 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
         // Preencher automaticamente os dados do autorizador
         if (minor && student?.responsible) {
           setAuthorizerName(student.responsible.name);
-          setAuthorizerCPF(student.responsible.identifier);
           form.setValue('nome_autorizador', student.responsible.name);
-          form.setValue('cpf_autorizador', student.responsible.identifier);
           form.setValue('grau_parentesco', 'Responsável');
+          // CPF será preenchido manualmente
         } else if (!minor) {
           setAuthorizerName(student?.name || '');
-          setAuthorizerCPF(student?.identifier || '');
           form.setValue('nome_autorizador', student?.name || '');
-          form.setValue('cpf_autorizador', student?.identifier || '');
           form.setValue('grau_parentesco', 'Próprio estudante');
+          // CPF será preenchido manualmente
         }
 
         setLoading(false);
@@ -281,8 +278,8 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
                       <Input 
                         {...field}
                         placeholder="000.000.000-00"
-                        value={formatCPF(authorizerCPF)}
-                        disabled
+                        maxLength={14}
+                        onChange={(e) => field.onChange(formatCPF(e.target.value))}
                       />
                     </FormControl>
                   </FormItem>
