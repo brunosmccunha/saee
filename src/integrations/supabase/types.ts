@@ -57,7 +57,7 @@ export type Database = {
           created_at: string
           id: string
           semester: number
-          turno: string | null
+          turno: string[] | null
           updated_at: string
         }
         Insert: {
@@ -66,7 +66,7 @@ export type Database = {
           created_at?: string
           id?: string
           semester: number
-          turno?: string | null
+          turno?: string[] | null
           updated_at?: string
         }
         Update: {
@@ -75,7 +75,7 @@ export type Database = {
           created_at?: string
           id?: string
           semester?: number
-          turno?: string | null
+          turno?: string[] | null
           updated_at?: string
         }
         Relationships: [

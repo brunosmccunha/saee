@@ -87,6 +87,38 @@ export const deleteCourseData = async (id: string) => {
   }
 };
 
+// Excluir um ano
+export const deleteCourseYear = async (id: string) => {
+  try {
+    const { error } = await supabase
+      .from('course_years')
+      .delete()
+      .eq('id', id);
+
+    if (error) throw error;
+    return { success: true, error: null };
+  } catch (error: any) {
+    console.error('Erro ao excluir ano:', error);
+    return { success: false, error };
+  }
+};
+
+// Excluir um semestre
+export const deleteCourseSemester = async (id: string) => {
+  try {
+    const { error } = await supabase
+      .from('course_semesters')
+      .delete()
+      .eq('id', id);
+
+    if (error) throw error;
+    return { success: true, error: null };
+  } catch (error: any) {
+    console.error('Erro ao excluir semestre:', error);
+    return { success: false, error };
+  }
+};
+
 // Criar um ano para um curso
 export const createCourseYear = async (params: CreateYearParams) => {
   try {

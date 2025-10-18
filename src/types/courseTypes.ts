@@ -28,7 +28,7 @@ export interface CourseSemester {
   id: string;
   course_year_id: string;
   semester: number;
-  turno?: string | null;
+  turno?: string[] | null;
   active: boolean;
   created_at: string;
   updated_at: string;
@@ -78,6 +78,6 @@ export interface CreateYearParams {
 export interface CreateSemesterParams {
   course_year_id: string;
   semester: number;
-  turno?: string | null;
+  turno?: string[] | null;
   active?: boolean;
 }

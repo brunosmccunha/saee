@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Course } from '@/types/courseTypes';
-import { fetchCoursesData, createCourseData, updateCourseData, deleteCourseData, createCourseYear, createCourseSemester, copySemesterData } from '@/services/courseService';
+import { fetchCoursesData, createCourseData, updateCourseData, deleteCourseData, createCourseYear, createCourseSemester, copySemesterData, deleteCourseYear, deleteCourseSemester } from '@/services/courseService';
 
 export type { Course } from '@/types/courseTypes';
 
@@ -134,7 +134,7 @@ export const useCourses = () => {
     }
   };
 
-  const addSemester = async (courseYearId: string, semester: number, turno: string | null, copyFromPrevious: boolean = false, previousSemesterId?: string) => {
+  const addSemester = async (courseYearId: string, semester: number, turno: string[] | null, copyFromPrevious: boolean = false, previousSemesterId?: string) => {
     try {
       const { data, error } = await createCourseSemester({ 
         course_year_id: courseYearId, 
@@ -181,6 +181,52 @@ export const useCourses = () => {
     }
   };
 
+  const removeYear = async (id: string) => {
+    try {
+      const { success, error } = await deleteCourseYear(id);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Ano excluído",
+        description: "Ano excluído com sucesso",
+      });
+      
+      await fetchCourses();
+      return success;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao excluir ano",
+        description: error.message,
+      });
+      return false;
+    }
+  };
+
+  const removeSemester = async (id: string) => {
+    try {
+      const { success, error } = await deleteCourseSemester(id);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Semestre excluído",
+        description: "Semestre excluído com sucesso",
+      });
+      
+      await fetchCourses();
+      return success;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao excluir semestre",
+        description: error.message,
+      });
+      return false;
+    }
+  };
+
   useEffect(() => {
     fetchCourses();
   }, []);
@@ -193,6 +239,8 @@ export const useCourses = () => {
     updateCourse,
     deleteCourse,
     addYear,
-    addSemester
+    addSemester,
+    removeYear,
+    removeSemester
   };
 };
