@@ -227,6 +227,35 @@ export const useDisciplines = () => {
     }
   };
 
+  // Toggle discipline status
+  const toggleDisciplineStatus = async (id: string, active: boolean) => {
+    try {
+      const { error } = await supabase
+        .from('disciplines')
+        .update({ active })
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      toast({
+        title: active ? "Disciplina ativada" : "Disciplina desativada",
+        description: active 
+          ? "Disciplina ativada com sucesso" 
+          : "Disciplina desativada com sucesso",
+      });
+      
+      await fetchDisciplines();
+      return true;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao atualizar disciplina",
+        description: error.message,
+      });
+      return false;
+    }
+  };
+
   // Delete discipline
   const deleteDiscipline = async (id: string) => {
     try {
@@ -267,6 +296,7 @@ export const useDisciplines = () => {
     fetchUserDisciplines,
     createDiscipline,
     updateDiscipline,
+    toggleDisciplineStatus,
     assignUserToDiscipline,
     removeUserFromDiscipline,
     deleteDiscipline

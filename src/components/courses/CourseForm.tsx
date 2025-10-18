@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Group } from '@/types/permissionGroups';
 import { Course } from '@/types/courseTypes';
 import { Plus, X } from 'lucide-react';
+import { useUserGroup } from '@/context/UserGroupContext';
 
 interface CourseFormProps {
   open: boolean;
@@ -32,6 +33,7 @@ const CourseForm: React.FC<CourseFormProps> = ({
   course = null,
   groups
 }) => {
+  const { userGroupId, isAdmin } = useUserGroup();
   const [name, setName] = useState('');
   const [groupId, setGroupId] = useState<string>('none');
   const [nivel, setNivel] = useState<string>('');
@@ -54,14 +56,15 @@ const CourseForm: React.FC<CourseFormProps> = ({
       setActive(course.active ?? true);
     } else {
       setName('');
-      setGroupId('none');
+      // Se o usuário tem um grupo definido, usar como padrão
+      setGroupId(userGroupId || 'none');
       setNivel('');
       setFormacao('');
       setActive(true);
       setCustomNiveis([]);
       setCustomFormacoes([]);
     }
-  }, [course, open]);
+  }, [course, open, userGroupId]);
 
   const handleSubmit = async () => {
     if (!name.trim()) return;
@@ -238,18 +241,24 @@ const CourseForm: React.FC<CourseFormProps> = ({
 
           <div className="space-y-2">
             <Label htmlFor="group">Grupo de Permissão</Label>
-            <Select value={groupId} onValueChange={setGroupId}>
+            <Select 
+              value={groupId} 
+              onValueChange={setGroupId}
+              disabled={!isAdmin && !!userGroupId}
+            >
               <SelectTrigger id="group">
                 <SelectValue placeholder="Selecione o grupo (opcional)" />
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  <SelectItem value="none">Nenhum</SelectItem>
-                  {groups.map((group) => (
-                    <SelectItem key={group.id} value={group.id}>
-                      {group.name}
-                    </SelectItem>
-                  ))}
+                  {isAdmin && <SelectItem value="none">Nenhum</SelectItem>}
+                  {groups
+                    .filter(group => isAdmin || group.id === userGroupId)
+                    .map((group) => (
+                      <SelectItem key={group.id} value={group.id}>
+                        {group.name}
+                      </SelectItem>
+                    ))}
                 </SelectGroup>
               </SelectContent>
             </Select>

@@ -351,6 +351,7 @@ export type Database = {
       }
       user_disciplines: {
         Row: {
+          active: boolean
           created_at: string
           discipline_id: string | null
           group_id: string | null
@@ -359,6 +360,7 @@ export type Database = {
           user_id: string | null
         }
         Insert: {
+          active?: boolean
           created_at?: string
           discipline_id?: string | null
           group_id?: string | null
@@ -367,6 +369,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          active?: boolean
           created_at?: string
           discipline_id?: string | null
           group_id?: string | null

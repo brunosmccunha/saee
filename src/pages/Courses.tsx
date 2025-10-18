@@ -9,6 +9,7 @@ import CourseHierarchyManager from '@/components/courses/CourseHierarchyManager'
 import DeleteCourseDialog from '@/components/courses/DeleteCourseDialog';
 import { useCourses, Course } from '@/hooks/useCourses';
 import { usePermissionGroups } from '@/hooks/usePermissionGroups';
+import { useUserGroup } from '@/context/UserGroupContext';
 import MainLayout from '@/components/layout/MainLayout';
 import { useToast } from '@/hooks/use-toast';
 
@@ -26,6 +27,7 @@ const Courses: React.FC = () => {
     removeSemester
   } = useCourses();
   const { groups } = usePermissionGroups();
+  const { userGroupId, isAdmin } = useUserGroup();
   const [showCourseForm, setShowCourseForm] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showHierarchyManager, setShowHierarchyManager] = useState(false);
@@ -38,6 +40,8 @@ const Courses: React.FC = () => {
 
   const filteredCourses = useMemo(() => {
     return courses.filter(course => {
+      // Filtrar por grupo se o usuário não for admin global
+      const matchesGroup = !userGroupId || course.group_id === userGroupId || course.group_id === null;
       const matchesSearch = course.name.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesNivel = nivelFilter === 'all' || course.nivel === nivelFilter;
       const matchesFormacao = formacaoFilter === 'all' || course.formacao === formacaoFilter;
@@ -45,9 +49,9 @@ const Courses: React.FC = () => {
         (statusFilter === 'active' && course.active) || 
         (statusFilter === 'inactive' && !course.active);
       
-      return matchesSearch && matchesNivel && matchesFormacao && matchesStatus;
+      return matchesGroup && matchesSearch && matchesNivel && matchesFormacao && matchesStatus;
     });
-  }, [courses, searchTerm, nivelFilter, formacaoFilter, statusFilter]);
+  }, [courses, userGroupId, searchTerm, nivelFilter, formacaoFilter, statusFilter]);
 
   const handleAddCourse = () => {
     setSelectedCourse(null);

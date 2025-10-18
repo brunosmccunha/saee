@@ -9,7 +9,7 @@ import {
   TableRow 
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { Pencil, Trash2, Users, MoreHorizontal } from 'lucide-react';
+import { Pencil, Trash2, Users, MoreHorizontal, Power, PowerOff } from 'lucide-react';
 import { Discipline } from '@/hooks/useDisciplines';
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
@@ -25,6 +25,7 @@ interface DisciplinesTableProps {
   disciplines: Discipline[];
   loading: boolean;
   onDelete: (disciplineId: string) => void;
+  onToggleStatus?: (disciplineId: string, active: boolean) => void;
   onEdit?: (discipline: Discipline) => void;
   onManageUsers?: (discipline: Discipline) => void;
 }
@@ -33,6 +34,7 @@ export const DisciplinesTable: React.FC<DisciplinesTableProps> = ({
   disciplines,
   loading,
   onDelete,
+  onToggleStatus,
   onEdit,
   onManageUsers
 }) => {
@@ -113,7 +115,14 @@ export const DisciplinesTable: React.FC<DisciplinesTableProps> = ({
             <TableRow key={discipline.id}>
               <TableCell className="font-medium">
                 <div>
-                  <div className="font-medium text-sm sm:text-base">{discipline.name}</div>
+                  <div className="flex items-center gap-2">
+                    <div className="font-medium text-sm sm:text-base">{discipline.name}</div>
+                    <span className={`text-xs px-2 py-1 rounded ${
+                      discipline.active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                    }`}>
+                      {discipline.active ? 'Ativo' : 'Inativo'}
+                    </span>
+                  </div>
                   {isMobile && (
                     <div className="text-xs text-muted-foreground mt-1 space-y-1">
                       {discipline.description && (
@@ -156,6 +165,10 @@ export const DisciplinesTable: React.FC<DisciplinesTableProps> = ({
                         <Users className="mr-2 h-4 w-4" />
                         Gerenciar Professores
                       </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => onToggleStatus && onToggleStatus(discipline.id, !discipline.active)}>
+                        {discipline.active ? <PowerOff className="mr-2 h-4 w-4" /> : <Power className="mr-2 h-4 w-4" />}
+                        {discipline.active ? 'Desativar' : 'Ativar'}
+                      </DropdownMenuItem>
                       <DropdownMenuItem onClick={() => onEdit && onEdit(discipline)}>
                         <Pencil className="mr-2 h-4 w-4" />
                         Editar
@@ -179,6 +192,15 @@ export const DisciplinesTable: React.FC<DisciplinesTableProps> = ({
                       title="Gerenciar Professores"
                     >
                       <Users className="h-3 w-3" />
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      className="h-8 w-8 p-0"
+                      onClick={() => onToggleStatus && onToggleStatus(discipline.id, !discipline.active)}
+                      title={discipline.active ? "Desativar" : "Ativar"}
+                    >
+                      {discipline.active ? <PowerOff className="h-3 w-3" /> : <Power className="h-3 w-3" />}
                     </Button>
                     <Button 
                       variant="outline" 

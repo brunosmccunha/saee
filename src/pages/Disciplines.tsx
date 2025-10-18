@@ -18,6 +18,7 @@ const Disciplines: React.FC = () => {
     disciplines, 
     loading, 
     createDiscipline, 
+    toggleDisciplineStatus,
     deleteDiscipline 
   } = useDisciplines();
   
@@ -87,6 +88,10 @@ const Disciplines: React.FC = () => {
     }
   };
 
+  const handleToggleStatus = async (disciplineId: string, active: boolean) => {
+    await toggleDisciplineStatus(disciplineId, active);
+  };
+
   const handleManageUsers = (discipline: Discipline) => {
     setSelectedDiscipline(discipline);
     setShowUserManager(true);
@@ -117,6 +122,7 @@ const Disciplines: React.FC = () => {
             disciplines={disciplines}
             loading={loading}
             onEdit={handleEditDiscipline}
+            onToggleStatus={handleToggleStatus}
             onDelete={handleDeleteDiscipline}
             onManageUsers={handleManageUsers}
           />
