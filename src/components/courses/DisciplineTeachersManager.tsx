@@ -71,13 +71,22 @@ const DisciplineTeachersManager: React.FC<DisciplineTeachersManagerProps> = ({
   };
 
   const loadAvailableUsers = async () => {
-    if (!groupId) {
-      setAvailableUsers([]);
-      return;
-    }
-
     try {
-      // Buscar o perfil "Professores" do grupo
+      // Buscar todos os usuários do tipo "Docente"
+      const { data: allUsers, error: usersError } = await supabase
+        .from('users')
+        .select('*')
+        .eq('type', 'Docente');
+
+      if (usersError) throw usersError;
+
+      // Se não há groupId definido, retornar todos os docentes
+      if (!groupId) {
+        setAvailableUsers(allUsers || []);
+        return;
+      }
+
+      // Buscar o perfil "Professores" do grupo especificado
       const { data: profileData, error: profileError } = await supabase
         .from('profiles')
         .select('id')
@@ -87,24 +96,26 @@ const DisciplineTeachersManager: React.FC<DisciplineTeachersManagerProps> = ({
 
       if (profileError) {
         console.error('Perfil "Professores" não encontrado:', profileError);
-        setAvailableUsers([]);
+        // Se não encontrar o perfil, retornar todos os docentes
+        setAvailableUsers(allUsers || []);
         return;
       }
 
-      // Buscar usuários que estão no perfil "Professores" E são do tipo "Docente"
-      const { data, error } = await supabase
+      // Buscar usuários que estão no perfil "Professores" do grupo
+      const { data: userProfilesData, error } = await supabase
         .from('user_profiles')
-        .select('user:users!user_profiles_user_id_fkey(*)')
+        .select('user_id')
         .eq('profile_id', profileData.id);
 
       if (error) throw error;
 
-      // Filtrar apenas usuários do tipo "Docente"
-      const docentesData = data
-        ?.map(up => up.user)
-        .filter(user => user && user.type === 'Docente') || [];
+      // Filtrar docentes que estão no grupo
+      const userIdsInGroup = userProfilesData?.map(up => up.user_id) || [];
+      const docentesData = allUsers?.filter(user => 
+        userIdsInGroup.includes(user.id)
+      ) || [];
 
-      setAvailableUsers(docentesData as User[]);
+      setAvailableUsers(docentesData);
     } catch (error: any) {
       console.error('Erro ao carregar usuários:', error);
       toast({

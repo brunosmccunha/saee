@@ -402,7 +402,7 @@ const CourseHierarchyManager: React.FC<CourseHierarchyManagerProps> = ({
                                           >
                                             Gerenciar Disciplinas
                                           </Button>
-                                          {turnos.length > 1 && (
+                                          {semester.turno && semester.turno.length > 1 && (
                                             <Button
                                               variant="ghost"
                                               size="sm"
