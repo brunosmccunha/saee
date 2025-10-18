@@ -66,7 +66,7 @@ const CourseDisciplinesManager: React.FC<CourseDisciplinesManagerProps> = ({
 
     setLoading(true);
     try {
-      // Criar a disciplina
+      // Criar a disciplina com group_id
       const { data: discipline, error: createError } = await supabase
         .from('disciplines')
         .insert({
@@ -158,7 +158,7 @@ const CourseDisciplinesManager: React.FC<CourseDisciplinesManagerProps> = ({
         return;
       }
 
-      // Remover associação do curso
+      // Remover associação do semestre
       if (courseId) {
         const { error: unlinkError } = await supabase
           .from('course_disciplines')
@@ -186,7 +186,7 @@ const CourseDisciplinesManager: React.FC<CourseDisciplinesManagerProps> = ({
 
       toast({
         title: "Disciplina removida",
-        description: "Disciplina removida do curso",
+        description: "Disciplina removida do semestre",
       });
     } catch (error: any) {
       toast({
@@ -244,7 +244,7 @@ const CourseDisciplinesManager: React.FC<CourseDisciplinesManagerProps> = ({
       {disciplines.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Disciplinas do Curso</CardTitle>
+            <CardTitle className="text-lg">Disciplinas do Semestre</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-2">

@@ -23,9 +23,7 @@ const Courses: React.FC = () => {
     addYear,
     addSemester,
     removeYear,
-    removeSemester,
-    toggleYearStatus,
-    toggleSemesterStatus
+    removeSemester
   } = useCourses();
   const { groups } = usePermissionGroups();
   const [showCourseForm, setShowCourseForm] = useState(false);
@@ -135,8 +133,6 @@ const Courses: React.FC = () => {
           onAddSemester={addSemester}
           onRemoveYear={removeYear}
           onRemoveSemester={removeSemester}
-          onToggleYearStatus={toggleYearStatus}
-          onToggleSemesterStatus={toggleSemesterStatus}
         />
 
         <DeleteCourseDialog

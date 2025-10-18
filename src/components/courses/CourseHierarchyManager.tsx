@@ -7,10 +7,11 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Course, CourseYear } from '@/types/courseTypes';
+import { Course } from '@/types/courseTypes';
 import { Plus, Trash2, ChevronRight, ChevronDown, Power, PowerOff } from 'lucide-react';
 import CourseDisciplinesManager from './CourseDisciplinesManager';
-import { fetchCoursesData } from '@/services/courseService';
+import { fetchCoursesData, toggleCourseYearStatus, toggleCourseSemesterStatus } from '@/services/courseService';
+import { useToast } from '@/hooks/use-toast';
 
 interface CourseHierarchyManagerProps {
   open: boolean;
@@ -20,8 +21,6 @@ interface CourseHierarchyManagerProps {
   onAddSemester: (courseYearId: string, semester: number, turno: string[] | null, copyFromPrevious: boolean, previousSemesterId?: string) => Promise<any>;
   onRemoveYear: (id: string) => Promise<boolean>;
   onRemoveSemester: (id: string) => Promise<boolean>;
-  onToggleYearStatus: (id: string, active: boolean) => Promise<boolean>;
-  onToggleSemesterStatus: (id: string, active: boolean) => Promise<boolean>;
 }
 
 const TURNOS = ['Matutino', 'Vespertino', 'Noturno', 'Integral'];
@@ -33,9 +32,7 @@ const CourseHierarchyManager: React.FC<CourseHierarchyManagerProps> = ({
   onAddYear,
   onAddSemester,
   onRemoveYear,
-  onRemoveSemester,
-  onToggleYearStatus,
-  onToggleSemesterStatus
+  onRemoveSemester
 }) => {
   const [course, setCourse] = useState<Course | null>(initialCourse);
   const [newYear, setNewYear] = useState('');
@@ -46,11 +43,11 @@ const CourseHierarchyManager: React.FC<CourseHierarchyManagerProps> = ({
   const [deleteYearId, setDeleteYearId] = useState<string | null>(null);
   const [deleteSemesterId, setDeleteSemesterId] = useState<string | null>(null);
   const [expandedYears, setExpandedYears] = useState<Set<string>>(new Set());
-  const [expandedSemesters, setExpandedSemesters] = useState<Set<string>>(new Set());
   const [selectedSemesterForDisciplines, setSelectedSemesterForDisciplines] = useState<{
     semesterId: string;
     turno: string | null;
   } | null>(null);
+  const { toast } = useToast();
 
   // Atualizar curso local quando o prop mudar
   useEffect(() => {
@@ -126,6 +123,28 @@ const CourseHierarchyManager: React.FC<CourseHierarchyManagerProps> = ({
     setDeleteSemesterId(null);
   };
 
+  const handleToggleYearStatus = async (yearId: string, currentActive: boolean) => {
+    const { success } = await toggleCourseYearStatus(yearId, !currentActive);
+    if (success) {
+      toast({
+        title: currentActive ? "Ano desativado" : "Ano ativado",
+        description: "Status alterado com sucesso",
+      });
+      await reloadCourse();
+    }
+  };
+
+  const handleToggleSemesterStatus = async (semesterId: string, currentActive: boolean) => {
+    const { success } = await toggleCourseSemesterStatus(semesterId, !currentActive);
+    if (success) {
+      toast({
+        title: currentActive ? "Semestre desativado" : "Semestre ativado",
+        description: "Status alterado com sucesso",
+      });
+      await reloadCourse();
+    }
+  };
+
   const toggleTurno = (turno: string) => {
     setSelectedTurnos(prev => 
       prev.includes(turno) 
@@ -141,18 +160,6 @@ const CourseHierarchyManager: React.FC<CourseHierarchyManagerProps> = ({
         newSet.delete(yearId);
       } else {
         newSet.add(yearId);
-      }
-      return newSet;
-    });
-  };
-
-  const toggleSemester = (semesterId: string) => {
-    setExpandedSemesters(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(semesterId)) {
-        newSet.delete(semesterId);
-      } else {
-        newSet.add(semesterId);
       }
       return newSet;
     });
@@ -294,7 +301,7 @@ const CourseHierarchyManager: React.FC<CourseHierarchyManagerProps> = ({
                             <Button
                               variant={year.active ? "outline" : "default"}
                               size="sm"
-                              onClick={() => onToggleYearStatus(year.id, !year.active)}
+                              onClick={() => handleToggleYearStatus(year.id, year.active)}
                               title={year.active ? "Desativar ano" : "Ativar ano"}
                             >
                               {year.active ? <PowerOff className="h-4 w-4" /> : <Power className="h-4 w-4" />}
@@ -303,7 +310,6 @@ const CourseHierarchyManager: React.FC<CourseHierarchyManagerProps> = ({
                               variant="ghost"
                               size="sm"
                               onClick={() => setDeleteYearId(year.id)}
-                              title="Excluir ano"
                             >
                               <Trash2 className="h-4 w-4 text-destructive" />
                             </Button>
@@ -317,18 +323,18 @@ const CourseHierarchyManager: React.FC<CourseHierarchyManagerProps> = ({
                               
                               return (
                                 <div key={semester.id} className="space-y-2">
-                                  <div className="flex items-center justify-between font-medium text-sm">
-                                    <div className="flex items-center gap-2">
-                                      <span className="text-muted-foreground">{semester.semester}º Semestre</span>
-                                      <Badge variant={semester.active ? "default" : "destructive"} className="text-xs">
-                                        {semester.active ? "Ativo" : "Inativo"}
-                                      </Badge>
-                                    </div>
-                                    <div className="flex gap-2">
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-medium text-sm text-muted-foreground">
+                                      {semester.semester}º Semestre
+                                    </span>
+                                    <Badge variant={semester.active ? "default" : "destructive"} className="text-xs">
+                                      {semester.active ? "Ativo" : "Inativo"}
+                                    </Badge>
+                                    <div className="flex gap-2 ml-auto">
                                       <Button
                                         variant={semester.active ? "outline" : "default"}
                                         size="sm"
-                                        onClick={() => onToggleSemesterStatus(semester.id, !semester.active)}
+                                        onClick={() => handleToggleSemesterStatus(semester.id, semester.active)}
                                         title={semester.active ? "Desativar semestre" : "Ativar semestre"}
                                       >
                                         {semester.active ? <PowerOff className="h-3 w-3" /> : <Power className="h-3 w-3" />}
@@ -337,7 +343,6 @@ const CourseHierarchyManager: React.FC<CourseHierarchyManagerProps> = ({
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => setDeleteSemesterId(semester.id)}
-                                        title="Excluir semestre"
                                       >
                                         <Trash2 className="h-3 w-3 text-destructive" />
                                       </Button>
