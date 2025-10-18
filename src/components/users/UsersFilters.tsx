@@ -13,7 +13,8 @@ import {
 
 export const userTypeOptions = [
   { value: 'all', label: 'Todos' },
-  { value: 'Servidor', label: 'Servidor' },
+  { value: 'Docente', label: 'Docente' },
+  { value: 'Técnico Administrativo em Educação', label: 'Técnico Administrativo em Educação' },
   { value: 'Estudante', label: 'Estudante' },
   { value: 'Responsável', label: 'Responsável' },
   { value: 'Colaborador externo', label: 'Colaborador externo' },

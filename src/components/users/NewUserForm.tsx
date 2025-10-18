@@ -125,10 +125,11 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
                 <SelectValue placeholder="Selecione o tipo" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="Colaborador externo">Colaborador externo</SelectItem>
+                <SelectItem value="Docente">Docente</SelectItem>
+                <SelectItem value="Técnico Administrativo em Educação">Técnico Administrativo em Educação</SelectItem>
                 <SelectItem value="Estudante">Estudante</SelectItem>
-                <SelectItem value="Servidor">Servidor</SelectItem>
                 <SelectItem value="Responsável">Responsável</SelectItem>
+                <SelectItem value="Colaborador externo">Colaborador externo</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -136,7 +137,8 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
           <div className="space-y-2">
             <Label htmlFor="identifier" className={isMobile ? 'text-sm' : ''}>
               {formData.type === 'Estudante' ? 'Matrícula' : 
-               formData.type === 'Servidor' ? 'Matrícula' : 'CPF'}
+               formData.type === 'Docente' ? 'Matrícula' :
+               formData.type === 'Técnico Administrativo em Educação' ? 'Matrícula' : 'CPF'}
             </Label>
             <Input
               id="identifier"
