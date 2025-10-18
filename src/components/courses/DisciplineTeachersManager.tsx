@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, Power, PowerOff } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -17,6 +17,7 @@ interface Teacher {
   id: string;
   user_id: string;
   role: string;
+  active?: boolean;
   user: {
     id: string;
     name: string;
@@ -56,6 +57,7 @@ const DisciplineTeachersManager: React.FC<DisciplineTeachersManagerProps> = ({
           id,
           user_id,
           role,
+          active,
           user:users(id, name, email)
         `)
         .eq('discipline_id', disciplineId);
@@ -173,6 +175,34 @@ const DisciplineTeachersManager: React.FC<DisciplineTeachersManagerProps> = ({
     }
   };
 
+  const handleToggleTeacher = async (teacherId: string, currentActive: boolean) => {
+    try {
+      const { error } = await supabase
+        .from('user_disciplines')
+        .update({ active: !currentActive })
+        .eq('id', teacherId);
+
+      if (error) throw error;
+
+      setTeachers(teachers.map(t => 
+        t.id === teacherId ? { ...t, active: !currentActive } : t
+      ));
+
+      toast({
+        title: currentActive ? "Docente desativado" : "Docente ativado",
+        description: currentActive 
+          ? "Docente desvinculado temporariamente da disciplina" 
+          : "Docente reativado na disciplina",
+      });
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao atualizar docente",
+        description: error.message,
+      });
+    }
+  };
+
   const handleRemoveTeacher = async (teacherId: string) => {
     try {
       const { error } = await supabase
@@ -263,15 +293,31 @@ const DisciplineTeachersManager: React.FC<DisciplineTeachersManagerProps> = ({
                       <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded">
                         {teacher.role === 'titular' ? 'Titular' : 'Substituto'}
                       </span>
+                      <span className={`text-xs px-2 py-1 rounded ${
+                        teacher.active !== false ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                      }`}>
+                        {teacher.active !== false ? 'Ativo' : 'Inativo'}
+                      </span>
                     </div>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleRemoveTeacher(teacher.id)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleToggleTeacher(teacher.id, teacher.active !== false)}
+                      title={teacher.active !== false ? "Desativar" : "Ativar"}
+                    >
+                      {teacher.active !== false ? <PowerOff className="h-4 w-4" /> : <Power className="h-4 w-4" />}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleRemoveTeacher(teacher.id)}
+                      title="Excluir"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
               ))}
             </div>
