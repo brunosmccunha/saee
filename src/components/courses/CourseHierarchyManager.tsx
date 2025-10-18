@@ -153,6 +153,45 @@ const CourseHierarchyManager: React.FC<CourseHierarchyManagerProps> = ({
     );
   };
 
+  const handleRemoveTurno = async (semesterId: string, turnoToRemove: string) => {
+    if (!course) return;
+    
+    try {
+      const year = course.years?.find(y => 
+        y.semesters?.some(s => s.id === semesterId)
+      );
+      const semester = year?.semesters?.find(s => s.id === semesterId);
+      
+      if (!semester || !semester.turno) return;
+      
+      const updatedTurnos = semester.turno.filter(t => t !== turnoToRemove);
+      
+      // Se remover todos os turnos, manter apenas "Geral"
+      const newTurnos = updatedTurnos.length > 0 ? updatedTurnos : null;
+      
+      const { supabase } = await import('@/integrations/supabase/client');
+      const { error } = await supabase
+        .from('course_semesters')
+        .update({ turno: newTurnos })
+        .eq('id', semesterId);
+      
+      if (error) throw error;
+      
+      toast({
+        title: "Turno removido",
+        description: "O turno foi removido com sucesso",
+      });
+      
+      await reloadCourse();
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao remover turno",
+        description: error.message,
+      });
+    }
+  };
+
   const toggleYear = (yearId: string) => {
     setExpandedYears(prev => {
       const newSet = new Set(prev);
@@ -352,16 +391,28 @@ const CourseHierarchyManager: React.FC<CourseHierarchyManagerProps> = ({
                                     <div key={`${semester.id}-${turno}`} className="border rounded p-3 ml-4 bg-muted/50">
                                       <div className="flex items-center justify-between">
                                         <span className="text-sm font-medium">{turno}</span>
-                                        <Button
-                                          variant="outline"
-                                          size="sm"
-                                          onClick={() => setSelectedSemesterForDisciplines({
-                                            semesterId: semester.id,
-                                            turno: turno === 'Geral' ? null : turno
-                                          })}
-                                        >
-                                          Gerenciar Disciplinas
-                                        </Button>
+                                        <div className="flex gap-2">
+                                          <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => setSelectedSemesterForDisciplines({
+                                              semesterId: semester.id,
+                                              turno: turno === 'Geral' ? null : turno
+                                            })}
+                                          >
+                                            Gerenciar Disciplinas
+                                          </Button>
+                                          {turnos.length > 1 && (
+                                            <Button
+                                              variant="ghost"
+                                              size="sm"
+                                              onClick={() => handleRemoveTurno(semester.id, turno)}
+                                              title="Remover turno"
+                                            >
+                                              <Trash2 className="h-3 w-3 text-destructive" />
+                                            </Button>
+                                          )}
+                                        </div>
                                       </div>
                                     </div>
                                   ))}
