@@ -40,6 +40,59 @@ export const fetchCoursesData = async () => {
   }
 };
 
+// Verificar se já existe um curso com os mesmos dados
+export const checkDuplicateCourse = async (
+  name: string, 
+  nivel: string | null, 
+  formacao: string | null, 
+  groupId: string | null,
+  excludeId?: string
+) => {
+  try {
+    let query = supabase
+      .from('courses')
+      .select('id, name, nivel, formacao, group_id')
+      .eq('name', name);
+    
+    // Tratar null values corretamente
+    if (nivel) {
+      query = query.eq('nivel', nivel);
+    } else {
+      query = query.is('nivel', null);
+    }
+    
+    if (formacao) {
+      query = query.eq('formacao', formacao);
+    } else {
+      query = query.is('formacao', null);
+    }
+    
+    if (groupId) {
+      query = query.eq('group_id', groupId);
+    } else {
+      query = query.is('group_id', null);
+    }
+    
+    // Se estiver editando, excluir o próprio curso da busca
+    if (excludeId) {
+      query = query.neq('id', excludeId);
+    }
+    
+    const { data, error } = await query;
+    
+    if (error) throw error;
+    
+    return { 
+      isDuplicate: data && data.length > 0, 
+      existingCourse: data && data.length > 0 ? data[0] : null,
+      error: null 
+    };
+  } catch (error: any) {
+    console.error('Erro ao verificar duplicação:', error);
+    return { isDuplicate: false, existingCourse: null, error };
+  }
+};
+
 // Criar um novo curso
 export const createCourseData = async (params: CreateCourseParams) => {
   try {

@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 import { Course } from '@/types/courseTypes';
-import { fetchCoursesData, createCourseData, updateCourseData, deleteCourseData, createCourseYear, createCourseSemester, copySemesterData, deleteCourseYear, deleteCourseSemester, toggleCourseYearStatus, toggleCourseSemesterStatus } from '@/services/courseService';
+import { fetchCoursesData, createCourseData, updateCourseData, deleteCourseData, createCourseYear, createCourseSemester, copySemesterData, deleteCourseYear, deleteCourseSemester, toggleCourseYearStatus, toggleCourseSemesterStatus, checkDuplicateCourse } from '@/services/courseService';
 
 export type { Course } from '@/types/courseTypes';
 
@@ -32,6 +33,25 @@ export const useCourses = () => {
 
   const createCourse = async (name: string, groupId: string | null, nivel: string | null, formacao: string | null) => {
     try {
+      // Validação de duplicação
+      const { isDuplicate, error: checkError } = await checkDuplicateCourse(
+        name, 
+        nivel, 
+        formacao, 
+        groupId
+      );
+      
+      if (checkError) throw checkError;
+      
+      if (isDuplicate) {
+        toast({
+          variant: "destructive",
+          title: "Curso já existe",
+          description: `Já existe um curso "${name}" com o mesmo nível, formação e grupo.`,
+        });
+        return null;
+      }
+      
       const { data, error } = await createCourseData({ 
         name, 
         group_id: groupId,
@@ -61,14 +81,11 @@ export const useCourses = () => {
 
   const toggleCourseStatus = async (id: string, active: boolean) => {
     try {
-      const { success, error } = await updateCourseData({ 
-        id, 
-        name: '', // será ignorado no update parcial
-        group_id: null,
-        nivel: null,
-        formacao: null,
-        active
-      });
+      // Atualizar APENAS o campo active
+      const { error } = await supabase
+        .from('courses')
+        .update({ active })
+        .eq('id', id);
 
       if (error) throw error;
       
@@ -78,7 +95,7 @@ export const useCourses = () => {
       });
       
       await fetchCourses();
-      return success;
+      return true;
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -91,6 +108,26 @@ export const useCourses = () => {
 
   const updateCourse = async (id: string, name: string, groupId: string | null, nivel: string | null, formacao: string | null) => {
     try {
+      // Validação de duplicação (excluindo o próprio curso)
+      const { isDuplicate, error: checkError } = await checkDuplicateCourse(
+        name, 
+        nivel, 
+        formacao, 
+        groupId,
+        id
+      );
+      
+      if (checkError) throw checkError;
+      
+      if (isDuplicate) {
+        toast({
+          variant: "destructive",
+          title: "Curso já existe",
+          description: `Já existe outro curso "${name}" com o mesmo nível, formação e grupo.`,
+        });
+        return false;
+      }
+      
       const { success, error } = await updateCourseData({ 
         id, 
         name, 
