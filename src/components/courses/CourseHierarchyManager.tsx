@@ -166,13 +166,23 @@ const CourseHierarchyManager: React.FC<CourseHierarchyManagerProps> = ({
       
       const updatedTurnos = semester.turno.filter(t => t !== turnoToRemove);
       
-      // Se remover todos os turnos, manter apenas "Geral"
-      const newTurnos = updatedTurnos.length > 0 ? updatedTurnos : null;
+      // Se remover todos os turnos, excluir o semestre
+      if (updatedTurnos.length === 0) {
+        const success = await onRemoveSemester(semesterId);
+        if (success) {
+          toast({
+            title: "Último turno removido",
+            description: "O semestre foi excluído automaticamente",
+          });
+          await reloadCourse();
+        }
+        return;
+      }
       
       const { supabase } = await import('@/integrations/supabase/client');
       const { error } = await supabase
         .from('course_semesters')
-        .update({ turno: newTurnos })
+        .update({ turno: updatedTurnos })
         .eq('id', semesterId);
       
       if (error) throw error;
