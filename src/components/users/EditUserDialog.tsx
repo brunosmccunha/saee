@@ -20,6 +20,7 @@ import {
 import { User } from '@/hooks/useUsers';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { ResponsibleSelector } from './ResponsibleSelector';
+import { MinorStudentSelector } from './MinorStudentSelector';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { InfoIcon } from 'lucide-react';
 
@@ -45,6 +46,7 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
     identifier: '',
     birth_date: '',
     responsible_id: '',
+    supervised_students: [] as string[],
   });
   const isMobile = useIsMobile();
 
@@ -57,6 +59,7 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
         identifier: user.identifier,
         birth_date: user.birth_date || '',
         responsible_id: user.responsible_id || '',
+        supervised_students: [],
       });
     }
   }, [user]);
@@ -67,7 +70,7 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
   };
 
   const handleTypeChange = (value: string) => {
-    setFormData(prev => ({ ...prev, type: value }));
+    setFormData(prev => ({ ...prev, type: value, responsible_id: '', supervised_students: [] }));
   };
 
   const handleResponsibleChange = (value: string) => {
@@ -88,13 +91,19 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
 
   const isMinor = formData.birth_date ? calculateAge(formData.birth_date) < 18 : false;
   const isStudent = formData.type === 'Estudante';
+  const isResponsible = formData.type === 'Responsável';
 
   const handleSubmit = async () => {
     if (!user) return;
     
     const success = await onSave({
       id: user.id,
-      ...formData
+      name: formData.name,
+      email: formData.email,
+      type: formData.type,
+      identifier: formData.identifier,
+      birth_date: formData.birth_date && formData.birth_date.trim() !== '' ? formData.birth_date : null,
+      responsible_id: formData.responsible_id && formData.responsible_id.trim() !== '' ? formData.responsible_id : null,
     });
     
     if (success) {
@@ -190,6 +199,22 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
                 value={formData.responsible_id}
                 onChange={handleResponsibleChange}
                 required
+                className={isMobile ? 'text-sm' : ''}
+              />
+            </>
+          )}
+
+          {isResponsible && (
+            <>
+              <Alert>
+                <InfoIcon className="h-4 w-4" />
+                <AlertDescription className="text-sm">
+                  Como responsável, você pode vincular estudantes menores de 18 anos.
+                </AlertDescription>
+              </Alert>
+              <MinorStudentSelector
+                value={formData.supervised_students}
+                onChange={(students) => setFormData(prev => ({ ...prev, supervised_students: students }))}
                 className={isMobile ? 'text-sm' : ''}
               />
             </>

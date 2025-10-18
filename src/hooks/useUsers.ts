@@ -52,6 +52,7 @@ export const useUsers = () => {
     password: string;
     birth_date?: string;
     responsible_id?: string;
+    supervised_students?: string[];
   }) => {
     try {
       // Verificar se o usuário já existe
@@ -99,7 +100,7 @@ export const useUsers = () => {
       const hashedPassword = await bcrypt.hash(userData.password, salt);
 
       // Inserir usuário
-      const { data, error } = await supabase
+      const { data: newUser, error } = await supabase
         .from('users')
         .insert([{ 
           name: userData.name, 
@@ -107,12 +108,25 @@ export const useUsers = () => {
           identifier: userData.identifier, 
           email: userData.email,
           password_hash: hashedPassword,
-          birth_date: userData.birth_date || null,
-          responsible_id: userData.responsible_id || null
+          birth_date: userData.birth_date && userData.birth_date.trim() !== '' ? userData.birth_date : null,
+          responsible_id: userData.responsible_id && userData.responsible_id.trim() !== '' ? userData.responsible_id : null
         }])
-        .select();
+        .select()
+        .single();
 
       if (error) throw error;
+
+      // Se for responsável e tiver estudantes vinculados
+      if (userData.type === 'Responsável' && userData.supervised_students?.length) {
+        const updates = userData.supervised_students.map(studentId => 
+          supabase
+            .from('users')
+            .update({ responsible_id: newUser.id })
+            .eq('id', studentId)
+        );
+        
+        await Promise.all(updates);
+      }
       
       toast({
         title: "Usuário criado",

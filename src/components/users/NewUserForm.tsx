@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/select';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { ResponsibleSelector } from './ResponsibleSelector';
+import { MinorStudentSelector } from './MinorStudentSelector';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { InfoIcon } from 'lucide-react';
 
@@ -33,6 +34,7 @@ interface NewUserFormProps {
     password: string;
     birth_date?: string;
     responsible_id?: string;
+    supervised_students?: string[];
   }) => Promise<boolean>;
   isSubmitting: boolean;
 }
@@ -52,6 +54,7 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
     confirmPassword: '',
     birth_date: '',
     responsible_id: '',
+    supervised_students: [] as string[],
   });
   const isMobile = useIsMobile();
 
@@ -61,7 +64,7 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
   };
 
   const handleTypeChange = (value: string) => {
-    setFormData(prev => ({ ...prev, type: value, responsible_id: '' }));
+    setFormData(prev => ({ ...prev, type: value, responsible_id: '', supervised_students: [] }));
   };
 
   const handleResponsibleChange = (value: string) => {
@@ -81,6 +84,7 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
 
   const isMinor = formData.birth_date ? calculateAge(formData.birth_date) < 18 : false;
   const isStudent = formData.type === 'Estudante';
+  const isResponsible = formData.type === 'Responsável';
 
   const handleSubmit = async () => {
     if (formData.password !== formData.confirmPassword) {
@@ -94,7 +98,8 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
       email: formData.email,
       password: formData.password,
       birth_date: formData.birth_date || undefined,
-      responsible_id: formData.responsible_id || undefined
+      responsible_id: formData.responsible_id || undefined,
+      supervised_students: formData.supervised_students.length > 0 ? formData.supervised_students : undefined
     });
     
     if (success) {
@@ -107,6 +112,7 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
         confirmPassword: '',
         birth_date: '',
         responsible_id: '',
+        supervised_students: [],
       });
       onOpenChange(false);
     }
@@ -203,6 +209,22 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
                 value={formData.responsible_id}
                 onChange={handleResponsibleChange}
                 required
+                className={isMobile ? 'text-sm' : ''}
+              />
+            </>
+          )}
+
+          {isResponsible && (
+            <>
+              <Alert>
+                <InfoIcon className="h-4 w-4" />
+                <AlertDescription className="text-sm">
+                  Como responsável, você pode vincular estudantes menores de 18 anos.
+                </AlertDescription>
+              </Alert>
+              <MinorStudentSelector
+                value={formData.supervised_students}
+                onChange={(students) => setFormData(prev => ({ ...prev, supervised_students: students }))}
                 className={isMobile ? 'text-sm' : ''}
               />
             </>
