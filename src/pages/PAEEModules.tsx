@@ -11,6 +11,11 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Menu } from 'lucide-react';
 import { Module1Form } from '@/components/peis/modules/paee/Module1Form';
+import { Module2Form } from '@/components/peis/modules/paee/Module2Form';
+import { Module3Form } from '@/components/peis/modules/paee/Module3Form';
+import { Module4Form } from '@/components/peis/modules/paee/Module4Form';
+import { Module5Form } from '@/components/peis/modules/paee/Module5Form';
+import { Module6Form } from '@/components/peis/modules/paee/Module6Form';
 
 const getModuleTitle = (moduleNumber: number): string => {
   const titles: { [key: number]: string } = {
@@ -42,17 +47,30 @@ const PAEEModules: React.FC = () => {
           paeeId={paee_id!}
         />;
       case 2:
+        return <Module2Form 
+          data={moduleData} 
+          onSave={(data) => saveModule(currentModule, data)}
+        />;
       case 3:
+        return <Module3Form 
+          data={moduleData} 
+          onSave={(data) => saveModule(currentModule, data)}
+        />;
       case 4:
+        return <Module4Form 
+          data={moduleData} 
+          onSave={(data) => saveModule(currentModule, data)}
+        />;
       case 5:
+        return <Module5Form 
+          data={moduleData} 
+          onSave={(data) => saveModule(currentModule, data)}
+        />;
       case 6:
-        return (
-          <div className="space-y-4">
-            <p className="text-muted-foreground">
-              Formulário do Módulo {currentModule} em desenvolvimento...
-            </p>
-          </div>
-        );
+        return <Module6Form 
+          data={moduleData} 
+          onSave={(data) => saveModule(currentModule, data)}
+        />;
       default:
         return <div>Módulo não encontrado</div>;
     }

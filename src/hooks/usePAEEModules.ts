@@ -67,6 +67,8 @@ export const usePAEEModules = (paeeId: string) => {
           module_data: data,
           completed: completed,
           last_updated_by: userRecord?.id
+        }, {
+          onConflict: 'paee_id,module_number'
         });
       
       if (error) throw error;
