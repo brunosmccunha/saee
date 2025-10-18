@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { Pencil, Trash, Power, PowerOff } from 'lucide-react';
+import { Pencil, Trash, Power, PowerOff, Settings } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,6 +13,7 @@ interface QuickActionsProps {
   onEdit?: () => void;
   onDelete?: () => void;
   onToggle?: () => void;
+  onManage?: () => void;
   active?: boolean;
   compact?: boolean;
 }
@@ -21,6 +22,7 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
   onEdit,
   onDelete,
   onToggle,
+  onManage,
   active = true,
   compact = false,
 }) => {
@@ -37,6 +39,12 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
             <DropdownMenuItem onClick={onEdit}>
               <Pencil className="h-4 w-4 mr-2" />
               Editar
+            </DropdownMenuItem>
+          )}
+          {onManage && (
+            <DropdownMenuItem onClick={onManage}>
+              <Settings className="h-4 w-4 mr-2" />
+              Gerenciar
             </DropdownMenuItem>
           )}
           {onToggle && (
@@ -70,6 +78,12 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
       {onEdit && (
         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onEdit}>
           <Pencil className="h-4 w-4" />
+        </Button>
+      )}
+      {onManage && (
+        <Button variant="ghost" size="sm" onClick={onManage}>
+          <Settings className="h-4 w-4 mr-2" />
+          Gerenciar Disciplinas
         </Button>
       )}
       {onToggle && (
