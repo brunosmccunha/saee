@@ -472,6 +472,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_all_menu_permissions: {
+        Args: { target_profile_id: string }
+        Returns: undefined
+      }
       check_password_strength: {
         Args: { password: string }
         Returns: boolean

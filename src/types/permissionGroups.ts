@@ -7,7 +7,30 @@ export type PermissionType =
   | 'add_course' | 'edit_course' | 'delete_course' | 'view_course'
   | 'view_pei_module'
   | 'generate_report' | 'view_report'
-  | 'add_demand' | 'edit_demand' | 'delete_demand' | 'view_demand';
+  | 'add_demand' | 'edit_demand' | 'delete_demand' | 'view_demand'
+  // Permissões de visibilidade de menu
+  | 'menu_dashboard'
+  | 'menu_pei'
+  | 'menu_users'
+  | 'menu_groups'
+  | 'menu_courses'
+  | 'menu_pei_modules'
+  | 'menu_reports'
+  | 'menu_demands'
+  | 'menu_settings';
+
+// Mapeamento de rotas para permissões de menu
+export const MENU_PERMISSIONS: Record<string, PermissionType> = {
+  '/dashboard': 'menu_dashboard',
+  '/peis': 'menu_pei',
+  '/usuarios': 'menu_users',
+  '/grupos-permissao': 'menu_groups',
+  '/cursos': 'menu_courses',
+  '/modulos-pei': 'menu_pei_modules',
+  '/relatorios': 'menu_reports',
+  '/demandas': 'menu_demands',
+  '/configuracoes': 'menu_settings'
+};
 
 export interface Group {
   id: string;

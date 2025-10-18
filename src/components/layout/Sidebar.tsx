@@ -14,6 +14,9 @@ import {
   X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useUserPermissions } from '@/hooks/useUserPermissions';
+import { MENU_PERMISSIONS } from '@/types/permissionGroups';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface SidebarProps {
   collapsed?: boolean;
@@ -34,12 +37,38 @@ const navItems = [
 ];
 
 const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile = false }) => {
+  const { hasPermission, loading } = useUserPermissions();
+  
+  // Filtrar itens do menu baseado nas permissões
+  const visibleNavItems = navItems.filter(item => {
+    const permission = MENU_PERMISSIONS[item.href];
+    return permission ? hasPermission(permission) : true;
+  });
+
   const handleNavClick = () => {
-    // Fecha o sidebar apenas em mobile após navegação
     if (isMobile && onToggle) {
       onToggle();
     }
   };
+
+  // Mostrar skeleton enquanto carrega permissões
+  if (loading) {
+    return (
+      <aside className={cn(
+        "h-full fixed left-0 top-16 bottom-0 flex flex-col bg-white border-r shadow-sm transition-all duration-300",
+        isMobile ? "w-64 z-50" : "hidden md:flex z-30",
+        collapsed ? "w-16" : "w-64"
+      )}>
+        <div className="flex flex-col flex-1 overflow-y-auto p-4">
+          <div className="space-y-2">
+            {[1, 2, 3, 4].map(i => (
+              <Skeleton key={i} className="h-10 w-full" />
+            ))}
+          </div>
+        </div>
+      </aside>
+    );
+  }
 
   if (isMobile) {
     return (
@@ -69,7 +98,7 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
           <div className="flex flex-col flex-1 overflow-y-auto">
             <nav className="flex-1 px-2 py-4">
               <ul className="space-y-1">
-                {navItems.map((item) => (
+                {visibleNavItems.map((item) => (
                   <li key={item.href}>
                     <NavLink
                       to={item.href}
@@ -105,7 +134,7 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
       <div className="flex flex-col flex-1 overflow-y-auto">
         <nav className="flex-1 px-2 py-4">
           <ul className="space-y-1">
-            {navItems.map((item) => (
+            {visibleNavItems.map((item) => (
               <li key={item.href}>
                 <NavLink
                   to={item.href}

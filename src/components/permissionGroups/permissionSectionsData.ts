@@ -4,6 +4,20 @@ import { PermissionSectionData } from './PermissionSection';
 
 export const permissionSections: PermissionSectionData[] = [
   {
+    title: "Visibilidade do Menu Principal",
+    permissions: [
+      { value: "menu_dashboard", label: "Dashboard" },
+      { value: "menu_pei", label: "PAEE/PEI" },
+      { value: "menu_users", label: "Usuários" },
+      { value: "menu_groups", label: "Grupos de Permissão" },
+      { value: "menu_courses", label: "Cursos" },
+      { value: "menu_pei_modules", label: "Módulos PEI" },
+      { value: "menu_reports", label: "Relatórios" },
+      { value: "menu_demands", label: "Demandas" },
+      { value: "menu_settings", label: "Configurações" }
+    ]
+  },
+  {
     title: "Menu Dashboard",
     permissions: [
       { value: "view_dashboard", label: "Visualizar o que tiver no menu Dashboard" }
