@@ -4,134 +4,135 @@ import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { InfoIcon } from 'lucide-react';
+import { usePAEEData } from '@/hooks/usePAEEData';
 
 interface Module1FormProps {
   data: any;
   onSave: (data: any) => void;
+  paeeId: string;
 }
 
-export const Module1Form: React.FC<Module1FormProps> = ({ data, onSave }) => {
+const motivoOptions = [
+  'Deficiência Física',
+  'Deficiência Intelectual',
+  'Baixa Visão',
+  'Cegueira',
+  'Visão Monocular',
+  'Deficiência Auditiva',
+  'Surdez',
+  'Surdocegueira',
+  'Transtorno do Espectro Autista — TEA',
+  'Outra situação que ocasione defasagem na aprendizagem'
+];
+
+export const Module1Form: React.FC<Module1FormProps> = ({ data, onSave, paeeId }) => {
+  const { paeeData, loading: loadingPAEE } = usePAEEData(paeeId);
   const form = useForm({
     defaultValues: data || {
-      instituicao_ensino: '',
-      nome_completo: '',
-      escolaridade_atual: '',
-      matricula: '',
       ano_ingresso: '',
-      periodo_letivo_atual: '',
       situacao_academica: '',
       motivo_encaminhamento: [],
       motivo_outro: ''
     }
   });
 
-  // Auto-save a cada mudança
   useEffect(() => {
     const subscription = form.watch((value) => {
       onSave(value);
     });
     return () => subscription.unsubscribe();
-  }, [form, onSave]);
+  }, [form.watch, onSave]);
 
-  const motivoOptions = [
-    'Deficiência Física',
-    'Deficiência Intelectual',
-    'Baixa Visão',
-    'Cegueira',
-    'Visão Monocular',
-    'Deficiência Auditiva',
-    'Surdez',
-    'Surdocegueira',
-    'Transtorno do Espectro Autista — TEA',
-    'Outra situação que ocasione defasagem na aprendizagem'
-  ];
+  if (loadingPAEE) {
+    return (
+      <div className="flex items-center justify-center p-8">
+        <div className="text-muted-foreground">Carregando dados do estudante...</div>
+      </div>
+    );
+  }
 
   return (
     <Form {...form}>
       <div className="space-y-6">
-        <FormField
-          control={form.control}
-          name="instituicao_ensino"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Instituição de ensino *</FormLabel>
-              <FormControl>
-                <Input {...field} placeholder="Nome da instituição" />
-              </FormControl>
-            </FormItem>
-          )}
-        />
+        <Alert>
+          <InfoIcon className="h-4 w-4" />
+          <AlertDescription>
+            Os dados abaixo foram obtidos automaticamente do cadastro do estudante e não podem ser editados.
+          </AlertDescription>
+        </Alert>
 
-        <FormField
-          control={form.control}
-          name="nome_completo"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Nome completo do estudante *</FormLabel>
-              <FormControl>
-                <Input {...field} placeholder="Nome completo" />
-              </FormControl>
-            </FormItem>
-          )}
-        />
+        <div className="bg-muted/50 p-4 rounded-lg space-y-4">
+          <div>
+            <Label className="text-muted-foreground">Instituição de Ensino</Label>
+            <Input 
+              value="Instituto Federal da Paraíba - IFPB" 
+              disabled 
+              className="bg-background mt-2"
+            />
+          </div>
 
-        <FormField
-          control={form.control}
-          name="escolaridade_atual"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Escolaridade atual *</FormLabel>
-              <FormControl>
-                <Input {...field} placeholder="Ex: 2º ano do Ensino Médio" />
-              </FormControl>
-            </FormItem>
-          )}
-        />
+          <div>
+            <Label className="text-muted-foreground">Nome Completo do Estudante</Label>
+            <Input 
+              value={paeeData?.student_name || ''} 
+              disabled 
+              className="bg-background mt-2"
+            />
+          </div>
 
-        <FormField
-          control={form.control}
-          name="matricula"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Matrícula *</FormLabel>
-              <FormControl>
-                <Input {...field} placeholder="Número da matrícula" />
-              </FormControl>
-            </FormItem>
-          )}
-        />
+          <div>
+            <Label className="text-muted-foreground">Escolaridade Atual</Label>
+            <Input 
+              value={paeeData?.escolaridade_completa || ''} 
+              disabled 
+              className="bg-background mt-2"
+            />
+          </div>
 
-        <FormField
-          control={form.control}
-          name="ano_ingresso"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Ano de ingresso na Instituição *</FormLabel>
-              <FormControl>
-                <Input {...field} type="number" placeholder="Ex: 2023" />
-              </FormControl>
-            </FormItem>
-          )}
-        />
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label className="text-muted-foreground">Matrícula</Label>
+              <Input 
+                value={paeeData?.matricula || ''} 
+                disabled 
+                className="bg-background mt-2"
+              />
+            </div>
 
-        <FormField
-          control={form.control}
-          name="periodo_letivo_atual"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Período letivo atual *</FormLabel>
-              <FormControl>
-                <Input {...field} placeholder="Ex: 2024.1" />
-              </FormControl>
-            </FormItem>
-          )}
-        />
+            <div>
+              <Label className="text-muted-foreground">Período Letivo Atual</Label>
+              <Input 
+                value={paeeData?.periodo_letivo || ''} 
+                disabled 
+                className="bg-background mt-2"
+              />
+            </div>
+          </div>
+        </div>
 
-        <FormField
-          control={form.control}
-          name="situacao_academica"
+        <div className="space-y-4 pt-4 border-t">
+          <h3 className="font-semibold">Informações a preencher</h3>
+
+          <FormField
+            control={form.control}
+            name="ano_ingresso"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Ano de ingresso na Instituição *</FormLabel>
+                <FormControl>
+                  <Input {...field} type="number" placeholder="Ex: 2023" />
+                </FormControl>
+              </FormItem>
+          )}
+          />
+
+          <FormField
+            control={form.control}
+            name="situacao_academica"
           render={({ field }) => (
             <FormItem>
               <FormLabel>Situação Acadêmica *</FormLabel>
@@ -150,11 +151,11 @@ export const Module1Form: React.FC<Module1FormProps> = ({ data, onSave }) => {
               </Select>
             </FormItem>
           )}
-        />
+          />
 
-        <FormField
-          control={form.control}
-          name="motivo_encaminhamento"
+          <FormField
+            control={form.control}
+            name="motivo_encaminhamento"
           render={({ field }) => (
             <FormItem>
               <FormLabel>Motivo do encaminhamento para o serviço da educação especial *</FormLabel>
@@ -176,9 +177,9 @@ export const Module1Form: React.FC<Module1FormProps> = ({ data, onSave }) => {
               </div>
             </FormItem>
           )}
-        />
+          />
 
-        {form.watch('motivo_encaminhamento')?.includes('Outra situação que ocasione defasagem na aprendizagem') && (
+          {form.watch('motivo_encaminhamento')?.includes('Outra situação que ocasione defasagem na aprendizagem') && (
           <FormField
             control={form.control}
             name="motivo_outro"
@@ -194,12 +195,18 @@ export const Module1Form: React.FC<Module1FormProps> = ({ data, onSave }) => {
                 </FormControl>
               </FormItem>
             )}
-          />
-        )}
+              />
+            )}
+          </div>
 
-        <div className="pt-4 border-t text-sm text-muted-foreground">
-          ℹ️ Os dados são salvos automaticamente a cada alteração.
-        </div>
+          <div className="pt-4 border-t">
+            <Alert>
+              <InfoIcon className="h-4 w-4" />
+              <AlertDescription>
+                Os dados são salvos automaticamente a cada alteração.
+              </AlertDescription>
+            </Alert>
+          </div>
       </div>
     </Form>
   );
