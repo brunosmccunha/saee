@@ -25,7 +25,7 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { PAEEForm } from '@/components/peis/PAEEForm';
-import { PEIDetailsDialog } from '@/components/peis/PEIDetailsDialog';
+import { PAEEDetailsDialog } from '@/components/peis/PAEEDetailsDialog';
 import { DeletePEIDialog } from '@/components/peis/DeletePEIDialog';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { usePAEEs } from '@/hooks/usePAEEs';
@@ -37,13 +37,14 @@ const PEIs: React.FC = () => {
   const [showDetailsDialog, setShowDetailsDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [selectedPEI, setSelectedPEI] = useState<any>(null);
+  const [selectedPaeeId, setSelectedPaeeId] = useState<string>('');
   const isMobile = useIsMobile();
   const { paees, loading, deletePAEE, fetchPAEEs } = usePAEEs();
   const navigate = useNavigate();
   const { toast } = useToast();
 
   const handleViewPEI = (paee: any) => {
-    setSelectedPEI(paee);
+    setSelectedPaeeId(paee.id);
     setShowDetailsDialog(true);
   };
 
@@ -151,6 +152,7 @@ const PEIs: React.FC = () => {
                 <SelectItem value="Em elaboração">Em elaboração</SelectItem>
                 <SelectItem value="Ativo">Ativo</SelectItem>
                 <SelectItem value="Em revisão">Em revisão</SelectItem>
+                <SelectItem value="Não autorizado">Não autorizado</SelectItem>
                 <SelectItem value="Inativo">Inativo</SelectItem>
               </SelectGroup>
             </SelectContent>
@@ -188,6 +190,7 @@ const PEIs: React.FC = () => {
                       <Badge variant={
                         paee.status === 'Ativo' ? 'default' :
                         paee.status === 'Em revisão' ? 'secondary' :
+                        paee.status === 'Não autorizado' ? 'destructive' :
                         'outline'
                       }>
                         {paee.status}
@@ -255,10 +258,10 @@ const PEIs: React.FC = () => {
         onOpenChange={handleFormClose}
       />
 
-      <PEIDetailsDialog
+      <PAEEDetailsDialog
         open={showDetailsDialog}
         onOpenChange={setShowDetailsDialog}
-        pei={selectedPEI}
+        paeeId={selectedPaeeId}
       />
 
       <DeletePEIDialog

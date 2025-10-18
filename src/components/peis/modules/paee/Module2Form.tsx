@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -6,31 +6,150 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { InfoIcon } from 'lucide-react';
+import { InfoIcon, AlertTriangle } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+import { useNavigate } from 'react-router-dom';
 
 interface Module2FormProps {
   data: any;
   onSave: (data: any) => void;
+  paeeId: string;
 }
 
-export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave }) => {
+export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }) => {
+  const [studentData, setStudentData] = useState<any>(null);
+  const [isMinor, setIsMinor] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [authorizerName, setAuthorizerName] = useState('');
+  const [authorizerCPF, setAuthorizerCPF] = useState('');
+  const { toast } = useToast();
+  const navigate = useNavigate();
+  
   const form = useForm({
     defaultValues: data || {
       autoriza_avaliacao: '',
-      nome_responsavel: '',
-      cpf_responsavel: '',
+      nome_autorizador: '',
+      cpf_autorizador: '',
       grau_parentesco: '',
       data_autorizacao: '',
       assinatura: ''
     }
   });
 
+  const calculateAge = (birthDate: string) => {
+    if (!birthDate) return 18;
+    const today = new Date();
+    const birth = new Date(birthDate);
+    let age = today.getFullYear() - birth.getFullYear();
+    const monthDiff = today.getMonth() - birth.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+      age--;
+    }
+    return age;
+  };
+
   useEffect(() => {
-    const subscription = form.watch((value) => {
+    const fetchStudentData = async () => {
+      try {
+        const { data: paeeData, error } = await supabase
+          .from('paees')
+          .select(`
+            student:users!paees_student_id_fkey(
+              id,
+              name,
+              identifier,
+              birth_date,
+              responsible_id,
+              responsible:users!users_responsible_id_fkey(
+                id,
+                name,
+                identifier
+              )
+            )
+          `)
+          .eq('id', paeeId)
+          .single();
+
+        if (error) throw error;
+
+        const student = paeeData.student as any;
+        const age = calculateAge(student?.birth_date);
+        const minor = age < 18;
+
+        setIsMinor(minor);
+        setStudentData(student);
+
+        // Preencher automaticamente os dados do autorizador
+        if (minor && student?.responsible && typeof student.responsible === 'object' && 'name' in student.responsible) {
+          const responsible = student.responsible as { name: string; identifier: string };
+          setAuthorizerName(responsible.name);
+          setAuthorizerCPF(responsible.identifier);
+          form.setValue('nome_autorizador', responsible.name);
+          form.setValue('cpf_autorizador', responsible.identifier);
+          form.setValue('grau_parentesco', 'Responsável');
+        } else if (!minor) {
+          setAuthorizerName(student?.name || '');
+          setAuthorizerCPF(student?.identifier || '');
+          form.setValue('nome_autorizador', student?.name || '');
+          form.setValue('cpf_autorizador', student?.identifier || '');
+          form.setValue('grau_parentesco', 'Próprio estudante');
+        }
+
+        setLoading(false);
+      } catch (error: any) {
+        toast({
+          variant: "destructive",
+          title: "Erro ao carregar dados do estudante",
+          description: error.message
+        });
+        setLoading(false);
+      }
+    };
+
+    if (paeeId) {
+      fetchStudentData();
+    }
+  }, [paeeId]);
+
+  useEffect(() => {
+    const subscription = form.watch(async (value) => {
       onSave(value);
+
+      // Se a resposta for "não", encerrar o PAEE
+      if (value.autoriza_avaliacao === 'nao') {
+        try {
+          const { error } = await supabase
+            .from('paees')
+            .update({ 
+              status: 'Não autorizado',
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', paeeId);
+
+          if (error) throw error;
+
+          toast({
+            variant: "destructive",
+            title: "PAEE encerrado",
+            description: "O PAEE foi encerrado porque a autorização foi negada."
+          });
+
+          // Redirecionar após 2 segundos
+          setTimeout(() => {
+            navigate('/peis');
+          }, 2000);
+        } catch (error: any) {
+          toast({
+            variant: "destructive",
+            title: "Erro ao encerrar PAEE",
+            description: error.message
+          });
+        }
+      }
     });
     return () => subscription.unsubscribe();
-  }, [form.watch, onSave]);
+  }, [form.watch, onSave, paeeId, navigate]);
 
   const formatCPF = (value: string) => {
     return value
@@ -43,13 +162,45 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave }) => {
 
   const autorizaAvaliacao = form.watch('autoriza_avaliacao');
 
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-8">
+        <p className="text-muted-foreground">Carregando dados do estudante...</p>
+      </div>
+    );
+  }
+
+  if (isMinor && !studentData.responsible) {
+    return (
+      <Alert variant="destructive">
+        <AlertTriangle className="h-4 w-4" />
+        <AlertDescription>
+          Este estudante é menor de 18 anos, mas não possui responsável cadastrado.
+          É necessário cadastrar um responsável antes de prosseguir com o PAEE.
+          <br />
+          <br />
+          Por favor, acesse a página de Usuários e vincule um responsável a este estudante.
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
   return (
     <Form {...form}>
       <div className="space-y-6">
         <Alert>
           <InfoIcon className="h-4 w-4" />
           <AlertDescription>
-            Este módulo registra a autorização para avaliação do estudante.
+            {isMinor ? (
+              <>
+                <strong>{studentData?.name}</strong> é menor de 18 anos. 
+                A autorização deve ser fornecida pelo responsável <strong>{studentData?.responsible?.name}</strong>.
+              </>
+            ) : (
+              <>
+                <strong>{studentData?.name}</strong> é maior de 18 anos e pode autorizar sua própria avaliação.
+              </>
+            )}
           </AlertDescription>
         </Alert>
 
@@ -58,7 +209,9 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave }) => {
           name="autoriza_avaliacao"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Autoriza a avaliação? *</FormLabel>
+              <FormLabel>
+                {isMinor ? 'O responsável autoriza a avaliação?' : 'Você autoriza a avaliação?'} *
+              </FormLabel>
               <FormControl>
                 <RadioGroup value={field.value} onValueChange={field.onChange}>
                   <div className="flex items-center space-x-2">
@@ -75,18 +228,28 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave }) => {
           )}
         />
 
+        {autorizaAvaliacao === 'nao' && (
+          <Alert variant="destructive">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertDescription>
+              <strong>Atenção:</strong> Ao negar a autorização, este PAEE será encerrado automaticamente
+              e não poderá prosseguir com os módulos seguintes.
+            </AlertDescription>
+          </Alert>
+        )}
+
         {autorizaAvaliacao === 'sim' && (
           <div className="space-y-4 pt-4 border-t">
-            <h3 className="font-semibold">Dados do Responsável</h3>
+            <h3 className="font-semibold">Dados da Autorização</h3>
 
             <FormField
               control={form.control}
-              name="nome_responsavel"
+              name="nome_autorizador"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Nome completo do responsável *</FormLabel>
+                  <FormLabel>Nome completo do autorizador *</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="Digite o nome completo" />
+                    <Input {...field} placeholder="Digite o nome completo" value={authorizerName} disabled />
                   </FormControl>
                 </FormItem>
               )}
@@ -95,7 +258,7 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave }) => {
             <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
-                name="cpf_responsavel"
+                name="cpf_autorizador"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>CPF *</FormLabel>
@@ -103,8 +266,8 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave }) => {
                       <Input 
                         {...field}
                         placeholder="000.000.000-00"
-                        maxLength={14}
-                        onChange={(e) => field.onChange(formatCPF(e.target.value))}
+                        value={formatCPF(authorizerCPF)}
+                        disabled
                       />
                     </FormControl>
                   </FormItem>
@@ -117,22 +280,9 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave }) => {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Grau de parentesco *</FormLabel>
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="Pai">Pai</SelectItem>
-                        <SelectItem value="Mãe">Mãe</SelectItem>
-                        <SelectItem value="Avô">Avô</SelectItem>
-                        <SelectItem value="Avó">Avó</SelectItem>
-                        <SelectItem value="Tio">Tio</SelectItem>
-                        <SelectItem value="Tia">Tia</SelectItem>
-                        <SelectItem value="Outro">Outro</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <FormControl>
+                      <Input {...field} disabled />
+                    </FormControl>
                   </FormItem>
                 )}
               />

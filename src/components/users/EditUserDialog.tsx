@@ -19,6 +19,9 @@ import {
 } from '@/components/ui/select';
 import { User } from '@/hooks/useUsers';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { ResponsibleSelector } from './ResponsibleSelector';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { InfoIcon } from 'lucide-react';
 
 interface EditUserDialogProps {
   open: boolean;
@@ -40,6 +43,8 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
     email: '',
     type: '',
     identifier: '',
+    birth_date: '',
+    responsible_id: '',
   });
   const isMobile = useIsMobile();
 
@@ -50,6 +55,8 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
         email: user.email,
         type: user.type,
         identifier: user.identifier,
+        birth_date: user.birth_date || '',
+        responsible_id: user.responsible_id || '',
       });
     }
   }, [user]);
@@ -62,6 +69,25 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
   const handleTypeChange = (value: string) => {
     setFormData(prev => ({ ...prev, type: value }));
   };
+
+  const handleResponsibleChange = (value: string) => {
+    setFormData(prev => ({ ...prev, responsible_id: value }));
+  };
+
+  const calculateAge = (birthDate: string) => {
+    if (!birthDate) return 18;
+    const today = new Date();
+    const birth = new Date(birthDate);
+    let age = today.getFullYear() - birth.getFullYear();
+    const monthDiff = today.getMonth() - birth.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+      age--;
+    }
+    return age;
+  };
+
+  const isMinor = formData.birth_date ? calculateAge(formData.birth_date) < 18 : false;
+  const isStudent = formData.type === 'Estudante';
 
   const handleSubmit = async () => {
     if (!user) return;
@@ -139,6 +165,35 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
               className={isMobile ? 'text-sm' : ''}
             />
           </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="birth_date" className={isMobile ? 'text-sm' : ''}>Data de Nascimento</Label>
+            <Input
+              id="birth_date"
+              name="birth_date"
+              type="date"
+              value={formData.birth_date}
+              onChange={handleInputChange}
+              className={isMobile ? 'text-sm' : ''}
+            />
+          </div>
+
+          {isStudent && isMinor && (
+            <>
+              <Alert>
+                <InfoIcon className="h-4 w-4" />
+                <AlertDescription className="text-sm">
+                  Estudante menor de 18 anos. É necessário vincular um responsável.
+                </AlertDescription>
+              </Alert>
+              <ResponsibleSelector
+                value={formData.responsible_id}
+                onChange={handleResponsibleChange}
+                required
+                className={isMobile ? 'text-sm' : ''}
+              />
+            </>
+          )}
         </div>
 
         <DialogFooter className={isMobile ? 'flex-col space-y-2' : ''}>

@@ -18,6 +18,9 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { ResponsibleSelector } from './ResponsibleSelector';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { InfoIcon } from 'lucide-react';
 
 interface NewUserFormProps {
   open: boolean;
@@ -28,6 +31,8 @@ interface NewUserFormProps {
     identifier: string;
     email: string;
     password: string;
+    birth_date?: string;
+    responsible_id?: string;
   }) => Promise<boolean>;
   isSubmitting: boolean;
 }
@@ -45,6 +50,8 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
     identifier: '',
     password: '',
     confirmPassword: '',
+    birth_date: '',
+    responsible_id: '',
   });
   const isMobile = useIsMobile();
 
@@ -54,8 +61,26 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
   };
 
   const handleTypeChange = (value: string) => {
-    setFormData(prev => ({ ...prev, type: value }));
+    setFormData(prev => ({ ...prev, type: value, responsible_id: '' }));
   };
+
+  const handleResponsibleChange = (value: string) => {
+    setFormData(prev => ({ ...prev, responsible_id: value }));
+  };
+
+  const calculateAge = (birthDate: string) => {
+    const today = new Date();
+    const birth = new Date(birthDate);
+    let age = today.getFullYear() - birth.getFullYear();
+    const monthDiff = today.getMonth() - birth.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+      age--;
+    }
+    return age;
+  };
+
+  const isMinor = formData.birth_date ? calculateAge(formData.birth_date) < 18 : false;
+  const isStudent = formData.type === 'Estudante';
 
   const handleSubmit = async () => {
     if (formData.password !== formData.confirmPassword) {
@@ -67,7 +92,9 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
       type: formData.type,
       identifier: formData.identifier,
       email: formData.email,
-      password: formData.password
+      password: formData.password,
+      birth_date: formData.birth_date || undefined,
+      responsible_id: formData.responsible_id || undefined
     });
     
     if (success) {
@@ -78,6 +105,8 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
         identifier: '',
         password: '',
         confirmPassword: '',
+        birth_date: '',
+        responsible_id: '',
       });
       onOpenChange(false);
     }
@@ -85,7 +114,8 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
 
   const isFormValid = formData.name && formData.email && formData.type && 
                      formData.identifier && formData.password && 
-                     formData.password === formData.confirmPassword;
+                     formData.password === formData.confirmPassword &&
+                     (!isStudent || !isMinor || formData.responsible_id);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -148,6 +178,35 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
               className={isMobile ? 'text-sm' : ''}
             />
           </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="birth_date" className={isMobile ? 'text-sm' : ''}>Data de Nascimento</Label>
+            <Input
+              id="birth_date"
+              name="birth_date"
+              type="date"
+              value={formData.birth_date}
+              onChange={handleInputChange}
+              className={isMobile ? 'text-sm' : ''}
+            />
+          </div>
+
+          {isStudent && isMinor && (
+            <>
+              <Alert>
+                <InfoIcon className="h-4 w-4" />
+                <AlertDescription className="text-sm">
+                  Estudante menor de 18 anos. É necessário vincular um responsável.
+                </AlertDescription>
+              </Alert>
+              <ResponsibleSelector
+                value={formData.responsible_id}
+                onChange={handleResponsibleChange}
+                required
+                className={isMobile ? 'text-sm' : ''}
+              />
+            </>
+          )}
 
           <div className="space-y-2">
             <Label htmlFor="password" className={isMobile ? 'text-sm' : ''}>Senha</Label>

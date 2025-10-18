@@ -26,8 +26,12 @@ export const validateModule2 = (data: any): { isValid: boolean; errors: string[]
   }
   
   if (data.autoriza_avaliacao === 'sim') {
-    if (!data.nome_responsavel) errors.push('Nome do responsável é obrigatório');
-    if (!data.cpf_responsavel) errors.push('CPF do responsável é obrigatório');
+    if (!data.nome_autorizador && !data.nome_responsavel) {
+      errors.push('Nome do autorizador é obrigatório');
+    }
+    if (!data.cpf_autorizador && !data.cpf_responsavel) {
+      errors.push('CPF do autorizador é obrigatório');
+    }
     if (!data.grau_parentesco) errors.push('Grau de parentesco é obrigatório');
     if (!data.data_autorizacao) errors.push('Data da autorização é obrigatória');
     if (!data.assinatura) errors.push('Assinatura é obrigatória');

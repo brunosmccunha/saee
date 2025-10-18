@@ -610,33 +610,47 @@ export type Database = {
       }
       users: {
         Row: {
+          birth_date: string | null
           created_at: string
           email: string
           id: string
           identifier: string
           name: string
           password_hash: string
+          responsible_id: string | null
           type: string
         }
         Insert: {
+          birth_date?: string | null
           created_at?: string
           email: string
           id?: string
           identifier: string
           name: string
           password_hash: string
+          responsible_id?: string | null
           type: string
         }
         Update: {
+          birth_date?: string | null
           created_at?: string
           email?: string
           id?: string
           identifier?: string
           name?: string
           password_hash?: string
+          responsible_id?: string | null
           type?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {

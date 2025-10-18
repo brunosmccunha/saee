@@ -10,6 +10,8 @@ export interface User {
   type: string;
   identifier: string;
   email: string;
+  birth_date: string | null;
+  responsible_id: string | null;
   created_at: string;
 }
 
@@ -47,7 +49,9 @@ export const useUsers = () => {
     type: string; 
     identifier: string; 
     email: string; 
-    password: string 
+    password: string;
+    birth_date?: string;
+    responsible_id?: string;
   }) => {
     try {
       // Verificar se o usuário já existe
@@ -102,7 +106,9 @@ export const useUsers = () => {
           type: userData.type, 
           identifier: userData.identifier, 
           email: userData.email,
-          password_hash: hashedPassword
+          password_hash: hashedPassword,
+          birth_date: userData.birth_date || null,
+          responsible_id: userData.responsible_id || null
         }])
         .select();
 
@@ -179,6 +185,26 @@ export const useUsers = () => {
     }
   };
 
+  // Fetch responsibles (users of type "Responsável")
+  const fetchResponsibles = async () => {
+    const { data, error } = await supabase
+      .from('users')
+      .select('id, name, identifier')
+      .eq('type', 'Responsável')
+      .order('name');
+    
+    if (error) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao carregar responsáveis",
+        description: error.message,
+      });
+      return [];
+    }
+    
+    return data || [];
+  };
+
   // Load users when the hook is first used
   useEffect(() => {
     fetchUsers();
@@ -190,6 +216,7 @@ export const useUsers = () => {
     fetchUsers,
     createUser,
     updateUser,
-    deleteUser
+    deleteUser,
+    fetchResponsibles
   };
 };

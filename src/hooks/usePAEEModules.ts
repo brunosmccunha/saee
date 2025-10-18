@@ -95,6 +95,35 @@ export const usePAEEModules = (paeeId: string) => {
     const moduleData = modules?.modules[moduleNumber]?.data || {};
     await saveModule(moduleNumber, moduleData, true);
   };
+
+  const closePAEE = async (reason: string) => {
+    try {
+      const { error } = await supabase
+        .from('paees')
+        .update({ 
+          status: 'Não autorizado',
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', paeeId);
+
+      if (error) throw error;
+
+      toast({
+        variant: "destructive",
+        title: "PAEE encerrado",
+        description: reason || "O PAEE foi encerrado."
+      });
+
+      return true;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao encerrar PAEE",
+        description: error.message
+      });
+      return false;
+    }
+  };
   
   useEffect(() => {
     if (paeeId) loadModules();
@@ -106,6 +135,7 @@ export const usePAEEModules = (paeeId: string) => {
     saving,
     saveModule,
     markAsCompleted,
+    closePAEE,
     refreshModules: loadModules
   };
 };
