@@ -1,26 +1,19 @@
-
 import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { Course, CourseFilters } from '@/types/courseTypes';
-import { fetchCoursesData, createCourseData, updateCourseData, deleteCourseData } from '@/services/courseService';
-import { useYears } from './useYears';
+import { Course } from '@/types/courseTypes';
+import { fetchCoursesData, createCourseData, updateCourseData, deleteCourseData, createCourseYear, createCourseSemester, copySemesterData } from '@/services/courseService';
 
-// Fix the re-export by using 'export type' instead of just 'export'
 export type { Course } from '@/types/courseTypes';
 
 export const useCourses = () => {
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(false);
-  const [selectedYear, setSelectedYear] = useState<number | null>(null);
-  const [selectedSemester, setSelectedSemester] = useState<number | null>(null);
   const { toast } = useToast();
-  const { getAvailableYears } = useYears();
 
-  // Buscar todos os cursos ou filtrar por ano e semestre
   const fetchCourses = async () => {
     setLoading(true);
     try {
-      const { courses, error } = await fetchCoursesData(selectedYear, selectedSemester);
+      const { courses, error } = await fetchCoursesData();
       
       if (error) throw error;
       
@@ -37,13 +30,10 @@ export const useCourses = () => {
     }
   };
 
-  // Criar um novo curso
-  const createCourse = async (name: string, year: number, semester: number, groupId: string | null) => {
+  const createCourse = async (name: string, groupId: string | null) => {
     try {
       const { data, error } = await createCourseData({ 
         name, 
-        year, 
-        semester, 
         group_id: groupId,
         active: true
       });
@@ -67,14 +57,11 @@ export const useCourses = () => {
     }
   };
 
-  // Atualizar um curso
-  const updateCourse = async (id: string, name: string, year: number, semester: number, groupId: string | null) => {
+  const updateCourse = async (id: string, name: string, groupId: string | null) => {
     try {
       const { success, error } = await updateCourseData({ 
         id, 
         name, 
-        year, 
-        semester, 
         group_id: groupId 
       });
 
@@ -97,7 +84,6 @@ export const useCourses = () => {
     }
   };
 
-  // Excluir um curso
   const deleteCourse = async (id: string) => {
     try {
       const { success, error } = await deleteCourseData(id);
@@ -121,27 +107,91 @@ export const useCourses = () => {
     }
   };
 
-  // Filtrar cursos por ano e semestre
-  const filterCourses = (year: number | null, semester: number | null) => {
-    setSelectedYear(year);
-    setSelectedSemester(semester);
+  const addYear = async (courseId: string, year: number) => {
+    try {
+      const { data, error } = await createCourseYear({ 
+        course_id: courseId, 
+        year,
+        active: true 
+      });
+
+      if (error) throw error;
+      
+      toast({
+        title: "Ano adicionado",
+        description: `Ano ${year} adicionado com sucesso`,
+      });
+      
+      await fetchCourses();
+      return data;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao adicionar ano",
+        description: error.message,
+      });
+      return null;
+    }
   };
 
-  // Carregar cursos quando o hook é usado pela primeira vez ou os filtros mudam
+  const addSemester = async (courseYearId: string, semester: number, copyFromPrevious: boolean = false, previousSemesterId?: string) => {
+    try {
+      const { data, error } = await createCourseSemester({ 
+        course_year_id: courseYearId, 
+        semester,
+        active: true 
+      });
+
+      if (error) throw error;
+
+      // Se deve copiar do semestre anterior
+      if (copyFromPrevious && previousSemesterId && data) {
+        const { success: copySuccess, error: copyError } = await copySemesterData(previousSemesterId, data.id);
+        
+        if (copyError) {
+          console.error('Erro ao copiar dados do semestre anterior:', copyError);
+          toast({
+            variant: "destructive",
+            title: "Aviso",
+            description: "Semestre criado, mas não foi possível copiar os dados do semestre anterior",
+          });
+        } else if (copySuccess) {
+          toast({
+            title: "Semestre adicionado",
+            description: `Semestre ${semester} adicionado com disciplinas e docentes do semestre anterior`,
+          });
+        }
+      } else {
+        toast({
+          title: "Semestre adicionado",
+          description: `Semestre ${semester} adicionado com sucesso`,
+        });
+      }
+      
+      await fetchCourses();
+      return data;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao adicionar semestre",
+        description: error.message,
+      });
+      return null;
+    }
+  };
+
   useEffect(() => {
     fetchCourses();
-  }, [selectedYear, selectedSemester]);
+  }, []);
 
   return {
     courses,
     loading,
-    selectedYear,
-    selectedSemester,
     fetchCourses,
     createCourse,
     updateCourse,
     deleteCourse,
-    filterCourses,
-    getAvailableYears
+    addYear,
+    addSemester
   };
 };

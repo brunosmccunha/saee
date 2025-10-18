@@ -2,14 +2,11 @@
 import React, { useState } from 'react';
 import { Card } from '@/components/ui/card';
 import CoursesHeader from '@/components/courses/CoursesHeader';
-import CourseFilters from '@/components/courses/CourseFilters';
 import CoursesTable from '@/components/courses/CoursesTable';
 import CourseForm from '@/components/courses/CourseForm';
+import CourseHierarchyManager from '@/components/courses/CourseHierarchyManager';
 import DeleteCourseDialog from '@/components/courses/DeleteCourseDialog';
-import CourseDetailsDialog from '@/components/courses/CourseDetailsDialog';
-import ManageCourseDisciplinesDialog from '@/components/courses/ManageCourseDisciplinesDialog';
 import { useCourses, Course } from '@/hooks/useCourses';
-import { useDisciplines } from '@/hooks/useDisciplines';
 import { usePermissionGroups } from '@/hooks/usePermissionGroups';
 import MainLayout from '@/components/layout/MainLayout';
 import { useToast } from '@/hooks/use-toast';
@@ -20,19 +17,14 @@ const Courses: React.FC = () => {
     loading, 
     createCourse, 
     updateCourse, 
-    deleteCourse, 
-    filterCourses,
-    selectedYear,
-    selectedSemester,
-    getAvailableYears
+    deleteCourse,
+    addYear,
+    addSemester
   } = useCourses();
-  
-  const { disciplines } = useDisciplines();
   const { groups } = usePermissionGroups();
   const [showCourseForm, setShowCourseForm] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const [showDetailsDialog, setShowDetailsDialog] = useState(false);
-  const [showManageDisciplinesDialog, setShowManageDisciplinesDialog] = useState(false);
+  const [showHierarchyManager, setShowHierarchyManager] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
   const { toast } = useToast();
 
@@ -41,9 +33,9 @@ const Courses: React.FC = () => {
     setShowCourseForm(true);
   };
 
-  const handleViewCourse = (course: Course) => {
+  const handleManageHierarchy = (course: Course) => {
     setSelectedCourse(course);
-    setShowDetailsDialog(true);
+    setShowHierarchyManager(true);
   };
 
   const handleEditCourse = (course: Course) => {
@@ -56,18 +48,11 @@ const Courses: React.FC = () => {
     setShowDeleteDialog(true);
   };
 
-  const handleManageDisciplines = (course: Course) => {
-    setSelectedCourse(course);
-    setShowManageDisciplinesDialog(true);
-  };
-
-  const handleSaveCourse = async (name: string, year: number, semester: number, groupId: string | null) => {
+  const handleSaveCourse = async (name: string, groupId: string | null) => {
     if (selectedCourse) {
-      // Update existing course
-      await updateCourse(selectedCourse.id, name, year, semester, groupId);
+      await updateCourse(selectedCourse.id, name, groupId);
     } else {
-      // Create new course
-      await createCourse(name, year, semester, groupId);
+      await createCourse(name, groupId);
     }
   };
 
@@ -81,32 +66,18 @@ const Courses: React.FC = () => {
     }
   };
 
-  const handleFilterChange = (year: number | null, semester: number | null) => {
-    filterCourses(year, semester);
-  };
-
   return (
     <MainLayout>
       <div className="space-y-4 sm:space-y-6">
         <CoursesHeader onAddClick={handleAddCourse} />
-        
-        <Card className="p-4 sm:p-6">
-          <CourseFilters
-            selectedYear={selectedYear}
-            selectedSemester={selectedSemester}
-            availableYears={getAvailableYears()}
-            onFilterChange={handleFilterChange}
-          />
-        </Card>
 
         <Card className="p-4 sm:p-6">
           <CoursesTable
             courses={courses}
             loading={loading}
-            onView={handleViewCourse}
+            onManageHierarchy={handleManageHierarchy}
             onEdit={handleEditCourse}
             onDelete={handleDeleteCourse}
-            onManageDisciplines={handleManageDisciplines}
           />
         </Card>
 
@@ -115,21 +86,15 @@ const Courses: React.FC = () => {
           onClose={() => setShowCourseForm(false)}
           onSave={handleSaveCourse}
           course={selectedCourse}
-          availableYears={getAvailableYears()}
           groups={groups}
         />
 
-        <CourseDetailsDialog
-          open={showDetailsDialog}
-          onOpenChange={setShowDetailsDialog}
+        <CourseHierarchyManager
+          open={showHierarchyManager}
+          onOpenChange={setShowHierarchyManager}
           course={selectedCourse}
-        />
-
-        <ManageCourseDisciplinesDialog
-          open={showManageDisciplinesDialog}
-          onOpenChange={setShowManageDisciplinesDialog}
-          course={selectedCourse}
-          disciplines={disciplines}
+          onAddYear={addYear}
+          onAddSemester={addSemester}
         />
 
         <DeleteCourseDialog

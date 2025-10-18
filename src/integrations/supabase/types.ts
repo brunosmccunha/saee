@@ -35,10 +35,122 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "course_disciplines_course_semester_id_fkey"
+            columns: ["course_semester_id"]
+            isOneToOne: false
+            referencedRelation: "course_semesters"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "course_disciplines_discipline_id_fkey"
             columns: ["discipline_id"]
             isOneToOne: false
             referencedRelation: "disciplines"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_semesters: {
+        Row: {
+          active: boolean
+          course_year_id: string
+          created_at: string
+          id: string
+          semester: number
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          course_year_id: string
+          created_at?: string
+          id?: string
+          semester: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          course_year_id?: string
+          created_at?: string
+          id?: string
+          semester?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_semesters_course_year_id_fkey"
+            columns: ["course_year_id"]
+            isOneToOne: false
+            referencedRelation: "course_years"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_years: {
+        Row: {
+          active: boolean
+          course_id: string
+          created_at: string
+          id: string
+          updated_at: string
+          year: number
+        }
+        Insert: {
+          active?: boolean
+          course_id: string
+          created_at?: string
+          id?: string
+          updated_at?: string
+          year: number
+        }
+        Update: {
+          active?: boolean
+          course_id?: string
+          created_at?: string
+          id?: string
+          updated_at?: string
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_years_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      courses: {
+        Row: {
+          active: boolean
+          created_at: string
+          group_id: string | null
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          group_id?: string | null
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          group_id?: string | null
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "courses_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
             referencedColumns: ["id"]
           },
         ]
@@ -137,6 +249,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "paees_course_semester_id_fkey"
+            columns: ["course_semester_id"]
+            isOneToOne: false
+            referencedRelation: "course_semesters"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "paees_created_by_fkey"
             columns: ["created_by"]

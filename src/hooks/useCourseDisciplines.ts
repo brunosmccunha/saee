@@ -7,13 +7,13 @@ export const useCourseDisciplines = () => {
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
 
-  // Buscar disciplinas de um curso
-  const getCourseDisciplines = async (courseId: string): Promise<string[]> => {
+  // Buscar disciplinas de um semestre de curso
+  const getCourseDisciplines = async (semesterId: string): Promise<string[]> => {
     try {
       const { data, error } = await supabase
         .from('course_disciplines')
         .select('discipline_id')
-        .eq('course_id', courseId);
+        .eq('course_semester_id', semesterId);
 
       if (error) throw error;
       
@@ -29,22 +29,22 @@ export const useCourseDisciplines = () => {
     }
   };
 
-  // Atualizar disciplinas de um curso
-  const updateCourseDisciplines = async (courseId: string, disciplineIds: string[]): Promise<boolean> => {
+  // Atualizar disciplinas de um semestre
+  const updateCourseDisciplines = async (semesterId: string, disciplineIds: string[]): Promise<boolean> => {
     setLoading(true);
     try {
       // Primeiro, remover todas as associações existentes
       const { error: deleteError } = await supabase
         .from('course_disciplines')
         .delete()
-        .eq('course_id', courseId);
+        .eq('course_semester_id', semesterId);
 
       if (deleteError) throw deleteError;
 
       // Depois, inserir as novas associações
       if (disciplineIds.length > 0) {
         const insertData = disciplineIds.map(disciplineId => ({
-          course_id: courseId,
+          course_semester_id: semesterId,
           discipline_id: disciplineId
         }));
 
@@ -74,25 +74,30 @@ export const useCourseDisciplines = () => {
     }
   };
 
-  // Buscar cursos de uma disciplina
+  // Buscar semestres de uma disciplina
   const getDisciplineCourses = async (disciplineId: string) => {
     try {
       const { data, error } = await supabase
         .from('course_disciplines')
         .select(`
-          course:courses(
+          course_semester:course_semesters(
             id,
-            name,
-            year,
             semester,
-            group:groups(id, name)
+            course_year:course_years(
+              year,
+              course:courses(
+                id,
+                name,
+                group:groups(id, name)
+              )
+            )
           )
         `)
         .eq('discipline_id', disciplineId);
 
       if (error) throw error;
       
-      return data?.map(item => item.course) || [];
+      return data?.map(item => item.course_semester) || [];
     } catch (error: any) {
       console.error('Erro ao buscar cursos da disciplina:', error);
       toast({

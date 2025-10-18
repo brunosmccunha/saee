@@ -1,56 +1,35 @@
-
 import { supabase } from '@/integrations/supabase/client';
-import { Course, CreateCourseParams, UpdateCourseParams } from '@/types/courseTypes';
+import { Course, CreateCourseParams, UpdateCourseParams, CreateYearParams, CreateSemesterParams, CourseYear, CourseSemester } from '@/types/courseTypes';
 
-// Função para buscar cursos
-export const fetchCoursesData = async (
-  year: number | null = null, 
-  semester: number | null = null
-) => {
+// Buscar todos os cursos com seus anos e semestres
+export const fetchCoursesData = async () => {
   try {
-    let query = supabase
+    const { data: courses, error } = await supabase
       .from('courses')
-      .select('*, group:groups(id, name)')
-      .order('year', { ascending: false })
-      .order('semester');
-    
-    if (year) {
-      query = query.eq('year', year);
-    }
-    
-    if (semester) {
-      query = query.eq('semester', semester);
-    }
-    
-    const { data, error } = await query;
+      .select(`
+        *,
+        group:groups(id, name),
+        years:course_years(
+          *,
+          semesters:course_semesters(*)
+        )
+      `)
+      .order('created_at', { ascending: false });
 
     if (error) throw error;
     
-    // Transformar os dados para corresponder ao tipo Course
-    const formattedCourses: Course[] = data?.map(item => {
-      // Criar objeto do curso base
-      const course: Course = {
-        id: item.id,
-        name: item.name,
-        year: item.year,
-        semester: item.semester,
-        group_id: item.group_id,
-        active: item.active ?? true,
-        created_at: item.created_at,
-        updated_at: item.updated_at,
-        group: null // Padrão para null
-      };
-      
-      // Configurar o grupo apenas se existir e não for um objeto de erro
-      if (item.group && typeof item.group === 'object' && !('error' in item.group)) {
-        course.group = {
-          id: item.group.id,
-          name: item.group.name
-        };
-      }
-      
-      return course;
-    }) || [];
+    const formattedCourses: Course[] = courses?.map(item => ({
+      id: item.id,
+      name: item.name,
+      group_id: item.group_id,
+      active: item.active ?? true,
+      created_at: item.created_at,
+      updated_at: item.updated_at,
+      group: item.group && typeof item.group === 'object' && !('error' in item.group) 
+        ? { id: item.group.id, name: item.group.name }
+        : null,
+      years: item.years || []
+    })) || [];
     
     return { courses: formattedCourses, error: null };
   } catch (error: any) {
@@ -59,43 +38,32 @@ export const fetchCoursesData = async (
   }
 };
 
-// Função para criar um novo curso
+// Criar um novo curso
 export const createCourseData = async (params: CreateCourseParams) => {
   try {
-    console.log('Criando curso com dados:', params);
-    
     const { data, error } = await supabase
       .from('courses')
       .insert([params])
-      .select();
+      .select()
+      .single();
 
-    if (error) {
-      console.error('Erro do Supabase ao criar curso:', error);
-      throw error;
-    }
-    
-    return { data: data?.[0] || null, error: null };
+    if (error) throw error;
+    return { data, error: null };
   } catch (error: any) {
     console.error('Erro ao criar curso:', error);
     return { data: null, error };
   }
 };
 
-// Função para atualizar um curso
+// Atualizar um curso
 export const updateCourseData = async ({ id, ...params }: UpdateCourseParams) => {
   try {
-    console.log('Atualizando curso com dados:', { id, ...params });
-    
     const { error } = await supabase
       .from('courses')
       .update(params)
       .eq('id', id);
 
-    if (error) {
-      console.error('Erro do Supabase ao atualizar curso:', error);
-      throw error;
-    }
-    
+    if (error) throw error;
     return { success: true, error: null };
   } catch (error: any) {
     console.error('Erro ao atualizar curso:', error);
@@ -103,7 +71,7 @@ export const updateCourseData = async ({ id, ...params }: UpdateCourseParams) =>
   }
 };
 
-// Função para excluir um curso
+// Excluir um curso
 export const deleteCourseData = async (id: string) => {
   try {
     const { error } = await supabase
@@ -112,10 +80,128 @@ export const deleteCourseData = async (id: string) => {
       .eq('id', id);
 
     if (error) throw error;
-    
     return { success: true, error: null };
   } catch (error: any) {
     console.error('Erro ao excluir curso:', error);
+    return { success: false, error };
+  }
+};
+
+// Criar um ano para um curso
+export const createCourseYear = async (params: CreateYearParams) => {
+  try {
+    const { data, error } = await supabase
+      .from('course_years')
+      .insert([params])
+      .select()
+      .single();
+
+    if (error) throw error;
+    return { data, error: null };
+  } catch (error: any) {
+    console.error('Erro ao criar ano:', error);
+    return { data: null, error };
+  }
+};
+
+// Criar um semestre para um ano
+export const createCourseSemester = async (params: CreateSemesterParams) => {
+  try {
+    const { data, error } = await supabase
+      .from('course_semesters')
+      .insert([params])
+      .select()
+      .single();
+
+    if (error) throw error;
+    return { data, error: null };
+  } catch (error: any) {
+    console.error('Erro ao criar semestre:', error);
+    return { data: null, error };
+  }
+};
+
+// Copiar disciplinas e docentes de um semestre para outro
+export const copySemesterData = async (sourceSemesterId: string, targetSemesterId: string) => {
+  try {
+    // Buscar disciplinas do semestre origem
+    const { data: sourceDisciplines, error: fetchError } = await supabase
+      .from('course_disciplines')
+      .select(`
+        discipline_id,
+        disciplines:discipline_id(
+          id,
+          name,
+          code,
+          description,
+          group_id,
+          active
+        )
+      `)
+      .eq('course_semester_id', sourceSemesterId);
+
+    if (fetchError) throw fetchError;
+    if (!sourceDisciplines || sourceDisciplines.length === 0) {
+      return { success: true, error: null };
+    }
+
+    // Para cada disciplina, copiar ela e seus docentes
+    for (const item of sourceDisciplines) {
+      const discipline = item.disciplines;
+      if (!discipline) continue;
+
+      // Criar disciplina nova (cópia)
+      const { data: newDiscipline, error: createDisciplineError } = await supabase
+        .from('disciplines')
+        .insert([{
+          name: discipline.name,
+          code: discipline.code,
+          description: discipline.description,
+          group_id: discipline.group_id,
+          active: discipline.active
+        }])
+        .select()
+        .single();
+
+      if (createDisciplineError) throw createDisciplineError;
+
+      // Associar disciplina ao novo semestre
+      const { error: linkError } = await supabase
+        .from('course_disciplines')
+        .insert([{
+          course_semester_id: targetSemesterId,
+          discipline_id: newDiscipline.id
+        }]);
+
+      if (linkError) throw linkError;
+
+      // Copiar docentes
+      const { data: teachers, error: teachersError } = await supabase
+        .from('user_disciplines')
+        .select('user_id, role, group_id')
+        .eq('discipline_id', discipline.id);
+
+      if (teachersError) throw teachersError;
+
+      if (teachers && teachers.length > 0) {
+        const teachersToInsert = teachers.map(t => ({
+          discipline_id: newDiscipline.id,
+          user_id: t.user_id,
+          role: t.role,
+          group_id: t.group_id
+        }));
+
+        const { error: insertTeachersError } = await supabase
+          .from('user_disciplines')
+          .insert(teachersToInsert);
+
+        if (insertTeachersError) throw insertTeachersError;
+      }
+    }
+
+    return { success: true, error: null };
+  } catch (error: any) {
+    console.error('Erro ao copiar dados do semestre:', error);
     return { success: false, error };
   }
 };

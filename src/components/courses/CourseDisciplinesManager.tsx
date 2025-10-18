@@ -42,7 +42,7 @@ const CourseDisciplinesManager: React.FC<CourseDisciplinesManagerProps> = ({
       const { data: courseDisciplines, error } = await supabase
         .from('course_disciplines')
         .select('discipline:disciplines(*)')
-        .eq('course_id', courseId);
+        .eq('course_semester_id', courseId);
 
       if (error) throw error;
 
@@ -162,7 +162,7 @@ const CourseDisciplinesManager: React.FC<CourseDisciplinesManagerProps> = ({
         const { error: unlinkError } = await supabase
           .from('course_disciplines')
           .delete()
-          .eq('course_id', courseId)
+          .eq('course_semester_id', courseId)
           .eq('discipline_id', disciplineId);
 
         if (unlinkError) throw unlinkError;
