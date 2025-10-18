@@ -5,6 +5,7 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 interface CourseYear {
   id: string;
@@ -25,6 +26,7 @@ export const AddSemesterCard: React.FC<AddSemesterCardProps> = ({ years, onAdd, 
   const [turnos, setTurnos] = useState<string[]>([]);
   const [copyFromPrevious, setCopyFromPrevious] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const { toast } = useToast();
 
   const selectedYear = years.find(y => y.id === selectedYearId);
   const previousSemester = selectedYear?.semesters?.find(s => s.semester === (parseInt(semester) - 1));
@@ -47,6 +49,12 @@ export const AddSemesterCard: React.FC<AddSemesterCardProps> = ({ years, onAdd, 
       setSemester('');
       setTurnos([]);
       setCopyFromPrevious(false);
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao adicionar semestre",
+        description: error.message || "Não foi possível adicionar o semestre",
+      });
     } finally {
       setSubmitting(false);
     }
@@ -76,7 +84,7 @@ export const AddSemesterCard: React.FC<AddSemesterCardProps> = ({ years, onAdd, 
               <SelectContent>
                 {years.map(year => (
                   <SelectItem key={year.id} value={year.id}>
-                    {year.year}º Ano
+                    {year.year}
                   </SelectItem>
                 ))}
               </SelectContent>

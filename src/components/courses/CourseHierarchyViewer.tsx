@@ -220,7 +220,7 @@ export const CourseHierarchyViewer: React.FC<CourseHierarchyViewerProps> = ({
       const yearNode: HierarchyNode = {
         id: year.id,
         type: 'year',
-        label: `${year.year}º Ano`,
+        label: `${year.year}`,
         active: year.active,
         metadata: {
           year: year.year,

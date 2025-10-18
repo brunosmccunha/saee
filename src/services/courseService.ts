@@ -219,6 +219,20 @@ export const deleteCourseSemester = async (id: string) => {
 // Criar um ano para um curso
 export const createCourseYear = async (params: CreateYearParams) => {
   try {
+    // Verificar se o ano já existe para este curso
+    const { data: existingYear, error: checkError } = await supabase
+      .from('course_years')
+      .select('id, year')
+      .eq('course_id', params.course_id)
+      .eq('year', params.year)
+      .maybeSingle();
+
+    if (checkError) throw checkError;
+    
+    if (existingYear) {
+      throw new Error(`O ano ${params.year} já está cadastrado para este curso`);
+    }
+
     const { data, error } = await supabase
       .from('course_years')
       .insert([params])
@@ -236,6 +250,33 @@ export const createCourseYear = async (params: CreateYearParams) => {
 // Criar um semestre para um ano
 export const createCourseSemester = async (params: CreateSemesterParams) => {
   try {
+    // Verificar se o semestre já existe para este ano
+    const { data: existingSemesters, error: checkError } = await supabase
+      .from('course_semesters')
+      .select('id, semester, turno')
+      .eq('course_year_id', params.course_year_id)
+      .eq('semester', params.semester);
+
+    if (checkError) throw checkError;
+    
+    if (existingSemesters && existingSemesters.length > 0) {
+      // Verificar se há conflito de turnos
+      for (const existing of existingSemesters) {
+        const existingTurnos = existing.turno || [];
+        const newTurnos = params.turno || [];
+        
+        // Se houver overlap de turnos, é duplicação
+        const hasOverlap = newTurnos.some((t: string) => existingTurnos.includes(t));
+        
+        if (hasOverlap) {
+          const overlappingTurnos = newTurnos.filter((t: string) => existingTurnos.includes(t));
+          throw new Error(
+            `O ${params.semester}º Semestre já possui ${overlappingTurnos.length > 1 ? 'os turnos' : 'o turno'} ${overlappingTurnos.join(', ')} cadastrado${overlappingTurnos.length > 1 ? 's' : ''}`
+          );
+        }
+      }
+    }
+
     const { data, error } = await supabase
       .from('course_semesters')
       .insert([params])
