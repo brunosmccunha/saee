@@ -81,12 +81,17 @@ export const updateCourseData = async ({ id, ...params }: UpdateCourseParams) =>
 // Excluir um curso
 export const deleteCourseData = async (id: string) => {
   try {
+    console.log('Tentando deletar curso:', id);
     const { error } = await supabase
       .from('courses')
       .delete()
       .eq('id', id);
 
-    if (error) throw error;
+    if (error) {
+      console.error('Erro ao deletar curso:', error);
+      throw error;
+    }
+    console.log('Curso deletado com sucesso');
     return { success: true, error: null };
   } catch (error: any) {
     console.error('Erro ao excluir curso:', error);
