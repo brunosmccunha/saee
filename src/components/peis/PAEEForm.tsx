@@ -237,8 +237,8 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
 
       onOpenChange(false);
       
-      // Redirecionar para a página de módulos PEI com o ID do PAEE
-      navigate(`/modulos-pei?paee_id=${paeeData.id}`);
+      // Redirecionar para a página de módulos PAEE
+      navigate(`/paees/${paeeData.id}`);
     } catch (error: any) {
       console.error('Erro ao criar PAEE:', error);
       toast({

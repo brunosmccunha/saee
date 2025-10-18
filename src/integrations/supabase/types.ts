@@ -226,6 +226,54 @@ export type Database = {
         }
         Relationships: []
       }
+      paee_modules: {
+        Row: {
+          completed: boolean
+          created_at: string
+          id: string
+          last_updated_by: string | null
+          module_data: Json
+          module_number: number
+          paee_id: string
+          updated_at: string
+        }
+        Insert: {
+          completed?: boolean
+          created_at?: string
+          id?: string
+          last_updated_by?: string | null
+          module_data?: Json
+          module_number: number
+          paee_id: string
+          updated_at?: string
+        }
+        Update: {
+          completed?: boolean
+          created_at?: string
+          id?: string
+          last_updated_by?: string | null
+          module_data?: Json
+          module_number?: number
+          paee_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "paee_modules_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paee_modules_paee_id_fkey"
+            columns: ["paee_id"]
+            isOneToOne: false
+            referencedRelation: "paees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       paees: {
         Row: {
           course_semester_id: string | null
@@ -282,6 +330,129 @@ export type Database = {
           {
             foreignKeyName: "paees_student_id_fkey"
             columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pei_modules: {
+        Row: {
+          completed: boolean
+          created_at: string
+          id: string
+          last_updated_by: string | null
+          module_data: Json
+          module_number: number
+          pei_id: string
+          updated_at: string
+        }
+        Insert: {
+          completed?: boolean
+          created_at?: string
+          id?: string
+          last_updated_by?: string | null
+          module_data?: Json
+          module_number: number
+          pei_id: string
+          updated_at?: string
+        }
+        Update: {
+          completed?: boolean
+          created_at?: string
+          id?: string
+          last_updated_by?: string | null
+          module_data?: Json
+          module_number?: number
+          pei_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pei_modules_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pei_modules_pei_id_fkey"
+            columns: ["pei_id"]
+            isOneToOne: false
+            referencedRelation: "peis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      peis: {
+        Row: {
+          course_semester_id: string
+          created_at: string
+          created_by: string | null
+          discipline_id: string
+          id: string
+          needs_pei: boolean
+          paee_id: string
+          status: string
+          teacher_id: string
+          updated_at: string
+        }
+        Insert: {
+          course_semester_id: string
+          created_at?: string
+          created_by?: string | null
+          discipline_id: string
+          id?: string
+          needs_pei?: boolean
+          paee_id: string
+          status?: string
+          teacher_id: string
+          updated_at?: string
+        }
+        Update: {
+          course_semester_id?: string
+          created_at?: string
+          created_by?: string | null
+          discipline_id?: string
+          id?: string
+          needs_pei?: boolean
+          paee_id?: string
+          status?: string
+          teacher_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "peis_course_semester_id_fkey"
+            columns: ["course_semester_id"]
+            isOneToOne: false
+            referencedRelation: "course_semesters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peis_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peis_discipline_id_fkey"
+            columns: ["discipline_id"]
+            isOneToOne: false
+            referencedRelation: "disciplines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peis_paee_id_fkey"
+            columns: ["paee_id"]
+            isOneToOne: false
+            referencedRelation: "paees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peis_teacher_id_fkey"
+            columns: ["teacher_id"]
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]

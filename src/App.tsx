@@ -13,6 +13,8 @@ import NotFound from "./pages/NotFound";
 import PermissionGroups from "./pages/PermissionGroups";
 import Courses from "./pages/Courses";
 import PEIModules from "./pages/PEIModules";
+import PAEEModules from "./pages/PAEEModules";
+import PEIModulesPage from "./pages/PEIModulesPage";
 import Reports from "./pages/Reports";
 import Demands from "./pages/Demands";
 import Settings from "./pages/Settings";
@@ -33,6 +35,8 @@ const App = () => (
       {/* Rotas protegidas */}
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
       <Route path="/peis" element={<ProtectedRoute><PEIs /></ProtectedRoute>} />
+      <Route path="/paees/:paee_id" element={<ProtectedRoute><PAEEModules /></ProtectedRoute>} />
+      <Route path="/peis/:pei_id" element={<ProtectedRoute><PEIModulesPage /></ProtectedRoute>} />
       <Route path="/usuarios" element={<ProtectedRoute><Users /></ProtectedRoute>} />
       <Route path="/grupos-permissao" element={<ProtectedRoute><PermissionGroups /></ProtectedRoute>} />
       <Route path="/cursos" element={<ProtectedRoute><Courses /></ProtectedRoute>} />

@@ -1,0 +1,145 @@
+import React, { useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import MainLayout from '@/components/layout/MainLayout';
+import { ModuleSidebar } from '@/components/peis/modules/ModuleSidebar';
+import { ModuleProgress } from '@/components/peis/modules/ModuleProgress';
+import { usePAEEModules } from '@/hooks/usePAEEModules';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { ArrowLeft, ArrowRight, Loader2 } from 'lucide-react';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Menu } from 'lucide-react';
+
+const getModuleTitle = (moduleNumber: number): string => {
+  const titles: { [key: number]: string } = {
+    1: 'Informações educacionais atuais',
+    2: 'Autorização para avaliação',
+    3: 'Dados pessoais do estudante',
+    4: 'Dados pessoais da família',
+    5: 'Escolarização prévia (família)',
+    6: 'Escolarização (instituição)'
+  };
+  return titles[moduleNumber] || '';
+};
+
+const PAEEModules: React.FC = () => {
+  const { paee_id } = useParams<{ paee_id: string }>();
+  const navigate = useNavigate();
+  const [currentModule, setCurrentModule] = useState(1);
+  const { modules, loading, saving } = usePAEEModules(paee_id!);
+  const isMobile = useIsMobile();
+
+  const renderModuleContent = () => {
+    return (
+      <div className="space-y-4">
+        <p className="text-muted-foreground">
+          Formulário do Módulo {currentModule} em desenvolvimento...
+        </p>
+      </div>
+    );
+  };
+
+  if (loading) {
+    return (
+      <MainLayout>
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+      </MainLayout>
+    );
+  }
+
+  return (
+    <MainLayout>
+      <div className="flex gap-6">
+        {!isMobile && (
+          <div className="w-72 shrink-0">
+            <Card>
+              <CardContent className="p-4">
+                <ModuleSidebar
+                  currentModule={currentModule}
+                  onModuleChange={setCurrentModule}
+                  modules={modules}
+                  type="paee"
+                />
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        <div className="flex-1 space-y-4">
+          <div className="flex items-center gap-4">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => navigate('/peis')}
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+            <div className="flex-1">
+              <h1 className="text-2xl font-bold">
+                Módulo {currentModule}: {getModuleTitle(currentModule)}
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                PAEE · {saving ? 'Salvando...' : 'Salvo automaticamente'}
+              </p>
+            </div>
+            <div className="w-64">
+              <ModuleProgress modules={modules} totalModules={6} />
+            </div>
+          </div>
+
+          <Card>
+            <CardContent className="p-6">
+              {renderModuleContent()}
+            </CardContent>
+          </Card>
+
+          <div className="flex justify-between">
+            <Button
+              variant="outline"
+              onClick={() => setCurrentModule(Math.max(1, currentModule - 1))}
+              disabled={currentModule === 1}
+            >
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Módulo Anterior
+            </Button>
+
+            <Button
+              onClick={() => setCurrentModule(Math.min(6, currentModule + 1))}
+              disabled={currentModule === 6}
+            >
+              Próximo Módulo
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+
+        {isMobile && (
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button
+                variant="outline"
+                size="icon"
+                className="fixed bottom-4 right-4"
+              >
+                <Menu className="h-4 w-4" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left">
+              <ModuleSidebar
+                currentModule={currentModule}
+                onModuleChange={setCurrentModule}
+                modules={modules}
+                type="paee"
+              />
+            </SheetContent>
+          </Sheet>
+        )}
+      </div>
+    </MainLayout>
+  );
+};
+
+export default PAEEModules;

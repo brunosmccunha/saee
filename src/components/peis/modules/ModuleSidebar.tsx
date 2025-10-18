@@ -1,0 +1,79 @@
+import React from 'react';
+import { CheckCircle2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Separator } from '@/components/ui/separator';
+
+interface ModuleItem {
+  number: number;
+  title: string;
+  completed: boolean;
+}
+
+interface ModuleSidebarProps {
+  currentModule: number;
+  onModuleChange: (module: number) => void;
+  modules: any;
+  type: 'paee' | 'pei';
+}
+
+const paeeModules: ModuleItem[] = [
+  { number: 1, title: 'Informações educacionais atuais', completed: false },
+  { number: 2, title: 'Autorização para avaliação', completed: false },
+  { number: 3, title: 'Dados pessoais do estudante', completed: false },
+  { number: 4, title: 'Dados pessoais da família', completed: false },
+  { number: 5, title: 'Escolarização prévia (família)', completed: false },
+  { number: 6, title: 'Escolarização (instituição)', completed: false }
+];
+
+const peiModules: ModuleItem[] = [
+  { number: 7, title: 'Etapas para elaboração do PEI', completed: false },
+  { number: 8, title: 'Componentes curriculares', completed: false },
+  { number: 9, title: 'Equipe para elaboração', completed: false },
+  { number: 10, title: 'Caracterização do estudante', completed: false },
+  { number: 11, title: 'Plano de Ação', completed: false }
+];
+
+export const ModuleSidebar: React.FC<ModuleSidebarProps> = ({
+  currentModule,
+  onModuleChange,
+  modules,
+  type
+}) => {
+  const modulesList = type === 'paee' ? paeeModules : peiModules;
+  
+  const getCompletionStatus = (moduleNumber: number) => {
+    return modules?.modules?.[moduleNumber]?.completed || false;
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+        {type === 'paee' ? 'PAEE' : 'PEI'}
+      </div>
+      
+      {modulesList.map((module) => {
+        const isCompleted = getCompletionStatus(module.number);
+        const isActive = currentModule === module.number;
+        
+        return (
+          <button
+            key={module.number}
+            onClick={() => onModuleChange(module.number)}
+            className={cn(
+              "w-full flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-colors",
+              isActive
+                ? "bg-primary text-primary-foreground"
+                : "hover:bg-accent text-foreground"
+            )}
+          >
+            <span className="font-medium">{module.number}.</span>
+            <span className="flex-1 text-left truncate">{module.title}</span>
+            {isCompleted && (
+              <CheckCircle2 className="h-4 w-4 text-green-600 shrink-0" />
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+};
