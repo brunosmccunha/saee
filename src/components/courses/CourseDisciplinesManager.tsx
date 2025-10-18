@@ -13,11 +13,13 @@ import EditDisciplineDialog from './EditDisciplineDialog';
 
 interface CourseDisciplinesManagerProps {
   courseId: string | null;
+  groupId: string | null;
   onDisciplinesChange?: (disciplines: Discipline[]) => void;
 }
 
 const CourseDisciplinesManager: React.FC<CourseDisciplinesManagerProps> = ({ 
   courseId,
+  groupId,
   onDisciplinesChange 
 }) => {
   const [disciplines, setDisciplines] = useState<Discipline[]>([]);
@@ -301,6 +303,7 @@ const CourseDisciplinesManager: React.FC<CourseDisciplinesManagerProps> = ({
         open={showEditDialog}
         onOpenChange={setShowEditDialog}
         discipline={editingDiscipline}
+        groupId={groupId}
         onUpdate={loadCourseDisciplines}
       />
     </div>

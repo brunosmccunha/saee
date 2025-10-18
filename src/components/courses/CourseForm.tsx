@@ -180,7 +180,7 @@ const CourseForm: React.FC<CourseFormProps> = ({
         </TabsContent>
         
         <TabsContent value="disciplines" className="py-4">
-          {course && <CourseDisciplinesManager courseId={course.id} />}
+          {course && <CourseDisciplinesManager courseId={course.id} groupId={course.group_id} />}
         </TabsContent>
       </Tabs>
       

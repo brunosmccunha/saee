@@ -15,6 +15,7 @@ interface EditDisciplineDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   discipline: Discipline | null;
+  groupId: string | null;
   onUpdate: () => void;
 }
 
@@ -22,6 +23,7 @@ const EditDisciplineDialog: React.FC<EditDisciplineDialogProps> = ({
   open, 
   onOpenChange,
   discipline,
+  groupId,
   onUpdate
 }) => {
   const [name, setName] = useState('');
@@ -138,6 +140,7 @@ const EditDisciplineDialog: React.FC<EditDisciplineDialogProps> = ({
             <DisciplineTeachersManager 
               disciplineId={discipline.id}
               disciplineName={discipline.name}
+              groupId={groupId}
             />
           </TabsContent>
         </Tabs>
