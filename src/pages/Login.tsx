@@ -11,12 +11,12 @@ const Login: React.FC = () => {
         <div className="flex justify-center">
           <AppLogo />
         </div>
-        <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-          Sistema de Gestão PEI
-        </h2>
-        <p className="mt-2 text-center text-sm text-gray-600">
-          Plataforma para gerenciamento dos Planos Estratégicos Individualizados
-        </p>
+            <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
+              SAEE - Sistema para Atendimento Educacional Especializado
+            </h2>
+            <p className="mt-2 text-center text-sm text-gray-600">
+              Plataforma de gestão do Atendimento Educacional Especializado e dos Planos Educacionais Individualizados (PEI)
+            </p>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
