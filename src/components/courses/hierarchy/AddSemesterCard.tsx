@@ -141,6 +141,17 @@ export const AddSemesterCard: React.FC<AddSemesterCardProps> = ({ years, onAdd, 
                 Noturno
               </Label>
             </div>
+            <div className="flex items-center space-x-2">
+              <Checkbox 
+                id="integral" 
+                checked={turnos.includes('Integral')}
+                onCheckedChange={() => toggleTurno('Integral')}
+                disabled={loading || submitting}
+              />
+              <Label htmlFor="integral" className="font-normal cursor-pointer">
+                Integral
+              </Label>
+            </div>
           </div>
         </div>
 

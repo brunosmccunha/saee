@@ -1,7 +1,7 @@
 export type NodeType = 'year' | 'semester' | 'shift' | 'discipline' | 'teacher';
 
 export interface HierarchyAction {
-  type: 'edit' | 'delete' | 'toggle' | 'add';
+  type: 'edit' | 'delete' | 'toggle' | 'add' | 'manage';
   label: string;
   onClick: () => void;
 }

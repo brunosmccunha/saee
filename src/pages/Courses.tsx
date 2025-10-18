@@ -96,6 +96,44 @@ const Courses: React.FC = () => {
     }
   };
 
+  const handleToggleDisciplineStatus = async (id: string, active: boolean) => {
+    const { error } = await supabase
+      .from('disciplines')
+      .update({ active })
+      .eq('id', id);
+    if (error) throw error;
+  };
+
+  const handleRemoveDiscipline = async (id: string): Promise<boolean> => {
+    // Verificar se tem docentes antes de remover
+    const { data: teachers } = await supabase
+      .from('user_disciplines')
+      .select('id')
+      .eq('discipline_id', id);
+    
+    if (teachers && teachers.length > 0) {
+      throw new Error('Não é possível remover disciplina com docentes cadastrados');
+    }
+    
+    const { error } = await supabase
+      .from('course_disciplines')
+      .delete()
+      .eq('id', id);
+    
+    if (error) throw error;
+    return true;
+  };
+
+  const handleRemoveTeacher = async (teacherId: string): Promise<boolean> => {
+    const { error } = await supabase
+      .from('user_disciplines')
+      .delete()
+      .eq('id', teacherId);
+    
+    if (error) throw error;
+    return true;
+  };
+
   return (
     <MainLayout>
       <div className="space-y-4 sm:space-y-6">
@@ -152,6 +190,9 @@ const Courses: React.FC = () => {
           }}
           onRemoveYear={removeYear}
           onRemoveSemester={removeSemester}
+          onToggleDisciplineStatus={handleToggleDisciplineStatus}
+          onRemoveDiscipline={handleRemoveDiscipline}
+          onRemoveTeacher={handleRemoveTeacher}
         />
 
         <DeleteCourseDialog

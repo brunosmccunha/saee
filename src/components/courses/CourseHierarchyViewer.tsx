@@ -37,6 +37,9 @@ interface CourseHierarchyViewerProps {
   onToggleSemesterStatus?: (id: string, active: boolean) => Promise<void>;
   onRemoveYear?: (id: string) => Promise<boolean>;
   onRemoveSemester?: (id: string) => Promise<boolean>;
+  onToggleDisciplineStatus?: (id: string, active: boolean) => Promise<void>;
+  onRemoveDiscipline?: (id: string) => Promise<boolean>;
+  onRemoveTeacher?: (disciplineTeacherId: string) => Promise<boolean>;
 }
 
 export const CourseHierarchyViewer: React.FC<CourseHierarchyViewerProps> = ({
@@ -49,6 +52,9 @@ export const CourseHierarchyViewer: React.FC<CourseHierarchyViewerProps> = ({
   onToggleSemesterStatus,
   onRemoveYear,
   onRemoveSemester,
+  onToggleDisciplineStatus,
+  onRemoveDiscipline,
+  onRemoveTeacher,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [stats, setStats] = useState<CourseStats | null>(null);
@@ -213,6 +219,67 @@ export const CourseHierarchyViewer: React.FC<CourseHierarchyViewerProps> = ({
     }
   };
 
+  const handleToggleDisciplineStatus = async (id: string, active: boolean) => {
+    if (!onToggleDisciplineStatus) return;
+    
+    try {
+      await onToggleDisciplineStatus(id, !active);
+      await loadData();
+      toast({
+        title: active ? "Disciplina desativada" : "Disciplina ativada",
+        description: "Status da disciplina atualizado com sucesso",
+      });
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao atualizar status",
+        description: error.message,
+      });
+    }
+  };
+
+  const handleRemoveDiscipline = async (id: string) => {
+    if (!onRemoveDiscipline) return;
+    
+    try {
+      const result = await onRemoveDiscipline(id);
+      if (result) {
+        await loadData();
+        toast({
+          title: "Disciplina removida",
+          description: "Disciplina removida com sucesso",
+        });
+      }
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao remover disciplina",
+        description: error.message,
+      });
+    }
+  };
+
+  const handleRemoveTeacher = async (teacherId: string) => {
+    if (!onRemoveTeacher) return;
+    
+    try {
+      const result = await onRemoveTeacher(teacherId);
+      if (result) {
+        await loadData();
+        toast({
+          title: "Docente removido",
+          description: "Docente removido da disciplina com sucesso",
+        });
+      }
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao remover docente",
+        description: error.message,
+      });
+    }
+  };
+
   const buildHierarchyTree = (): HierarchyNode[] => {
     if (!hierarchyData || !hierarchyData.years) return [];
 
@@ -298,7 +365,7 @@ export const CourseHierarchyViewer: React.FC<CourseHierarchyViewerProps> = ({
               children: [],
               actions: [
                 {
-                  type: 'add',
+                  type: 'manage',
                   label: 'Gerenciar Disciplinas',
                   onClick: () => setManagingSemesterId(semester.id)
                 }
@@ -307,17 +374,29 @@ export const CourseHierarchyViewer: React.FC<CourseHierarchyViewerProps> = ({
 
             // Add discipline nodes
             disciplines.forEach((discipline: any) => {
-              const disciplineNode: HierarchyNode = {
-                id: discipline.id,
-                type: 'discipline',
-                label: discipline.name,
-                active: discipline.active,
-                metadata: {
-                  code: discipline.code,
-                  count: discipline.teachers?.length || 0,
+            const disciplineNode: HierarchyNode = {
+              id: discipline.id,
+              type: 'discipline',
+              label: discipline.name,
+              active: discipline.active,
+              metadata: {
+                code: discipline.code,
+                count: discipline.teachers?.length || 0,
+              },
+              children: [],
+              actions: [
+                {
+                  type: 'toggle',
+                  label: discipline.active ? 'Desativar' : 'Ativar',
+                  onClick: () => handleToggleDisciplineStatus(discipline.id, discipline.active)
                 },
-                children: [],
-              };
+                {
+                  type: 'delete',
+                  label: 'Remover',
+                  onClick: () => handleRemoveDiscipline(discipline.id)
+                }
+              ]
+            };
 
               // Add teacher nodes
               if (discipline.teachers) {
@@ -332,6 +411,13 @@ export const CourseHierarchyViewer: React.FC<CourseHierarchyViewerProps> = ({
                         role: teacher.role,
                         email: teacher.user.email,
                       },
+                      actions: [
+                        {
+                          type: 'delete',
+                          label: 'Remover',
+                          onClick: () => handleRemoveTeacher(teacher.id)
+                        }
+                      ]
                     });
                   }
                 });
