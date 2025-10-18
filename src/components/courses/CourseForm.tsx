@@ -33,7 +33,7 @@ const CourseForm: React.FC<CourseFormProps> = ({
   course = null,
   groups
 }) => {
-  const { userGroupId, isAdmin } = useUserGroup();
+  const { userGroupId, isGlobalAdmin } = useUserGroup();
   const [name, setName] = useState('');
   const [groupId, setGroupId] = useState<string>('none');
   const [nivel, setNivel] = useState<string>('');
@@ -244,16 +244,16 @@ const CourseForm: React.FC<CourseFormProps> = ({
             <Select 
               value={groupId} 
               onValueChange={setGroupId}
-              disabled={!isAdmin && !!userGroupId}
+              disabled={!isGlobalAdmin && !!userGroupId}
             >
               <SelectTrigger id="group">
                 <SelectValue placeholder="Selecione o grupo (opcional)" />
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  {isAdmin && <SelectItem value="none">Nenhum</SelectItem>}
+                  {isGlobalAdmin && <SelectItem value="none">Nenhum</SelectItem>}
                   {groups
-                    .filter(group => isAdmin || group.id === userGroupId)
+                    .filter(group => isGlobalAdmin || group.id === userGroupId)
                     .map((group) => (
                       <SelectItem key={group.id} value={group.id}>
                         {group.name}

@@ -496,6 +496,10 @@ export type Database = {
         Args: { user_email: string }
         Returns: string
       }
+      is_global_admin: {
+        Args: { user_email: string }
+        Returns: boolean
+      }
       is_group_admin: {
         Args: { target_group_id: string; user_email: string }
         Returns: boolean

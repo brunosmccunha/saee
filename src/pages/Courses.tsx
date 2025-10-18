@@ -27,7 +27,7 @@ const Courses: React.FC = () => {
     removeSemester
   } = useCourses();
   const { groups } = usePermissionGroups();
-  const { userGroupId, isAdmin } = useUserGroup();
+  const { userGroupId, isGlobalAdmin } = useUserGroup();
   const [showCourseForm, setShowCourseForm] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showHierarchyManager, setShowHierarchyManager] = useState(false);
@@ -40,8 +40,8 @@ const Courses: React.FC = () => {
 
   const filteredCourses = useMemo(() => {
     return courses.filter(course => {
-      // Filtrar por grupo se o usuário não for admin global
-      const matchesGroup = !userGroupId || course.group_id === userGroupId || course.group_id === null;
+      // Admins globais veem tudo, outros veem apenas do seu grupo
+      const matchesGroup = isGlobalAdmin || !userGroupId || course.group_id === userGroupId || course.group_id === null;
       const matchesSearch = course.name.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesNivel = nivelFilter === 'all' || course.nivel === nivelFilter;
       const matchesFormacao = formacaoFilter === 'all' || course.formacao === formacaoFilter;
@@ -51,7 +51,7 @@ const Courses: React.FC = () => {
       
       return matchesGroup && matchesSearch && matchesNivel && matchesFormacao && matchesStatus;
     });
-  }, [courses, userGroupId, searchTerm, nivelFilter, formacaoFilter, statusFilter]);
+  }, [courses, isGlobalAdmin, userGroupId, searchTerm, nivelFilter, formacaoFilter, statusFilter]);
 
   const handleAddCourse = () => {
     setSelectedCourse(null);

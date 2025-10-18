@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 interface UserGroupContextType {
   userGroupId: string | null;
   isAdmin: boolean;
+  isGlobalAdmin: boolean;
   loading: boolean;
 }
 
@@ -14,6 +15,7 @@ export const UserGroupProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const { user } = useAuth();
   const [userGroupId, setUserGroupId] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isGlobalAdmin, setIsGlobalAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -21,6 +23,7 @@ export const UserGroupProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (!user?.email) {
         setUserGroupId(null);
         setIsAdmin(false);
+        setIsGlobalAdmin(false);
         setLoading(false);
         return;
       }
@@ -39,6 +42,7 @@ export const UserGroupProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           console.error('Erro ao buscar usuário:', userError);
           setUserGroupId(null);
           setIsAdmin(false);
+          setIsGlobalAdmin(false);
           setLoading(false);
           return;
         }
@@ -62,6 +66,7 @@ export const UserGroupProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           console.log('Usuário sem grupo associado');
           setUserGroupId(null);
           setIsAdmin(false);
+          setIsGlobalAdmin(false);
           setLoading(false);
           return;
         }
@@ -70,12 +75,16 @@ export const UserGroupProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           ? profileData.profile[0] 
           : profileData.profile;
 
+        const isAdminProfile = profile.name === 'Administradores';
+        
         setUserGroupId(profile.group_id);
-        setIsAdmin(profile.name === 'Administradores');
+        setIsAdmin(isAdminProfile);
+        setIsGlobalAdmin(isAdminProfile);
       } catch (error) {
         console.error('Erro ao carregar grupo do usuário:', error);
         setUserGroupId(null);
         setIsAdmin(false);
+        setIsGlobalAdmin(false);
       } finally {
         setLoading(false);
       }
@@ -85,7 +94,7 @@ export const UserGroupProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, [user?.email]);
 
   return (
-    <UserGroupContext.Provider value={{ userGroupId, isAdmin, loading }}>
+    <UserGroupContext.Provider value={{ userGroupId, isAdmin, isGlobalAdmin, loading }}>
       {children}
     </UserGroupContext.Provider>
   );
