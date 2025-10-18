@@ -504,6 +504,10 @@ export type Database = {
         Args: { target_group_id: string; user_email: string }
         Returns: boolean
       }
+      is_system_admin: {
+        Args: { user_email: string }
+        Returns: boolean
+      }
       semester_has_disciplines: {
         Args: { semester_uuid: string }
         Returns: boolean

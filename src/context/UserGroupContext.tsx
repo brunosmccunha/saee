@@ -77,9 +77,18 @@ export const UserGroupProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
         const isAdminProfile = profile.name === 'Administradores';
         
+        // Fetch group info to determine if it's the global admin group
+        const { data: groupData } = await supabase
+          .from('groups')
+          .select('name')
+          .eq('id', profile.group_id)
+          .single();
+
+        const isSystemAdmin = isAdminProfile && groupData?.name === 'Administrador Global';
+
         setUserGroupId(profile.group_id);
-        setIsAdmin(isAdminProfile);
-        setIsGlobalAdmin(isAdminProfile);
+        setIsAdmin(isAdminProfile); // Admin of any group
+        setIsGlobalAdmin(isSystemAdmin); // Only admin of global group
       } catch (error) {
         console.error('Erro ao carregar grupo do usuário:', error);
         setUserGroupId(null);

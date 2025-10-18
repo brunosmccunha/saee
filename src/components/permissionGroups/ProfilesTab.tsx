@@ -11,15 +11,17 @@ interface ProfilesTabProps {
   selectedProfile: Profile | null;
   loading: boolean;
   onSelectProfile: (profile: Profile) => void;
+  onViewUsers?: (profile: Profile) => void;
   onConfigurePermissions: (profile: Profile) => void;
   onDeleteProfile: (profile: Profile) => void;
 }
 
-const ProfilesTab: React.FC<ProfilesTabProps> = ({ 
-  profiles, 
-  selectedProfile, 
-  loading, 
+const ProfilesTab: React.FC<ProfilesTabProps> = ({
+  profiles,
+  selectedProfile,
+  loading,
   onSelectProfile,
+  onViewUsers,
   onConfigurePermissions,
   onDeleteProfile
 }) => {
@@ -60,7 +62,11 @@ const ProfilesTab: React.FC<ProfilesTabProps> = ({
                   variant="outline"
                   size="sm"
                   className="w-full text-xs sm:text-sm"
-                  onClick={() => onSelectProfile(profile)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onViewUsers?.(profile);
+                    onSelectProfile(profile);
+                  }}
                 >
                   <Users className="mr-1 sm:mr-2 h-3 w-3 sm:h-4 sm:w-4" />
                   <span>Ver Usuários</span>

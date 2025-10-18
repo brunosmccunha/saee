@@ -35,6 +35,18 @@ const ProfilesAndUsers: React.FC<ProfilesAndUsersProps> = ({
   onRemoveUser,
   onDeleteProfile
 }) => {
+  const [activeTab, setActiveTab] = React.useState<string>("profiles");
+
+  // Reset to profiles tab when group changes
+  React.useEffect(() => {
+    setActiveTab("profiles");
+  }, [selectedGroup?.id]);
+
+  // Handle viewing users - switch to users tab
+  const handleViewUsers = (profile: Profile) => {
+    setActiveTab("users");
+  };
+
   return (
     <Card className="lg:col-span-8">
       <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between space-y-2 sm:space-y-0 pb-3">
@@ -59,11 +71,21 @@ const ProfilesAndUsers: React.FC<ProfilesAndUsersProps> = ({
       </CardHeader>
       <CardContent>
         {selectedGroup ? (
-          <Tabs defaultValue="profiles" className="space-y-4">
-            <TabsList className="grid w-full grid-cols-1 sm:grid-cols-2">
-              <TabsTrigger value="profiles" className="text-xs sm:text-sm">Perfis</TabsTrigger>
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+            <TabsList className="grid w-full grid-cols-1 sm:grid-cols-2 bg-muted/50">
+              <TabsTrigger 
+                value="profiles" 
+                className="text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+              >
+                Perfis
+              </TabsTrigger>
               {selectedProfile && (
-                <TabsTrigger value="users" className="text-xs sm:text-sm">Usuários do Perfil</TabsTrigger>
+                <TabsTrigger 
+                  value="users" 
+                  className="text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                >
+                  Usuários do Perfil
+                </TabsTrigger>
               )}
             </TabsList>
             
@@ -73,6 +95,7 @@ const ProfilesAndUsers: React.FC<ProfilesAndUsersProps> = ({
                 selectedProfile={selectedProfile}
                 loading={loading}
                 onSelectProfile={onSelectProfile}
+                onViewUsers={handleViewUsers}
                 onConfigurePermissions={onConfigurePermissions}
                 onDeleteProfile={onDeleteProfile}
               />
