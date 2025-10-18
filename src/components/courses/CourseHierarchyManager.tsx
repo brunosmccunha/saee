@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,30 +8,52 @@ import { Card } from '@/components/ui/card';
 import { Plus, ChevronRight, Copy } from 'lucide-react';
 import { Course, CourseYear, CourseSemester } from '@/types/courseTypes';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import CourseDisciplinesManager from './CourseDisciplinesManager';
+import { fetchCoursesData } from '@/services/courseService';
 
 interface CourseHierarchyManagerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   course: Course | null;
   onAddYear: (courseId: string, year: number) => Promise<any>;
-  onAddSemester: (courseYearId: string, semester: number, copyFromPrevious: boolean, previousSemesterId?: string) => Promise<any>;
+  onAddSemester: (courseYearId: string, semester: number, turno: string | null, copyFromPrevious: boolean, previousSemesterId?: string) => Promise<any>;
 }
 
 const CourseHierarchyManager: React.FC<CourseHierarchyManagerProps> = ({
   open,
   onOpenChange,
-  course,
+  course: initialCourse,
   onAddYear,
   onAddSemester
 }) => {
+  const [course, setCourse] = useState<Course | null>(initialCourse);
   const [newYear, setNewYear] = useState('');
   const [expandedYear, setExpandedYear] = useState<string | null>(null);
   const [selectedSemester, setSelectedSemester] = useState<CourseSemester | null>(null);
   const [showDisciplines, setShowDisciplines] = useState(false);
   const [copyFromPrevious, setCopyFromPrevious] = useState(false);
+  const [semesterTurno, setSemesterTurno] = useState<{ [key: string]: string }>({});
 
-  if (!course) return null;
+  // Atualizar curso local quando o prop mudar
+  useEffect(() => {
+    setCourse(initialCourse);
+  }, [initialCourse]);
+
+  // Recarregar dados do curso específico
+  const reloadCourse = async () => {
+    if (!course) return;
+    
+    try {
+      const { courses } = await fetchCoursesData();
+      const updatedCourse = courses.find(c => c.id === course.id);
+      if (updatedCourse) {
+        setCourse(updatedCourse);
+      }
+    } catch (error) {
+      console.error('Erro ao recarregar curso:', error);
+    }
+  };
 
   const handleAddYear = async () => {
     if (!newYear || !course) return;
@@ -40,25 +62,38 @@ const CourseHierarchyManager: React.FC<CourseHierarchyManagerProps> = ({
 
     await onAddYear(course.id, yearNum);
     setNewYear('');
+    await reloadCourse();
   };
 
   const handleAddSemester = async (yearId: string, semesterNum: number, previousSemesterId?: string) => {
-    await onAddSemester(yearId, semesterNum, copyFromPrevious, previousSemesterId);
+    const turnoKey = `${yearId}-${semesterNum}`;
+    const turno = semesterTurno[turnoKey] || null;
+    
+    await onAddSemester(yearId, semesterNum, turno, copyFromPrevious, previousSemesterId);
+    
+    // Limpar seleção de turno
+    setSemesterTurno(prev => {
+      const newState = { ...prev };
+      delete newState[turnoKey];
+      return newState;
+    });
+    
+    await reloadCourse();
   };
 
   const getPreviousSemester = (year: CourseYear, currentSemester: number): string | undefined => {
     if (currentSemester === 2) {
-      // Procurar semestre 1 do mesmo ano
       return year.semesters?.find(s => s.semester === 1)?.id;
-    } else if (currentSemester === 1 && course.years) {
-      // Procurar semestre 2 do ano anterior
+    } else if (currentSemester === 1 && course?.years) {
       const previousYear = course.years.find(y => y.year === year.year - 1);
       return previousYear?.semesters?.find(s => s.semester === 2)?.id;
     }
     return undefined;
   };
 
-  const sortedYears = course.years?.sort((a, b) => b.year - a.year) || [];
+  const sortedYears = course?.years?.sort((a, b) => b.year - a.year) || [];
+
+  if (!course) return null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -139,26 +174,83 @@ const CourseHierarchyManager: React.FC<CourseHierarchyManagerProps> = ({
                         </div>
 
                         {/* Botões para adicionar semestres */}
-                        <div className="flex gap-2 mb-3">
+                        <div className="space-y-3">
+                          {/* Semestre 1 */}
                           {!year.semesters?.find(s => s.semester === 1) && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handleAddSemester(year.id, 1, getPreviousSemester(year, 1))}
-                            >
-                              <Plus className="h-4 w-4 mr-1" />
-                              1º Semestre
-                            </Button>
+                            <div className="space-y-2 p-3 border rounded-lg">
+                              <Label className="font-medium">1º Semestre</Label>
+                              <div className="space-y-2">
+                                <Label className="text-sm">Turno *</Label>
+                                <Select 
+                                  value={semesterTurno[`${year.id}-1`] || ''}
+                                  onValueChange={(value) => setSemesterTurno(prev => ({
+                                    ...prev,
+                                    [`${year.id}-1`]: value
+                                  }))}
+                                >
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Selecione o turno" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectGroup>
+                                      <SelectItem value="Matutino">Matutino</SelectItem>
+                                      <SelectItem value="Vespertino">Vespertino</SelectItem>
+                                      <SelectItem value="Noturno">Noturno</SelectItem>
+                                      <SelectItem value="Integral">Integral</SelectItem>
+                                    </SelectGroup>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleAddSemester(year.id, 1, getPreviousSemester(year, 1))}
+                                disabled={!semesterTurno[`${year.id}-1`]}
+                                className="w-full"
+                              >
+                                <Plus className="h-4 w-4 mr-1" />
+                                Adicionar 1º Semestre
+                              </Button>
+                            </div>
                           )}
+                          
+                          {/* Semestre 2 */}
                           {!year.semesters?.find(s => s.semester === 2) && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handleAddSemester(year.id, 2, getPreviousSemester(year, 2))}
-                            >
-                              <Plus className="h-4 w-4 mr-1" />
-                              2º Semestre
-                            </Button>
+                            <div className="space-y-2 p-3 border rounded-lg">
+                              <Label className="font-medium">2º Semestre</Label>
+                              <div className="space-y-2">
+                                <Label className="text-sm">Turno *</Label>
+                                <Select 
+                                  value={semesterTurno[`${year.id}-2`] || ''}
+                                  onValueChange={(value) => setSemesterTurno(prev => ({
+                                    ...prev,
+                                    [`${year.id}-2`]: value
+                                  }))}
+                                >
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Selecione o turno" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectGroup>
+                                      <SelectItem value="Matutino">Matutino</SelectItem>
+                                      <SelectItem value="Vespertino">Vespertino</SelectItem>
+                                      <SelectItem value="Noturno">Noturno</SelectItem>
+                                      <SelectItem value="Integral">Integral</SelectItem>
+                                    </SelectGroup>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleAddSemester(year.id, 2, getPreviousSemester(year, 2))}
+                                disabled={!semesterTurno[`${year.id}-2`]}
+                                className="w-full"
+                              >
+                                <Plus className="h-4 w-4 mr-1" />
+                                Adicionar 2º Semestre
+                              </Button>
+                            </div>
                           )}
                         </div>
 
@@ -167,7 +259,14 @@ const CourseHierarchyManager: React.FC<CourseHierarchyManagerProps> = ({
                           {year.semesters?.sort((a, b) => a.semester - b.semester).map((semester) => (
                             <Card key={semester.id} className="p-3 bg-muted">
                               <div className="flex items-center justify-between">
-                                <span>{semester.semester}º Semestre</span>
+                                <div>
+                                  <span className="font-medium">{semester.semester}º Semestre</span>
+                                  {semester.turno && (
+                                    <span className="ml-2 text-sm text-muted-foreground">
+                                      • {semester.turno}
+                                    </span>
+                                  )}
+                                </div>
                                 <Button
                                   variant="outline"
                                   size="sm"

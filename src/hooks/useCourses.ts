@@ -134,11 +134,12 @@ export const useCourses = () => {
     }
   };
 
-  const addSemester = async (courseYearId: string, semester: number, copyFromPrevious: boolean = false, previousSemesterId?: string) => {
+  const addSemester = async (courseYearId: string, semester: number, turno: string | null, copyFromPrevious: boolean = false, previousSemesterId?: string) => {
     try {
       const { data, error } = await createCourseSemester({ 
         course_year_id: courseYearId, 
         semester,
+        turno,
         active: true 
       });
 

@@ -110,7 +110,13 @@ export const createCourseSemester = async (params: CreateSemesterParams) => {
     const { data, error } = await supabase
       .from('course_semesters')
       .insert([params])
-      .select()
+      .select(`
+        *,
+        course_year:course_years(
+          *,
+          course:courses(*)
+        )
+      `)
       .single();
 
     if (error) throw error;
