@@ -4,10 +4,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Course, CourseYear } from '@/types/courseTypes';
-import { Plus, Trash2, ChevronRight, ChevronDown } from 'lucide-react';
+import { Plus, Trash2, ChevronRight, ChevronDown, Power, PowerOff } from 'lucide-react';
 import CourseDisciplinesManager from './CourseDisciplinesManager';
 import { fetchCoursesData } from '@/services/courseService';
 
@@ -19,6 +20,8 @@ interface CourseHierarchyManagerProps {
   onAddSemester: (courseYearId: string, semester: number, turno: string[] | null, copyFromPrevious: boolean, previousSemesterId?: string) => Promise<any>;
   onRemoveYear: (id: string) => Promise<boolean>;
   onRemoveSemester: (id: string) => Promise<boolean>;
+  onToggleYearStatus: (id: string, active: boolean) => Promise<boolean>;
+  onToggleSemesterStatus: (id: string, active: boolean) => Promise<boolean>;
 }
 
 const TURNOS = ['Matutino', 'Vespertino', 'Noturno', 'Integral'];
@@ -30,7 +33,9 @@ const CourseHierarchyManager: React.FC<CourseHierarchyManagerProps> = ({
   onAddYear,
   onAddSemester,
   onRemoveYear,
-  onRemoveSemester
+  onRemoveSemester,
+  onToggleYearStatus,
+  onToggleSemesterStatus
 }) => {
   const [course, setCourse] = useState<Course | null>(initialCourse);
   const [newYear, setNewYear] = useState('');
@@ -208,15 +213,15 @@ const CourseHierarchyManager: React.FC<CourseHierarchyManagerProps> = ({
                 </div>
                 
                 <div>
-                  <Label>Número do Semestre</Label>
+                  <Label>Semestre</Label>
                   <select
                     className="w-full p-2 border rounded-md bg-background"
                     value={newSemester}
                     onChange={(e) => setNewSemester(e.target.value)}
                   >
-                    <option value="">Selecione o semestre</option>
-                    <option value="1">Semestre 1</option>
-                    <option value="2">Semestre 2</option>
+                    <option value="">Selecione</option>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
                   </select>
                 </div>
 
@@ -281,14 +286,28 @@ const CourseHierarchyManager: React.FC<CourseHierarchyManagerProps> = ({
                               <ChevronRight className="h-4 w-4" />
                             )}
                             <span>{year.year}º Ano</span>
+                            <Badge variant={year.active ? "default" : "destructive"}>
+                              {year.active ? "Ativo" : "Inativo"}
+                            </Badge>
                           </button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setDeleteYearId(year.id)}
-                          >
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                          </Button>
+                          <div className="flex gap-2">
+                            <Button
+                              variant={year.active ? "outline" : "default"}
+                              size="sm"
+                              onClick={() => onToggleYearStatus(year.id, !year.active)}
+                              title={year.active ? "Desativar ano" : "Ativar ano"}
+                            >
+                              {year.active ? <PowerOff className="h-4 w-4" /> : <Power className="h-4 w-4" />}
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setDeleteYearId(year.id)}
+                              title="Excluir ano"
+                            >
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          </div>
                         </div>
 
                         {isYearExpanded && year.semesters && year.semesters.length > 0 && (
@@ -298,34 +317,46 @@ const CourseHierarchyManager: React.FC<CourseHierarchyManagerProps> = ({
                               
                               return (
                                 <div key={semester.id} className="space-y-2">
-                                  <div className="font-medium text-sm text-muted-foreground">
-                                    {semester.semester}º Semestre
+                                  <div className="flex items-center justify-between font-medium text-sm">
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-muted-foreground">{semester.semester}º Semestre</span>
+                                      <Badge variant={semester.active ? "default" : "destructive"} className="text-xs">
+                                        {semester.active ? "Ativo" : "Inativo"}
+                                      </Badge>
+                                    </div>
+                                    <div className="flex gap-2">
+                                      <Button
+                                        variant={semester.active ? "outline" : "default"}
+                                        size="sm"
+                                        onClick={() => onToggleSemesterStatus(semester.id, !semester.active)}
+                                        title={semester.active ? "Desativar semestre" : "Ativar semestre"}
+                                      >
+                                        {semester.active ? <PowerOff className="h-3 w-3" /> : <Power className="h-3 w-3" />}
+                                      </Button>
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => setDeleteSemesterId(semester.id)}
+                                        title="Excluir semestre"
+                                      >
+                                        <Trash2 className="h-3 w-3 text-destructive" />
+                                      </Button>
+                                    </div>
                                   </div>
                                   {turnos.map(turno => (
                                     <div key={`${semester.id}-${turno}`} className="border rounded p-3 ml-4 bg-muted/50">
                                       <div className="flex items-center justify-between">
                                         <span className="text-sm font-medium">{turno}</span>
-                                        <div className="flex gap-2">
-                                          <Button
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={() => setSelectedSemesterForDisciplines({
-                                              semesterId: semester.id,
-                                              turno: turno === 'Geral' ? null : turno
-                                            })}
-                                          >
-                                            Gerenciar Disciplinas
-                                          </Button>
-                                          {turnos.length === 1 && (
-                                            <Button
-                                              variant="ghost"
-                                              size="sm"
-                                              onClick={() => setDeleteSemesterId(semester.id)}
-                                            >
-                                              <Trash2 className="h-3 w-3 text-destructive" />
-                                            </Button>
-                                          )}
-                                        </div>
+                                        <Button
+                                          variant="outline"
+                                          size="sm"
+                                          onClick={() => setSelectedSemesterForDisciplines({
+                                            semesterId: semester.id,
+                                            turno: turno === 'Geral' ? null : turno
+                                          })}
+                                        >
+                                          Gerenciar Disciplinas
+                                        </Button>
                                       </div>
                                     </div>
                                   ))}

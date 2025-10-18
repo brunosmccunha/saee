@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Course } from '@/types/courseTypes';
-import { fetchCoursesData, createCourseData, updateCourseData, deleteCourseData, createCourseYear, createCourseSemester, copySemesterData, deleteCourseYear, deleteCourseSemester } from '@/services/courseService';
+import { fetchCoursesData, createCourseData, updateCourseData, deleteCourseData, createCourseYear, createCourseSemester, copySemesterData, deleteCourseYear, deleteCourseSemester, toggleCourseYearStatus, toggleCourseSemesterStatus } from '@/services/courseService';
 
 export type { Course } from '@/types/courseTypes';
 
@@ -215,6 +215,29 @@ export const useCourses = () => {
     }
   };
 
+  const toggleYearStatus = async (id: string, active: boolean) => {
+    try {
+      const { success, error } = await toggleCourseYearStatus(id, active);
+
+      if (error) throw error;
+      
+      toast({
+        title: active ? "Ano ativado" : "Ano desativado",
+        description: `Ano ${active ? 'ativado' : 'desativado'} com sucesso`,
+      });
+      
+      await fetchCourses();
+      return success;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao alterar status do ano",
+        description: error.message,
+      });
+      return false;
+    }
+  };
+
   const removeYear = async (id: string) => {
     try {
       const { success, error } = await deleteCourseYear(id);
@@ -261,6 +284,29 @@ export const useCourses = () => {
     }
   };
 
+  const toggleSemesterStatus = async (id: string, active: boolean) => {
+    try {
+      const { success, error } = await toggleCourseSemesterStatus(id, active);
+
+      if (error) throw error;
+      
+      toast({
+        title: active ? "Semestre ativado" : "Semestre desativado",
+        description: `Semestre ${active ? 'ativado' : 'desativado'} com sucesso`,
+      });
+      
+      await fetchCourses();
+      return success;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao alterar status do semestre",
+        description: error.message,
+      });
+      return false;
+    }
+  };
+
   useEffect(() => {
     fetchCourses();
   }, []);
@@ -276,6 +322,8 @@ export const useCourses = () => {
     addYear,
     addSemester,
     removeYear,
-    removeSemester
+    removeSemester,
+    toggleYearStatus,
+    toggleSemesterStatus
   };
 };

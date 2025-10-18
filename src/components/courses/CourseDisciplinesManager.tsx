@@ -73,6 +73,7 @@ const CourseDisciplinesManager: React.FC<CourseDisciplinesManagerProps> = ({
           name: newDiscipline.name,
           code: newDiscipline.code,
           description: newDiscipline.description || null,
+          group_id: groupId,
           active: true
         })
         .select()
@@ -80,12 +81,12 @@ const CourseDisciplinesManager: React.FC<CourseDisciplinesManagerProps> = ({
 
       if (createError) throw createError;
 
-      // Se houver courseId, associar ao curso
+      // Se houver courseId (semesterId), associar ao semestre
       if (courseId && discipline) {
         const { error: linkError } = await supabase
           .from('course_disciplines')
           .insert({
-            course_id: courseId,
+            course_semester_id: courseId,
             discipline_id: discipline.id
           });
 

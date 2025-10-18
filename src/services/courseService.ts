@@ -94,6 +94,22 @@ export const deleteCourseData = async (id: string) => {
   }
 };
 
+// Atualizar status de um ano
+export const toggleCourseYearStatus = async (id: string, active: boolean) => {
+  try {
+    const { error } = await supabase
+      .from('course_years')
+      .update({ active })
+      .eq('id', id);
+
+    if (error) throw error;
+    return { success: true, error: null };
+  } catch (error: any) {
+    console.error('Erro ao atualizar status do ano:', error);
+    return { success: false, error };
+  }
+};
+
 // Excluir um ano
 export const deleteCourseYear = async (id: string) => {
   try {
@@ -106,6 +122,22 @@ export const deleteCourseYear = async (id: string) => {
     return { success: true, error: null };
   } catch (error: any) {
     console.error('Erro ao excluir ano:', error);
+    return { success: false, error };
+  }
+};
+
+// Atualizar status de um semestre
+export const toggleCourseSemesterStatus = async (id: string, active: boolean) => {
+  try {
+    const { error } = await supabase
+      .from('course_semesters')
+      .update({ active })
+      .eq('id', id);
+
+    if (error) throw error;
+    return { success: true, error: null };
+  } catch (error: any) {
+    console.error('Erro ao atualizar status do semestre:', error);
     return { success: false, error };
   }
 };
