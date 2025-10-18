@@ -402,16 +402,14 @@ const CourseHierarchyManager: React.FC<CourseHierarchyManagerProps> = ({
                                           >
                                             Gerenciar Disciplinas
                                           </Button>
-                                          {turnos.length > 1 && (
-                                            <Button
-                                              variant="ghost"
-                                              size="sm"
-                                              onClick={() => handleRemoveTurno(semester.id, turno)}
-                                              title="Remover turno"
-                                            >
-                                              <Trash2 className="h-3 w-3 text-destructive" />
-                                            </Button>
-                                          )}
+                                          <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() => handleRemoveTurno(semester.id, turno)}
+                                            title="Remover turno"
+                                          >
+                                            <Trash2 className="h-3 w-3 text-destructive" />
+                                          </Button>
                                         </div>
                                       </div>
                                     </div>
