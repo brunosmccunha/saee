@@ -14,7 +14,7 @@ import AppLogo from '../AppLogo';
 import { useAuth } from '@/context/AuthContext';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useUsers } from '@/hooks/useUsers';
-import BondSwitcher from '@/components/users/BondSwitcher';
+
 
 interface HeaderProps {
   userName?: string;
@@ -23,17 +23,14 @@ interface HeaderProps {
 
 const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
   const navigate = useNavigate();
-  const { user, signOut, bonds, activeBond, switchBond } = useAuth();
+  const { user, signOut, bonds } = useAuth();
   const { users } = useUsers();
   const isMobile = useIsMobile();
   
   // Find the current user's data from the users table
   const currentUserData = users.find(u => u.email === user?.email);
   
-  // Use active bond data if available, otherwise fallback to user data
   const fullName = currentUserData?.name || user?.user_metadata?.name || user?.email || 'Usuário';
-  const userType = activeBond?.type || currentUserData?.type || 'Usuário';
-  const userIdentifier = activeBond?.identifier || currentUserData?.identifier || '';
   
   // Extract first and last name from full name
   const getFirstAndLastName = (name: string) => {
@@ -73,12 +70,6 @@ const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
         </div>
         
         <div className="flex items-center gap-3">
-          <BondSwitcher
-            bonds={bonds}
-            activeBond={activeBond}
-            onSwitch={switchBond}
-          />
-          
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" className="flex items-center gap-2">
@@ -90,13 +81,27 @@ const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
               <DropdownMenuLabel>
                 <div className="flex flex-col space-y-1">
                   <p className="text-sm font-medium leading-none">{fullName}</p>
-                  <p className="text-xs leading-none text-muted-foreground">{userType}</p>
-                  {userIdentifier && (
-                    <p className="text-xs leading-none text-muted-foreground">{userIdentifier}</p>
-                  )}
                   <p className="text-xs leading-none text-muted-foreground">{user?.email}</p>
                 </div>
               </DropdownMenuLabel>
+              
+              {bonds.length > 0 && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuLabel className="text-xs text-muted-foreground">
+                    Vínculos Ativos
+                  </DropdownMenuLabel>
+                  {bonds.map(bond => (
+                    <DropdownMenuItem key={bond.id} className="cursor-default">
+                      <div className="flex flex-col">
+                        <span className="text-xs font-medium">{bond.type}</span>
+                        <span className="text-xs text-muted-foreground">{bond.identifier}</span>
+                      </div>
+                    </DropdownMenuItem>
+                  ))}
+                </>
+              )}
+              
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => navigate('/perfil')}>
                 <Settings className="mr-2 h-4 w-4" />

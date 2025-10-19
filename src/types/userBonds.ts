@@ -4,6 +4,7 @@ export interface UserBond {
   type: string;
   identifier: string;
   active: boolean;
+  is_in_use?: boolean;
   created_at: string;
   updated_at: string;
 }

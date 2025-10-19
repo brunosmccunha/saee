@@ -5,7 +5,6 @@ import { useToast } from '@/hooks/use-toast';
 
 export const useUserBonds = (userId: string | null) => {
   const [bonds, setBonds] = useState<UserBond[]>([]);
-  const [activeBond, setActiveBond] = useState<UserBond | null>(null);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
 
@@ -18,13 +17,28 @@ export const useUserBonds = (userId: string | null) => {
         .from('user_bonds')
         .select('*')
         .eq('user_id', userId)
+        .eq('active', true)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
 
-      setBonds(data || []);
-      const active = data?.find(b => b.active) || null;
-      setActiveBond(active);
+      // Check if each bond is in use
+      const bondsWithUsageInfo = await Promise.all(
+        (data || []).map(async (bond) => {
+          const { data: isInUse } = await supabase.rpc('bond_is_in_use', {
+            p_user_id: userId,
+            p_bond_type: bond.type,
+            p_bond_identifier: bond.identifier
+          });
+          
+          return {
+            ...bond,
+            is_in_use: isInUse || false
+          };
+        })
+      );
+
+      setBonds(bondsWithUsageInfo);
     } catch (error: any) {
       console.error('Erro ao buscar vínculos:', error);
       toast({
@@ -37,41 +51,6 @@ export const useUserBonds = (userId: string | null) => {
     }
   };
 
-  const switchBond = async (bondId: string) => {
-    if (!userId) return false;
-
-    try {
-      const { data, error } = await supabase.rpc('switch_user_bond', {
-        p_user_id: userId,
-        p_bond_id: bondId
-      });
-
-      if (error) throw error;
-
-      toast({
-        title: 'Vínculo alterado',
-        description: 'Seu vínculo ativo foi alterado com sucesso.',
-      });
-
-      // Recarregar vínculos
-      await fetchBonds();
-      
-      // Recarregar a página para atualizar permissões
-      setTimeout(() => {
-        window.location.reload();
-      }, 500);
-
-      return true;
-    } catch (error: any) {
-      console.error('Erro ao trocar vínculo:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Erro ao trocar vínculo',
-        description: error.message,
-      });
-      return false;
-    }
-  };
 
   const addBond = async (type: string, identifier: string) => {
     if (!userId) return false;
@@ -83,7 +62,7 @@ export const useUserBonds = (userId: string | null) => {
           user_id: userId,
           type,
           identifier,
-          active: false // Novo vínculo não fica ativo automaticamente
+          active: true
         });
 
       if (error) throw error;
@@ -148,7 +127,7 @@ export const useUserBonds = (userId: string | null) => {
 
       toast({
         title: 'Vínculo desativado',
-        description: 'O vínculo foi desativado com sucesso.',
+        description: 'O vínculo foi ocultado mas mantido para histórico.',
       });
 
       await fetchBonds();
@@ -165,6 +144,17 @@ export const useUserBonds = (userId: string | null) => {
   };
 
   const removeBond = async (bondId: string) => {
+    const bond = bonds.find(b => b.id === bondId);
+    
+    if (bond?.is_in_use) {
+      toast({
+        variant: 'destructive',
+        title: 'Não é possível excluir',
+        description: 'Este vínculo está em uso. Use "Desativar" ao invés de excluir.',
+      });
+      return false;
+    }
+    
     try {
       const { error } = await supabase
         .from('user_bonds')
@@ -175,7 +165,7 @@ export const useUserBonds = (userId: string | null) => {
 
       toast({
         title: 'Vínculo removido',
-        description: 'Vínculo removido com sucesso.',
+        description: 'Vínculo removido permanentemente.',
       });
 
       await fetchBonds();
@@ -199,10 +189,8 @@ export const useUserBonds = (userId: string | null) => {
 
   return {
     bonds,
-    activeBond,
     loading,
     fetchBonds,
-    switchBond,
     addBond,
     updateBond,
     deactivateBond,

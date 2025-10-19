@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Plus, X, Power, PowerOff, Pencil, AlertCircle } from 'lucide-react';
+import { Plus, X, PowerOff, Pencil, AlertCircle } from 'lucide-react';
 import { useUserBonds } from '@/hooks/useUserBonds';
 import { AddBondDialog } from './AddBondDialog';
 import { EditBondDialog } from './EditBondDialog';
@@ -17,14 +17,13 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 interface UserBondsManagerProps {
   userId: string;
 }
 
 export const UserBondsManager: React.FC<UserBondsManagerProps> = ({ userId }) => {
-  const { bonds, activeBond, loading, switchBond, addBond, updateBond, deactivateBond, removeBond } = useUserBonds(userId);
+  const { bonds, loading, addBond, updateBond, deactivateBond, removeBond } = useUserBonds(userId);
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -36,12 +35,6 @@ export const UserBondsManager: React.FC<UserBondsManagerProps> = ({ userId }) =>
     const success = await addBond(type, identifier);
     setIsSubmitting(false);
     return success;
-  };
-
-  const handleSwitchBond = async (bondId: string) => {
-    setIsSubmitting(true);
-    await switchBond(bondId);
-    setIsSubmitting(false);
   };
 
   const handleUpdateBond = async (bondId: string, type: string, identifier: string) => {
@@ -92,16 +85,17 @@ export const UserBondsManager: React.FC<UserBondsManagerProps> = ({ userId }) =>
         </Button>
       </div>
 
-      {/* Etapa 9: Feedback visual para múltiplos vínculos */}
       {bonds.length > 1 && (
         <Alert>
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Múltiplos vínculos detectados</AlertTitle>
           <AlertDescription>
-            Este usuário possui {bonds.length} vínculos. Apenas o vínculo <strong>ativo</strong> determina 
-            onde ele pode ser adicionado (PAEEs, disciplinas, coordenações, etc). 
+            Este usuário possui {bonds.length} vínculos ativos simultaneamente. 
+            O sistema usará automaticamente:
             <br />
-            <strong>Importante:</strong> Um usuário não pode ser docente e estudante do mesmo curso.
+            • <strong>Matrícula de estudante</strong> para PAEEs e perfis de estudantes
+            <br />
+            • <strong>Matrícula de servidor</strong> para PEIs, coordenações e perfis de servidores
           </AlertDescription>
         </Alert>
       )}
@@ -111,7 +105,7 @@ export const UserBondsManager: React.FC<UserBondsManagerProps> = ({ userId }) =>
       ) : (
         <div className="space-y-2">
           {bonds.map((bond) => {
-            const canRemove = bonds.length > 1;
+            const canRemove = bonds.length > 1 && !bond.is_in_use;
             
             return (
               <div 
@@ -121,9 +115,9 @@ export const UserBondsManager: React.FC<UserBondsManagerProps> = ({ userId }) =>
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
                     <span className="font-medium text-sm">{bond.type}</span>
-                    {bond.active && (
-                      <Badge variant="default" className="text-xs">
-                        Ativo
+                    {bond.is_in_use && (
+                      <Badge variant="secondary" className="text-xs">
+                        Em uso
                       </Badge>
                     )}
                   </div>
@@ -137,20 +131,22 @@ export const UserBondsManager: React.FC<UserBondsManagerProps> = ({ userId }) =>
                     size="sm"
                     variant="outline"
                     onClick={() => handleEditClick(bond)}
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || bond.is_in_use}
                     className="h-8"
+                    title={bond.is_in_use ? "Não é possível editar vínculo em uso" : "Editar vínculo"}
                   >
                     <Pencil className="h-3 w-3 mr-1" />
                     Editar
                   </Button>
                   
-                  {bond.active ? (
+                  {bond.is_in_use ? (
                     <Button
                       size="sm"
                       variant="outline"
                       onClick={() => handleDeactivateBond(bond.id)}
                       disabled={isSubmitting}
-                      className="h-8"
+                      className="h-8 text-orange-500 hover:text-orange-700 hover:bg-orange-50"
+                      title="Ocultar vínculo (mantém histórico)"
                     >
                       <PowerOff className="h-3 w-3 mr-1" />
                       Desativar
@@ -159,25 +155,15 @@ export const UserBondsManager: React.FC<UserBondsManagerProps> = ({ userId }) =>
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => handleSwitchBond(bond.id)}
-                      disabled={isSubmitting}
-                      className="h-8"
+                      onClick={() => setBondToDelete(bond.id)}
+                      disabled={isSubmitting || !canRemove}
+                      className="h-8 text-red-500 hover:text-red-700 hover:bg-red-50"
+                      title={bonds.length <= 1 ? "Usuário deve ter pelo menos 1 vínculo" : "Remover vínculo permanentemente"}
                     >
-                      <Power className="h-3 w-3 mr-1" />
-                      Ativar
+                      <X className="h-3 w-3" />
+                      Excluir
                     </Button>
                   )}
-                  
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setBondToDelete(bond.id)}
-                    disabled={isSubmitting || !canRemove}
-                    className="h-8 text-red-500 hover:text-red-700 hover:bg-red-50"
-                    title={!canRemove ? "Usuário deve ter pelo menos 1 vínculo" : "Remover vínculo"}
-                  >
-                    <X className="h-3 w-3" />
-                  </Button>
                 </div>
               </div>
             );

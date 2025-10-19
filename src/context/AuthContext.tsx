@@ -10,8 +10,6 @@ type AuthContextType = {
   session: Session | null;
   loading: boolean;
   bonds: UserBond[];
-  activeBond: UserBond | null;
-  switchBond: (bondId: string) => Promise<boolean>;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, name: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -28,7 +26,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const { toast } = useToast();
 
   // Hook de vínculos - será inicializado quando houver userId
-  const { bonds, activeBond, switchBond: switchBondHook } = useUserBonds(userId);
+  const { bonds } = useUserBonds(userId);
 
   useEffect(() => {
     console.log('Configurando listener de autenticação...');
@@ -274,8 +272,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     session,
     loading,
     bonds,
-    activeBond,
-    switchBond: switchBondHook,
     signIn,
     signUp,
     signOut,
