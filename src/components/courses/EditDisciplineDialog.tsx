@@ -88,9 +88,19 @@ const EditDisciplineDialog: React.FC<EditDisciplineDialogProps> = ({
         </DialogHeader>
         
         <Tabs defaultValue="info" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="info">Informações</TabsTrigger>
-            <TabsTrigger value="teachers">Docentes</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-2 bg-primary/10 p-1">
+            <TabsTrigger 
+              value="info"
+              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-semibold"
+            >
+              Informações
+            </TabsTrigger>
+            <TabsTrigger 
+              value="teachers"
+              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-semibold"
+            >
+              Docentes
+            </TabsTrigger>
           </TabsList>
           
           <TabsContent value="info" className="space-y-4 py-4">
