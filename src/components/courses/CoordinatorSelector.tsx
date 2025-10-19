@@ -29,14 +29,13 @@ const CoordinatorSelector = ({ groupId, value, onChange, disabled }: Coordinator
 
       setLoading(true);
       try {
-        // Etapa 4: Filtrar por user_bonds ativo
         const { data, error } = await supabase
           .from('users')
           .select(`
             id,
             name,
             email,
-            user_bonds!inner(type, active),
+            user_bonds!inner(type),
             user_profiles!inner(
               profiles!inner(
                 name,
@@ -45,7 +44,6 @@ const CoordinatorSelector = ({ groupId, value, onChange, disabled }: Coordinator
             )
           `)
           .eq('user_bonds.type', 'Docente')
-          .eq('user_bonds.active', true)
           .eq('user_profiles.profiles.name', 'Coordenadores de Cursos')
           .eq('user_profiles.profiles.group_id', groupId);
 
@@ -105,7 +103,7 @@ const CoordinatorSelector = ({ groupId, value, onChange, disabled }: Coordinator
       </Select>
       {groupId && groupId !== 'none' && coordinators.length === 0 && !loading && (
         <p className="text-sm text-muted-foreground">
-          Nenhum docente encontrado com vínculo ativo no perfil "Coordenadores de Cursos" deste grupo.
+          Nenhum docente encontrado no perfil "Coordenadores de Cursos" deste grupo.
         </p>
       )}
     </div>

@@ -125,12 +125,11 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
         .select(`
           user:users!user_profiles_user_id_fkey(
             id, name, identifier,
-            user_bonds!inner(type, active)
+            user_bonds!inner(type)
           )
         `)
         .eq('profile_id', profileData.id)
-        .eq('user.user_bonds.type', 'Estudante')
-        .eq('user.user_bonds.active', true);
+        .eq('user.user_bonds.type', 'Estudante');
 
       if (error) throw error;
 

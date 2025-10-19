@@ -72,15 +72,13 @@ const DisciplineTeachersManager: React.FC<DisciplineTeachersManagerProps> = ({
 
   const loadAvailableUsers = async () => {
     try {
-      // Etapa 6: Buscar usuários com vínculo ativo "Docente"
       const { data: allUsers, error: usersError } = await supabase
         .from('users')
         .select(`
           *,
-          user_bonds!inner(type, active)
+          user_bonds!inner(type)
         `)
-        .eq('user_bonds.type', 'Docente')
-        .eq('user_bonds.active', true);
+        .eq('user_bonds.type', 'Docente');
 
       if (usersError) throw usersError;
 
