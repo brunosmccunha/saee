@@ -41,17 +41,26 @@ const AddUserForm: React.FC<AddUserFormProps> = ({
       if (user) {
         console.log('Usuário encontrado no formulário:', user);
         
-        // Buscar todos os vínculos do usuário
-        const { data: bonds } = await supabase
+        // Buscar o vínculo ESPECÍFICO que foi pesquisado
+        const { data: searchedBond } = await supabase
+          .from('user_bonds')
+          .select('*')
+          .eq('user_id', user.id)
+          .eq('identifier', identifier)
+          .eq('active', true)
+          .maybeSingle();
+        
+        // Buscar todos os vínculos do usuário (para exibir no card)
+        const { data: allBonds } = await supabase
           .from('user_bonds')
           .select('*')
           .eq('user_id', user.id)
           .order('active', { ascending: false });
         
-        // Validação do tipo de vínculo
-        if (profile) {
+        // Validação do tipo de vínculo COM BASE NO VÍNCULO PESQUISADO
+        if (profile && searchedBond) {
           const isStudentProfile = profile.profile_type === 'student';
-          const isStudentBond = user.type === 'Estudante';
+          const isStudentBond = searchedBond.type === 'Estudante';
           
           if (isStudentProfile && !isStudentBond) {
             setError('Esta matrícula é de servidor. Use a matrícula de estudante para este perfil.');
@@ -66,7 +75,13 @@ const AddUserForm: React.FC<AddUserFormProps> = ({
           }
         }
         
-        setFoundUser({ ...user, all_bonds: bonds || [] });
+        // Usar dados do vínculo pesquisado para exibir corretamente
+        setFoundUser({ 
+          ...user, 
+          type: searchedBond?.type || user.type,
+          identifier: searchedBond?.identifier || user.identifier,
+          all_bonds: allBonds || [] 
+        });
       } else {
         setError('Usuário não encontrado. Verifique o identificador (matrícula/CPF) e tente novamente.');
       }
