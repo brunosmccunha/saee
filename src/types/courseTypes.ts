@@ -7,11 +7,17 @@ export interface Course {
   nivel: string | null;
   formacao: string | null;
   active: boolean;
+  coordenador_id: string | null;
   created_at: string;
   updated_at: string;
   group?: {
     id: string;
     name: string;
+  } | null;
+  coordenador?: {
+    id: string;
+    name: string;
+    email: string;
   } | null;
   years?: CourseYear[];
 }
@@ -66,11 +72,17 @@ export interface CreateCourseParams {
   group_id: string | null;
   nivel: string | null;
   formacao: string | null;
+  coordenador_id: string | null;
   active?: boolean;
 }
 
-export interface UpdateCourseParams extends CreateCourseParams {
+export interface UpdateCourseParams {
   id: string;
+  name: string;
+  group_id: string | null;
+  nivel: string | null;
+  formacao: string | null;
+  coordenador_id: string | null;
   active?: boolean;
 }
 

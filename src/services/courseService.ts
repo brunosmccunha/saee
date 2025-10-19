@@ -9,6 +9,7 @@ export const fetchCoursesData = async () => {
       .select(`
         *,
         group:groups(id, name),
+        coordenador:users!courses_coordenador_id_fkey(id, name, email),
         years:course_years(
           *,
           semesters:course_semesters(*)
@@ -24,11 +25,15 @@ export const fetchCoursesData = async () => {
       group_id: item.group_id,
       nivel: item.nivel || null,
       formacao: item.formacao || null,
+      coordenador_id: item.coordenador_id || null,
       active: item.active ?? true,
       created_at: item.created_at,
       updated_at: item.updated_at,
       group: item.group && typeof item.group === 'object' && !('error' in item.group) 
         ? { id: item.group.id, name: item.group.name }
+        : null,
+      coordenador: item.coordenador && typeof item.coordenador === 'object' && !('error' in item.coordenador)
+        ? { id: item.coordenador.id, name: item.coordenador.name, email: item.coordenador.email }
         : null,
       years: item.years || []
     })) || [];

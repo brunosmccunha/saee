@@ -126,6 +126,7 @@ export type Database = {
       courses: {
         Row: {
           active: boolean
+          coordenador_id: string | null
           created_at: string
           formacao: string | null
           group_id: string | null
@@ -136,6 +137,7 @@ export type Database = {
         }
         Insert: {
           active?: boolean
+          coordenador_id?: string | null
           created_at?: string
           formacao?: string | null
           group_id?: string | null
@@ -146,6 +148,7 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          coordenador_id?: string | null
           created_at?: string
           formacao?: string | null
           group_id?: string | null
@@ -155,6 +158,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "courses_coordenador_id_fkey"
+            columns: ["coordenador_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "courses_group_id_fkey"
             columns: ["group_id"]

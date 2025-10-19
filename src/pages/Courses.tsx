@@ -74,11 +74,11 @@ const Courses: React.FC = () => {
     setShowDeleteDialog(true);
   };
 
-  const handleSaveCourse = async (name: string, groupId: string | null, nivel: string | null, formacao: string | null) => {
+  const handleSaveCourse = async (name: string, groupId: string | null, nivel: string | null, formacao: string | null, coordenadorId: string | null) => {
     if (selectedCourse) {
-      await updateCourse(selectedCourse.id, name, groupId, nivel, formacao);
+      await updateCourse(selectedCourse.id, name, groupId, nivel, formacao, coordenadorId);
     } else {
-      await createCourse(name, groupId, nivel, formacao);
+      await createCourse(name, groupId, nivel, formacao, coordenadorId);
     }
   };
 

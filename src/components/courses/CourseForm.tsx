@@ -9,11 +9,12 @@ import { Group } from '@/types/permissionGroups';
 import { Course } from '@/types/courseTypes';
 import { Plus, X } from 'lucide-react';
 import { useUserGroup } from '@/context/UserGroupContext';
+import CoordinatorSelector from './CoordinatorSelector';
 
 interface CourseFormProps {
   open: boolean;
   onClose: () => void;
-  onSave: (name: string, groupId: string | null, nivel: string | null, formacao: string | null) => Promise<void>;
+  onSave: (name: string, groupId: string | null, nivel: string | null, formacao: string | null, coordenadorId: string | null) => Promise<void>;
   course?: Course | null;
   groups: Group[];
 }
@@ -38,6 +39,7 @@ const CourseForm: React.FC<CourseFormProps> = ({
   const [groupId, setGroupId] = useState<string>('none');
   const [nivel, setNivel] = useState<string>('');
   const [formacao, setFormacao] = useState<string>('');
+  const [coordenadorId, setCoordenadorId] = useState<string | null>(null);
   const [active, setActive] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [customNiveis, setCustomNiveis] = useState<string[]>([]);
@@ -53,6 +55,7 @@ const CourseForm: React.FC<CourseFormProps> = ({
       setGroupId(course.group_id || 'none');
       setNivel(course.nivel || '');
       setFormacao(course.formacao || '');
+      setCoordenadorId(course.coordenador_id || null);
       setActive(course.active ?? true);
     } else {
       setName('');
@@ -60,6 +63,7 @@ const CourseForm: React.FC<CourseFormProps> = ({
       setGroupId(userGroupId || 'none');
       setNivel('');
       setFormacao('');
+      setCoordenadorId(null);
       setActive(true);
       setCustomNiveis([]);
       setCustomFormacoes([]);
@@ -75,7 +79,8 @@ const CourseForm: React.FC<CourseFormProps> = ({
         name, 
         groupId === 'none' ? null : groupId,
         nivel || null,
-        formacao || null
+        formacao || null,
+        coordenadorId
       );
       onClose();
     } catch (error) {
@@ -263,6 +268,12 @@ const CourseForm: React.FC<CourseFormProps> = ({
               </SelectContent>
             </Select>
           </div>
+
+          <CoordinatorSelector
+            groupId={groupId === 'none' ? null : groupId}
+            value={coordenadorId}
+            onChange={setCoordenadorId}
+          />
           
           <div className="flex items-center space-x-2">
             <Checkbox
