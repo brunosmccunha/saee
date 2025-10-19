@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { 
@@ -15,6 +14,7 @@ import AppLogo from '../AppLogo';
 import { useAuth } from '@/context/AuthContext';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useUsers } from '@/hooks/useUsers';
+import BondSwitcher from '@/components/users/BondSwitcher';
 
 interface HeaderProps {
   userName?: string;
@@ -23,17 +23,17 @@ interface HeaderProps {
 
 const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
   const navigate = useNavigate();
-  const { user, signOut } = useAuth();
+  const { user, signOut, bonds, activeBond, switchBond } = useAuth();
   const { users } = useUsers();
   const isMobile = useIsMobile();
   
   // Find the current user's data from the users table
   const currentUserData = users.find(u => u.email === user?.email);
   
-  // Use real user data or fallback to auth user data
+  // Use active bond data if available, otherwise fallback to user data
   const fullName = currentUserData?.name || user?.user_metadata?.name || user?.email || 'Usuário';
-  const userType = currentUserData?.type || 'Usuário';
-  const userIdentifier = currentUserData?.identifier || '';
+  const userType = activeBond?.type || currentUserData?.type || 'Usuário';
+  const userIdentifier = activeBond?.identifier || currentUserData?.identifier || '';
   
   // Extract first and last name from full name
   const getFirstAndLastName = (name: string) => {
@@ -72,7 +72,13 @@ const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
           </Link>
         </div>
         
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
+          <BondSwitcher
+            bonds={bonds}
+            activeBond={activeBond}
+            onSwitch={switchBond}
+          />
+          
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" className="flex items-center gap-2">

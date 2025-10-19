@@ -530,6 +530,44 @@ export type Database = {
           },
         ]
       }
+      user_bonds: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          identifier: string
+          type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          identifier: string
+          type: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          identifier?: string
+          type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_bonds_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_disciplines: {
         Row: {
           active: boolean
@@ -627,6 +665,7 @@ export type Database = {
           identifier: string
           name: string
           password_hash: string
+          primary_bond_id: string | null
           responsible_id: string | null
           type: string
         }
@@ -638,6 +677,7 @@ export type Database = {
           identifier: string
           name: string
           password_hash: string
+          primary_bond_id?: string | null
           responsible_id?: string | null
           type: string
         }
@@ -649,10 +689,18 @@ export type Database = {
           identifier?: string
           name?: string
           password_hash?: string
+          primary_bond_id?: string | null
           responsible_id?: string | null
           type?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "users_primary_bond_id_fkey"
+            columns: ["primary_bond_id"]
+            isOneToOne: false
+            referencedRelation: "user_bonds"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "users_responsible_id_fkey"
             columns: ["responsible_id"]
@@ -691,6 +739,10 @@ export type Database = {
         Args: { discipline_uuid: string }
         Returns: boolean
       }
+      get_user_active_bond: {
+        Args: { user_email: string }
+        Returns: string
+      }
       get_user_group_id: {
         Args: { user_email: string }
         Returns: string
@@ -709,6 +761,10 @@ export type Database = {
       }
       semester_has_disciplines: {
         Args: { semester_uuid: string }
+        Returns: boolean
+      }
+      switch_user_bond: {
+        Args: { p_bond_id: string; p_user_id: string }
         Returns: boolean
       }
       year_has_semesters: {

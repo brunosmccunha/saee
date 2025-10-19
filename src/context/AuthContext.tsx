@@ -1,13 +1,17 @@
-
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { UserBond } from '@/types/userBonds';
+import { useUserBonds } from '@/hooks/useUserBonds';
 
 type AuthContextType = {
   user: User | null;
   session: Session | null;
   loading: boolean;
+  bonds: UserBond[];
+  activeBond: UserBond | null;
+  switchBond: (bondId: string) => Promise<boolean>;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, name: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -20,7 +24,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [userId, setUserId] = useState<string | null>(null);
   const { toast } = useToast();
+
+  // Hook de vínculos - será inicializado quando houver userId
+  const { bonds, activeBond, switchBond: switchBondHook } = useUserBonds(userId);
 
   useEffect(() => {
     console.log('Configurando listener de autenticação...');
@@ -30,6 +38,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.log('Auth state change:', event, session?.user?.email);
       setSession(session);
       setUser(session?.user ?? null);
+      
+      // Buscar userId da tabela users quando houver sessão
+      if (session?.user) {
+        setTimeout(() => {
+          supabase
+            .from('users')
+            .select('id')
+            .eq('email', session.user.email)
+            .single()
+            .then(({ data }) => {
+              if (data) {
+                setUserId(data.id);
+              }
+            });
+        }, 0);
+      } else {
+        setUserId(null);
+      }
+      
       setLoading(false);
     });
 
@@ -38,6 +65,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.log('Sessão existente:', session?.user?.email);
       setSession(session);
       setUser(session?.user ?? null);
+      
+      if (session?.user) {
+        supabase
+          .from('users')
+          .select('id')
+          .eq('email', session.user.email)
+          .single()
+          .then(({ data }) => {
+            if (data) {
+              setUserId(data.id);
+            }
+          });
+      }
+      
       setLoading(false);
     });
 
@@ -232,6 +273,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     user,
     session,
     loading,
+    bonds,
+    activeBond,
+    switchBond: switchBondHook,
     signIn,
     signUp,
     signOut,
