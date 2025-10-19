@@ -72,7 +72,7 @@ const DisciplineTeachersManager: React.FC<DisciplineTeachersManagerProps> = ({
 
   const loadAvailableUsers = async () => {
     try {
-      // Buscar todos os usuários do tipo "Docente" com vínculo ativo
+      // Etapa 6: Buscar usuários com vínculo ativo "Docente"
       const { data: allUsers, error: usersError } = await supabase
         .from('users')
         .select(`
@@ -153,7 +153,7 @@ const DisciplineTeachersManager: React.FC<DisciplineTeachersManagerProps> = ({
 
     setLoading(true);
     try {
-      // Etapa 8.4: Validação de conflito no mesmo curso
+      // Etapa 8.4: Buscar o curso vinculado à disciplina
       const { data: disciplineData } = await supabase
         .from('course_disciplines')
         .select(`
@@ -166,6 +166,7 @@ const DisciplineTeachersManager: React.FC<DisciplineTeachersManagerProps> = ({
 
       const courseId = disciplineData?.course_semester?.course_year?.course_id;
 
+      // Validação: Verificar se o docente é estudante neste curso
       if (courseId) {
         const { data: isStudent } = await supabase
           .rpc('user_is_student_in_course', {
