@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Profile } from '@/types/permissionGroups';
 import { Search } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 
 interface AddUserFormProps {
   open: boolean;
@@ -39,7 +40,15 @@ const AddUserForm: React.FC<AddUserFormProps> = ({
       const user = await onSearch(identifier);
       if (user) {
         console.log('Usuário encontrado no formulário:', user);
-        setFoundUser(user);
+        
+        // Buscar todos os vínculos do usuário
+        const { data: bonds } = await supabase
+          .from('user_bonds')
+          .select('*')
+          .eq('user_id', user.id)
+          .order('active', { ascending: false });
+        
+        setFoundUser({ ...user, all_bonds: bonds || [] });
       } else {
         setError('Usuário não encontrado. Verifique o identificador (matrícula/CPF) e tente novamente.');
       }
@@ -109,12 +118,27 @@ const AddUserForm: React.FC<AddUserFormProps> = ({
           </div>
 
           {foundUser && (
-            <div className="space-y-2 p-4 border rounded-md bg-gray-50">
+            <div className="space-y-2 p-4 border rounded-md bg-muted">
               <h4 className="font-medium">Usuário Encontrado</h4>
               <p><span className="font-medium">Nome:</span> {foundUser.name}</p>
               <p><span className="font-medium">Email:</span> {foundUser.email}</p>
-              {foundUser.identifier && (
-                <p><span className="font-medium">Identificador:</span> {foundUser.identifier}</p>
+              <p><span className="font-medium">Vínculo Ativo:</span> {foundUser.type} - {foundUser.identifier}</p>
+              
+              {/* Mostrar todos os vínculos do usuário */}
+              {foundUser.all_bonds && foundUser.all_bonds.length > 1 && (
+                <div className="mt-2 pt-2 border-t border-border">
+                  <p className="font-medium text-sm mb-1">Outros vínculos:</p>
+                  <ul className="text-sm space-y-1">
+                    {foundUser.all_bonds
+                      .filter((bond: any) => bond.identifier !== foundUser.identifier)
+                      .map((bond: any) => (
+                        <li key={bond.id}>
+                          {bond.type}: {bond.identifier}
+                          {!bond.active && <span className="text-muted-foreground"> (inativo)</span>}
+                        </li>
+                      ))}
+                  </ul>
+                </div>
               )}
             </div>
           )}
