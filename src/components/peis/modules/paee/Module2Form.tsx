@@ -11,6 +11,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { validateCPF } from '@/components/users/userUtils';
 
 interface Module2FormProps {
   data: any;
@@ -271,7 +272,7 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
               <FormField
                 control={form.control}
                 name="cpf_autorizador"
-                render={({ field }) => (
+                render={({ field, fieldState }) => (
                   <FormItem>
                     <FormLabel>CPF *</FormLabel>
                     <FormControl>
@@ -282,6 +283,9 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
                         onChange={(e) => field.onChange(formatCPF(e.target.value))}
                       />
                     </FormControl>
+                    {field.value && !validateCPF(field.value) && (
+                      <p className="text-sm text-destructive">CPF inválido</p>
+                    )}
                   </FormItem>
                 )}
               />

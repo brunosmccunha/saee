@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { InfoIcon } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { validateCPF, validateEmail } from '@/components/users/userUtils';
 
 interface Module3FormProps {
   data: any;
@@ -45,13 +46,15 @@ export const Module3Form: React.FC<Module3FormProps> = ({ data, onSave, paeeId }
   });
 
   useEffect(() => {
-    const fetchStudentBirthDate = async () => {
+    const fetchStudentData = async () => {
       try {
         const { data: paeeData, error } = await supabase
           .from('paees')
           .select(`
             student:users!paees_student_id_fkey(
-              birth_date
+              id,
+              birth_date,
+              identifier
             )
           `)
           .eq('id', paeeId)
@@ -61,17 +64,35 @@ export const Module3Form: React.FC<Module3FormProps> = ({ data, onSave, paeeId }
 
         const student = paeeData.student as any;
         
+        // Preencher data de nascimento e idade
         if (student?.birth_date) {
           form.setValue('data_nascimento', student.birth_date);
           form.setValue('idade', calcularIdade(student.birth_date));
         }
+
+        // Buscar CPF do Módulo 2 (se maior de idade)
+        const { data: module2Data } = await supabase
+          .from('paee_modules')
+          .select('module_data')
+          .eq('paee_id', paeeId)
+          .eq('module_number', 2)
+          .maybeSingle();
+
+        const cpfFromModule2 = (module2Data?.module_data as any)?.cpf_autorizador;
+
+        // Priorizar CPF do Módulo 2, depois do identifier do usuário
+        if (cpfFromModule2 && validateCPF(cpfFromModule2)) {
+          form.setValue('cpf', cpfFromModule2);
+        } else if (student?.identifier && validateCPF(student.identifier.replace(/\D/g, ''))) {
+          form.setValue('cpf', formatCPF(student.identifier));
+        }
       } catch (error) {
-        console.error('Erro ao carregar data de nascimento:', error);
+        console.error('Erro ao carregar dados do estudante:', error);
       }
     };
 
     if (paeeId) {
-      fetchStudentBirthDate();
+      fetchStudentData();
     }
   }, [paeeId]);
 
@@ -230,7 +251,7 @@ export const Module3Form: React.FC<Module3FormProps> = ({ data, onSave, paeeId }
               <FormField
                 control={form.control}
                 name="cpf"
-                render={({ field }) => (
+                render={({ field, fieldState }) => (
                   <FormItem>
                     <FormLabel>CPF *</FormLabel>
                     <FormControl>
@@ -241,6 +262,9 @@ export const Module3Form: React.FC<Module3FormProps> = ({ data, onSave, paeeId }
                         onChange={(e) => field.onChange(formatCPF(e.target.value))}
                       />
                     </FormControl>
+                    {field.value && !validateCPF(field.value) && (
+                      <p className="text-sm text-destructive">CPF inválido</p>
+                    )}
                   </FormItem>
                 )}
               />
@@ -467,12 +491,15 @@ export const Module3Form: React.FC<Module3FormProps> = ({ data, onSave, paeeId }
             <FormField
               control={form.control}
               name="email_pessoal"
-              render={({ field }) => (
+              render={({ field, fieldState }) => (
                 <FormItem>
                   <FormLabel>Email pessoal</FormLabel>
                   <FormControl>
                     <Input {...field} type="email" placeholder="email@exemplo.com" />
                   </FormControl>
+                  {field.value && !validateEmail(field.value) && (
+                    <p className="text-sm text-destructive">E-mail inválido</p>
+                  )}
                 </FormItem>
               )}
             />
@@ -480,12 +507,15 @@ export const Module3Form: React.FC<Module3FormProps> = ({ data, onSave, paeeId }
             <FormField
               control={form.control}
               name="email_institucional"
-              render={({ field }) => (
+              render={({ field, fieldState }) => (
                 <FormItem>
                   <FormLabel>Email institucional *</FormLabel>
                   <FormControl>
                     <Input {...field} type="email" placeholder="email@academico.ifpb.edu.br" />
                   </FormControl>
+                  {field.value && !validateEmail(field.value) && (
+                    <p className="text-sm text-destructive">E-mail inválido</p>
+                  )}
                 </FormItem>
               )}
             />

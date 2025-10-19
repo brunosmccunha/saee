@@ -7,6 +7,7 @@ import { usePAEEModules } from '@/hooks/usePAEEModules';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, ArrowRight, Loader2, AlertTriangle } from 'lucide-react';
+import { toast } from '@/hooks/use-toast';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Menu } from 'lucide-react';
@@ -45,6 +46,29 @@ const PAEEModules: React.FC = () => {
   const canAccessModule = (moduleNumber: number) => {
     if (moduleNumber <= 2) return true;
     return isModule2Authorized();
+  };
+
+  const canFinalizePAEE = () => {
+    // Verificar se todos os módulos estão preenchidos
+    for (let i = 1; i <= 6; i++) {
+      const moduleData = modules?.modules[i]?.data;
+      if (!moduleData || Object.keys(moduleData).length === 0) {
+        return false;
+      }
+    }
+    return true;
+  };
+
+  const handleFinalizePAEE = () => {
+    if (!canFinalizePAEE()) {
+      toast({
+        variant: "destructive",
+        title: "PAEE incompleto",
+        description: "Complete todos os módulos antes de finalizar o PAEE."
+      });
+      return;
+    }
+    navigate(`/pei-modules/${paee_id}`);
   };
 
   const renderModuleContent = () => {
@@ -170,13 +194,23 @@ const PAEEModules: React.FC = () => {
               Módulo Anterior
             </Button>
 
-            <Button
-              onClick={() => setCurrentModule(Math.min(6, currentModule + 1))}
-              disabled={currentModule === 6 || !canAccessModule(currentModule + 1)}
-            >
-              Próximo Módulo
-              <ArrowRight className="ml-2 h-4 w-4" />
-            </Button>
+            {currentModule === 6 ? (
+              <Button
+                onClick={handleFinalizePAEE}
+                className="bg-green-600 hover:bg-green-700 text-white"
+              >
+                Finalizar PAEE e ir para os PEIs
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            ) : (
+              <Button
+                onClick={() => setCurrentModule(Math.min(6, currentModule + 1))}
+                disabled={!canAccessModule(currentModule + 1)}
+              >
+                Próximo Módulo
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            )}
           </div>
         </div>
 

@@ -8,6 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { InfoIcon } from 'lucide-react';
+import { validateCPF, validateEmail } from '@/components/users/userUtils';
 
 interface Module4FormProps {
   data: any;
@@ -182,7 +183,7 @@ export const Module4Form: React.FC<Module4FormProps> = ({ data, onSave }) => {
           <FormField
             control={form.control}
             name={`${prefix}_cpf` as any}
-            render={({ field }) => (
+            render={({ field, fieldState }) => (
               <FormItem>
                 <FormLabel>CPF</FormLabel>
                 <FormControl>
@@ -193,6 +194,9 @@ export const Module4Form: React.FC<Module4FormProps> = ({ data, onSave }) => {
                     onChange={(e) => field.onChange(formatCPF(e.target.value))}
                   />
                 </FormControl>
+                {field.value && !validateCPF(field.value) && (
+                  <p className="text-sm text-destructive">CPF inválido</p>
+                )}
               </FormItem>
             )}
           />
@@ -283,12 +287,15 @@ export const Module4Form: React.FC<Module4FormProps> = ({ data, onSave }) => {
           <FormField
             control={form.control}
             name={`${prefix}_email` as any}
-            render={({ field }) => (
+            render={({ field, fieldState }) => (
               <FormItem>
                 <FormLabel>Email</FormLabel>
                 <FormControl>
                   <Input {...field} type="email" placeholder="email@exemplo.com" />
                 </FormControl>
+                {field.value && !validateEmail(field.value) && (
+                  <p className="text-sm text-destructive">E-mail inválido</p>
+                )}
               </FormItem>
             )}
           />

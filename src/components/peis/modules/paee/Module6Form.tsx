@@ -28,16 +28,16 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave }) => {
   const [currentUser, setCurrentUser] = React.useState<string>('');
 
   const form = useForm({
-    defaultValues: data || {
-      historico_escolar: '',
-      disciplinas_dificuldade: '',
-      disciplinas_desempenho: '',
-      recursos_acessibilidade: [],
-      recurso_outro: '',
-      tecnologia_assistiva_especificar: '',
-      observacoes_pedagogicas: '',
-      data_preenchimento: new Date().toISOString().split('T')[0],
-      responsavel_preenchimento: ''
+    defaultValues: {
+      historico_escolar: data?.historico_escolar || '',
+      disciplinas_dificuldade: data?.disciplinas_dificuldade || '',
+      disciplinas_desempenho: data?.disciplinas_desempenho || '',
+      recursos_acessibilidade: data?.recursos_acessibilidade || [],
+      recurso_outro: data?.recurso_outro || '',
+      tecnologia_assistiva_especificar: data?.tecnologia_assistiva_especificar || '',
+      observacoes_pedagogicas: data?.observacoes_pedagogicas || '',
+      data_preenchimento: data?.data_preenchimento || new Date().toISOString().split('T')[0],
+      responsavel_preenchimento: data?.responsavel_preenchimento || ''
     }
   });
 
