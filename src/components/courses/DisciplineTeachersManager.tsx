@@ -72,11 +72,15 @@ const DisciplineTeachersManager: React.FC<DisciplineTeachersManagerProps> = ({
 
   const loadAvailableUsers = async () => {
     try {
-      // Buscar todos os usuários do tipo "Docente"
+      // Buscar todos os usuários do tipo "Docente" com vínculo ativo
       const { data: allUsers, error: usersError } = await supabase
         .from('users')
-        .select('*')
-        .eq('type', 'Docente');
+        .select(`
+          *,
+          user_bonds!inner(type, active)
+        `)
+        .eq('user_bonds.type', 'Docente')
+        .eq('user_bonds.active', true);
 
       if (usersError) throw usersError;
 
@@ -149,6 +153,37 @@ const DisciplineTeachersManager: React.FC<DisciplineTeachersManagerProps> = ({
 
     setLoading(true);
     try {
+      // Etapa 8.4: Validação de conflito no mesmo curso
+      const { data: disciplineData } = await supabase
+        .from('course_disciplines')
+        .select(`
+          course_semester:course_semesters!inner(
+            course_year:course_years!inner(course_id)
+          )
+        `)
+        .eq('discipline_id', disciplineId)
+        .maybeSingle();
+
+      const courseId = disciplineData?.course_semester?.course_year?.course_id;
+
+      if (courseId) {
+        const { data: isStudent } = await supabase
+          .rpc('user_is_student_in_course', {
+            p_user_id: selectedUserId,
+            p_course_id: courseId
+          });
+
+        if (isStudent) {
+          toast({
+            variant: "destructive",
+            title: "Conflito de vínculo",
+            description: "Este docente é estudante neste curso e não pode ser adicionado à disciplina.",
+          });
+          setLoading(false);
+          return;
+        }
+      }
+
       const { data, error } = await supabase
         .from('user_disciplines')
         .insert({

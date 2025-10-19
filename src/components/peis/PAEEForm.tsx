@@ -122,8 +122,15 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
       // Buscar usuários que estão no perfil "Estudantes"
       const { data, error } = await supabase
         .from('user_profiles')
-        .select('user:users!user_profiles_user_id_fkey(id, name, identifier)')
-        .eq('profile_id', profileData.id);
+        .select(`
+          user:users!user_profiles_user_id_fkey(
+            id, name, identifier,
+            user_bonds!inner(type, active)
+          )
+        `)
+        .eq('profile_id', profileData.id)
+        .eq('user.user_bonds.type', 'Estudante')
+        .eq('user.user_bonds.active', true);
 
       if (error) throw error;
 
@@ -214,6 +221,34 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
         .single();
 
       if (userError) throw userError;
+
+      // Etapa 8.2: Validar conflito ANTES de criar o PAEE
+      const { data: courseYearData } = await supabase
+        .from('course_semesters')
+        .select('course_year:course_years!inner(course_id)')
+        .eq('id', selectedSemester)
+        .single();
+
+      const courseId = courseYearData?.course_year?.course_id;
+
+      // Verificar se o estudante é docente/coordenador neste curso
+      if (courseId) {
+        const { data: isTeacher } = await supabase
+          .rpc('user_is_teacher_in_course', {
+            p_user_id: selectedStudent,
+            p_course_id: courseId
+          });
+
+        if (isTeacher) {
+          toast({
+            variant: "destructive",
+            title: "Conflito de vínculo",
+            description: "Este usuário é docente ou coordenador neste curso e não pode ser adicionado como estudante.",
+          });
+          setIsSubmitting(false);
+          return;
+        }
+      }
 
       // Criar o PAEE
       const { data: paeeData, error: paeeError } = await supabase

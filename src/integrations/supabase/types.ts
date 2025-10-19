@@ -166,6 +166,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "courses_coordenador_id_fkey"
+            columns: ["coordenador_id"]
+            isOneToOne: false
+            referencedRelation: "users_with_active_bond"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "courses_group_id_fkey"
             columns: ["group_id"]
             isOneToOne: false
@@ -276,6 +283,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "paee_modules_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
+            referencedRelation: "users_with_active_bond"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "paee_modules_paee_id_fkey"
             columns: ["paee_id"]
             isOneToOne: false
@@ -331,6 +345,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "paees_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users_with_active_bond"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "paees_group_id_fkey"
             columns: ["group_id"]
             isOneToOne: false
@@ -342,6 +363,13 @@ export type Database = {
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paees_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "users_with_active_bond"
             referencedColumns: ["id"]
           },
         ]
@@ -383,6 +411,13 @@ export type Database = {
             columns: ["last_updated_by"]
             isOneToOne: false
             referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pei_modules_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
+            referencedRelation: "users_with_active_bond"
             referencedColumns: ["id"]
           },
           {
@@ -447,6 +482,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "peis_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users_with_active_bond"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "peis_discipline_id_fkey"
             columns: ["discipline_id"]
             isOneToOne: false
@@ -465,6 +507,13 @@ export type Database = {
             columns: ["teacher_id"]
             isOneToOne: false
             referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peis_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "users_with_active_bond"
             referencedColumns: ["id"]
           },
         ]
@@ -566,6 +615,13 @@ export type Database = {
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "user_bonds_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users_with_active_bond"
+            referencedColumns: ["id"]
+          },
         ]
       }
       user_disciplines: {
@@ -618,6 +674,13 @@ export type Database = {
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "user_disciplines_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users_with_active_bond"
+            referencedColumns: ["id"]
+          },
         ]
       }
       user_profiles: {
@@ -652,6 +715,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_profiles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users_with_active_bond"
             referencedColumns: ["id"]
           },
         ]
@@ -702,17 +772,76 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "users_primary_bond_id_fkey"
+            columns: ["primary_bond_id"]
+            isOneToOne: false
+            referencedRelation: "users_with_active_bond"
+            referencedColumns: ["active_bond_id"]
+          },
+          {
             foreignKeyName: "users_responsible_id_fkey"
             columns: ["responsible_id"]
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "users_with_active_bond"
+            referencedColumns: ["id"]
+          },
         ]
       }
     }
     Views: {
-      [_ in never]: never
+      users_with_active_bond: {
+        Row: {
+          active_bond_id: string | null
+          active_identifier: string | null
+          active_type: string | null
+          birth_date: string | null
+          bond_active: boolean | null
+          created_at: string | null
+          email: string | null
+          id: string | null
+          name: string | null
+          password_hash: string | null
+          primary_bond_id: string | null
+          responsible_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "users_primary_bond_id_fkey"
+            columns: ["primary_bond_id"]
+            isOneToOne: false
+            referencedRelation: "user_bonds"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_primary_bond_id_fkey"
+            columns: ["primary_bond_id"]
+            isOneToOne: false
+            referencedRelation: "users_with_active_bond"
+            referencedColumns: ["active_bond_id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "users_with_active_bond"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       add_all_menu_permissions: {
@@ -765,6 +894,14 @@ export type Database = {
       }
       switch_user_bond: {
         Args: { p_bond_id: string; p_user_id: string }
+        Returns: boolean
+      }
+      user_is_student_in_course: {
+        Args: { p_course_id: string; p_user_id: string }
+        Returns: boolean
+      }
+      user_is_teacher_in_course: {
+        Args: { p_course_id: string; p_user_id: string }
         Returns: boolean
       }
       year_has_semesters: {

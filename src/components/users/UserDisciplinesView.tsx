@@ -20,6 +20,7 @@ import { Label } from '@/components/ui/label';
 import { User } from '@/hooks/useUsers';
 import { useDisciplines, UserDiscipline } from '@/hooks/useDisciplines';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 
 interface UserDisciplinesViewProps {
   user: User;
@@ -33,6 +34,7 @@ export const UserDisciplinesView: React.FC<UserDisciplinesViewProps> = ({
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [selectedDisciplineId, setSelectedDisciplineId] = useState('');
   const [selectedRole, setSelectedRole] = useState('titular');
+  const [isTeacher, setIsTeacher] = useState(false);
   const { toast } = useToast();
 
   const {
@@ -49,8 +51,21 @@ export const UserDisciplinesView: React.FC<UserDisciplinesViewProps> = ({
     !userAssignments.some(assignment => assignment.discipline_id === discipline.id)
   );
 
-  // Verificar se o usuário é docente
-  const isTeacher = user.type.toLowerCase() === 'docente';
+  // Etapa 7: Verificar vínculo ativo do usuário
+  useEffect(() => {
+    const checkTeacherBond = async () => {
+      const { data: activeBond } = await supabase
+        .from('user_bonds')
+        .select('type')
+        .eq('user_id', user.id)
+        .eq('active', true)
+        .maybeSingle();
+
+      setIsTeacher(activeBond?.type?.toLowerCase() === 'docente');
+    };
+
+    checkTeacherBond();
+  }, [user.id]);
 
   const handleAddDiscipline = async () => {
     if (!selectedDisciplineId) return;

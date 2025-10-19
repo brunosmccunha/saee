@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Plus, X, Power, PowerOff, Pencil } from 'lucide-react';
+import { Plus, X, Power, PowerOff, Pencil, AlertCircle } from 'lucide-react';
 import { useUserBonds } from '@/hooks/useUserBonds';
 import { AddBondDialog } from './AddBondDialog';
 import { EditBondDialog } from './EditBondDialog';
@@ -16,6 +16,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 interface UserBondsManagerProps {
   userId: string;
@@ -89,6 +91,20 @@ export const UserBondsManager: React.FC<UserBondsManagerProps> = ({ userId }) =>
           Adicionar
         </Button>
       </div>
+
+      {/* Etapa 9: Feedback visual para múltiplos vínculos */}
+      {bonds.length > 1 && (
+        <Alert>
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Múltiplos vínculos detectados</AlertTitle>
+          <AlertDescription>
+            Este usuário possui {bonds.length} vínculos. Apenas o vínculo <strong>ativo</strong> determina 
+            onde ele pode ser adicionado (PAEEs, disciplinas, coordenações, etc). 
+            <br />
+            <strong>Importante:</strong> Um usuário não pode ser docente e estudante do mesmo curso.
+          </AlertDescription>
+        </Alert>
+      )}
 
       {bonds.length === 0 ? (
         <p className="text-muted-foreground text-sm">Nenhum vínculo cadastrado.</p>

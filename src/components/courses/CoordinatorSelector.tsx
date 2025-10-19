@@ -35,6 +35,7 @@ const CoordinatorSelector = ({ groupId, value, onChange, disabled }: Coordinator
             id,
             name,
             email,
+            user_bonds!inner(type, active),
             user_profiles!inner(
               profiles!inner(
                 name,
@@ -42,7 +43,8 @@ const CoordinatorSelector = ({ groupId, value, onChange, disabled }: Coordinator
               )
             )
           `)
-          .eq('type', 'Docente')
+          .eq('user_bonds.type', 'Docente')
+          .eq('user_bonds.active', true)
           .eq('user_profiles.profiles.name', 'Coordenadores de Cursos')
           .eq('user_profiles.profiles.group_id', groupId);
 
