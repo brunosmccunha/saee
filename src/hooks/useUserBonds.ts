@@ -17,7 +17,7 @@ export const useUserBonds = (userId: string | null) => {
         .from('user_bonds')
         .select('*')
         .eq('user_id', userId)
-        .eq('active', true)
+        .order('active', { ascending: false })
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -181,6 +181,33 @@ export const useUserBonds = (userId: string | null) => {
     }
   };
 
+  const reactivateBond = async (bondId: string) => {
+    try {
+      const { error } = await supabase
+        .from('user_bonds')
+        .update({ active: true })
+        .eq('id', bondId);
+
+      if (error) throw error;
+
+      toast({
+        title: 'Vínculo reativado',
+        description: 'O vínculo foi reativado com sucesso.',
+      });
+
+      await fetchBonds();
+      return true;
+    } catch (error: any) {
+      console.error('Erro ao reativar vínculo:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Erro ao reativar vínculo',
+        description: error.message,
+      });
+      return false;
+    }
+  };
+
   useEffect(() => {
     if (userId) {
       fetchBonds();
@@ -194,6 +221,7 @@ export const useUserBonds = (userId: string | null) => {
     addBond,
     updateBond,
     deactivateBond,
-    removeBond
+    removeBond,
+    reactivateBond
   };
 };
