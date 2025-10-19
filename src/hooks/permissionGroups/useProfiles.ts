@@ -65,12 +65,12 @@ export const useProfiles = (): UseProfilesReturn => {
   };
 
   // Create a new profile
-  const createProfile = async (name: string, groupId: string) => {
+  const createProfile = async (name: string, groupId: string, profileType: 'student' | 'staff') => {
     try {
-      console.log('Criando perfil:', name, 'para o grupo:', groupId);
+      console.log('Criando perfil:', name, 'para o grupo:', groupId, 'tipo:', profileType);
       const { data, error } = await supabase
         .from('profiles')
-        .insert([{ group_id: groupId, name }])
+        .insert([{ group_id: groupId, name, profile_type: profileType }])
         .select();
 
       if (error) {
@@ -97,12 +97,12 @@ export const useProfiles = (): UseProfilesReturn => {
   };
 
   // Update a profile
-  const updateProfile = async (id: string, name: string, groupId: string) => {
+  const updateProfile = async (id: string, name: string, groupId: string, profileType: 'student' | 'staff') => {
     try {
-      console.log('Atualizando perfil:', id, name);
+      console.log('Atualizando perfil:', id, name, 'tipo:', profileType);
       const { data, error } = await supabase
         .from('profiles')
-        .update({ name, updated_at: new Date().toISOString() })
+        .update({ name, profile_type: profileType, updated_at: new Date().toISOString() })
         .eq('id', id)
         .select();
 

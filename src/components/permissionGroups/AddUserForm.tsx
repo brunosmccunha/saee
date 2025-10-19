@@ -48,6 +48,24 @@ const AddUserForm: React.FC<AddUserFormProps> = ({
           .eq('user_id', user.id)
           .order('active', { ascending: false });
         
+        // Validação do tipo de vínculo
+        if (profile) {
+          const isStudentProfile = profile.profile_type === 'student';
+          const isStudentBond = user.type === 'Estudante';
+          
+          if (isStudentProfile && !isStudentBond) {
+            setError('Esta matrícula é de servidor. Use a matrícula de estudante para este perfil.');
+            setIsSearching(false);
+            return;
+          }
+          
+          if (!isStudentProfile && isStudentBond) {
+            setError('Esta matrícula é de estudante. Use a matrícula de servidor (Docente/TAE) para este perfil.');
+            setIsSearching(false);
+            return;
+          }
+        }
+        
         setFoundUser({ ...user, all_bonds: bonds || [] });
       } else {
         setError('Usuário não encontrado. Verifique o identificador (matrícula/CPF) e tente novamente.');

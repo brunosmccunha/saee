@@ -16,7 +16,7 @@ import { Profile, Group } from '@/types/permissionGroups';
 interface ProfileFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (name: string, groupId: string) => Promise<boolean>;
+  onSubmit: (name: string, groupId: string, profileType: 'student' | 'staff') => Promise<boolean>;
   profile?: Profile | null;
   groups: Group[];
 }
@@ -30,15 +30,18 @@ const ProfileForm: React.FC<ProfileFormProps> = ({
 }) => {
   const [name, setName] = useState('');
   const [groupId, setGroupId] = useState('');
+  const [profileType, setProfileType] = useState<'student' | 'staff'>('staff');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (profile) {
       setName(profile.name);
       setGroupId(profile.group_id);
+      setProfileType(profile.profile_type || 'staff');
     } else {
       setName('');
       setGroupId('');
+      setProfileType('staff');
     }
   }, [profile, open]);
 
@@ -46,10 +49,11 @@ const ProfileForm: React.FC<ProfileFormProps> = ({
     if (!name.trim() || !groupId) return;
     
     setIsSubmitting(true);
-    const success = await onSubmit(name, groupId);
+    const success = await onSubmit(name, groupId, profileType);
     if (success) {
       setName('');
       setGroupId('');
+      setProfileType('staff');
       onOpenChange(false);
     }
     setIsSubmitting(false);
@@ -84,6 +88,19 @@ const ProfileForm: React.FC<ProfileFormProps> = ({
                     {group.name}
                   </SelectItem>
                 ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="profileType">Tipo de Perfil *</Label>
+            <Select value={profileType} onValueChange={(value: 'student' | 'staff') => setProfileType(value)}>
+              <SelectTrigger id="profileType">
+                <SelectValue placeholder="Selecione o tipo" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="staff">Servidores (Docente/TAE)</SelectItem>
+                <SelectItem value="student">Estudantes</SelectItem>
               </SelectContent>
             </Select>
           </div>

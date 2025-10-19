@@ -106,14 +106,14 @@ const PermissionGroups: React.FC = () => {
     fetchProfileUsers(updatedProfile.id);
   };
 
-  const handleSaveProfile = async (name: string): Promise<boolean> => {
+  const handleSaveProfile = async (name: string, groupId: string, profileType: 'student' | 'staff'): Promise<boolean> => {
     if (!selectedGroup) return false;
     
     try {
       if (editingProfile) {
-        await updateProfile(editingProfile.id, name, selectedGroup.id);
+        await updateProfile(editingProfile.id, name, selectedGroup.id, profileType);
       } else {
-        await createProfile(name, selectedGroup.id);
+        await createProfile(name, selectedGroup.id, profileType);
       }
       setShowProfileForm(false);
       setEditingProfile(null);

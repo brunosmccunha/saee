@@ -553,6 +553,7 @@ export type Database = {
           group_id: string
           id: string
           name: string
+          profile_type: Database["public"]["Enums"]["profile_type"]
           updated_at: string
         }
         Insert: {
@@ -560,6 +561,7 @@ export type Database = {
           group_id: string
           id?: string
           name: string
+          profile_type?: Database["public"]["Enums"]["profile_type"]
           updated_at?: string
         }
         Update: {
@@ -567,6 +569,7 @@ export type Database = {
           group_id?: string
           id?: string
           name?: string
+          profile_type?: Database["public"]["Enums"]["profile_type"]
           updated_at?: string
         }
         Relationships: [
@@ -944,6 +947,7 @@ export type Database = {
         | "menu_reports"
         | "menu_demands"
         | "menu_settings"
+      profile_type: "student" | "staff"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1106,6 +1110,7 @@ export const Constants = {
         "menu_demands",
         "menu_settings",
       ],
+      profile_type: ["student", "staff"],
     },
   },
 } as const

@@ -43,6 +43,7 @@ export interface Profile {
   id: string;
   group_id: string;
   name: string;
+  profile_type: 'student' | 'staff';
   created_at: string;
   updated_at: string;
   permissions?: Permission[];

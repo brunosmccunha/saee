@@ -15,20 +15,20 @@ const BondSwitcher = ({ bonds, activeBond, onSwitch, loading }: BondSwitcherProp
 
   return (
     <div className="flex items-center gap-2">
-      <RefreshCw className="h-4 w-4 text-muted-foreground" />
+      <RefreshCw className="h-4 w-4 text-muted-foreground hidden sm:block" />
       <Select
         value={activeBond?.id || ''}
         onValueChange={onSwitch}
         disabled={loading}
       >
-        <SelectTrigger className="w-[200px]">
+        <SelectTrigger className="w-[140px] sm:w-[180px] md:w-[200px]">
           <SelectValue placeholder="Selecione um vínculo">
             {activeBond && (
               <div className="flex items-center gap-2">
                 <Badge variant="secondary" className="text-xs">
                   {activeBond.type}
                 </Badge>
-                <span className="text-sm">{activeBond.identifier}</span>
+                <span className="text-sm truncate">{activeBond.identifier}</span>
               </div>
             )}
           </SelectValue>
