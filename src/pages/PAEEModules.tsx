@@ -18,6 +18,7 @@ import { Module3Form } from '@/components/peis/modules/paee/Module3Form';
 import { Module4Form } from '@/components/peis/modules/paee/Module4Form';
 import { Module5Form } from '@/components/peis/modules/paee/Module5Form';
 import { Module6Form } from '@/components/peis/modules/paee/Module6Form';
+import { supabase } from '@/integrations/supabase/client';
 
 const getModuleTitle = (moduleNumber: number): string => {
   const titles: { [key: number]: string } = {
@@ -59,7 +60,90 @@ const PAEEModules: React.FC = () => {
     return true;
   };
 
-  const handleFinalizePAEE = () => {
+  const createPEIsForPAEE = async () => {
+    try {
+      // 1. Buscar o semestre do curso do PAEE
+      const { data: paeeData, error: paeeError } = await supabase
+        .from('paees')
+        .select(`
+          id,
+          course_semester_id,
+          student_id,
+          course_semester:course_semesters(
+            id,
+            course_year:course_years(
+              course:courses(name)
+            )
+          )
+        `)
+        .eq('id', paee_id)
+        .single();
+
+      if (paeeError) throw paeeError;
+
+      // 2. Buscar todas as disciplinas do semestre
+      const { data: disciplines, error: disciplinesError } = await supabase
+        .from('course_disciplines')
+        .select(`
+          discipline_id,
+          discipline:disciplines(id, name, code)
+        `)
+        .eq('course_semester_id', paeeData.course_semester_id);
+
+      if (disciplinesError) throw disciplinesError;
+
+      // 3. Buscar usuário atual
+      const { data: userData } = await supabase.auth.getUser();
+      const { data: currentUser } = await supabase
+        .from('users')
+        .select('id')
+        .eq('email', userData.user?.email)
+        .single();
+
+      // 4. Para cada disciplina, criar um PEI
+      const peisToCreate = [];
+      
+      for (const cd of disciplines || []) {
+        // Buscar docente titular da disciplina
+        const { data: teacher } = await supabase
+          .from('user_disciplines')
+          .select('user_id')
+          .eq('discipline_id', cd.discipline_id)
+          .eq('active', true)
+          .eq('role', 'titular')
+          .maybeSingle();
+
+        peisToCreate.push({
+          paee_id: paee_id,
+          discipline_id: cd.discipline_id,
+          course_semester_id: paeeData.course_semester_id,
+          teacher_id: teacher?.user_id || currentUser?.id,
+          status: 'Em elaboração',
+          needs_pei: true,
+          created_by: currentUser?.id
+        });
+      }
+
+      // 5. Inserir todos os PEIs de uma vez
+      const { error: insertError } = await supabase
+        .from('peis')
+        .insert(peisToCreate);
+
+      if (insertError) throw insertError;
+
+      return true;
+    } catch (error: any) {
+      console.error('Erro ao criar PEIs:', error);
+      toast({
+        variant: "destructive",
+        title: "Erro ao criar PEIs",
+        description: error.message
+      });
+      return false;
+    }
+  };
+
+  const handleFinalizePAEE = async () => {
     if (!canFinalizePAEE()) {
       toast({
         variant: "destructive",
@@ -68,7 +152,29 @@ const PAEEModules: React.FC = () => {
       });
       return;
     }
-    navigate(`/pei-modules/${paee_id}`);
+
+    toast({
+      title: "Criando PEIs...",
+      description: "Aguarde enquanto os PEIs são gerados automaticamente."
+    });
+
+    const success = await createPEIsForPAEE();
+
+    if (success) {
+      await supabase
+        .from('paees')
+        .update({ status: 'Ativo' })
+        .eq('id', paee_id);
+
+      toast({
+        title: "PAEE finalizado!",
+        description: "Os PEIs foram criados com sucesso. Você será redirecionado.",
+      });
+
+      setTimeout(() => {
+        navigate('/peis');
+      }, 1000);
+    }
   };
 
   const renderModuleContent = () => {

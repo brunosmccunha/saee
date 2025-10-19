@@ -6,6 +6,8 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { supabase } from '@/integrations/supabase/client';
 import { Loader2 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { useNavigate } from 'react-router-dom';
 
 interface PAEEDetailsDialogProps {
   open: boolean;
@@ -21,6 +23,8 @@ export const PAEEDetailsDialog: React.FC<PAEEDetailsDialogProps> = ({
   const [loading, setLoading] = useState(true);
   const [paeeData, setPaeeData] = useState<any>(null);
   const [modules, setModules] = useState<any[]>([]);
+  const [peis, setPeis] = useState<any[]>([]);
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (paeeId && open) {
@@ -60,6 +64,19 @@ export const PAEEDetailsDialog: React.FC<PAEEDetailsDialogProps> = ({
 
       if (modulesError) throw modulesError;
       setModules(modulesData || []);
+
+      // Buscar PEIs relacionados
+      const { data: peisData, error: peisError } = await supabase
+        .from('peis')
+        .select(`
+          *,
+          discipline:disciplines(name, code),
+          teacher:users!peis_teacher_id_fkey(name)
+        `)
+        .eq('paee_id', paeeId);
+
+      if (peisError) throw peisError;
+      setPeis(peisData || []);
     } catch (error) {
       console.error('Erro ao carregar dados:', error);
     } finally {
@@ -263,6 +280,43 @@ export const PAEEDetailsDialog: React.FC<PAEEDetailsDialogProps> = ({
                 );
               })}
             </Accordion>
+
+            <Separator />
+
+            {/* PEIs Relacionados */}
+            <div className="space-y-4">
+              <h4 className="font-semibold">PEIs Relacionados</h4>
+              {peis.length > 0 ? (
+                <div className="space-y-2">
+                  {peis.map(pei => (
+                    <div key={pei.id} className="flex items-center justify-between p-3 border rounded">
+                      <div>
+                        <p className="font-medium">{pei.discipline?.name}</p>
+                        <p className="text-sm text-muted-foreground">
+                          Docente: {pei.teacher?.name || 'Não atribuído'}
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          onOpenChange(false);
+                          navigate(`/peis/${pei.id}`);
+                        }}
+                      >
+                        Ver Módulos
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <Alert>
+                  <AlertDescription>
+                    Nenhum PEI foi criado ainda. Finalize todos os módulos do PAEE para gerar os PEIs automaticamente.
+                  </AlertDescription>
+                </Alert>
+              )}
+            </div>
           </div>
         ) : (
           <p className="text-center text-muted-foreground">PAEE não encontrado</p>
