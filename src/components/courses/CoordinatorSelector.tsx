@@ -35,7 +35,7 @@ const CoordinatorSelector = ({ groupId, value, onChange, disabled }: Coordinator
             id,
             name,
             email,
-            user_bonds!inner(type),
+            user_bonds!user_bonds_user_id_fkey!inner(type),
             user_profiles!inner(
               profiles!inner(
                 name,

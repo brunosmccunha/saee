@@ -76,7 +76,7 @@ const DisciplineTeachersManager: React.FC<DisciplineTeachersManagerProps> = ({
         .from('users')
         .select(`
           *,
-          user_bonds!inner(type)
+          user_bonds!user_bonds_user_id_fkey!inner(type)
         `)
         .eq('user_bonds.type', 'Docente');
 
