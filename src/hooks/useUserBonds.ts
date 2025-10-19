@@ -106,6 +106,64 @@ export const useUserBonds = (userId: string | null) => {
     }
   };
 
+  const updateBond = async (bondId: string, type: string, identifier: string) => {
+    try {
+      const { error } = await supabase
+        .from('user_bonds')
+        .update({ 
+          type, 
+          identifier, 
+          updated_at: new Date().toISOString() 
+        })
+        .eq('id', bondId);
+
+      if (error) throw error;
+
+      toast({
+        title: 'Vínculo atualizado',
+        description: 'O vínculo foi atualizado com sucesso.',
+      });
+
+      await fetchBonds();
+      return true;
+    } catch (error: any) {
+      console.error('Erro ao atualizar vínculo:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Erro ao atualizar vínculo',
+        description: error.message,
+      });
+      return false;
+    }
+  };
+
+  const deactivateBond = async (bondId: string) => {
+    try {
+      const { error } = await supabase
+        .from('user_bonds')
+        .update({ active: false })
+        .eq('id', bondId);
+
+      if (error) throw error;
+
+      toast({
+        title: 'Vínculo desativado',
+        description: 'O vínculo foi desativado com sucesso.',
+      });
+
+      await fetchBonds();
+      return true;
+    } catch (error: any) {
+      console.error('Erro ao desativar vínculo:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Erro ao desativar vínculo',
+        description: error.message,
+      });
+      return false;
+    }
+  };
+
   const removeBond = async (bondId: string) => {
     try {
       const { error } = await supabase
@@ -146,6 +204,8 @@ export const useUserBonds = (userId: string | null) => {
     fetchBonds,
     switchBond,
     addBond,
+    updateBond,
+    deactivateBond,
     removeBond
   };
 };

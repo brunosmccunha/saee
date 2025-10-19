@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Plus, X, RefreshCw } from 'lucide-react';
+import { Plus, X, Power, PowerOff, Pencil } from 'lucide-react';
 import { useUserBonds } from '@/hooks/useUserBonds';
 import { AddBondDialog } from './AddBondDialog';
+import { EditBondDialog } from './EditBondDialog';
+import { UserBond } from '@/types/userBonds';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,10 +22,12 @@ interface UserBondsManagerProps {
 }
 
 export const UserBondsManager: React.FC<UserBondsManagerProps> = ({ userId }) => {
-  const { bonds, activeBond, loading, switchBond, addBond, removeBond } = useUserBonds(userId);
+  const { bonds, activeBond, loading, switchBond, addBond, updateBond, deactivateBond, removeBond } = useUserBonds(userId);
   const [showAddDialog, setShowAddDialog] = useState(false);
+  const [showEditDialog, setShowEditDialog] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [bondToDelete, setBondToDelete] = useState<string | null>(null);
+  const [bondToEdit, setBondToEdit] = useState<UserBond | null>(null);
 
   const handleAddBond = async (type: string, identifier: string) => {
     setIsSubmitting(true);
@@ -38,13 +42,35 @@ export const UserBondsManager: React.FC<UserBondsManagerProps> = ({ userId }) =>
     setIsSubmitting(false);
   };
 
+  const handleUpdateBond = async (bondId: string, type: string, identifier: string) => {
+    setIsSubmitting(true);
+    const success = await updateBond(bondId, type, identifier);
+    setIsSubmitting(false);
+    return success;
+  };
+
+  const handleDeactivateBond = async (bondId: string) => {
+    setIsSubmitting(true);
+    const success = await deactivateBond(bondId);
+    setIsSubmitting(false);
+    return success;
+  };
+
   const handleRemoveBond = async () => {
     if (!bondToDelete) return;
     
     setIsSubmitting(true);
-    await removeBond(bondToDelete);
+    const success = await removeBond(bondToDelete);
     setIsSubmitting(false);
-    setBondToDelete(null);
+    
+    if (success) {
+      setBondToDelete(null);
+    }
+  };
+
+  const handleEditClick = (bond: UserBond) => {
+    setBondToEdit(bond);
+    setShowEditDialog(true);
   };
 
   if (loading) {
@@ -54,11 +80,10 @@ export const UserBondsManager: React.FC<UserBondsManagerProps> = ({ userId }) =>
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <h4 className="font-semibold text-lg text-gray-800 border-b pb-2">Vínculos</h4>
+        <h4 className="font-semibold text-lg">Vínculos</h4>
         <Button
           size="sm"
           onClick={() => setShowAddDialog(true)}
-          className="bg-brasil-green hover:bg-brasil-green/90"
         >
           <Plus className="h-3 w-3 mr-1" />
           Adicionar
@@ -69,56 +94,78 @@ export const UserBondsManager: React.FC<UserBondsManagerProps> = ({ userId }) =>
         <p className="text-muted-foreground text-sm">Nenhum vínculo cadastrado.</p>
       ) : (
         <div className="space-y-2">
-          {bonds.map((bond) => (
-            <div 
-              key={bond.id} 
-              className="flex items-center justify-between p-3 border rounded-lg bg-gray-50"
-            >
-              <div className="flex items-center gap-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <Badge 
-                      variant={bond.active ? "default" : "secondary"}
-                      className="text-xs"
-                    >
-                      {bond.type}
-                    </Badge>
+          {bonds.map((bond) => {
+            const canRemove = bonds.length > 1;
+            
+            return (
+              <div 
+                key={bond.id} 
+                className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50 transition-colors"
+              >
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="font-medium text-sm">{bond.type}</span>
                     {bond.active && (
-                      <Badge variant="outline" className="text-xs bg-green-50 text-green-700 border-green-200">
+                      <Badge variant="default" className="text-xs">
                         Ativo
                       </Badge>
                     )}
                   </div>
-                  <span className="text-sm text-gray-600 mt-1 block">
+                  <span className="text-sm text-muted-foreground">
                     {bond.identifier}
                   </span>
                 </div>
-              </div>
-              
-              <div className="flex items-center gap-2">
-                {!bond.active && (
+                
+                <div className="flex items-center gap-2">
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={() => handleSwitchBond(bond.id)}
+                    onClick={() => handleEditClick(bond)}
                     disabled={isSubmitting}
+                    className="h-8"
                   >
-                    <RefreshCw className="h-3 w-3 mr-1" />
-                    Ativar
+                    <Pencil className="h-3 w-3 mr-1" />
+                    Editar
                   </Button>
-                )}
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setBondToDelete(bond.id)}
-                  disabled={isSubmitting || bond.active}
-                  className="text-red-500 hover:text-red-700 hover:bg-red-50"
-                >
-                  <X className="h-3 w-3" />
-                </Button>
+                  
+                  {bond.active ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleDeactivateBond(bond.id)}
+                      disabled={isSubmitting}
+                      className="h-8"
+                    >
+                      <PowerOff className="h-3 w-3 mr-1" />
+                      Desativar
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleSwitchBond(bond.id)}
+                      disabled={isSubmitting}
+                      className="h-8"
+                    >
+                      <Power className="h-3 w-3 mr-1" />
+                      Ativar
+                    </Button>
+                  )}
+                  
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setBondToDelete(bond.id)}
+                    disabled={isSubmitting || !canRemove}
+                    className="h-8 text-red-500 hover:text-red-700 hover:bg-red-50"
+                    title={!canRemove ? "Usuário deve ter pelo menos 1 vínculo" : "Remover vínculo"}
+                  >
+                    <X className="h-3 w-3" />
+                  </Button>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -126,6 +173,17 @@ export const UserBondsManager: React.FC<UserBondsManagerProps> = ({ userId }) =>
         open={showAddDialog}
         onOpenChange={setShowAddDialog}
         onAdd={handleAddBond}
+        isSubmitting={isSubmitting}
+      />
+
+      <EditBondDialog
+        open={showEditDialog}
+        onOpenChange={(open) => {
+          setShowEditDialog(open);
+          if (!open) setBondToEdit(null);
+        }}
+        bond={bondToEdit}
+        onSave={handleUpdateBond}
         isSubmitting={isSubmitting}
       />
 
@@ -138,14 +196,13 @@ export const UserBondsManager: React.FC<UserBondsManagerProps> = ({ userId }) =>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setBondToDelete(null)}>
-              Cancelar
-            </AlertDialogCancel>
-            <AlertDialogAction
+            <AlertDialogCancel disabled={isSubmitting}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction 
               onClick={handleRemoveBond}
+              disabled={isSubmitting}
               className="bg-red-500 hover:bg-red-600"
             >
-              Remover
+              {isSubmitting ? 'Removendo...' : 'Remover'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
