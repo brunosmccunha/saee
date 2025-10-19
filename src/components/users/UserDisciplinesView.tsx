@@ -49,8 +49,8 @@ export const UserDisciplinesView: React.FC<UserDisciplinesViewProps> = ({
     !userAssignments.some(assignment => assignment.discipline_id === discipline.id)
   );
 
-  // Verificar se o usuário é professor
-  const isTeacher = user.type.toLowerCase() === 'professor';
+  // Verificar se o usuário é docente
+  const isTeacher = user.type.toLowerCase() === 'docente';
 
   const handleAddDiscipline = async () => {
     if (!selectedDisciplineId) return;
@@ -60,7 +60,7 @@ export const UserDisciplinesView: React.FC<UserDisciplinesViewProps> = ({
       toast({
         variant: "destructive",
         title: "Acesso negado",
-        description: "Apenas professores podem receber disciplinas.",
+        description: "Apenas docentes podem receber disciplinas.",
       });
       return;
     }
@@ -83,7 +83,7 @@ export const UserDisciplinesView: React.FC<UserDisciplinesViewProps> = ({
       toast({
         variant: "destructive",
         title: "Acesso negado",
-        description: "Apenas professores podem receber disciplinas.",
+        description: "Apenas docentes podem receber disciplinas.",
       });
       return;
     }
@@ -133,10 +133,10 @@ export const UserDisciplinesView: React.FC<UserDisciplinesViewProps> = ({
         )}
       </div>
 
-      {!isTeacher && isEditable && (
-        <div className="p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-          <p className="text-sm text-yellow-800">
-            <strong>Nota:</strong> Apenas professores podem receber disciplinas.
+      {!isTeacher && (
+        <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
+          <p className="text-sm text-blue-800">
+            <strong>ℹ️ Informação:</strong> Este usuário não é docente e não possui disciplinas atribuídas.
           </p>
         </div>
       )}

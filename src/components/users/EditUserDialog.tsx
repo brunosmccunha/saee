@@ -23,6 +23,8 @@ import { ResponsibleSelector } from './ResponsibleSelector';
 import { MinorStudentSelector } from './MinorStudentSelector';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { InfoIcon } from 'lucide-react';
+import { UserBondsManager } from './UserBondsManager';
+import { Separator } from '@/components/ui/separator';
 
 interface EditUserDialogProps {
   open: boolean;
@@ -115,7 +117,7 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={`${isMobile ? 'w-[95vw] max-w-[95vw] max-h-[90vh]' : 'sm:max-w-md'}`}>
+      <DialogContent className={`${isMobile ? 'w-[95vw] max-w-[95vw] max-h-[90vh]' : 'sm:max-w-2xl max-h-[85vh]'} overflow-y-auto`}>
         <DialogHeader>
           <DialogTitle className={isMobile ? 'text-base' : 'text-lg'}>Editar Usuário</DialogTitle>
         </DialogHeader>
@@ -219,6 +221,10 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
               />
             </>
           )}
+
+          <Separator className="my-4" />
+
+          <UserBondsManager userId={user.id} />
         </div>
 
         <DialogFooter className={isMobile ? 'flex-col space-y-2' : ''}>

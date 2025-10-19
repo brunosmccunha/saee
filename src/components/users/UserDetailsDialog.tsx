@@ -75,7 +75,10 @@ export const UserDetailsDialog: React.FC<UserDetailsDialogProps> = ({
             </div>
 
             <div className="space-y-3">
-              <UserDisciplinesView user={user} isEditable={true} />
+              <UserDisciplinesView 
+                user={user} 
+                isEditable={false}
+              />
             </div>
           </div>
         </div>
