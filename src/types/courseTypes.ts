@@ -18,6 +18,7 @@ export interface Course {
     id: string;
     name: string;
     email: string;
+    identifier: string;
   } | null;
   years?: CourseYear[];
 }

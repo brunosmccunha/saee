@@ -337,17 +337,22 @@ export const CourseHierarchyViewer: React.FC<CourseHierarchyViewerProps> = ({
           // Group disciplines by shift
           const disciplinesByShift: { [key: string]: any[] } = {};
           
-          if (semester.disciplines) {
-            semester.disciplines.forEach((cd: any) => {
-              if (cd.discipline) {
-                const shifts = semester.turno || ['Geral'];
-                shifts.forEach((shift: string) => {
-                  if (!disciplinesByShift[shift]) {
-                    disciplinesByShift[shift] = [];
-                  }
-                  disciplinesByShift[shift].push(cd.discipline);
-                });
-              }
+          // Se tem turnos definidos, criar um nó para cada turno
+          const shifts = semester.turno && semester.turno.length > 0 
+            ? semester.turno 
+            : ['Geral'];
+
+          if (semester.disciplines && semester.disciplines.length > 0) {
+            // Para cada turno, adicionar TODAS as disciplinas
+            shifts.forEach((shift: string) => {
+              disciplinesByShift[shift] = semester.disciplines
+                .map((cd: any) => cd.discipline)
+                .filter(Boolean);
+            });
+          } else {
+            // Se não tem disciplinas, criar os turnos vazios
+            shifts.forEach((shift: string) => {
+              disciplinesByShift[shift] = [];
             });
           }
 
@@ -448,9 +453,12 @@ export const CourseHierarchyViewer: React.FC<CourseHierarchyViewerProps> = ({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>
-              Visualizar e Gerenciar Hierarquia: {course?.name}
-            </DialogTitle>
+        <DialogTitle>
+          Curso: {course?.name}
+          {course?.coordenador && (
+            <> - {course.coordenador.name} ({course.coordenador.identifier})</>
+          )}
+        </DialogTitle>
           </DialogHeader>
 
           <div className="space-y-6">
