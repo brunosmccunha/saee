@@ -50,6 +50,19 @@ export const validateModule3 = (data: any): { isValid: boolean; errors: string[]
   if (!data.telefone_contato) errors.push('Telefone para contato é obrigatório');
   if (!data.email) errors.push('E-mail é obrigatório');
   
+  // Validar responsáveis (pelo menos um cadastrado)
+  if (!data.responsaveis || data.responsaveis.length === 0) {
+    errors.push('Cadastre pelo menos um responsável/familiar');
+  } else {
+    // Validar dados de cada responsável
+    data.responsaveis.forEach((resp: any, index: number) => {
+      if (!resp.grau_parentesco) errors.push(`Responsável ${index + 1}: Grau de parentesco é obrigatório`);
+      if (!resp.nome) errors.push(`Responsável ${index + 1}: Nome é obrigatório`);
+      if (!resp.cpf) errors.push(`Responsável ${index + 1}: CPF é obrigatório`);
+      if (!resp.telefone) errors.push(`Responsável ${index + 1}: Telefone é obrigatório`);
+    });
+  }
+  
   // Validações condicionais
   if (data.possui_filhos === 'sim' && !data.quantidade_filhos) {
     errors.push('Informe a quantidade de filhos');
