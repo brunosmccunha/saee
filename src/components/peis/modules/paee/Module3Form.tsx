@@ -2,12 +2,15 @@ import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 import { InfoIcon } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { validateCPF, validateEmail } from '@/components/users/userUtils';
 
 interface Module3FormProps {
   data: any;
@@ -15,33 +18,86 @@ interface Module3FormProps {
   paeeId: string;
 }
 
-const estadosBrasileiros = [
-  'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA',
-  'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'
-];
-
 export const Module3Form: React.FC<Module3FormProps> = ({ data, onSave, paeeId }) => {
   const form = useForm({
     defaultValues: data || {
+      // Informações Pessoais Básicas
+      nome_completo: '',
       data_nascimento: '',
-      idade: '',
-      sexo: '',
-      cpf: '',
-      rg: '',
-      orgao_expedidor: '',
-      naturalidade: '',
-      uf_nascimento: '',
-      cep: '',
-      logradouro: '',
-      numero: '',
-      complemento: '',
-      bairro: '',
-      cidade: '',
-      uf_endereco: '',
-      telefone_residencial: '',
-      celular: '',
-      email_pessoal: '',
-      email_institucional: ''
+      genero: '',
+      telefone_contato: '',
+      email: '',
+      
+      // Situação Familiar e Social
+      possui_filhos: '',
+      quantidade_filhos: '',
+      beneficiario_programa_social: [],
+      beneficiario_outro: '',
+      trabalha: '',
+      horario_trabalho: '',
+      jornada_trabalho: '',
+      dias_trabalho: [],
+      
+      // Mapa de Interesses
+      eu_sou: '',
+      me_sinto_melhor_quando: '',
+      me_preocupa_atualmente: '',
+      perco_calma_quando: '',
+      fico_feliz_quando: '',
+      tenho_medo_de: '',
+      sinto_orgulho_quando: '',
+      tres_palavras: '',
+      gostaria_aprender: '',
+      as_vezes_preocupado: '',
+      gostaria_de_ser: '',
+      fora_escola_gosto: '',
+      faco_melhor: '',
+      me_divirto_quando: '',
+      penso_muito_em: '',
+      aprendo_melhor_quando: '',
+      nao_gosto_de: '',
+      me_sinto_desafiado: '',
+      objetivos_escola: '',
+      meu_sonho: '',
+      objetivo_profissional: '',
+      
+      // Autonomia - Comportamento
+      comportamento_casa: [],
+      comportamento_casa_outro: '',
+      comportamento_responsaveis: [],
+      comportamento_responsaveis_outro: '',
+      comportamento_irmaos: [],
+      comportamento_irmaos_outro: '',
+      comportamento_outras_pessoas: [],
+      comportamento_outras_pessoas_outro: '',
+      comportamento_escola: [],
+      comportamento_escola_outro: '',
+      
+      // Lazer e Sono
+      preferencia_lazer: '',
+      qual_lazer: '',
+      qualidade_sono: '',
+      
+      // Independência nas AVDs
+      alimentar_se: '',
+      dormir: '',
+      acordar: '',
+      locomover_casa: '',
+      utilizar_banheiro: '',
+      escovar_dentes: '',
+      tomar_banho: '',
+      vestir_se: '',
+      estudar: '',
+      organizar_limpar_lar: '',
+      organizar_material_escolar: '',
+      sair_casa_sozinho: '',
+      ir_casa_parentes: '',
+      ir_passeios: '',
+      ir_escola: '',
+      interagir_pares: '',
+      
+      necessita_apoio_outra_atividade: '',
+      qual_atividade_apoio: ''
     }
   });
 
@@ -53,8 +109,9 @@ export const Module3Form: React.FC<Module3FormProps> = ({ data, onSave, paeeId }
           .select(`
             student:users!paees_student_id_fkey(
               id,
+              name,
               birth_date,
-              identifier
+              email
             )
           `)
           .eq('id', paeeId)
@@ -64,28 +121,9 @@ export const Module3Form: React.FC<Module3FormProps> = ({ data, onSave, paeeId }
 
         const student = paeeData.student as any;
         
-        // Preencher data de nascimento e idade
-        if (student?.birth_date) {
-          form.setValue('data_nascimento', student.birth_date);
-          form.setValue('idade', calcularIdade(student.birth_date));
-        }
-
-        // Buscar CPF do Módulo 2 (se maior de idade)
-        const { data: module2Data } = await supabase
-          .from('paee_modules')
-          .select('module_data')
-          .eq('paee_id', paeeId)
-          .eq('module_number', 2)
-          .maybeSingle();
-
-        const cpfFromModule2 = (module2Data?.module_data as any)?.cpf_autorizador;
-
-        // Priorizar CPF do Módulo 2, depois do identifier do usuário
-        if (cpfFromModule2 && validateCPF(cpfFromModule2)) {
-          form.setValue('cpf', cpfFromModule2);
-        } else if (student?.identifier && validateCPF(student.identifier.replace(/\D/g, ''))) {
-          form.setValue('cpf', formatCPF(student.identifier));
-        }
+        if (student?.name) form.setValue('nome_completo', student.name);
+        if (student?.birth_date) form.setValue('data_nascimento', student.birth_date);
+        if (student?.email) form.setValue('email', student.email);
       } catch (error) {
         console.error('Erro ao carregar dados do estudante:', error);
       }
@@ -103,59 +141,10 @@ export const Module3Form: React.FC<Module3FormProps> = ({ data, onSave, paeeId }
     return () => subscription.unsubscribe();
   }, [form.watch, onSave]);
 
-  const formatCPF = (value: string) => {
-    return value
-      .replace(/\D/g, '')
-      .replace(/(\d{3})(\d)/, '$1.$2')
-      .replace(/(\d{3})(\d)/, '$1.$2')
-      .replace(/(\d{3})(\d{1,2})/, '$1-$2')
-      .replace(/(-\d{2})\d+?$/, '$1');
-  };
-
-  const formatCEP = (value: string) => {
-    return value
-      .replace(/\D/g, '')
-      .replace(/(\d{5})(\d)/, '$1-$2')
-      .replace(/(-\d{3})\d+?$/, '$1');
-  };
-
-  const formatPhone = (value: string) => {
-    return value
-      .replace(/\D/g, '')
-      .replace(/(\d{2})(\d)/, '($1) $2')
-      .replace(/(\d{4,5})(\d{4})$/, '$1-$2');
-  };
-
-  const calcularIdade = (dataNascimento: string) => {
-    if (!dataNascimento) return '';
-    const hoje = new Date();
-    const nascimento = new Date(dataNascimento);
-    let idade = hoje.getFullYear() - nascimento.getFullYear();
-    const mes = hoje.getMonth() - nascimento.getMonth();
-    if (mes < 0 || (mes === 0 && hoje.getDate() < nascimento.getDate())) {
-      idade--;
-    }
-    return idade.toString();
-  };
-
-  const buscarCEP = async (cep: string) => {
-    const cepLimpo = cep.replace(/\D/g, '');
-    if (cepLimpo.length !== 8) return;
-
-    try {
-      const response = await fetch(`https://viacep.com.br/ws/${cepLimpo}/json/`);
-      const data = await response.json();
-      
-      if (!data.erro) {
-        form.setValue('logradouro', data.logradouro);
-        form.setValue('bairro', data.bairro);
-        form.setValue('cidade', data.localidade);
-        form.setValue('uf_endereco', data.uf);
-      }
-    } catch (error) {
-      console.error('Erro ao buscar CEP:', error);
-    }
-  };
+  const comportamentoOpcoes = [
+    'Tranquilo(a)', 'Agitado(a)', 'Concentrado(a)', 'Impaciente', 
+    'Alegre', 'Triste', 'Chateado(a)', 'Com Medo', 'Com Vergonha', 'Outro'
+  ];
 
   return (
     <Form {...form}>
@@ -163,373 +152,586 @@ export const Module3Form: React.FC<Module3FormProps> = ({ data, onSave, paeeId }
         <Alert>
           <InfoIcon className="h-4 w-4" />
           <AlertDescription>
-            Complete os dados pessoais do estudante nas abas abaixo.
+            Complete as informações do estudante nas abas abaixo. Os dados são salvos automaticamente.
           </AlertDescription>
         </Alert>
 
-        <Tabs defaultValue="pessoais" className="w-full">
-          <TabsList className="grid w-full grid-cols-3 bg-muted p-1 rounded-lg">
-            <TabsTrigger 
-              value="pessoais"
-              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all"
-            >
-              Dados Pessoais
+        <Tabs defaultValue="informacoes_pessoais" className="w-full">
+          <TabsList className="grid w-full grid-cols-2 bg-muted p-1 rounded-lg">
+            <TabsTrigger value="informacoes_pessoais">
+              Informações Pessoais
             </TabsTrigger>
-            <TabsTrigger 
-              value="endereco"
-              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all"
-            >
-              Endereço
-            </TabsTrigger>
-            <TabsTrigger 
-              value="contato"
-              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all"
-            >
-              Contato
+            <TabsTrigger value="autonomia_avd">
+              Autonomia nas AVDs
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="pessoais" className="space-y-4 mt-4">
-            <div className="grid grid-cols-2 gap-4">
+          {/* ABA 1: Informações Pessoais */}
+          <TabsContent value="informacoes_pessoais" className="space-y-6 mt-4">
+            {/* Dados Pessoais Básicos */}
+            <div className="space-y-4">
+              <h3 className="font-semibold text-lg border-b pb-2">
+                Dados Pessoais do Estudante
+              </h3>
+              
               <FormField
                 control={form.control}
-                name="data_nascimento"
+                name="nome_completo"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Data de nascimento *</FormLabel>
-                    <FormControl>
-                      <Input 
-                        {...field} 
-                        type="date"
-                        onChange={(e) => {
-                          field.onChange(e);
-                          form.setValue('idade', calcularIdade(e.target.value));
-                        }}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="idade"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Idade</FormLabel>
+                    <FormLabel>Nome completo *</FormLabel>
                     <FormControl>
                       <Input {...field} disabled className="bg-muted" />
                     </FormControl>
                   </FormItem>
                 )}
               />
+
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="data_nascimento"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Data de nascimento *</FormLabel>
+                      <FormControl>
+                        <Input {...field} type="date" disabled className="bg-muted" />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="genero"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Gênero *</FormLabel>
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selecione" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="Masculino">Masculino</SelectItem>
+                          <SelectItem value="Feminino">Feminino</SelectItem>
+                          <SelectItem value="Não-binário">Não-binário</SelectItem>
+                          <SelectItem value="Prefiro não informar">Prefiro não informar</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="telefone_contato"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Telefone para contato/Whatsapp *</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="(00) 00000-0000" />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>E-mail *</FormLabel>
+                      <FormControl>
+                        <Input {...field} type="email" disabled className="bg-muted" />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              </div>
             </div>
 
-            <FormField
-              control={form.control}
-              name="sexo"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Sexo *</FormLabel>
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selecione" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="Masculino">Masculino</SelectItem>
-                      <SelectItem value="Feminino">Feminino</SelectItem>
-                      <SelectItem value="Outro">Outro</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </FormItem>
-              )}
-            />
-
-            <div className="grid grid-cols-2 gap-4">
+            {/* Situação Familiar e Social */}
+            <div className="space-y-4 pt-4 border-t">
+              <h3 className="font-semibold text-lg">Situação Familiar e Social</h3>
+              
               <FormField
                 control={form.control}
-                name="cpf"
-                render={({ field, fieldState }) => (
+                name="possui_filhos"
+                render={({ field }) => (
                   <FormItem>
-                    <FormLabel>CPF *</FormLabel>
-                    <FormControl>
-                      <Input 
-                        {...field}
-                        placeholder="000.000.000-00"
-                        maxLength={14}
-                        onChange={(e) => field.onChange(formatCPF(e.target.value))}
-                      />
-                    </FormControl>
-                    {field.value && !validateCPF(field.value) && (
-                      <p className="text-sm text-destructive">CPF inválido</p>
+                    <FormLabel>Possui filhos(as)? *</FormLabel>
+                    <RadioGroup value={field.value} onValueChange={field.onChange}>
+                      <div className="flex items-center space-x-4">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="sim" id="filhos-sim" />
+                          <Label htmlFor="filhos-sim">Sim</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="nao" id="filhos-nao" />
+                          <Label htmlFor="filhos-nao">Não</Label>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                  </FormItem>
+                )}
+              />
+
+              {form.watch('possui_filhos') === 'sim' && (
+                <FormField
+                  control={form.control}
+                  name="quantidade_filhos"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Quantos? *</FormLabel>
+                      <FormControl>
+                        <Input {...field} type="number" min="1" />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              )}
+
+              <FormField
+                control={form.control}
+                name="beneficiario_programa_social"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Beneficiário(a) de algum programa social?</FormLabel>
+                    <div className="space-y-2 mt-2">
+                      {['BPC', 'Auxílio Brasil', 'Outro'].map(option => (
+                        <div key={option} className="flex items-center space-x-2">
+                          <Checkbox
+                            checked={field.value?.includes(option)}
+                            onCheckedChange={(checked) => {
+                              const newValue = checked
+                                ? [...(field.value || []), option]
+                                : field.value?.filter((v: string) => v !== option);
+                              field.onChange(newValue);
+                            }}
+                          />
+                          <Label className="font-normal cursor-pointer">{option}</Label>
+                        </div>
+                      ))}
+                    </div>
+                  </FormItem>
+                )}
+              />
+
+              {form.watch('beneficiario_programa_social')?.includes('Outro') && (
+                <FormField
+                  control={form.control}
+                  name="beneficiario_outro"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Especifique *</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Digite o nome do programa" />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              )}
+
+              <FormField
+                control={form.control}
+                name="trabalha"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Você trabalha? *</FormLabel>
+                    <RadioGroup value={field.value} onValueChange={field.onChange}>
+                      <div className="flex items-center space-x-4">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="sim" id="trabalha-sim" />
+                          <Label htmlFor="trabalha-sim">Sim</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="nao" id="trabalha-nao" />
+                          <Label htmlFor="trabalha-nao">Não</Label>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                  </FormItem>
+                )}
+              />
+
+              {form.watch('trabalha') === 'sim' && (
+                <>
+                  <FormField
+                    control={form.control}
+                    name="horario_trabalho"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Qual horário? *</FormLabel>
+                        <Select value={field.value} onValueChange={field.onChange}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Selecione" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="Matutino">Matutino</SelectItem>
+                            <SelectItem value="Vespertino">Vespertino</SelectItem>
+                            <SelectItem value="Noturno">Noturno</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </FormItem>
                     )}
-                  </FormItem>
-                )}
-              />
+                  />
 
-              <FormField
-                control={form.control}
-                name="rg"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>RG *</FormLabel>
-                    <FormControl>
-                      <Input {...field} placeholder="Digite o RG" />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
+                  <FormField
+                    control={form.control}
+                    name="jornada_trabalho"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Jornada de trabalho *</FormLabel>
+                        <Select value={field.value} onValueChange={field.onChange}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Selecione" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="20h/s">20h/s</SelectItem>
+                            <SelectItem value="30h/s">30h/s</SelectItem>
+                            <SelectItem value="40h/s">40h/s</SelectItem>
+                            <SelectItem value="44h/s">44h/s</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="dias_trabalho"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Quais dias? *</FormLabel>
+                        <div className="grid grid-cols-4 gap-2 mt-2">
+                          {['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'].map(dia => (
+                            <div key={dia} className="flex items-center space-x-2">
+                              <Checkbox
+                                checked={field.value?.includes(dia)}
+                                onCheckedChange={(checked) => {
+                                  const newValue = checked
+                                    ? [...(field.value || []), dia]
+                                    : field.value?.filter((v: string) => v !== dia);
+                                  field.onChange(newValue);
+                                }}
+                              />
+                              <Label className="font-normal cursor-pointer text-sm">{dia}</Label>
+                            </div>
+                          ))}
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                </>
+              )}
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="orgao_expedidor"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Órgão expedidor *</FormLabel>
-                    <FormControl>
-                      <Input {...field} placeholder="Ex: SSP" />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
+            {/* Mapa de Interesses */}
+            <div className="space-y-4 pt-4 border-t">
+              <h3 className="font-semibold text-lg">
+                Perfil Sociocultural - MAPA DE INTERESSE
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                Complete as frases abaixo para nos ajudar a conhecer melhor você:
+              </p>
 
-              <FormField
-                control={form.control}
-                name="uf_nascimento"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>UF de nascimento *</FormLabel>
-                    <Select value={field.value} onValueChange={field.onChange}>
+              {[
+                { name: 'eu_sou', label: 'Eu sou:' },
+                { name: 'me_sinto_melhor_quando', label: 'Eu me sinto melhor quando as pessoas:' },
+                { name: 'me_preocupa_atualmente', label: 'A coisa que mais me preocupa atualmente é:' },
+                { name: 'perco_calma_quando', label: 'Eu perco a calma quando:' },
+                { name: 'fico_feliz_quando', label: 'Fico feliz quando:' },
+                { name: 'tenho_medo_de', label: 'Eu tenho medo de:' },
+                { name: 'sinto_orgulho_quando', label: 'Eu sinto orgulho de mim quando:' },
+                { name: 'tres_palavras', label: 'Três palavras que parecem comigo são:' },
+                { name: 'gostaria_aprender', label: 'Eu gostaria de aprender mais sobre:' },
+                { name: 'as_vezes_preocupado', label: 'Às vezes fico preocupado com:' },
+                { name: 'gostaria_de_ser', label: 'Eu gostaria de ser:' },
+                { name: 'fora_escola_gosto', label: 'Quando não estou na escola eu gosto de:' },
+                { name: 'faco_melhor', label: 'O que eu faço melhor é:' },
+                { name: 'me_divirto_quando', label: 'Eu me divirto quando:' },
+                { name: 'penso_muito_em', label: 'Penso muito em:' },
+                { name: 'aprendo_melhor_quando', label: 'Aprendo melhor quando:' },
+                { name: 'nao_gosto_de', label: 'Eu não gosto de:' },
+                { name: 'me_sinto_desafiado', label: 'Sinto-me desafiado(a) quando:' },
+                { name: 'objetivos_escola', label: 'Meus objetivos na escola/curso são:' },
+                { name: 'meu_sonho', label: 'Meu sonho é:' },
+                { name: 'objetivo_profissional', label: 'Meu objetivo profissional é:' }
+              ].map(({ name, label }) => (
+                <FormField
+                  key={name}
+                  control={form.control}
+                  name={name as any}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{label}</FormLabel>
                       <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
+                        <Textarea {...field} rows={2} placeholder="Digite sua resposta..." />
                       </FormControl>
-                      <SelectContent>
-                        {estadosBrasileiros.map(uf => (
-                          <SelectItem key={uf} value={uf}>{uf}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <FormField
-              control={form.control}
-              name="naturalidade"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Naturalidade *</FormLabel>
-                  <FormControl>
-                    <Input {...field} placeholder="Ex: João Pessoa" />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-          </TabsContent>
-
-          <TabsContent value="endereco" className="space-y-4 mt-4">
-            <FormField
-              control={form.control}
-              name="cep"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>CEP *</FormLabel>
-                  <FormControl>
-                    <Input 
-                      {...field}
-                      placeholder="00000-000"
-                      maxLength={9}
-                      onChange={(e) => {
-                        const formatted = formatCEP(e.target.value);
-                        field.onChange(formatted);
-                        if (formatted.replace(/\D/g, '').length === 8) {
-                          buscarCEP(formatted);
-                        }
-                      }}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="logradouro"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Logradouro *</FormLabel>
-                  <FormControl>
-                    <Input {...field} placeholder="Rua, Avenida, etc." />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="numero"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Número *</FormLabel>
-                    <FormControl>
-                      <Input {...field} placeholder="Nº" />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="complemento"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Complemento</FormLabel>
-                    <FormControl>
-                      <Input {...field} placeholder="Apto, Bloco, etc." />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <FormField
-              control={form.control}
-              name="bairro"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Bairro *</FormLabel>
-                  <FormControl>
-                    <Input {...field} placeholder="Bairro" />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="cidade"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Cidade *</FormLabel>
-                    <FormControl>
-                      <Input {...field} placeholder="Cidade" />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="uf_endereco"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>UF *</FormLabel>
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {estadosBrasileiros.map(uf => (
-                          <SelectItem key={uf} value={uf}>{uf}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </FormItem>
-                )}
-              />
+                    </FormItem>
+                  )}
+                />
+              ))}
             </div>
           </TabsContent>
 
-          <TabsContent value="contato" className="space-y-4 mt-4">
-            <FormField
-              control={form.control}
-              name="telefone_residencial"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Telefone residencial</FormLabel>
-                  <FormControl>
-                    <Input 
-                      {...field}
-                      placeholder="(00) 0000-0000"
-                      maxLength={15}
-                      onChange={(e) => field.onChange(formatPhone(e.target.value))}
+          {/* ABA 2: Autonomia nas AVDs */}
+          <TabsContent value="autonomia_avd" className="space-y-6 mt-4">
+            <Alert>
+              <InfoIcon className="h-4 w-4" />
+              <AlertDescription>
+                Esta seção avalia seu nível de autonomia nas Atividades da Vida Diária (AVD).
+              </AlertDescription>
+            </Alert>
+
+            {/* Comportamento */}
+            <div className="space-y-4">
+              <h3 className="font-semibold text-lg border-b pb-2">Comportamento</h3>
+
+              {[
+                { name: 'comportamento_casa', label: 'Considerando seu comportamento em casa você costuma ser:', outro: 'comportamento_casa_outro' },
+                { name: 'comportamento_responsaveis', label: 'Considerando seu comportamento com seus responsáveis você costuma ser:', outro: 'comportamento_responsaveis_outro' },
+                { name: 'comportamento_irmaos', label: 'Considerando seu comportamento com seus irmãos você costuma ser:', outro: 'comportamento_irmaos_outro' },
+                { name: 'comportamento_outras_pessoas', label: 'Considerando seu comportamento com outras pessoas de sua convivência você costuma ser:', outro: 'comportamento_outras_pessoas_outro' },
+                { name: 'comportamento_escola', label: 'Considerando seu comportamento na escola você costuma ser:', outro: 'comportamento_escola_outro' }
+              ].map(({ name, label, outro }) => (
+                <div key={name} className="space-y-2">
+                  <FormField
+                    control={form.control}
+                    name={name as any}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{label}</FormLabel>
+                        <div className="grid grid-cols-3 gap-2 mt-2">
+                          {comportamentoOpcoes.map(opcao => (
+                            <div key={opcao} className="flex items-center space-x-2">
+                              <Checkbox
+                                checked={field.value?.includes(opcao)}
+                                onCheckedChange={(checked) => {
+                                  const newValue = checked
+                                    ? [...(field.value || []), opcao]
+                                    : field.value?.filter((v: string) => v !== opcao);
+                                  field.onChange(newValue);
+                                }}
+                              />
+                              <Label className="font-normal cursor-pointer text-sm">{opcao}</Label>
+                            </div>
+                          ))}
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+
+                  {form.watch(name as any)?.includes('Outro') && (
+                    <FormField
+                      control={form.control}
+                      name={outro as any}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <Input {...field} placeholder="Especifique..." className="ml-6" />
+                          </FormControl>
+                        </FormItem>
+                      )}
                     />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="celular"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Celular *</FormLabel>
-                  <FormControl>
-                    <Input 
-                      {...field}
-                      placeholder="(00) 00000-0000"
-                      maxLength={15}
-                      onChange={(e) => field.onChange(formatPhone(e.target.value))}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="email_pessoal"
-              render={({ field, fieldState }) => (
-                <FormItem>
-                  <FormLabel>Email pessoal</FormLabel>
-                  <FormControl>
-                    <Input {...field} type="email" placeholder="email@exemplo.com" />
-                  </FormControl>
-                  {field.value && !validateEmail(field.value) && (
-                    <p className="text-sm text-destructive">E-mail inválido</p>
                   )}
-                </FormItem>
-              )}
-            />
+                </div>
+              ))}
+            </div>
 
-            <FormField
-              control={form.control}
-              name="email_institucional"
-              render={({ field, fieldState }) => (
-                <FormItem>
-                  <FormLabel>Email institucional *</FormLabel>
-                  <FormControl>
-                    <Input {...field} type="email" placeholder="email@academico.ifpb.edu.br" />
-                  </FormControl>
-                  {field.value && !validateEmail(field.value) && (
-                    <p className="text-sm text-destructive">E-mail inválido</p>
+            {/* Lazer e Sono */}
+            <div className="space-y-4 pt-4 border-t">
+              <h3 className="font-semibold text-lg">Lazer e Sono</h3>
+
+              <FormField
+                control={form.control}
+                name="preferencia_lazer"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Tem preferência por algum tipo de lazer?</FormLabel>
+                    <RadioGroup value={field.value} onValueChange={field.onChange}>
+                      <div className="flex items-center space-x-4">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="sim" id="lazer-sim" />
+                          <Label htmlFor="lazer-sim">Sim</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="nao" id="lazer-nao" />
+                          <Label htmlFor="lazer-nao">Não</Label>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                  </FormItem>
+                )}
+              />
+
+              {form.watch('preferencia_lazer') === 'sim' && (
+                <FormField
+                  control={form.control}
+                  name="qual_lazer"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Qual?</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Descreva suas preferências de lazer" />
+                      </FormControl>
+                    </FormItem>
                   )}
-                </FormItem>
+                />
               )}
-            />
+
+              <FormField
+                control={form.control}
+                name="qualidade_sono"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Como é o seu sono durante a noite?</FormLabel>
+                    <RadioGroup value={field.value} onValueChange={field.onChange}>
+                      <div className="flex items-center space-x-4">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="bom" id="sono-bom" />
+                          <Label htmlFor="sono-bom">Bom</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="mais_ou_menos" id="sono-medio" />
+                          <Label htmlFor="sono-medio">Mais ou menos</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="ruim" id="sono-ruim" />
+                          <Label htmlFor="sono-ruim">Ruim</Label>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            {/* Independência nas AVDs */}
+            <div className="space-y-4 pt-4 border-t">
+              <h3 className="font-semibold text-lg">
+                Independência nas Atividades da Vida Diária
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                Você tem independência (realiza sozinho(a)) em seus hábitos diários como:
+              </p>
+
+              <div className="space-y-3">
+                {[
+                  { name: 'alimentar_se', label: 'Alimentar-se' },
+                  { name: 'dormir', label: 'Dormir' },
+                  { name: 'acordar', label: 'Acordar' },
+                  { name: 'locomover_casa', label: 'Locomover-se dentro de casa' },
+                  { name: 'utilizar_banheiro', label: 'Utilizar o banheiro' },
+                  { name: 'escovar_dentes', label: 'Escovar os dentes' },
+                  { name: 'tomar_banho', label: 'Tomar banho' },
+                  { name: 'vestir_se', label: 'Vestir-se' },
+                  { name: 'estudar', label: 'Estudar' },
+                  { name: 'organizar_limpar_lar', label: 'Organizar e limpar o seu lar' },
+                  { name: 'organizar_material_escolar', label: 'Organizar seu material escolar' },
+                  { name: 'sair_casa_sozinho', label: 'Sair de casa sozinho' },
+                  { name: 'ir_casa_parentes', label: 'Ir à casa de parentes' },
+                  { name: 'ir_passeios', label: 'Ir à passeios' },
+                  { name: 'ir_escola', label: 'Ir à escola' },
+                  { name: 'interagir_pares', label: 'Interagir com seus pares' }
+                ].map(({ name, label }) => (
+                  <FormField
+                    key={name}
+                    control={form.control}
+                    name={name as any}
+                    render={({ field }) => (
+                      <FormItem>
+                        <div className="flex items-center justify-between">
+                          <FormLabel className="w-1/2">{label}:</FormLabel>
+                          <RadioGroup 
+                            value={field.value} 
+                            onValueChange={field.onChange}
+                            className="flex space-x-4"
+                          >
+                            <div className="flex items-center space-x-2">
+                              <RadioGroupItem value="sim" id={`${name}-sim`} />
+                              <Label htmlFor={`${name}-sim`} className="font-normal">Sim</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                              <RadioGroupItem value="nao" id={`${name}-nao`} />
+                              <Label htmlFor={`${name}-nao`} className="font-normal">Não</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                              <RadioGroupItem value="as_vezes" id={`${name}-as-vezes`} />
+                              <Label htmlFor={`${name}-as-vezes`} className="font-normal">Às vezes</Label>
+                            </div>
+                          </RadioGroup>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* Apoio adicional */}
+            <div className="space-y-4 pt-4 border-t">
+              <FormField
+                control={form.control}
+                name="necessita_apoio_outra_atividade"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      Você necessita de apoio para realizar alguma atividade da vida diária não contemplada aqui?
+                    </FormLabel>
+                    <RadioGroup value={field.value} onValueChange={field.onChange}>
+                      <div className="flex items-center space-x-4">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="sim" id="apoio-sim" />
+                          <Label htmlFor="apoio-sim">Sim</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="nao" id="apoio-nao" />
+                          <Label htmlFor="apoio-nao">Não</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="as_vezes" id="apoio-as-vezes" />
+                          <Label htmlFor="apoio-as-vezes">Às vezes</Label>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                  </FormItem>
+                )}
+              />
+
+              {(form.watch('necessita_apoio_outra_atividade') === 'sim' || 
+                form.watch('necessita_apoio_outra_atividade') === 'as_vezes') && (
+                <FormField
+                  control={form.control}
+                  name="qual_atividade_apoio"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Qual?</FormLabel>
+                      <FormControl>
+                        <Textarea {...field} rows={3} placeholder="Descreva as atividades..." />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              )}
+            </div>
           </TabsContent>
         </Tabs>
 
-        <div className="pt-4 border-t">
-          <Alert>
-            <InfoIcon className="h-4 w-4" />
-            <AlertDescription>
-              Os dados são salvos automaticamente a cada alteração.
-            </AlertDescription>
-          </Alert>
-        </div>
+        <Alert>
+          <InfoIcon className="h-4 w-4" />
+          <AlertDescription>
+            Os dados são salvos automaticamente conforme você preenche.
+          </AlertDescription>
+        </Alert>
       </div>
     </Form>
   );

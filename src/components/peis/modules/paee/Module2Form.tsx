@@ -344,6 +344,48 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
                     return;
                   }
                   
+                  // Validar se a assinatura corresponde ao nome (com 80% de similaridade)
+                  const calcularSimilaridade = (str1: string, str2: string): number => {
+                    const s1 = str1.toLowerCase().trim();
+                    const s2 = str2.toLowerCase().trim();
+                    
+                    if (s1 === s2) return 100;
+                    
+                    const longer = s1.length > s2.length ? s1 : s2;
+                    const shorter = s1.length > s2.length ? s2 : s1;
+                    
+                    if (longer.length === 0) return 100;
+                    
+                    const editDistance = [...longer].reduce((acc, char, i) => 
+                      acc + (char !== shorter[i] ? 1 : 0), 0
+                    );
+                    
+                    return ((longer.length - editDistance) / longer.length) * 100;
+                  };
+                  
+                  const nomeNormalizado = formData.nome_autorizador.trim();
+                  const assinaturaNormalizada = formData.assinatura.trim();
+                  const similaridade = calcularSimilaridade(nomeNormalizado, assinaturaNormalizada);
+                  
+                  if (similaridade < 80) {
+                    toast({
+                      variant: "destructive",
+                      title: "Assinatura inválida",
+                      description: "A assinatura digital deve corresponder ao nome do autorizador."
+                    });
+                    return;
+                  }
+                  
+                  // Validar CPF
+                  if (!validateCPF(formData.cpf_autorizador)) {
+                    toast({
+                      variant: "destructive",
+                      title: "CPF inválido",
+                      description: "Por favor, verifique o CPF informado."
+                    });
+                    return;
+                  }
+                  
                   await onSave(formData);
                   
                   toast({

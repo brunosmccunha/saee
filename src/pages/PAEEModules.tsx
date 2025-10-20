@@ -41,7 +41,21 @@ const PAEEModules: React.FC = () => {
 
   const isModule2Authorized = () => {
     const module2Data = modules?.modules[2]?.data;
-    return module2Data?.autoriza_avaliacao === 'sim';
+    
+    // Verificar se autorizou
+    if (module2Data?.autoriza_avaliacao !== 'sim') {
+      return false;
+    }
+    
+    // Verificar se a autorização foi CONFIRMADA (todos os campos preenchidos)
+    const isComplete = 
+      module2Data?.nome_autorizador &&
+      module2Data?.cpf_autorizador &&
+      module2Data?.grau_parentesco &&
+      module2Data?.data_autorizacao &&
+      module2Data?.assinatura;
+    
+    return !!isComplete;
   };
 
   const canAccessModule = (moduleNumber: number) => {

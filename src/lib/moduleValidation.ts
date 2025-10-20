@@ -43,21 +43,61 @@ export const validateModule2 = (data: any): { isValid: boolean; errors: string[]
 export const validateModule3 = (data: any): { isValid: boolean; errors: string[] } => {
   const errors: string[] = [];
   
-  // Dados pessoais
+  // Validações básicas obrigatórias
+  if (!data.nome_completo) errors.push('Nome completo é obrigatório');
   if (!data.data_nascimento) errors.push('Data de nascimento é obrigatória');
-  if (!data.sexo) errors.push('Sexo é obrigatório');
-  if (!data.cpf) errors.push('CPF é obrigatório');
+  if (!data.genero) errors.push('Gênero é obrigatório');
+  if (!data.telefone_contato) errors.push('Telefone para contato é obrigatório');
+  if (!data.email) errors.push('E-mail é obrigatório');
   
-  // Endereço
-  if (!data.cep) errors.push('CEP é obrigatório');
-  if (!data.logradouro) errors.push('Logradouro é obrigatório');
-  if (!data.numero) errors.push('Número é obrigatório');
-  if (!data.bairro) errors.push('Bairro é obrigatório');
-  if (!data.cidade) errors.push('Cidade é obrigatória');
-  if (!data.uf) errors.push('UF é obrigatório');
+  // Validações condicionais
+  if (data.possui_filhos === 'sim' && !data.quantidade_filhos) {
+    errors.push('Informe a quantidade de filhos');
+  }
   
-  // Contato
-  if (!data.celular) errors.push('Celular é obrigatório');
+  if (data.beneficiario_programa_social?.includes('Outro') && !data.beneficiario_outro) {
+    errors.push('Especifique qual programa social');
+  }
+  
+  if (data.trabalha === 'sim') {
+    if (!data.horario_trabalho) errors.push('Informe o horário de trabalho');
+    if (!data.jornada_trabalho) errors.push('Informe a jornada de trabalho');
+    if (!data.dias_trabalho || data.dias_trabalho.length === 0) {
+      errors.push('Informe os dias de trabalho');
+    }
+  }
+  
+  // Validar mapa de interesses (pelo menos alguns campos preenchidos)
+  const mapaFields = [
+    'eu_sou', 'fico_feliz_quando', 'aprendo_melhor_quando', 
+    'objetivos_escola', 'meu_sonho', 'objetivo_profissional'
+  ];
+  const mapaPreenchido = mapaFields.some(field => data[field]);
+  if (!mapaPreenchido) {
+    errors.push('Preencha pelo menos alguns campos do Mapa de Interesses');
+  }
+  
+  // Validar comportamento (pelo menos um contexto preenchido)
+  const comportamentoFields = [
+    'comportamento_casa', 'comportamento_responsaveis', 
+    'comportamento_escola'
+  ];
+  const comportamentoPreenchido = comportamentoFields.some(field => 
+    data[field] && data[field].length > 0
+  );
+  if (!comportamentoPreenchido) {
+    errors.push('Preencha pelo menos um contexto de comportamento');
+  }
+  
+  // Validar AVDs (pelo menos metade preenchida)
+  const avdFields = [
+    'alimentar_se', 'dormir', 'acordar', 'utilizar_banheiro', 
+    'tomar_banho', 'vestir_se', 'estudar', 'ir_escola'
+  ];
+  const avdPreenchidas = avdFields.filter(field => data[field]).length;
+  if (avdPreenchidas < avdFields.length / 2) {
+    errors.push('Preencha pelo menos metade das atividades de vida diária');
+  }
   
   return { isValid: errors.length === 0, errors };
 };

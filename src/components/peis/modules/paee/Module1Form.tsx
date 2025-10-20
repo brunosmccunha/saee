@@ -142,12 +142,13 @@ export const Module1Form: React.FC<Module1FormProps> = ({ data, onSave, paeeId }
                     <SelectValue placeholder="Selecione" />
                   </SelectTrigger>
                 </FormControl>
-                <SelectContent>
-                  <SelectItem value="Ativo">Ativo</SelectItem>
-                  <SelectItem value="Trancado">Trancado</SelectItem>
-                  <SelectItem value="Evadido">Evadido</SelectItem>
-                  <SelectItem value="Desligado">Desligado</SelectItem>
-                </SelectContent>
+            <SelectContent>
+              <SelectItem value="Ativo">Ativo</SelectItem>
+              <SelectItem value="Trancado">Trancado</SelectItem>
+              <SelectItem value="Evadido">Evadido</SelectItem>
+              <SelectItem value="Desligado">Desligado</SelectItem>
+              <SelectItem value="Concluído">Concluído</SelectItem>
+            </SelectContent>
               </Select>
             </FormItem>
           )}
