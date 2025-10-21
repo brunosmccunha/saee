@@ -118,13 +118,21 @@ export const validateModule3 = (data: any): { isValid: boolean; errors: string[]
 export const validateModule4 = (data: any): { isValid: boolean; errors: string[] } => {
   const errors: string[] = [];
   
-  // Validar pelo menos um responsável (pai, mãe ou outro)
-  const hasPai = data.pai_nome && data.pai_cpf;
-  const hasMae = data.mae_nome && data.mae_cpf;
-  const hasOutro = data.outro_nome && data.outro_cpf;
-  
-  if (!hasPai && !hasMae && !hasOutro) {
-    errors.push('É necessário cadastrar pelo menos um responsável (pai, mãe ou outro)');
+  if (!data.responsavel1_nome) errors.push('Nome do responsável 1 é obrigatório');
+  if (data.possui_irmaos === 'sim' && !data.quantidade_irmaos) {
+    errors.push('Informe a quantidade de irmãos');
+  }
+  if (data.identificacao_familiar === 'sim' && !data.identificacao_quem) {
+    errors.push('Informe com quem o estudante se identifica');
+  }
+  if (data.relacao_negativa === 'sim' && !data.relacao_negativa_quem) {
+    errors.push('Informe com quem o estudante não se dá bem');
+  }
+  if (data.acompanhamento_psicologico === 'sim' && !data.acompanhamento_grau_parentesco) {
+    errors.push('Informe o grau de parentesco de quem faz acompanhamento');
+  }
+  if (data.acesso_outras_fontes && data.acesso_outras_fontes !== 'nunca' && !data.acesso_outras_qual) {
+    errors.push('Especifique quais outras fontes de informação');
   }
   
   return { isValid: errors.length === 0, errors };
