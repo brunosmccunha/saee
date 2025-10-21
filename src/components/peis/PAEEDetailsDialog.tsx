@@ -1,13 +1,21 @@
-import React, { useEffect, useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { supabase } from '@/integrations/supabase/client';
-import { Loader2 } from 'lucide-react';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Loader2, Home, User, GraduationCap, Laptop, Palette, Smile, MessageSquare, FileText, Baby } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 interface PAEEDetailsDialogProps {
   open: boolean;
@@ -15,70 +23,74 @@ interface PAEEDetailsDialogProps {
   paeeId: string;
 }
 
-export const PAEEDetailsDialog: React.FC<PAEEDetailsDialogProps> = ({
-  open,
-  onOpenChange,
-  paeeId
-}) => {
+export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDialogProps) {
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [paeeData, setPaeeData] = useState<any>(null);
-  const [modules, setModules] = useState<any[]>([]);
+  const [modules, setModules] = useState<any>({});
   const [peis, setPeis] = useState<any[]>([]);
-  const navigate = useNavigate();
 
   useEffect(() => {
-    if (paeeId && open) {
+    if (open && paeeId) {
       fetchData();
     }
   }, [paeeId, open]);
 
   const fetchData = async () => {
-    setLoading(true);
     try {
-      // Buscar dados do PAEE
+      setLoading(true);
+
+      // Fetch PAEE data
       const { data: paee, error: paeeError } = await supabase
-        .from('paees')
+        .from("paees")
         .select(`
           *,
-          student:users!paees_student_id_fkey(name, identifier, birth_date),
+          student:users!paees_student_id_fkey(id, name, email, birth_date),
           course_semester:course_semesters(
+            id,
             semester,
+            turno,
             course_year:course_years(
+              id,
               year,
-              course:courses(name)
+              course:courses(id, name)
             )
           )
         `)
-        .eq('id', paeeId)
+        .eq("id", paeeId)
         .single();
 
       if (paeeError) throw paeeError;
       setPaeeData(paee);
 
-      // Buscar módulos
+      // Fetch modules
       const { data: modulesData, error: modulesError } = await supabase
-        .from('paee_modules')
-        .select('*')
-        .eq('paee_id', paeeId)
-        .order('module_number');
+        .from("paee_modules")
+        .select("*")
+        .eq("paee_id", paeeId);
 
       if (modulesError) throw modulesError;
-      setModules(modulesData || []);
 
-      // Buscar PEIs relacionados
+      const modulesMap = modulesData.reduce((acc: any, module: any) => {
+        acc[module.module_number] = module;
+        return acc;
+      }, {});
+      setModules(modulesMap);
+
+      // Fetch PEIs
       const { data: peisData, error: peisError } = await supabase
-        .from('peis')
+        .from("peis")
         .select(`
           *,
-          discipline:disciplines(name, code),
+          discipline:disciplines(name),
           teacher:users!peis_teacher_id_fkey(name)
         `)
-        .eq('paee_id', paeeId);
+        .eq("paee_id", paeeId);
 
       if (peisError) throw peisError;
       setPeis(peisData || []);
     } catch (error) {
-      console.error('Erro ao carregar dados:', error);
+      console.error("Error fetching PAEE details:", error);
     } finally {
       setLoading(false);
     }
@@ -86,242 +98,811 @@ export const PAEEDetailsDialog: React.FC<PAEEDetailsDialogProps> = ({
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'Ativo':
-        return 'bg-green-100 text-green-800';
-      case 'Em elaboração':
-        return 'bg-blue-100 text-blue-800';
-      case 'Em revisão':
-        return 'bg-yellow-100 text-yellow-800';
-      case 'Não autorizado':
-        return 'bg-red-100 text-red-800';
-      case 'Inativo':
-        return 'bg-gray-100 text-gray-800';
+      case "Finalizado":
+      case "Ativo":
+        return "bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/20";
+      case "Em elaboração":
+        return "bg-yellow-500/10 text-yellow-700 dark:text-yellow-400 border-yellow-500/20";
       default:
-        return 'bg-gray-100 text-gray-800';
+        return "bg-gray-500/10 text-gray-700 dark:text-gray-400 border-gray-500/20";
     }
   };
 
+  const getSectionBadge = (data: any, fields: string[]) => {
+    const filled = fields.filter(field => {
+      const value = data?.[field];
+      return value !== null && value !== undefined && value !== '' && value !== false;
+    }).length;
+    
+    if (filled === 0) return null;
+    if (filled === fields.length) {
+      return <Badge className="ml-2 bg-green-500/10 text-green-700 border-green-500/20">{filled}/{fields.length}</Badge>;
+    }
+    return <Badge className="ml-2 bg-yellow-500/10 text-yellow-700 border-yellow-500/20">{filled}/{fields.length}</Badge>;
+  };
+
+  const formatDate = (date: string) => {
+    if (!date) return "Não informado";
+    return new Date(date).toLocaleDateString('pt-BR');
+  };
+
+  const formatArray = (arr: any[]) => {
+    if (!arr || arr.length === 0) return "Não informado";
+    return arr.join(", ");
+  };
+
+  const renderField = (label: string, value: any) => {
+    if (value === null || value === undefined || value === '' || value === false) return null;
+    
+    return (
+      <div className="space-y-1">
+        <p className="text-sm font-medium text-muted-foreground">{label}</p>
+        <p className="text-sm">{typeof value === 'boolean' ? 'Sim' : value}</p>
+      </div>
+    );
+  };
+
+  const renderModule4 = (data: any) => {
+    if (!data || Object.keys(data).length === 0) {
+      return <p className="text-sm text-muted-foreground">Módulo não preenchido</p>;
+    }
+
+    return (
+      <Accordion type="single" collapsible className="w-full">
+        {/* Aba 1: Perfil Sociocultural */}
+        <AccordionItem value="aba1">
+          <AccordionTrigger>
+            <div className="flex items-center">
+              <Home className="h-4 w-4 mr-2" />
+              Perfil Sociocultural da Família
+              {getSectionBadge(data, ['responsavel1_nome', 'responsavel1_parentesco', 'responsavel1_reside_estudante'])}
+            </div>
+          </AccordionTrigger>
+          <AccordionContent>
+            <div className="space-y-6">
+              {/* Dados do Responsável 1 */}
+              <div>
+                <h4 className="font-semibold mb-3 flex items-center">
+                  <User className="h-4 w-4 mr-2" />
+                  Dados do Responsável 1
+                </h4>
+                <div className="grid grid-cols-2 gap-4">
+                  {renderField("Nome", data.responsavel1_nome)}
+                  {renderField("Parentesco", data.responsavel1_parentesco)}
+                  {renderField("Reside com estudante", data.responsavel1_reside_estudante)}
+                  {renderField("Gênero", data.responsavel1_genero === 'outro' ? data.responsavel1_genero_outro : data.responsavel1_genero)}
+                  {renderField("Data de Nascimento", formatDate(data.responsavel1_data_nascimento))}
+                  {renderField("Naturalidade", data.responsavel1_naturalidade)}
+                  {renderField("Nacionalidade", data.responsavel1_nacionalidade)}
+                  {renderField("Escolaridade", data.responsavel1_escolaridade)}
+                  {renderField("Ocupação", data.responsavel1_ocupacao)}
+                  {renderField("RG", data.responsavel1_rg)}
+                  {renderField("CPF", data.responsavel1_cpf)}
+                  {renderField("Telefone", data.responsavel1_telefone)}
+                  {renderField("E-mail", data.responsavel1_email)}
+                  {renderField("CEP", data.responsavel1_cep)}
+                  {renderField("Logradouro", data.responsavel1_logradouro)}
+                  {renderField("Bairro", data.responsavel1_bairro)}
+                  {renderField("Cidade", data.responsavel1_cidade)}
+                  {renderField("UF", data.responsavel1_uf)}
+                </div>
+              </div>
+
+              {/* Convivência Familiar */}
+              {(data.mora_com || data.quantidade_pessoas_casa || data.irmao_afinidade) && (
+                <div>
+                  <h4 className="font-semibold mb-3">Convivência Familiar</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    {renderField("Mora com", formatArray(data.mora_com))}
+                    {renderField("Quantidade de pessoas em casa", data.quantidade_pessoas_casa)}
+                    {renderField("Irmão de afinidade", data.irmao_afinidade)}
+                    {data.irmao_afinidade === 'sim' && renderField("Gênero do irmão", data.irmao_afinidade_genero === 'outro' ? data.irmao_afinidade_genero_outro : data.irmao_afinidade_genero)}
+                  </div>
+                </div>
+              )}
+
+              {/* Histórico de Saúde Familiar */}
+              {(data.historico_deficiencia_familia || data.historico_qual) && (
+                <div>
+                  <h4 className="font-semibold mb-3">Histórico de Saúde Familiar</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    {renderField("Histórico de deficiência na família", data.historico_deficiencia_familia)}
+                    {renderField("Qual deficiência", data.historico_qual)}
+                    {renderField("Parentesco", data.historico_parentesco)}
+                  </div>
+                </div>
+              )}
+
+              {/* Perfil Sociocultural */}
+              {(data.renda_familiar || data.beneficios_sociais) && (
+                <div>
+                  <h4 className="font-semibold mb-3">Perfil Sociocultural</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    {renderField("Renda familiar", data.renda_familiar)}
+                    {renderField("Benefícios sociais", formatArray(data.beneficios_sociais))}
+                    {renderField("Religião", data.religiao)}
+                    {renderField("Praticante", data.praticante)}
+                    {renderField("Participação religiosa", data.participacao_religiosa)}
+                  </div>
+                </div>
+              )}
+
+              {/* Acesso à Informação */}
+              {(data.acesso_internet || data.dispositivos) && (
+                <div>
+                  <h4 className="font-semibold mb-3">Acesso à Informação</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    {renderField("Acesso à internet", data.acesso_internet)}
+                    {renderField("Dispositivos", formatArray(data.dispositivos))}
+                  </div>
+                </div>
+              )}
+
+              {/* Condições de Moradia */}
+              {(data.tipo_moradia || data.num_comodos) && (
+                <div>
+                  <h4 className="font-semibold mb-3">Condições de Moradia</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    {renderField("Tipo de moradia", data.tipo_moradia)}
+                    {renderField("Número de cômodos", data.num_comodos)}
+                    {renderField("Estudante tem quarto", data.estudante_tem_quarto)}
+                    {renderField("Saneamento básico", data.saneamento_basico)}
+                    {renderField("Energia elétrica", data.energia_eletrica)}
+                    {renderField("Coleta de lixo", data.coleta_lixo)}
+                    {renderField("Água encanada", data.agua_encanada)}
+                    {renderField("Zona", data.zona)}
+                  </div>
+                </div>
+              )}
+            </div>
+          </AccordionContent>
+        </AccordionItem>
+
+        {/* Aba 2: Desenvolvimento do Estudante */}
+        <AccordionItem value="aba2">
+          <AccordionTrigger>
+            <div className="flex items-center">
+              <Baby className="h-4 w-4 mr-2" />
+              Desenvolvimento do Estudante
+              {getSectionBadge(data, ['gestacao_planejada', 'tipo_parto', 'teve_complicacoes'])}
+            </div>
+          </AccordionTrigger>
+          <AccordionContent>
+            <div className="space-y-6">
+              {/* Primeiros Anos */}
+              {(data.gestacao_planejada || data.tipo_parto) && (
+                <div>
+                  <h4 className="font-semibold mb-3">Primeiros Anos</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    {renderField("Gestação planejada", data.gestacao_planejada)}
+                    {renderField("Tipo de parto", data.tipo_parto)}
+                    {renderField("Teve complicações", data.teve_complicacoes)}
+                    {renderField("Quais complicações", data.complicacoes_quais)}
+                    {renderField("Amamentação", data.amamentacao)}
+                    {renderField("Tempo de amamentação", data.tempo_amamentacao)}
+                    {renderField("Desenvolvimento motor", data.desenvolvimento_motor)}
+                    {renderField("Observações desenvolvimento", data.desenvolvimento_observacoes)}
+                  </div>
+                </div>
+              )}
+
+              {/* Responsável pelos Cuidados */}
+              {(data.responsavel_cuidados || data.auxilio_cuidados) && (
+                <div>
+                  <h4 className="font-semibold mb-3">Responsável pelos Cuidados</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    {renderField("Responsável pelos cuidados", data.responsavel_cuidados)}
+                    {renderField("Auxílio nos cuidados", data.auxilio_cuidados)}
+                    {renderField("Quem auxilia", data.auxilio_quem)}
+                    {renderField("Criança fica sozinha", data.crianca_sozinha)}
+                    {renderField("Tempo sozinha", data.tempo_sozinha)}
+                  </div>
+                </div>
+              )}
+
+              {/* Condições de Saúde */}
+              {(data.condicoes_saude || data.tipo_deficiencia_tea) && (
+                <div>
+                  <h4 className="font-semibold mb-3">Condições de Saúde Geral</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    {renderField("Condições de saúde", formatArray(data.condicoes_saude))}
+                    {renderField("Tipo de deficiência/TEA", data.tipo_deficiencia_tea)}
+                    {renderField("Diagnóstico de deficiência/TEA", data.diagnostico_deficiencia_tea)}
+                    {renderField("Outra hipótese diagnóstica", data.outra_hipotese_diagnostica)}
+                    {renderField("Qual outra hipótese", data.outra_hipotese_qual)}
+                    {renderField("Outras condições", data.outras_condicoes)}
+                  </div>
+                </div>
+              )}
+
+              {/* Medicação */}
+              {(data.faz_uso_medicacao) && (
+                <div>
+                  <h4 className="font-semibold mb-3">Medicação</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    {renderField("Faz uso de medicação", data.faz_uso_medicacao)}
+                    {renderField("Quais medicações", data.medicacoes_quais)}
+                  </div>
+                </div>
+              )}
+
+              {/* Acompanhamento Terapêutico */}
+              {(data.acompanhamento_terapeutico) && (
+                <div>
+                  <h4 className="font-semibold mb-3">Acompanhamento Terapêutico</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    {renderField("Acompanhamento terapêutico", data.acompanhamento_terapeutico)}
+                    {renderField("Tipos de terapia", formatArray(data.tipos_terapia))}
+                    {renderField("Local do acompanhamento", data.local_acompanhamento)}
+                  </div>
+                </div>
+              )}
+            </div>
+          </AccordionContent>
+        </AccordionItem>
+
+        {/* Aba 3: Considerações sobre Escolarização */}
+        <AccordionItem value="aba3">
+          <AccordionTrigger>
+            <div className="flex items-center">
+              <GraduationCap className="h-4 w-4 mr-2" />
+              Considerações sobre Escolarização
+              {getSectionBadge(data, ['expectativas_familia', 'participacao_vida_escolar'])}
+            </div>
+          </AccordionTrigger>
+          <AccordionContent>
+            <div className="space-y-6">
+              {/* Expectativas */}
+              {(data.expectativas_familia || data.participacao_vida_escolar) && (
+                <div>
+                  <h4 className="font-semibold mb-3">Expectativas e Participação</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    {renderField("Expectativas da família", data.expectativas_familia)}
+                    {renderField("Participação na vida escolar", data.participacao_vida_escolar)}
+                    {renderField("Conhece direitos PcD", data.conhece_direitos_pcd)}
+                    {renderField("Conhece PAEE/PEI", data.conhece_paee_pei)}
+                  </div>
+                </div>
+              )}
+
+              {/* Interesses */}
+              {(data.interesses_estudante || data.habilidades_estudante) && (
+                <div>
+                  <h4 className="font-semibold mb-3">Interesses e Habilidades</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    {renderField("Interesses do estudante", data.interesses_estudante)}
+                    {renderField("Habilidades do estudante", data.habilidades_estudante)}
+                    {renderField("Dificuldades do estudante", data.dificuldades_estudante)}
+                  </div>
+                </div>
+              )}
+
+              {/* Desejos */}
+              {(data.desejos_familia || data.objetivos_familia) && (
+                <div>
+                  <h4 className="font-semibold mb-3">Desejos e Objetivos</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    {renderField("Desejos da família", data.desejos_familia)}
+                    {renderField("Objetivos da família", data.objetivos_familia)}
+                  </div>
+                </div>
+              )}
+            </div>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
+    );
+  };
+
+  const renderModule5 = (data: any) => {
+    if (!data || Object.keys(data).length === 0) {
+      return <p className="text-sm text-muted-foreground">Módulo não preenchido</p>;
+    }
+
+    return (
+      <Accordion type="single" collapsible className="w-full">
+        {/* Creche e Pré-escola */}
+        {(data.frequentou_creche || data.frequentou_pre_escola) && (
+          <AccordionItem value="creche">
+            <AccordionTrigger>
+              <div className="flex items-center">
+                <Baby className="h-4 w-4 mr-2" />
+                Creche e Pré-escola
+                {getSectionBadge(data, ['frequentou_creche', 'frequentou_pre_escola'])}
+              </div>
+            </AccordionTrigger>
+            <AccordionContent>
+              <div className="grid grid-cols-2 gap-4">
+                {renderField("Frequentou creche", data.frequentou_creche)}
+                {renderField("Idade início creche", data.idade_inicio_creche)}
+                {renderField("Frequentou pré-escola", data.frequentou_pre_escola)}
+                {renderField("Idade início pré-escola", data.idade_inicio_pre_escola)}
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        )}
+
+        {/* Alfabetização */}
+        {(data.alfabetizado) && (
+          <AccordionItem value="alfabetizacao">
+            <AccordionTrigger>
+              <div className="flex items-center">
+                <FileText className="h-4 w-4 mr-2" />
+                Alfabetização
+                {getSectionBadge(data, ['alfabetizado', 'idade_alfabetizacao'])}
+              </div>
+            </AccordionTrigger>
+            <AccordionContent>
+              <div className="grid grid-cols-2 gap-4">
+                {renderField("Alfabetizado", data.alfabetizado)}
+                {renderField("Idade de alfabetização", data.idade_alfabetizacao)}
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        )}
+
+        {/* Trajetória Escolar */}
+        {(data.estudou_escola_especial || data.primeira_matricula) && (
+          <AccordionItem value="trajetoria">
+            <AccordionTrigger>
+              <div className="flex items-center">
+                <GraduationCap className="h-4 w-4 mr-2" />
+                Trajetória Escolar
+                {getSectionBadge(data, ['estudou_escola_especial', 'primeira_matricula', 'numero_escolas'])}
+              </div>
+            </AccordionTrigger>
+            <AccordionContent>
+              <div className="grid grid-cols-2 gap-4">
+                {renderField("Estudou em escola especial", data.estudou_escola_especial)}
+                {renderField("Primeira matrícula", data.primeira_matricula)}
+                {renderField("Número de escolas", data.numero_escolas)}
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        )}
+
+        {/* Última Escola */}
+        {(data.nome_ultima_escola) && (
+          <AccordionItem value="ultima-escola">
+            <AccordionTrigger>
+              <div className="flex items-center">
+                <GraduationCap className="h-4 w-4 mr-2" />
+                Última Escola
+                {getSectionBadge(data, ['nome_ultima_escola', 'tipo_ultima_escola', 'cidade_ultima_escola'])}
+              </div>
+            </AccordionTrigger>
+            <AccordionContent>
+              <div className="grid grid-cols-2 gap-4">
+                {renderField("Nome da última escola", data.nome_ultima_escola)}
+                {renderField("Tipo", data.tipo_ultima_escola)}
+                {renderField("Cidade", data.cidade_ultima_escola)}
+                {renderField("UF", data.uf_ultima_escola)}
+                {renderField("Nível de ensino", data.nivel_ensino_ultima_escola)}
+                {renderField("Turno", data.turno_ultima_escola)}
+                {renderField("Ano/Série", data.ano_serie_ultima_escola)}
+                {renderField("Ano de ingresso", data.ano_ingresso_ultima_escola)}
+                {renderField("Motivo da saída", data.motivo_saida_ultima_escola)}
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        )}
+
+        {/* SRM */}
+        {(data.frequentou_srm) && (
+          <AccordionItem value="srm">
+            <AccordionTrigger>
+              <div className="flex items-center">
+                <Laptop className="h-4 w-4 mr-2" />
+                SRM - Sala de Recursos Multifuncionais
+                {getSectionBadge(data, ['frequentou_srm', 'frequencia_srm', 'recursos_utilizados_srm'])}
+              </div>
+            </AccordionTrigger>
+            <AccordionContent>
+              <div className="grid grid-cols-2 gap-4">
+                {renderField("Frequentou SRM", data.frequentou_srm)}
+                {renderField("Frequência", data.frequencia_srm)}
+                {renderField("Recursos utilizados", data.recursos_utilizados_srm)}
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        )}
+
+        {/* Acompanhamento em Casa */}
+        {(data.fazia_licao_casa) && (
+          <AccordionItem value="casa">
+            <AccordionTrigger>
+              <div className="flex items-center">
+                <Home className="h-4 w-4 mr-2" />
+                Acompanhamento em Casa
+                {getSectionBadge(data, ['fazia_licao_casa', 'quem_ajudava_licao'])}
+              </div>
+            </AccordionTrigger>
+            <AccordionContent>
+              <div className="grid grid-cols-2 gap-4">
+                {renderField("Fazia lição de casa", data.fazia_licao_casa)}
+                {renderField("Quem ajudava", data.quem_ajudava_licao)}
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        )}
+
+        {/* Reprovação */}
+        {(data.reprovou) && (
+          <AccordionItem value="reprovacao">
+            <AccordionTrigger>
+              <div className="flex items-center">
+                <FileText className="h-4 w-4 mr-2" />
+                Reprovação
+                {getSectionBadge(data, ['reprovou', 'quantas_vezes_reprovou', 'motivo_reprovacao'])}
+              </div>
+            </AccordionTrigger>
+            <AccordionContent>
+              <div className="grid grid-cols-2 gap-4">
+                {renderField("Reprovou", data.reprovou)}
+                {renderField("Quantas vezes", data.quantas_vezes_reprovou)}
+                {renderField("Motivo", data.motivo_reprovacao)}
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        )}
+
+        {/* AEE */}
+        {(data.recebeu_aee) && (
+          <AccordionItem value="aee">
+            <AccordionTrigger>
+              <div className="flex items-center">
+                <GraduationCap className="h-4 w-4 mr-2" />
+                AEE - Atendimento Educacional Especializado
+                {getSectionBadge(data, ['recebeu_aee', 'tipo_aee', 'frequencia_aee'])}
+              </div>
+            </AccordionTrigger>
+            <AccordionContent>
+              <div className="grid grid-cols-2 gap-4">
+                {renderField("Recebeu AEE", data.recebeu_aee)}
+                {renderField("Tipo de AEE", data.tipo_aee)}
+                {renderField("Frequência", data.frequencia_aee)}
+                {renderField("Benefícios percebidos", data.beneficios_aee)}
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        )}
+      </Accordion>
+    );
+  };
+
+  const renderModule6 = (data: any) => {
+    if (!data || Object.keys(data).length === 0) {
+      return <p className="text-sm text-muted-foreground">Módulo não preenchido</p>;
+    }
+
+    return (
+      <Accordion type="single" collapsible className="w-full">
+        {/* Desenvolvimento e Avanços */}
+        {(data.registrou_desenvolvimento || data.dificuldades_facilidades_professores) && (
+          <AccordionItem value="desenvolvimento">
+            <AccordionTrigger>
+              <div className="flex items-center">
+                <Baby className="h-4 w-4 mr-2" />
+                Desenvolvimento e Avanços
+                {getSectionBadge(data, ['registrou_desenvolvimento', 'dificuldades_facilidades_professores'])}
+              </div>
+            </AccordionTrigger>
+            <AccordionContent>
+              <div className="space-y-4">
+                {renderField("Registrou desenvolvimento", data.registrou_desenvolvimento)}
+                {renderField("Dificuldades e facilidades observadas pelos professores", data.dificuldades_facilidades_professores)}
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        )}
+
+        {/* Tecnologia Assistiva */}
+        {(data.escola_dispunha_ta || data.teve_apoio_ta) && (
+          <AccordionItem value="tecnologia">
+            <AccordionTrigger>
+              <div className="flex items-center">
+                <Laptop className="h-4 w-4 mr-2" />
+                Tecnologia Assistiva
+                {getSectionBadge(data, ['escola_dispunha_ta', 'teve_apoio_ta', 'recurso_nao_adaptado'])}
+              </div>
+            </AccordionTrigger>
+            <AccordionContent>
+              <div className="grid grid-cols-2 gap-4">
+                {renderField("Escola dispunha de TA", data.escola_dispunha_ta)}
+                {renderField("Teve apoio de TA", data.teve_apoio_ta)}
+                {renderField("Recurso não adaptado", data.recurso_nao_adaptado)}
+                {renderField("Qual recurso não adaptado", data.recurso_nao_adaptado_qual)}
+                {renderField("Tecnologias assistivas relevantes", data.ta_relevantes)}
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        )}
+
+        {/* Atividades em Sala */}
+        {(data.mesmas_atividades || data.atividades_adaptadas) && (
+          <AccordionItem value="atividades">
+            <AccordionTrigger>
+              <div className="flex items-center">
+                <Palette className="h-4 w-4 mr-2" />
+                Atividades em Sala
+                {getSectionBadge(data, ['mesmas_atividades', 'atividades_adaptadas'])}
+              </div>
+            </AccordionTrigger>
+            <AccordionContent>
+              <div className="grid grid-cols-2 gap-4">
+                {renderField("Mesmas atividades que colegas", data.mesmas_atividades)}
+                {renderField("Motivo diferente", data.motivo_diferente)}
+                {renderField("Onde realizava", data.onde_realizava)}
+                {renderField("Atividades adaptadas", data.atividades_adaptadas)}
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        )}
+
+        {/* Comportamento */}
+        {(data.demonstrava_interesse || data.bom_relacionamento) && (
+          <AccordionItem value="comportamento">
+            <AccordionTrigger>
+              <div className="flex items-center">
+                <Smile className="h-4 w-4 mr-2" />
+                Comportamento
+                {getSectionBadge(data, ['demonstrava_interesse', 'bom_relacionamento', 'participava_eventos'])}
+              </div>
+            </AccordionTrigger>
+            <AccordionContent>
+              <div className="grid grid-cols-2 gap-4">
+                {renderField("Demonstrava interesse", data.demonstrava_interesse)}
+                {renderField("Bom relacionamento com colegas", data.bom_relacionamento)}
+                {renderField("Participava de eventos", data.participava_eventos)}
+                {renderField("Compartilhava espaços", data.compartilhava_espacos)}
+                {renderField("Interesses e comportamento", data.interesses_comportamento)}
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        )}
+
+        {/* Comunicação */}
+        {(data.forma_comunicacao || data.linguagem_receptiva) && (
+          <AccordionItem value="comunicacao">
+            <AccordionTrigger>
+              <div className="flex items-center">
+                <MessageSquare className="h-4 w-4 mr-2" />
+                Comunicação
+                {getSectionBadge(data, ['forma_comunicacao', 'linguagem_receptiva', 'linguagem_expressiva'])}
+              </div>
+            </AccordionTrigger>
+            <AccordionContent>
+              <div className="grid grid-cols-2 gap-4">
+                {renderField("Forma de comunicação", formatArray(data.forma_comunicacao))}
+                {renderField("Linguagem receptiva", data.linguagem_receptiva)}
+                {renderField("Linguagem expressiva", data.linguagem_expressiva)}
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        )}
+
+        {/* Avaliações */}
+        {(data.precisava_prova_adaptada || data.adaptacoes_feitas) && (
+          <AccordionItem value="avaliacoes">
+            <AccordionTrigger>
+              <div className="flex items-center">
+                <FileText className="h-4 w-4 mr-2" />
+                Avaliações
+                {getSectionBadge(data, ['precisava_prova_adaptada', 'adaptacoes_feitas'])}
+              </div>
+            </AccordionTrigger>
+            <AccordionContent>
+              <div className="grid grid-cols-2 gap-4">
+                {renderField("Precisava prova adaptada", data.precisava_prova_adaptada)}
+                {renderField("Adaptações feitas", data.adaptacoes_feitas)}
+                {renderField("Quais adaptações", data.adaptacoes_feitas_quais)}
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        )}
+
+        {/* Relatórios e Família */}
+        {(data.ha_relatorios_anteriores || data.envolvimento_familia) && (
+          <AccordionItem value="relatorios">
+            <AccordionTrigger>
+              <div className="flex items-center">
+                <FileText className="h-4 w-4 mr-2" />
+                Relatórios e Família
+                {getSectionBadge(data, ['ha_relatorios_anteriores', 'envolvimento_familia', 'informacao_relevante'])}
+              </div>
+            </AccordionTrigger>
+            <AccordionContent>
+              <div className="grid grid-cols-2 gap-4">
+                {renderField("Há relatórios anteriores", data.ha_relatorios_anteriores)}
+                {renderField("Envolvimento da família", data.envolvimento_familia)}
+                {renderField("Informação relevante", data.informacao_relevante)}
+                {renderField("Qual informação", data.informacao_relevante_qual)}
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        )}
+      </Accordion>
+    );
+  };
+
   const renderModuleContent = (moduleNumber: number, data: any) => {
-    if (!data) return <p className="text-sm text-muted-foreground">Não preenchido</p>;
+    if (!data || Object.keys(data).length === 0) {
+      return <p className="text-sm text-muted-foreground">Módulo não preenchido</p>;
+    }
 
     switch (moduleNumber) {
       case 1:
         return (
-          <div className="space-y-2 text-sm">
-            <p><strong>Ano de ingresso:</strong> {data.ano_ingresso || '-'}</p>
-            <p><strong>Situação acadêmica:</strong> {data.situacao_academica || '-'}</p>
-            <p><strong>Motivos de encaminhamento:</strong> {data.motivo_encaminhamento?.join(', ') || '-'}</p>
-            {data.motivo_outro && <p><strong>Outro motivo:</strong> {data.motivo_outro}</p>}
+          <div className="space-y-3">
+            {renderField("Matrícula", data.matricula)}
+            {renderField("Data de matrícula", formatDate(data.data_matricula))}
+            {renderField("Turma", data.turma)}
+            {renderField("Turno", data.turno)}
           </div>
         );
-
       case 2:
         return (
-          <div className="space-y-2 text-sm">
-            <p><strong>Autoriza avaliação:</strong> {data.autoriza_avaliacao === 'sim' ? 'Sim' : 'Não'}</p>
-            {data.autoriza_avaliacao === 'sim' && (
-              <>
-                <p><strong>Nome do autorizador:</strong> {data.nome_autorizador || data.nome_responsavel || '-'}</p>
-                <p><strong>CPF:</strong> {data.cpf_autorizador || data.cpf_responsavel || '-'}</p>
-                <p><strong>Parentesco:</strong> {data.grau_parentesco || '-'}</p>
-                <p><strong>Data da autorização:</strong> {data.data_autorizacao || '-'}</p>
-              </>
-            )}
-            {data.autoriza_avaliacao === 'nao' && (
-              <Alert className="mt-2">
-                <AlertDescription>
-                  Autorização negada. PAEE não pode prosseguir.
-                </AlertDescription>
-              </Alert>
-            )}
+          <div className="space-y-3">
+            {renderField("Nome completo", data.nome_completo)}
+            {renderField("Data de nascimento", formatDate(data.data_nascimento))}
+            {renderField("Gênero", data.genero === 'outro' ? data.genero_outro : data.genero)}
+            {renderField("RG", data.rg)}
+            {renderField("CPF", data.cpf)}
+            {renderField("Telefone", data.telefone)}
+            {renderField("E-mail", data.email)}
           </div>
         );
-
       case 3:
         return (
-          <div className="space-y-2 text-sm">
-            <p><strong>Data de nascimento:</strong> {data.data_nascimento || '-'}</p>
-            <p><strong>Sexo:</strong> {data.sexo || '-'}</p>
-            <p><strong>CPF:</strong> {data.cpf || '-'}</p>
-            <p><strong>Endereço:</strong> {data.logradouro || '-'}, {data.numero || '-'}</p>
-            <p><strong>Bairro:</strong> {data.bairro || '-'}</p>
-            <p><strong>Cidade/UF:</strong> {data.cidade || '-'}/{data.uf || '-'}</p>
-            <p><strong>CEP:</strong> {data.cep || '-'}</p>
-            <p><strong>Celular:</strong> {data.celular || '-'}</p>
+          <div className="space-y-3">
+            {renderField("Naturalidade", data.naturalidade)}
+            {renderField("Nacionalidade", data.nacionalidade)}
+            {renderField("CEP", data.cep)}
+            {renderField("Logradouro", data.logradouro)}
+            {renderField("Bairro", data.bairro)}
+            {renderField("Cidade", data.cidade)}
+            {renderField("UF", data.uf)}
           </div>
         );
-
       case 4:
-        return (
-          <div className="space-y-3 text-sm">
-            {data.pai_nome && (
-              <div>
-                <p className="font-medium">Pai:</p>
-                <p>Nome: {data.pai_nome}</p>
-                <p>CPF: {data.pai_cpf || '-'}</p>
-              </div>
-            )}
-            {data.mae_nome && (
-              <div>
-                <p className="font-medium">Mãe:</p>
-                <p>Nome: {data.mae_nome}</p>
-                <p>CPF: {data.mae_cpf || '-'}</p>
-              </div>
-            )}
-            {data.outro_nome && (
-              <div>
-                <p className="font-medium">Outro responsável:</p>
-                <p>Nome: {data.outro_nome}</p>
-                <p>CPF: {data.outro_cpf || '-'}</p>
-              </div>
-            )}
-          </div>
-        );
-
+        return renderModule4(data);
       case 5:
-        return (
-          <div className="space-y-2 text-sm">
-            <p><strong>Frequentou creche:</strong> {data.frequentou_creche ? 'Sim' : 'Não'}</p>
-            <p><strong>Frequentou pré-escola:</strong> {data.frequentou_pre_escola ? 'Sim' : 'Não'}</p>
-            <p><strong>Já reprovou:</strong> {data.reprovou ? 'Sim' : 'Não'}</p>
-            <p><strong>Recebeu AEE:</strong> {data.recebeu_aee ? 'Sim' : 'Não'}</p>
-            <p><strong>Possui diagnóstico:</strong> {data.possui_diagnostico ? 'Sim' : 'Não'}</p>
-          </div>
-        );
-
+        return renderModule5(data);
       case 6:
-        return (
-          <div className="space-y-2 text-sm">
-            <p><strong>Histórico escolar:</strong> {data.historico_escolar || 'Não informado'}</p>
-          </div>
-        );
-
+        return renderModule6(data);
       default:
-        return <p className="text-sm">Conteúdo do módulo {moduleNumber}</p>;
+        return null;
     }
   };
 
-  if (!paeeId) return null;
+  if (loading) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="sm:max-w-6xl max-h-[90vh] overflow-y-auto">
+          <div className="flex items-center justify-center p-8">
+            <Loader2 className="h-8 w-8 animate-spin" />
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
+  if (!paeeData) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="sm:max-w-6xl">
+          <DialogHeader>
+            <DialogTitle>PAEE não encontrado</DialogTitle>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
+  const moduleTitles = {
+    1: "Dados Acadêmicos",
+    2: "Dados Pessoais",
+    3: "Dados de Endereço",
+    4: "Dados Familiares",
+    5: "Histórico Escolar",
+    6: "Informações Pedagógicas"
+  };
+
+  const completedModules = Object.values(modules).filter((m: any) => m.completed).length;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-6xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Detalhes do PAEE</DialogTitle>
+          <DialogTitle className="text-2xl">Detalhes do PAEE</DialogTitle>
         </DialogHeader>
 
-        {loading ? (
-          <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-          </div>
-        ) : paeeData ? (
-          <div className="space-y-6">
-            {/* Cabeçalho */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-semibold">{paeeData.student?.name}</h3>
-                <Badge className={getStatusColor(paeeData.status)}>
-                  {paeeData.status}
-                </Badge>
+        <div className="space-y-6">
+          {/* Header with Student Info */}
+          <div className="bg-muted/50 p-6 rounded-lg space-y-4">
+            <div className="grid grid-cols-2 gap-6">
+              <div>
+                <h3 className="font-semibold text-lg mb-2">{paeeData.student.name}</h3>
+                <div className="space-y-2 text-sm">
+                  <p><span className="text-muted-foreground">E-mail:</span> {paeeData.student.email}</p>
+                  <p><span className="text-muted-foreground">Data de Nascimento:</span> {formatDate(paeeData.student.birth_date)}</p>
+                </div>
               </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                <div>
-                  <span className="font-medium text-muted-foreground">Matrícula:</span>
-                  <p className="mt-1">{paeeData.student?.identifier}</p>
-                </div>
-                <div>
-                  <span className="font-medium text-muted-foreground">Curso:</span>
-                  <p className="mt-1">{paeeData.course_semester?.course_year?.course?.name || '-'}</p>
-                </div>
-                <div>
-                  <span className="font-medium text-muted-foreground">Ano/Semestre:</span>
-                  <p className="mt-1">
-                    {paeeData.course_semester?.course_year?.year}º ano / {paeeData.course_semester?.semester}º semestre
-                  </p>
-                </div>
-                <div>
-                  <span className="font-medium text-muted-foreground">Última atualização:</span>
-                  <p className="mt-1">{new Date(paeeData.updated_at).toLocaleDateString('pt-BR')}</p>
-                </div>
+              <div className="space-y-2 text-sm">
+                <p><span className="text-muted-foreground">Curso:</span> {paeeData.course_semester?.course_year?.course?.name}</p>
+                <p><span className="text-muted-foreground">Ano:</span> {paeeData.course_semester?.course_year?.year}º</p>
+                <p><span className="text-muted-foreground">Semestre:</span> {paeeData.course_semester?.semester}º</p>
+                <p><span className="text-muted-foreground">Turno:</span> {formatArray(paeeData.course_semester?.turno)}</p>
               </div>
             </div>
+            
+            <div className="flex items-center gap-4 pt-2 border-t">
+              <Badge className={getStatusColor(paeeData.status)}>{paeeData.status}</Badge>
+              <Badge variant="outline">{completedModules}/6 módulos completos</Badge>
+              <span className="text-sm text-muted-foreground ml-auto">
+                Criado em {formatDate(paeeData.created_at)}
+              </span>
+            </div>
+          </div>
 
-            <Separator />
+          {/* Modules */}
+          <Accordion type="single" collapsible className="w-full">
+            {[1, 2, 3, 4, 5, 6].map((moduleNum) => (
+              <AccordionItem key={moduleNum} value={`module-${moduleNum}`}>
+                <AccordionTrigger>
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold">Módulo {moduleNum}</span>
+                    <span className="text-muted-foreground">- {moduleTitles[moduleNum as keyof typeof moduleTitles]}</span>
+                    {modules[moduleNum]?.completed && (
+                      <Badge className="ml-2 bg-green-500/10 text-green-700 border-green-500/20">Completo</Badge>
+                    )}
+                  </div>
+                </AccordionTrigger>
+                <AccordionContent>
+                  {renderModuleContent(moduleNum, modules[moduleNum]?.module_data)}
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
 
-            {/* Módulos */}
-            <Accordion type="single" collapsible className="w-full">
-              {[1, 2, 3, 4, 5, 6].map(num => {
-                const module = modules.find(m => m.module_number === num);
-                const moduleLabels = [
-                  '', // índice 0 vazio
-                  'Módulo 1 - Dados Acadêmicos',
-                  'Módulo 2 - Autorização',
-                  'Módulo 3 - Dados Pessoais e Endereço',
-                  'Módulo 4 - Dados Familiares',
-                  'Módulo 5 - Escolaridade Anterior',
-                  'Módulo 6 - Histórico Institucional'
-                ];
-
-                return (
-                  <AccordionItem key={num} value={`module-${num}`}>
-                    <AccordionTrigger className="hover:no-underline">
-                      <div className="flex items-center gap-2">
-                        <span>{moduleLabels[num]}</span>
-                        {module?.completed && (
-                          <Badge variant="outline" className="text-xs">Completo</Badge>
-                        )}
-                      </div>
-                    </AccordionTrigger>
-                    <AccordionContent>
-                      {renderModuleContent(num, module?.module_data)}
-                    </AccordionContent>
-                  </AccordionItem>
-                );
-              })}
-            </Accordion>
-
-            <Separator />
-
-            {/* PEIs Relacionados */}
-            <div className="space-y-4">
-              <h4 className="font-semibold">PEIs Relacionados</h4>
-              {peis.length > 0 ? (
-                <div className="space-y-2">
-                  {peis.map(pei => (
-                    <div key={pei.id} className="flex items-center justify-between p-3 border rounded">
-                      <div>
-                        <p className="font-medium">{pei.discipline?.name}</p>
-                        <p className="text-sm text-muted-foreground">
-                          Docente: {pei.teacher?.name || 'Não atribuído'}
-                        </p>
-                      </div>
+          {/* PEIs */}
+          <div className="space-y-3">
+            <h3 className="font-semibold text-lg">PEIs Relacionados</h3>
+            {peis.length > 0 ? (
+              <div className="space-y-2">
+                {peis.map((pei) => (
+                  <div
+                    key={pei.id}
+                    className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 transition-colors"
+                  >
+                    <div>
+                      <p className="font-medium">{pei.discipline?.name}</p>
+                      <p className="text-sm text-muted-foreground">
+                        Professor: {pei.teacher?.name}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <Badge className={getStatusColor(pei.status)}>{pei.status}</Badge>
                       <Button
-                        size="sm"
                         variant="outline"
+                        size="sm"
                         onClick={() => {
                           onOpenChange(false);
-                          navigate(`/peis/${pei.id}`);
+                          navigate(`/pei-modules/${pei.id}`);
                         }}
                       >
-                        Ver Módulos
+                        Ver detalhes
                       </Button>
                     </div>
-                  ))}
-                </div>
-              ) : (
-                <Alert>
-                  <AlertDescription>
-                    Nenhum PEI foi criado ainda. Finalize todos os módulos do PAEE para gerar os PEIs automaticamente.
-                  </AlertDescription>
-                </Alert>
-              )}
-            </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">Nenhum PEI relacionado</p>
+            )}
           </div>
-        ) : (
-          <p className="text-center text-muted-foreground">PAEE não encontrado</p>
-        )}
+        </div>
       </DialogContent>
     </Dialog>
   );
-};
+}
