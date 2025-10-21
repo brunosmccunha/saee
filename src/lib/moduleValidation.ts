@@ -141,7 +141,7 @@ export const validateModule4 = (data: any): { isValid: boolean; errors: string[]
 export const validateModule5 = (data: any): { isValid: boolean; errors: string[] } => {
   const errors: string[] = [];
   
-  // Campos obrigatórios de sim/não
+  // Campos obrigatórios de sim/não (existentes)
   if (data.frequentou_creche === undefined) {
     errors.push('Informar se frequentou creche é obrigatório');
   }
@@ -158,6 +158,25 @@ export const validateModule5 = (data: any): { isValid: boolean; errors: string[]
     errors.push('Informar se possui diagnóstico médico é obrigatório');
   }
   
+  // Validações condicionais dos novos campos
+  if (data.retencao === 'sim') {
+    if (!data.retencao_quantas) {
+      errors.push('Informe quantas vezes o estudante foi retido');
+    }
+    if (!data.retencao_anos) {
+      errors.push('Informe em quais anos o estudante foi retido');
+    }
+  }
+  
+  // Validar datas lógicas
+  if (data.ultima_escola_ano_ingresso && data.ultima_escola_ano_saida) {
+    const anoIngresso = parseInt(data.ultima_escola_ano_ingresso);
+    const anoSaida = parseInt(data.ultima_escola_ano_saida);
+    if (anoSaida < anoIngresso) {
+      errors.push('O ano de saída não pode ser anterior ao ano de ingresso');
+    }
+  }
+  
   return { isValid: errors.length === 0, errors };
 };
 
@@ -166,6 +185,28 @@ export const validateModule6 = (data: any): { isValid: boolean; errors: string[]
   
   if (!data.historico_escolar) {
     errors.push('Histórico escolar é obrigatório');
+  }
+  
+  // Validações condicionais dos novos campos
+  if (data.recurso_nao_adaptado === 'sim' && !data.recurso_nao_adaptado_qual) {
+    errors.push('Especifique qual recurso não estava adaptado');
+  }
+  
+  if (data.mesmas_atividades === 'nao') {
+    if (!data.motivo_diferente) {
+      errors.push('Informe o motivo das atividades serem diferentes');
+    }
+    if (!data.onde_realizava) {
+      errors.push('Informe onde as atividades eram realizadas');
+    }
+  }
+  
+  if ((data.atividades_adaptadas === 'sim' || data.atividades_adaptadas === 'as_vezes') && !data.adaptacoes_feitas_quais) {
+    errors.push('Especifique quais adaptações foram feitas');
+  }
+  
+  if (data.informacao_relevante === 'sim' && !data.informacao_relevante_qual) {
+    errors.push('Especifique qual informação relevante');
   }
   
   return { isValid: errors.length === 0, errors };
