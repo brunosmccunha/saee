@@ -40,6 +40,7 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
       irmao_afinidade_nome: "",
       irmao_afinidade_data_nascimento: "",
       irmao_afinidade_genero: "",
+      irmao_afinidade_genero_outro: "",
       identificacao_familiar: "",
       identificacao_quem: "",
       relacao_negativa: "",
@@ -80,8 +81,8 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
       diagnostico_deficiencia_tea: "",
       tipo_deficiencia: [],
       profissional_atestou: [],
-      hipotese_diagnostica: "",
-      hipotese_qual: "",
+      outra_hipotese_diagnostica: "",
+      outra_hipotese_qual: "",
       usa_medicamento: "",
       medicamentos_quais: "",
       medicamento_efeitos_conduta: "",
@@ -402,9 +403,10 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                <SelectItem value="masculino">Masculino</SelectItem>
-                                <SelectItem value="feminino">Feminino</SelectItem>
-                                <SelectItem value="outro">Outro</SelectItem>
+                                <SelectItem value="Masculino">Masculino</SelectItem>
+                                <SelectItem value="Feminino">Feminino</SelectItem>
+                                <SelectItem value="Prefiro não informar">Prefiro não informar</SelectItem>
+                                <SelectItem value="Outro">Outro</SelectItem>
                               </SelectContent>
                             </Select>
                             <FormMessage />
@@ -412,6 +414,22 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                         )}
                       />
                     </div>
+                    
+                    {form.watch('irmao_afinidade_genero') === 'Outro' && (
+                      <FormField
+                        control={form.control}
+                        name="irmao_afinidade_genero_outro"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Especifique o gênero</FormLabel>
+                            <FormControl>
+                              <Input {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    )}
                   </div>
                 </>
               )}
@@ -1211,19 +1229,19 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
 
               <FormField
                 control={form.control}
-                name="hipotese_diagnostica"
+                name="outra_hipotese_diagnostica"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Existe hipótese diagnóstica?</FormLabel>
+                    <FormLabel>Existe outra hipótese diagnóstica além da já informada?</FormLabel>
                     <FormControl>
                       <RadioGroup onValueChange={field.onChange} value={field.value}>
                         <div className="flex items-center space-x-2">
-                          <RadioGroupItem value="sim" id="hipotese-sim" />
-                          <Label htmlFor="hipotese-sim">Sim</Label>
+                          <RadioGroupItem value="sim" id="outra-hipotese-sim" />
+                          <Label htmlFor="outra-hipotese-sim">Sim</Label>
                         </div>
                         <div className="flex items-center space-x-2">
-                          <RadioGroupItem value="nao" id="hipotese-nao" />
-                          <Label htmlFor="hipotese-nao">Não</Label>
+                          <RadioGroupItem value="nao" id="outra-hipotese-nao" />
+                          <Label htmlFor="outra-hipotese-nao">Não</Label>
                         </div>
                       </RadioGroup>
                     </FormControl>
@@ -1232,10 +1250,10 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                 )}
               />
 
-              {form.watch('hipotese_diagnostica') === 'sim' && (
+              {form.watch('outra_hipotese_diagnostica') === 'sim' && (
                 <FormField
                   control={form.control}
-                  name="hipotese_qual"
+                  name="outra_hipotese_qual"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Qual?</FormLabel>

@@ -26,6 +26,7 @@ export const Module3Form: React.FC<Module3FormProps> = ({ data, onSave, paeeId }
       nome_completo: '',
       data_nascimento: '',
       genero: '',
+      genero_outro: '',
       telefone_contato: '',
       email: '',
       
@@ -220,13 +221,28 @@ export const Module3Form: React.FC<Module3FormProps> = ({ data, onSave, paeeId }
                         <SelectContent>
                           <SelectItem value="Masculino">Masculino</SelectItem>
                           <SelectItem value="Feminino">Feminino</SelectItem>
-                          <SelectItem value="Não-binário">Não-binário</SelectItem>
                           <SelectItem value="Prefiro não informar">Prefiro não informar</SelectItem>
+                          <SelectItem value="Outro">Outro</SelectItem>
                         </SelectContent>
                       </Select>
                     </FormItem>
                   )}
                 />
+                
+                {form.watch('genero') === 'Outro' && (
+                  <FormField
+                    control={form.control}
+                    name="genero_outro"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Especifique o gênero *</FormLabel>
+                        <FormControl>
+                          <Input {...field} placeholder="Digite o gênero" />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-4">

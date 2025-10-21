@@ -47,6 +47,7 @@ export const validateModule3 = (data: any): { isValid: boolean; errors: string[]
   if (!data.nome_completo) errors.push('Nome completo é obrigatório');
   if (!data.data_nascimento) errors.push('Data de nascimento é obrigatória');
   if (!data.genero) errors.push('Gênero é obrigatório');
+  if (data.genero === 'Outro' && !data.genero_outro) errors.push('Especifique o gênero');
   if (!data.telefone_contato) errors.push('Telefone para contato é obrigatório');
   if (!data.email) errors.push('E-mail é obrigatório');
   
@@ -122,6 +123,9 @@ export const validateModule4 = (data: any): { isValid: boolean; errors: string[]
   if (data.possui_irmaos === 'sim' && !data.quantidade_irmaos) {
     errors.push('Informe a quantidade de irmãos');
   }
+  if (data.irmao_afinidade_genero === 'Outro' && !data.irmao_afinidade_genero_outro) {
+    errors.push('Especifique o gênero do irmão');
+  }
   if (data.identificacao_familiar === 'sim' && !data.identificacao_quem) {
     errors.push('Informe com quem o estudante se identifica');
   }
@@ -133,6 +137,9 @@ export const validateModule4 = (data: any): { isValid: boolean; errors: string[]
   }
   if (data.acesso_outras_fontes && data.acesso_outras_fontes !== 'nunca' && !data.acesso_outras_qual) {
     errors.push('Especifique quais outras fontes de informação');
+  }
+  if (data.outra_hipotese_diagnostica === 'sim' && !data.outra_hipotese_qual) {
+    errors.push('Especifique qual é a outra hipótese diagnóstica');
   }
   
   return { isValid: errors.length === 0, errors };
@@ -153,9 +160,6 @@ export const validateModule5 = (data: any): { isValid: boolean; errors: string[]
   }
   if (data.recebeu_aee === undefined) {
     errors.push('Informar se recebeu AEE anteriormente é obrigatório');
-  }
-  if (data.possui_diagnostico === undefined) {
-    errors.push('Informar se possui diagnóstico médico é obrigatório');
   }
   
   // Validações condicionais dos novos campos
@@ -192,7 +196,7 @@ export const validateModule6 = (data: any): { isValid: boolean; errors: string[]
     errors.push('Especifique qual recurso não estava adaptado');
   }
   
-  if (data.mesmas_atividades === 'nao') {
+  if (data.mesmas_atividades === 'nao' || data.mesmas_atividades === 'as_vezes') {
     if (!data.motivo_diferente) {
       errors.push('Informe o motivo das atividades serem diferentes');
     }
@@ -201,7 +205,7 @@ export const validateModule6 = (data: any): { isValid: boolean; errors: string[]
     }
   }
   
-  if ((data.atividades_adaptadas === 'sim' || data.atividades_adaptadas === 'as_vezes') && !data.adaptacoes_feitas_quais) {
+  if ((data.adaptacoes_feitas === 'sim' || data.adaptacoes_feitas === 'as_vezes') && !data.adaptacoes_feitas_quais) {
     errors.push('Especifique quais adaptações foram feitas');
   }
   
