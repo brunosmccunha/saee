@@ -26,7 +26,6 @@ interface Module4FormProps {
 export const Module4Form = ({ data, onSave }: Module4FormProps) => {
   const form = useForm({
     defaultValues: data || {
-      // Aba 1: Perfil Sociocultural da Família
       responsavel1_nome: "",
       responsavel1_escolaridade: "",
       responsavel1_ocupacao: "",
@@ -69,7 +68,6 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
       banheiro: "",
       computadores: "",
       celulares: "",
-      // Aba 2: Desenvolvimento do Estudante
       alteracao_desenvolvimento: "",
       alteracao_idade: "",
       alteracao_qual: "",
@@ -100,7 +98,6 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
       acompanhamento_inicio: "",
       acompanhamento_termino: "",
       acompanhamento_contato: "",
-      // Aba 3: Considerações sobre Escolarização
       expectativas_desenvolvimento: "",
       nivel_participacao: "",
       envolvimento_projetos: "",
@@ -147,16 +144,15 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
           </TabsList>
 
           <TabsContent value="tab1" className="space-y-6 mt-6">
-            {/* Seção 1: Dados do Responsável 1 */}
             <div className="space-y-4 border-b pb-6">
               <h3 className="text-lg font-semibold">Dados do Responsável 1</h3>
-              
+
               <FormField
                 control={form.control}
                 name="responsavel1_nome"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Nome Completo *</FormLabel>
+                    <FormLabel>Nome completo</FormLabel>
                     <FormControl>
                       <Input {...field} />
                     </FormControl>
@@ -214,7 +210,7 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                     <FormItem>
                       <FormLabel>Telefone 1</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="(00) 00000-0000" />
+                        <Input {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -228,7 +224,7 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                     <FormItem>
                       <FormLabel>Telefone 2</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="(00) 00000-0000" />
+                        <Input {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -251,18 +247,17 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
               />
             </div>
 
-            {/* Seção 2: Convivência Familiar */}
             <div className="space-y-4 border-b pb-6">
-              <h3 className="text-lg font-semibold">Convivência Familiar</h3>
-              
+              <h3 className="text-lg font-semibold">Composição Familiar</h3>
+
               <FormField
                 control={form.control}
                 name="membros_convivem"
                 render={() => (
                   <FormItem>
-                    <FormLabel>Membros que convivem com o estudante</FormLabel>
+                    <FormLabel>Com quem o estudante convive?</FormLabel>
                     <div className="grid grid-cols-2 gap-3 mt-2">
-                      {['Mãe', 'Pai', 'Madrasta', 'Padrasto', 'Irmãos', 'Avó', 'Avô', 'Outros'].map((membro) => (
+                      {['Mãe', 'Pai', 'Avó', 'Avô', 'Irmãos', 'Tios', 'Outros'].map((membro) => (
                         <FormField
                           key={membro}
                           control={form.control}
@@ -298,7 +293,7 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                 name="possui_irmaos"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Possui irmãos? *</FormLabel>
+                    <FormLabel>Possui irmãos?</FormLabel>
                     <FormControl>
                       <RadioGroup onValueChange={field.onChange} value={field.value}>
                         <div className="flex items-center space-x-2">
@@ -323,50 +318,54 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                     name="quantidade_irmaos"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Quantos irmãos? *</FormLabel>
+                        <FormLabel>Quantos irmãos?</FormLabel>
                         <FormControl>
-                          <Input {...field} type="number" min="1" />
+                          <Input {...field} type="number" />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
 
-                  <FormField
-                    control={form.control}
-                    name="irmaos_mais_velhos"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Quantos irmãos mais velhos?</FormLabel>
-                        <FormControl>
-                          <Input {...field} type="number" min="0" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="irmaos_mais_velhos"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Irmãos mais velhos</FormLabel>
+                          <FormControl>
+                            <Input {...field} type="number" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                  <FormField
-                    control={form.control}
-                    name="irmaos_mais_novos"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Quantos irmãos mais novos?</FormLabel>
-                        <FormControl>
-                          <Input {...field} type="number" min="0" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                    <FormField
+                      control={form.control}
+                      name="irmaos_mais_novos"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Irmãos mais novos</FormLabel>
+                          <FormControl>
+                            <Input {...field} type="number" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
 
-                  <div className="grid grid-cols-3 gap-4">
+                  <div className="space-y-4 p-4 bg-muted rounded-lg">
+                    <h4 className="font-medium">Irmão com maior afinidade</h4>
+                    
                     <FormField
                       control={form.control}
                       name="irmao_afinidade_nome"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Nome do irmão com maior afinidade</FormLabel>
+                          <FormLabel>Nome</FormLabel>
                           <FormControl>
                             <Input {...field} />
                           </FormControl>
@@ -375,61 +374,67 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                       )}
                     />
 
-                    <FormField
-                      control={form.control}
-                      name="irmao_afinidade_data_nascimento"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Data de Nascimento</FormLabel>
-                          <FormControl>
-                            <Input {...field} type="date" />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="irmao_afinidade_genero"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Gênero</FormLabel>
-                          <Select onValueChange={field.onChange} value={field.value}>
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="irmao_afinidade_data_nascimento"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Data de nascimento</FormLabel>
                             <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Selecione" />
-                              </SelectTrigger>
+                              <Input {...field} type="date" />
                             </FormControl>
-                            <SelectContent>
-                              <SelectItem value="masculino">Masculino</SelectItem>
-                              <SelectItem value="feminino">Feminino</SelectItem>
-                              <SelectItem value="outro">Outro</SelectItem>
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="irmao_afinidade_genero"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Gênero</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Selecione" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="masculino">Masculino</SelectItem>
+                                <SelectItem value="feminino">Feminino</SelectItem>
+                                <SelectItem value="outro">Outro</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
                   </div>
                 </>
               )}
+            </div>
+
+            <div className="space-y-4 border-b pb-6">
+              <h3 className="text-lg font-semibold">Dinâmica Familiar</h3>
 
               <FormField
                 control={form.control}
                 name="identificacao_familiar"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>O estudante se identifica com algum familiar específico?</FormLabel>
+                    <FormLabel>O estudante se identifica com algum membro da família?</FormLabel>
                     <FormControl>
                       <RadioGroup onValueChange={field.onChange} value={field.value}>
                         <div className="flex items-center space-x-2">
-                          <RadioGroupItem value="sim" id="identificacao-sim" />
-                          <Label htmlFor="identificacao-sim">Sim</Label>
+                          <RadioGroupItem value="sim" id="ident-sim" />
+                          <Label htmlFor="ident-sim">Sim</Label>
                         </div>
                         <div className="flex items-center space-x-2">
-                          <RadioGroupItem value="nao" id="identificacao-nao" />
-                          <Label htmlFor="identificacao-nao">Não</Label>
+                          <RadioGroupItem value="nao" id="ident-nao" />
+                          <Label htmlFor="ident-nao">Não</Label>
                         </div>
                       </RadioGroup>
                     </FormControl>
@@ -444,7 +449,7 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                   name="identificacao_quem"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Com quem? *</FormLabel>
+                      <FormLabel>Com quem?</FormLabel>
                       <FormControl>
                         <Input {...field} />
                       </FormControl>
@@ -459,16 +464,16 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                 name="relacao_negativa"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Há algum familiar com quem o estudante não se dá bem?</FormLabel>
+                    <FormLabel>Há alguma relação negativa com algum membro?</FormLabel>
                     <FormControl>
                       <RadioGroup onValueChange={field.onChange} value={field.value}>
                         <div className="flex items-center space-x-2">
-                          <RadioGroupItem value="sim" id="negativa-sim" />
-                          <Label htmlFor="negativa-sim">Sim</Label>
+                          <RadioGroupItem value="sim" id="neg-sim" />
+                          <Label htmlFor="neg-sim">Sim</Label>
                         </div>
                         <div className="flex items-center space-x-2">
-                          <RadioGroupItem value="nao" id="negativa-nao" />
-                          <Label htmlFor="negativa-nao">Não</Label>
+                          <RadioGroupItem value="nao" id="neg-nao" />
+                          <Label htmlFor="neg-nao">Não</Label>
                         </div>
                       </RadioGroup>
                     </FormControl>
@@ -483,7 +488,7 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                   name="relacao_negativa_quem"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Com quem? *</FormLabel>
+                      <FormLabel>Com quem?</FormLabel>
                       <FormControl>
                         <Input {...field} />
                       </FormControl>
@@ -498,45 +503,30 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                 name="convivencia_pais"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Como é a convivência dos pais?</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="otima">Ótima</SelectItem>
-                        <SelectItem value="boa">Boa</SelectItem>
-                        <SelectItem value="satisfatoria">Satisfatória</SelectItem>
-                        <SelectItem value="dificil">Difícil</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <FormLabel>Como é a convivência entre os pais?</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-            </div>
-
-            {/* Seção 3: Histórico de Saúde Familiar */}
-            <div className="space-y-4 border-b pb-6">
-              <h3 className="text-lg font-semibold">Histórico de Saúde Familiar</h3>
 
               <FormField
                 control={form.control}
                 name="acompanhamento_psicologico"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Algum familiar faz ou já fez acompanhamento psicológico/psiquiátrico?</FormLabel>
+                    <FormLabel>Algum membro da família faz acompanhamento psicológico?</FormLabel>
                     <FormControl>
                       <RadioGroup onValueChange={field.onChange} value={field.value}>
                         <div className="flex items-center space-x-2">
-                          <RadioGroupItem value="sim" id="acomp-sim" />
-                          <Label htmlFor="acomp-sim">Sim</Label>
+                          <RadioGroupItem value="sim" id="psico-sim" />
+                          <Label htmlFor="psico-sim">Sim</Label>
                         </div>
                         <div className="flex items-center space-x-2">
-                          <RadioGroupItem value="nao" id="acomp-nao" />
-                          <Label htmlFor="acomp-nao">Não</Label>
+                          <RadioGroupItem value="nao" id="psico-nao" />
+                          <Label htmlFor="psico-nao">Não</Label>
                         </div>
                       </RadioGroup>
                     </FormControl>
@@ -552,7 +542,7 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                     name="acompanhamento_grau_parentesco"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Grau de parentesco *</FormLabel>
+                        <FormLabel>Grau de parentesco</FormLabel>
                         <FormControl>
                           <Input {...field} />
                         </FormControl>
@@ -570,12 +560,16 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                         <FormControl>
                           <RadioGroup onValueChange={field.onChange} value={field.value}>
                             <div className="flex items-center space-x-2">
-                              <RadioGroupItem value="sim" id="concluido-sim" />
-                              <Label htmlFor="concluido-sim">Sim</Label>
+                              <RadioGroupItem value="sim" id="concl-sim" />
+                              <Label htmlFor="concl-sim">Sim</Label>
                             </div>
                             <div className="flex items-center space-x-2">
-                              <RadioGroupItem value="nao" id="concluido-nao" />
-                              <Label htmlFor="concluido-nao">Não</Label>
+                              <RadioGroupItem value="nao" id="concl-nao" />
+                              <Label htmlFor="concl-nao">Não</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                              <RadioGroupItem value="em_andamento" id="concl-andamento" />
+                              <Label htmlFor="concl-andamento">Em andamento</Label>
                             </div>
                           </RadioGroup>
                         </FormControl>
@@ -595,12 +589,12 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                     <FormControl>
                       <RadioGroup onValueChange={field.onChange} value={field.value}>
                         <div className="flex items-center space-x-2">
-                          <RadioGroupItem value="sim" id="defic-sim" />
-                          <Label htmlFor="defic-sim">Sim</Label>
+                          <RadioGroupItem value="sim" id="def-sim" />
+                          <Label htmlFor="def-sim">Sim</Label>
                         </div>
                         <div className="flex items-center space-x-2">
-                          <RadioGroupItem value="nao" id="defic-nao" />
-                          <Label htmlFor="defic-nao">Não</Label>
+                          <RadioGroupItem value="nao" id="def-nao" />
+                          <Label htmlFor="def-nao">Não</Label>
                         </div>
                       </RadioGroup>
                     </FormControl>
@@ -616,7 +610,7 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                     name="outras_deficiencias_qual"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Qual deficiência? *</FormLabel>
+                        <FormLabel>Qual deficiência?</FormLabel>
                         <FormControl>
                           <Input {...field} />
                         </FormControl>
@@ -630,7 +624,7 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                     name="outras_deficiencias_grau_parentesco"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Grau de parentesco *</FormLabel>
+                        <FormLabel>Grau de parentesco</FormLabel>
                         <FormControl>
                           <Input {...field} />
                         </FormControl>
@@ -697,28 +691,18 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
               )}
             </div>
 
-            {/* Seção 4: Perfil Sociocultural */}
             <div className="space-y-4 border-b pb-6">
-              <h3 className="text-lg font-semibold">Perfil Sociocultural</h3>
+              <h3 className="text-lg font-semibold">Expectativas e Postura Familiar</h3>
 
               <FormField
                 control={form.control}
                 name="expectativa_realizacoes"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Expectativa da família sobre realizações do estudante</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="muita">Muita</SelectItem>
-                        <SelectItem value="media">Média</SelectItem>
-                        <SelectItem value="pouca">Pouca</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <FormLabel>Quais as expectativas da família em relação às realizações do estudante?</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -729,19 +713,10 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                 name="postura_desafios"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Postura frente aos desafios</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="otimismo">Otimismo</SelectItem>
-                        <SelectItem value="normalidade">Normalidade</SelectItem>
-                        <SelectItem value="pessimismo">Pessimismo</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <FormLabel>Como a família lida com os desafios do estudante?</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -752,19 +727,10 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                 name="atencao_autonomia"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Atenção dada ao desenvolvimento da autonomia</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="muita">Muita</SelectItem>
-                        <SelectItem value="media">Média</SelectItem>
-                        <SelectItem value="pouca">Pouca</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <FormLabel>A família estimula a atenção e autonomia do estudante?</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -775,31 +741,25 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                 name="relacionamento_irmaos"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Relacionamento entre os irmãos</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="muito_bom">Muito bom</SelectItem>
-                        <SelectItem value="razoavel">Razoável</SelectItem>
-                        <SelectItem value="ruim">Ruim</SelectItem>
-                        <SelectItem value="filho_unico">Filho único</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <FormLabel>Como é o relacionamento entre os irmãos?</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+            </div>
+
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold">Condições Socioeconômicas</h3>
 
               <FormField
                 control={form.control}
                 name="renda_familiar"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Renda familiar (em salários mínimos)</FormLabel>
+                    <FormLabel>Renda familiar</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger>
@@ -807,77 +767,137 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="menos_de_1">Menos de 1</SelectItem>
-                        <SelectItem value="1">1 salário mínimo</SelectItem>
-                        <SelectItem value="1_a_2">1 a 2</SelectItem>
-                        <SelectItem value="2_a_3">2 a 3</SelectItem>
-                        <SelectItem value="3_a_5">3 a 5</SelectItem>
-                        <SelectItem value="5_a_10">5 a 10</SelectItem>
-                        <SelectItem value="mais_de_10">Mais de 10</SelectItem>
+                        <SelectItem value="ate_1">Até 1 salário mínimo</SelectItem>
+                        <SelectItem value="1_a_3">1 a 3 salários mínimos</SelectItem>
+                        <SelectItem value="3_a_5">3 a 5 salários mínimos</SelectItem>
+                        <SelectItem value="5_a_10">5 a 10 salários mínimos</SelectItem>
+                        <SelectItem value="acima_10">Acima de 10 salários mínimos</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-            </div>
 
-            {/* Seção 5: Acesso à Informação */}
-            <div className="space-y-4 border-b pb-6">
-              <h3 className="text-lg font-semibold">Acesso à Informação</h3>
-
-              {[
-                { name: 'acesso_livros', label: 'Livros' },
-                { name: 'acesso_internet', label: 'Internet' },
-                { name: 'acesso_televisao', label: 'Televisão' },
-                { name: 'acesso_outras_fontes', label: 'Outras fontes' }
-              ].map((item) => (
-                <FormField
-                  key={item.name}
-                  control={form.control}
-                  name={item.name}
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{item.label}</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecione" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="muito">Muito</SelectItem>
-                          <SelectItem value="pouco">Pouco</SelectItem>
-                          <SelectItem value="raramente">Raramente</SelectItem>
-                          <SelectItem value="nunca">Nunca</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              ))}
-
-              {(form.watch('acesso_outras_fontes') && form.watch('acesso_outras_fontes') !== 'nunca') && (
+              <div className="space-y-3">
+                <Label>Acesso a recursos culturais e tecnológicos</Label>
+                
                 <FormField
                   control={form.control}
-                  name="acesso_outras_qual"
+                  name="acesso_livros"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Especifique quais outras fontes *</FormLabel>
+                      <FormLabel>Livros</FormLabel>
                       <FormControl>
-                        <Input {...field} />
+                        <RadioGroup onValueChange={field.onChange} value={field.value}>
+                          <div className="flex gap-4">
+                            <div className="flex items-center space-x-2">
+                              <RadioGroupItem value="sim" id="livros-sim" />
+                              <Label htmlFor="livros-sim">Sim</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                              <RadioGroupItem value="nao" id="livros-nao" />
+                              <Label htmlFor="livros-nao">Não</Label>
+                            </div>
+                          </div>
+                        </RadioGroup>
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-              )}
-            </div>
 
-            {/* Seção 6: Condições de Moradia */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold">Condições de Moradia</h3>
+                <FormField
+                  control={form.control}
+                  name="acesso_internet"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Internet</FormLabel>
+                      <FormControl>
+                        <RadioGroup onValueChange={field.onChange} value={field.value}>
+                          <div className="flex gap-4">
+                            <div className="flex items-center space-x-2">
+                              <RadioGroupItem value="sim" id="internet-sim" />
+                              <Label htmlFor="internet-sim">Sim</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                              <RadioGroupItem value="nao" id="internet-nao" />
+                              <Label htmlFor="internet-nao">Não</Label>
+                            </div>
+                          </div>
+                        </RadioGroup>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="acesso_televisao"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Televisão</FormLabel>
+                      <FormControl>
+                        <RadioGroup onValueChange={field.onChange} value={field.value}>
+                          <div className="flex gap-4">
+                            <div className="flex items-center space-x-2">
+                              <RadioGroupItem value="sim" id="tv-sim" />
+                              <Label htmlFor="tv-sim">Sim</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                              <RadioGroupItem value="nao" id="tv-nao" />
+                              <Label htmlFor="tv-nao">Não</Label>
+                            </div>
+                          </div>
+                        </RadioGroup>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="acesso_outras_fontes"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Outras fontes</FormLabel>
+                      <FormControl>
+                        <RadioGroup onValueChange={field.onChange} value={field.value}>
+                          <div className="flex gap-4">
+                            <div className="flex items-center space-x-2">
+                              <RadioGroupItem value="sim" id="outras-sim" />
+                              <Label htmlFor="outras-sim">Sim</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                              <RadioGroupItem value="nao" id="outras-nao" />
+                              <Label htmlFor="outras-nao">Não</Label>
+                            </div>
+                          </div>
+                        </RadioGroup>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {form.watch('acesso_outras_fontes') === 'sim' && (
+                  <FormField
+                    control={form.control}
+                    name="acesso_outras_qual"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Quais?</FormLabel>
+                        <FormControl>
+                          <Input {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
+              </div>
 
               <FormField
                 control={form.control}
@@ -887,13 +907,15 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                     <FormLabel>Possui saneamento básico?</FormLabel>
                     <FormControl>
                       <RadioGroup onValueChange={field.onChange} value={field.value}>
-                        <div className="flex items-center space-x-2">
-                          <RadioGroupItem value="sim" id="sanea-sim" />
-                          <Label htmlFor="sanea-sim">Sim</Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <RadioGroupItem value="nao" id="sanea-nao" />
-                          <Label htmlFor="sanea-nao">Não</Label>
+                        <div className="flex gap-4">
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="sim" id="sanea-sim" />
+                            <Label htmlFor="sanea-sim">Sim</Label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="nao" id="sanea-nao" />
+                            <Label htmlFor="sanea-nao">Não</Label>
+                          </div>
                         </div>
                       </RadioGroup>
                     </FormControl>
@@ -907,94 +929,69 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                 name="banheiro"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Possui banheiro?</FormLabel>
+                    <FormLabel>Quantidade de banheiros</FormLabel>
                     <FormControl>
-                      <RadioGroup onValueChange={field.onChange} value={field.value}>
-                        <div className="flex items-center space-x-2">
-                          <RadioGroupItem value="sim" id="banh-sim" />
-                          <Label htmlFor="banh-sim">Sim</Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <RadioGroupItem value="nao" id="banh-nao" />
-                          <Label htmlFor="banh-nao">Não</Label>
-                        </div>
-                      </RadioGroup>
+                      <Input {...field} type="number" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
 
-              <FormField
-                control={form.control}
-                name="computadores"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Quantidade de computadores/notebooks</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="computadores"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Quantidade de computadores</FormLabel>
                       <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
+                        <Input {...field} type="number" />
                       </FormControl>
-                      <SelectContent>
-                        <SelectItem value="0">Nenhum</SelectItem>
-                        <SelectItem value="1">1</SelectItem>
-                        <SelectItem value="2">2</SelectItem>
-                        <SelectItem value="3+">3 ou mais</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-              <FormField
-                control={form.control}
-                name="celulares"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Quantidade de celulares/tablets</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
+                <FormField
+                  control={form.control}
+                  name="celulares"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Quantidade de celulares</FormLabel>
                       <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
+                        <Input {...field} type="number" />
                       </FormControl>
-                      <SelectContent>
-                        <SelectItem value="0">Nenhum</SelectItem>
-                        <SelectItem value="1">1</SelectItem>
-                        <SelectItem value="2">2</SelectItem>
-                        <SelectItem value="3+">3 ou mais</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
             </div>
           </TabsContent>
 
           <TabsContent value="tab2" className="space-y-6 mt-6">
-            {/* Conteúdo do Tab 2: Desenvolvimento do Estudante */}
-            <div className="space-y-4">
+            <div className="space-y-4 border-b pb-6">
+              <h3 className="text-lg font-semibold">Primeiros Anos</h3>
+
               <FormField
                 control={form.control}
                 name="alteracao_desenvolvimento"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Houve alguma alteração no desenvolvimento?</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="sim">Sim</SelectItem>
-                        <SelectItem value="nao">Não</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <FormLabel>Houve alguma alteração no desenvolvimento do estudante nos primeiros anos de vida?</FormLabel>
+                    <FormControl>
+                      <RadioGroup onValueChange={field.onChange} value={field.value}>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="sim" id="alter-sim" />
+                          <Label htmlFor="alter-sim">Sim</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="nao" id="alter-nao" />
+                          <Label htmlFor="alter-nao">Não</Label>
+                        </div>
+                      </RadioGroup>
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -1007,9 +1004,9 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                     name="alteracao_idade"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Idade em que ocorreu a alteração</FormLabel>
+                        <FormLabel>Com que idade?</FormLabel>
                         <FormControl>
-                          <Input {...field} type="number" min="0" />
+                          <Input {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -1037,7 +1034,7 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                 name="acompanhamento_desenvolvimento"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Está em acompanhamento para desenvolvimento?</FormLabel>
+                    <FormLabel>Houve acompanhamento?</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger>
@@ -1047,37 +1044,74 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                       <SelectContent>
                         <SelectItem value="sim">Sim</SelectItem>
                         <SelectItem value="nao">Não</SelectItem>
+                        <SelectItem value="incompleto">Incompleto</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+            </div>
 
-              {/* Campos de responsáveis */}
-              {['higiene', 'alimentacao', 'saude', 'estudos', 'locomocao'].map((campo) => (
+            <div className="space-y-4 border-b pb-6">
+              <h3 className="text-lg font-semibold">Responsável pelos Cuidados</h3>
+
+              {[
+                { name: 'responsavel_higiene', label: 'Higiene' },
+                { name: 'responsavel_alimentacao', label: 'Alimentação' },
+                { name: 'responsavel_saude', label: 'Saúde' },
+                { name: 'responsavel_estudos', label: 'Estudos' },
+                { name: 'responsavel_locomocao', label: 'Locomoção' }
+              ].map((item) => (
                 <FormField
-                  key={campo}
+                  key={item.name}
                   control={form.control}
-                  name={`responsavel_${campo}`}
+                  name={item.name}
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Responsável por {campo}</FormLabel>
+                      <FormLabel>{item.label}</FormLabel>
                       <FormControl>
-                        <Input {...field} />
+                        <RadioGroup onValueChange={field.onChange} value={field.value}>
+                          <div className="flex flex-wrap gap-4">
+                            <div className="flex items-center space-x-2">
+                              <RadioGroupItem value="mae" id={`${item.name}-mae`} />
+                              <Label htmlFor={`${item.name}-mae`}>Mãe</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                              <RadioGroupItem value="pai" id={`${item.name}-pai`} />
+                              <Label htmlFor={`${item.name}-pai`}>Pai</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                              <RadioGroupItem value="avo" id={`${item.name}-avo`} />
+                              <Label htmlFor={`${item.name}-avo`}>Avó/Avô</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                              <RadioGroupItem value="cuidador" id={`${item.name}-cuidador`} />
+                              <Label htmlFor={`${item.name}-cuidador`}>Cuidador</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                              <RadioGroupItem value="sozinho" id={`${item.name}-sozinho`} />
+                              <Label htmlFor={`${item.name}-sozinho`}>Faz sozinho</Label>
+                            </div>
+                          </div>
+                        </RadioGroup>
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
               ))}
+            </div>
+
+            <div className="space-y-4 border-b pb-6">
+              <h3 className="text-lg font-semibold">Condições de Saúde Geral</h3>
 
               <FormField
                 control={form.control}
                 name="diagnostico_deficiencia_tea"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Possui diagnóstico de deficiência ou TEA?</FormLabel>
+                    <FormLabel>O estudante possui diagnóstico de deficiência ou TEA?</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger>
@@ -1087,6 +1121,7 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                       <SelectContent>
                         <SelectItem value="sim">Sim</SelectItem>
                         <SelectItem value="nao">Não</SelectItem>
+                        <SelectItem value="sim_mas_nao_sei">Sim, mas não sei qual</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -1094,74 +1129,104 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                 )}
               />
 
-              <FormField
-                control={form.control}
-                name="tipo_deficiencia"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Tipo de deficiência (se houver)</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value} multiple>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="visual">Visual</SelectItem>
-                        <SelectItem value="auditiva">Auditiva</SelectItem>
-                        <SelectItem value="fisica">Física</SelectItem>
-                        <SelectItem value="intelectual">Intelectual</SelectItem>
-                        <SelectItem value="multipla">Múltipla</SelectItem>
-                        <SelectItem value="tea">TEA</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {(form.watch('diagnostico_deficiencia_tea') === 'sim' || form.watch('diagnostico_deficiencia_tea') === 'sim_mas_nao_sei') && (
+                <>
+                  <FormField
+                    control={form.control}
+                    name="tipo_deficiencia"
+                    render={() => (
+                      <FormItem>
+                        <FormLabel>Tipo de deficiência/TEA</FormLabel>
+                        <div className="grid grid-cols-2 gap-3 mt-2">
+                          {['Intelectual', 'Física', 'Visual', 'Auditiva', 'Múltipla', 'TEA', 'Outras'].map((tipo) => (
+                            <FormField
+                              key={tipo}
+                              control={form.control}
+                              name="tipo_deficiencia"
+                              render={({ field }) => (
+                                <FormItem className="flex items-center space-x-2 space-y-0">
+                                  <FormControl>
+                                    <Checkbox
+                                      checked={field.value?.includes(tipo)}
+                                      onCheckedChange={(checked) => {
+                                        const current = field.value || [];
+                                        field.onChange(
+                                          checked
+                                            ? [...current, tipo]
+                                            : current.filter((v) => v !== tipo)
+                                        );
+                                      }}
+                                    />
+                                  </FormControl>
+                                  <FormLabel className="font-normal cursor-pointer">{tipo}</FormLabel>
+                                </FormItem>
+                              )}
+                            />
+                          ))}
+                        </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-              <FormField
-                control={form.control}
-                name="profissional_atestou"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Profissional que atestou</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value} multiple>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="medico">Médico</SelectItem>
-                        <SelectItem value="psicologo">Psicólogo</SelectItem>
-                        <SelectItem value="fonoaudiologo">Fonoaudiólogo</SelectItem>
-                        <SelectItem value="terapeuta_ocupacional">Terapeuta Ocupacional</SelectItem>
-                        <SelectItem value="outro">Outro</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                  <FormField
+                    control={form.control}
+                    name="profissional_atestou"
+                    render={() => (
+                      <FormItem>
+                        <FormLabel>Profissional que atestou</FormLabel>
+                        <div className="grid grid-cols-2 gap-3 mt-2">
+                          {['Médico', 'Psicólogo', 'Neurologista', 'Psiquiatra', 'Outros'].map((prof) => (
+                            <FormField
+                              key={prof}
+                              control={form.control}
+                              name="profissional_atestou"
+                              render={({ field }) => (
+                                <FormItem className="flex items-center space-x-2 space-y-0">
+                                  <FormControl>
+                                    <Checkbox
+                                      checked={field.value?.includes(prof)}
+                                      onCheckedChange={(checked) => {
+                                        const current = field.value || [];
+                                        field.onChange(
+                                          checked
+                                            ? [...current, prof]
+                                            : current.filter((v) => v !== prof)
+                                        );
+                                      }}
+                                    />
+                                  </FormControl>
+                                  <FormLabel className="font-normal cursor-pointer">{prof}</FormLabel>
+                                </FormItem>
+                              )}
+                            />
+                          ))}
+                        </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </>
+              )}
 
               <FormField
                 control={form.control}
                 name="hipotese_diagnostica"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Hipótese diagnóstica</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="sim">Sim</SelectItem>
-                        <SelectItem value="nao">Não</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <FormLabel>Existe hipótese diagnóstica?</FormLabel>
+                    <FormControl>
+                      <RadioGroup onValueChange={field.onChange} value={field.value}>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="sim" id="hipotese-sim" />
+                          <Label htmlFor="hipotese-sim">Sim</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="nao" id="hipotese-nao" />
+                          <Label htmlFor="hipotese-nao">Não</Label>
+                        </div>
+                      </RadioGroup>
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -1173,33 +1238,38 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                   name="hipotese_qual"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Qual hipótese?</FormLabel>
+                      <FormLabel>Qual?</FormLabel>
                       <FormControl>
-                        <Input {...field} />
+                        <Textarea {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
               )}
+            </div>
+
+            <div className="space-y-4 border-b pb-6">
+              <h3 className="text-lg font-semibold">Medicação</h3>
 
               <FormField
                 control={form.control}
                 name="usa_medicamento"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Usa medicamento?</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="sim">Sim</SelectItem>
-                        <SelectItem value="nao">Não</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <FormLabel>O estudante usa algum medicamento?</FormLabel>
+                    <FormControl>
+                      <RadioGroup onValueChange={field.onChange} value={field.value}>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="sim" id="medic-sim" />
+                          <Label htmlFor="medic-sim">Sim</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="nao" id="medic-nao" />
+                          <Label htmlFor="medic-nao">Não</Label>
+                        </div>
+                      </RadioGroup>
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -1256,18 +1326,19 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                 name="cuidados_instituicao"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Recebe cuidados na instituição?</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="sim">Sim</SelectItem>
-                        <SelectItem value="nao">Não</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <FormLabel>Há cuidados que a instituição deve ter?</FormLabel>
+                    <FormControl>
+                      <RadioGroup onValueChange={field.onChange} value={field.value}>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="sim" id="cuid-sim" />
+                          <Label htmlFor="cuid-sim">Sim</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="nao" id="cuid-nao" />
+                          <Label htmlFor="cuid-nao">Não</Label>
+                        </div>
+                      </RadioGroup>
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -1295,17 +1366,18 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Possui alergias?</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="sim">Sim</SelectItem>
-                        <SelectItem value="nao">Não</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <FormControl>
+                      <RadioGroup onValueChange={field.onChange} value={field.value}>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="sim" id="alergia-sim" />
+                          <Label htmlFor="alergia-sim">Sim</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="nao" id="alergia-nao" />
+                          <Label htmlFor="alergia-nao">Não</Label>
+                        </div>
+                      </RadioGroup>
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -1326,24 +1398,29 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                   )}
                 />
               )}
+            </div>
+
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold">Acompanhamento Terapêutico</h3>
 
               <FormField
                 control={form.control}
                 name="faz_acompanhamento"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Faz acompanhamento?</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="sim">Sim</SelectItem>
-                        <SelectItem value="nao">Não</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <FormLabel>O estudante faz algum acompanhamento terapêutico?</FormLabel>
+                    <FormControl>
+                      <RadioGroup onValueChange={field.onChange} value={field.value}>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="sim" id="terap-sim" />
+                          <Label htmlFor="terap-sim">Sim</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="nao" id="terap-nao" />
+                          <Label htmlFor="terap-nao">Não</Label>
+                        </div>
+                      </RadioGroup>
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -1358,7 +1435,7 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                       <FormItem>
                         <FormLabel>Quais acompanhamentos?</FormLabel>
                         <FormControl>
-                          <Textarea {...field} />
+                          <Textarea {...field} placeholder="Ex: Psicologia, Fonoaudiologia, Terapia Ocupacional..." />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -1370,7 +1447,7 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                     name="acompanhamento_profissional"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Profissional responsável</FormLabel>
+                        <FormLabel>Nome do profissional</FormLabel>
                         <FormControl>
                           <Input {...field} />
                         </FormControl>
@@ -1384,7 +1461,7 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                     name="acompanhamento_especificidade"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Especificidade do acompanhamento</FormLabel>
+                        <FormLabel>Especificidade do atendimento</FormLabel>
                         <FormControl>
                           <Textarea {...field} />
                         </FormControl>
@@ -1398,7 +1475,7 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                     name="acompanhamento_local"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Local do acompanhamento</FormLabel>
+                        <FormLabel>Local do atendimento</FormLabel>
                         <FormControl>
                           <Input {...field} />
                         </FormControl>
@@ -1407,42 +1484,44 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                     )}
                   />
 
-                  <FormField
-                    control={form.control}
-                    name="acompanhamento_inicio"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Data de início</FormLabel>
-                        <FormControl>
-                          <Input {...field} type="date" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="acompanhamento_inicio"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Data de início</FormLabel>
+                          <FormControl>
+                            <Input {...field} type="date" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                  <FormField
-                    control={form.control}
-                    name="acompanhamento_termino"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Data de término</FormLabel>
-                        <FormControl>
-                          <Input {...field} type="date" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                    <FormField
+                      control={form.control}
+                      name="acompanhamento_termino"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Data de término (se houver)</FormLabel>
+                          <FormControl>
+                            <Input {...field} type="date" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
 
                   <FormField
                     control={form.control}
                     name="acompanhamento_contato"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Contato do acompanhamento</FormLabel>
+                        <FormLabel>Contato do profissional/instituição</FormLabel>
                         <FormControl>
-                          <Input {...field} />
+                          <Input {...field} placeholder="Telefone ou e-mail" />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -1454,27 +1533,46 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
           </TabsContent>
 
           <TabsContent value="tab3" className="space-y-6 mt-6">
-            {/* Conteúdo do Tab 3: Considerações sobre Escolarização */}
-            <div className="space-y-4">
+            <div className="space-y-4 border-b pb-6">
+              <h3 className="text-lg font-semibold">Expectativas sobre o Desenvolvimento</h3>
+
               <FormField
                 control={form.control}
                 name="expectativas_desenvolvimento"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Expectativas sobre o desenvolvimento</FormLabel>
-                    <Textarea {...field} />
+                    <FormLabel>Quais as expectativas da família sobre o desenvolvimento do estudante?</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+            </div>
+
+            <div className="space-y-4 border-b pb-6">
+              <h3 className="text-lg font-semibold">Participação Familiar</h3>
 
               <FormField
                 control={form.control}
                 name="nivel_participacao"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Nível de participação</FormLabel>
-                    <Textarea {...field} />
+                    <FormLabel>Como você avalia o nível de participação da família na vida escolar?</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="muito_participativa">Muito participativa</SelectItem>
+                        <SelectItem value="participativa">Participativa</SelectItem>
+                        <SelectItem value="pouco_participativa">Pouco participativa</SelectItem>
+                        <SelectItem value="nao_participativa">Não participativa</SelectItem>
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -1485,8 +1583,25 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                 name="envolvimento_projetos"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Envolvimento em projetos</FormLabel>
-                    <Textarea {...field} />
+                    <FormLabel>A família se envolve em projetos da escola?</FormLabel>
+                    <FormControl>
+                      <RadioGroup onValueChange={field.onChange} value={field.value}>
+                        <div className="flex gap-4">
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="sim" id="proj-sim" />
+                            <Label htmlFor="proj-sim">Sim</Label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="nao" id="proj-nao" />
+                            <Label htmlFor="proj-nao">Não</Label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="as_vezes" id="proj-vezes" />
+                            <Label htmlFor="proj-vezes">Às vezes</Label>
+                          </div>
+                        </div>
+                      </RadioGroup>
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -1498,17 +1613,24 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Participa de reuniões?</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="sim">Sim</SelectItem>
-                        <SelectItem value="nao">Não</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <FormControl>
+                      <RadioGroup onValueChange={field.onChange} value={field.value}>
+                        <div className="flex gap-4">
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="sim" id="reun-sim" />
+                            <Label htmlFor="reun-sim">Sim</Label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="nao" id="reun-nao" />
+                            <Label htmlFor="reun-nao">Não</Label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="as_vezes" id="reun-vezes" />
+                            <Label htmlFor="reun-vezes">Às vezes</Label>
+                          </div>
+                        </div>
+                      </RadioGroup>
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -1516,21 +1638,28 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
 
               <FormField
                 control={form.control}
-                name="participa_comemoracoes"
+                name="participa_comemorações"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Participa de comemorações?</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="sim">Sim</SelectItem>
-                        <SelectItem value="nao">Não</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <FormControl>
+                      <RadioGroup onValueChange={field.onChange} value={field.value}>
+                        <div className="flex gap-4">
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="sim" id="comem-sim" />
+                            <Label htmlFor="comem-sim">Sim</Label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="nao" id="comem-nao" />
+                            <Label htmlFor="comem-nao">Não</Label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="as_vezes" id="comem-vezes" />
+                            <Label htmlFor="comem-vezes">Às vezes</Label>
+                          </div>
+                        </div>
+                      </RadioGroup>
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -1541,30 +1670,58 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                 name="faz_visitas"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Faz visitas?</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="sim">Sim</SelectItem>
-                        <SelectItem value="nao">Não</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <FormLabel>Faz visitas à escola?</FormLabel>
+                    <FormControl>
+                      <RadioGroup onValueChange={field.onChange} value={field.value}>
+                        <div className="flex gap-4">
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="sim" id="visit-sim" />
+                            <Label htmlFor="visit-sim">Sim</Label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="nao" id="visit-nao" />
+                            <Label htmlFor="visit-nao">Não</Label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="as_vezes" id="visit-vezes" />
+                            <Label htmlFor="visit-vezes">Às vezes</Label>
+                          </div>
+                        </div>
+                      </RadioGroup>
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+            </div>
+
+            <div className="space-y-4 border-b pb-6">
+              <h3 className="text-lg font-semibold">Consciência de Direitos</h3>
 
               <FormField
                 control={form.control}
                 name="consciencia_direitos"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Consciência dos direitos</FormLabel>
-                    <Textarea {...field} />
+                    <FormLabel>A família tem consciência dos direitos do estudante?</FormLabel>
+                    <FormControl>
+                      <RadioGroup onValueChange={field.onChange} value={field.value}>
+                        <div className="flex gap-4">
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="sim" id="dir-sim" />
+                            <Label htmlFor="dir-sim">Sim</Label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="nao" id="dir-nao" />
+                            <Label htmlFor="dir-nao">Não</Label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="parcialmente" id="dir-parc" />
+                            <Label htmlFor="dir-parc">Parcialmente</Label>
+                          </div>
+                        </div>
+                      </RadioGroup>
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -1575,40 +1732,52 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                 name="exige_garantia"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Exige garantia de direitos?</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="sim">Sim</SelectItem>
-                        <SelectItem value="nao">Não</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <FormLabel>A família exige a garantia desses direitos?</FormLabel>
+                    <FormControl>
+                      <RadioGroup onValueChange={field.onChange} value={field.value}>
+                        <div className="flex gap-4">
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="sim" id="gar-sim" />
+                            <Label htmlFor="gar-sim">Sim</Label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="nao" id="gar-nao" />
+                            <Label htmlFor="gar-nao">Não</Label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="as_vezes" id="gar-vezes" />
+                            <Label htmlFor="gar-vezes">Às vezes</Label>
+                          </div>
+                        </div>
+                      </RadioGroup>
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+            </div>
+
+            <div className="space-y-4 border-b pb-6">
+              <h3 className="text-lg font-semibold">Interesses e Atividades</h3>
 
               <FormField
                 control={form.control}
                 name="interesse_artistico"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Interesse artístico</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="sim">Sim</SelectItem>
-                        <SelectItem value="nao">Não</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <FormLabel>O estudante tem interesse artístico?</FormLabel>
+                    <FormControl>
+                      <RadioGroup onValueChange={field.onChange} value={field.value}>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="sim" id="art-sim" />
+                          <Label htmlFor="art-sim">Sim</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="nao" id="art-nao" />
+                          <Label htmlFor="art-nao">Não</Label>
+                        </div>
+                      </RadioGroup>
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -1620,7 +1789,7 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                   name="interesse_artistico_qual"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Qual interesse artístico?</FormLabel>
+                      <FormLabel>Qual interesse?</FormLabel>
                       <FormControl>
                         <Input {...field} />
                       </FormControl>
@@ -1635,18 +1804,25 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                 name="sair_sozinho"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Sai sozinho?</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="sim">Sim</SelectItem>
-                        <SelectItem value="nao">Não</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <FormLabel>O estudante sai sozinho?</FormLabel>
+                    <FormControl>
+                      <RadioGroup onValueChange={field.onChange} value={field.value}>
+                        <div className="flex gap-4">
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="sim" id="sair-sim" />
+                            <Label htmlFor="sair-sim">Sim</Label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="nao" id="sair-nao" />
+                            <Label htmlFor="sair-nao">Não</Label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="as_vezes" id="sair-vezes" />
+                            <Label htmlFor="sair-vezes">Às vezes</Label>
+                          </div>
+                        </div>
+                      </RadioGroup>
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -1658,17 +1834,18 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Pratica atividade física?</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="sim">Sim</SelectItem>
-                        <SelectItem value="nao">Não</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <FormControl>
+                      <RadioGroup onValueChange={field.onChange} value={field.value}>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="sim" id="fis-sim" />
+                          <Label htmlFor="fis-sim">Sim</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="nao" id="fis-nao" />
+                          <Label htmlFor="fis-nao">Não</Label>
+                        </div>
+                      </RadioGroup>
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -1680,7 +1857,7 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                   name="atividade_fisica_qual"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Qual atividade física?</FormLabel>
+                      <FormLabel>Qual atividade?</FormLabel>
                       <FormControl>
                         <Input {...field} />
                       </FormControl>
@@ -1695,20 +1872,28 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                 name="maior_desejo"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Maior desejo</FormLabel>
-                    <Textarea {...field} />
+                    <FormLabel>Qual o maior desejo do estudante?</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+            </div>
+
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold">Considerações Finais sobre Escolarização</h3>
 
               <FormField
                 control={form.control}
                 name="objetivos_educacionais"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Objetivos educacionais</FormLabel>
-                    <Textarea {...field} />
+                    <FormLabel>Quais os objetivos educacionais para o estudante?</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -1719,8 +1904,10 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                 name="dificuldades_facilidades"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Dificuldades e facilidades</FormLabel>
-                    <Textarea {...field} />
+                    <FormLabel>Principais dificuldades e facilidades observadas</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -1731,8 +1918,10 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                 name="recursos_apoio"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Recursos de apoio</FormLabel>
-                    <Textarea {...field} />
+                    <FormLabel>Recursos de apoio necessários</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -1743,8 +1932,10 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                 name="sugestao_auxiliar"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Sugestão para auxiliar</FormLabel>
-                    <Textarea {...field} />
+                    <FormLabel>Sugestões para auxiliar no processo educacional</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
