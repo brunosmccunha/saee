@@ -57,20 +57,21 @@ const PAEEModules: React.FC = () => {
       
       if (!error && data) {
         setModule2Completed(data.completed);
+        
+        // Se estiver completo no banco mas não localmente, forçar atualização
+        if (data.completed && !modules?.modules[2]?.completed) {
+          window.location.reload();
+        }
       }
     };
     
     checkModule2Completion();
     
-    // Recarregar a cada 2 segundos enquanto estiver no módulo 2
-    const interval = currentModule === 2 
-      ? setInterval(checkModule2Completion, 2000)
-      : null;
+    // Verificar a cada 1 segundo
+    const interval = setInterval(checkModule2Completion, 1000);
     
-    return () => {
-      if (interval) clearInterval(interval);
-    };
-  }, [paee_id, currentModule]);
+    return () => clearInterval(interval);
+  }, [paee_id, currentModule, modules]);
 
   // Handler para próximo módulo com marcação de conclusão
   const handleNextModule = async () => {

@@ -91,8 +91,15 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
 
         setStudentData(student);
 
-        // Verificar se já está completo e autorizado
-        if (data?.autoriza_avaliacao === 'sim' && data?.assinatura) {
+        // Verificar se já está completo no banco de dados
+        const { data: moduleData } = await supabase
+          .from('paee_modules')
+          .select('completed')
+          .eq('paee_id', paeeId)
+          .eq('module_number', 2)
+          .maybeSingle();
+
+        if (moduleData?.completed || (data?.autoriza_avaliacao === 'sim' && data?.assinatura)) {
           setViewMode(true);
         }
 
@@ -133,10 +140,12 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
 
   useEffect(() => {
     const subscription = form.watch((value) => {
-      onSave(value);
+      // Não sobrescrever o completed se já estiver confirmado
+      const shouldKeepCompleted = data?.completed === true || viewMode;
+      onSave(value, shouldKeepCompleted ? true : false);
     });
     return () => subscription.unsubscribe();
-  }, [form.watch, onSave]);
+  }, [form.watch, onSave, data?.completed, viewMode]);
 
   const formatCPF = (value: string) => {
     return value
@@ -448,6 +457,11 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
                   }
                   
                   await onSave(formData, true);
+                  
+                  // Aguardar o banco atualizar antes de ativar viewMode
+                  setTimeout(() => {
+                    setViewMode(true);
+                  }, 300);
                   
                   toast({
                     title: "Autorização confirmada",
