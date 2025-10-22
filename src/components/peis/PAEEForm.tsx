@@ -30,21 +30,6 @@ interface Student {
   identifier: string;
 }
 
-interface CourseYear {
-  id: string;
-  year: number;
-}
-
-interface CourseSemester {
-  id: string;
-  semester: number;
-}
-
-interface Course {
-  id: string;
-  name: string;
-  years?: CourseYear[];
-}
 
 export const PAEEForm: React.FC<PAEEFormProps> = ({
   open,
@@ -52,16 +37,10 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
 }) => {
   const [selectedGroup, setSelectedGroup] = useState<string>('');
   const [selectedStudent, setSelectedStudent] = useState<string>('');
-  const [selectedCourse, setSelectedCourse] = useState<string>('');
-  const [selectedYear, setSelectedYear] = useState<string>('');
-  const [selectedSemester, setSelectedSemester] = useState<string>('');
   const [groups, setGroups] = useState<Group[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [semesters, setSemesters] = useState<CourseSemester[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [loadingStudents, setLoadingStudents] = useState(false);
-  const [loadingCourses, setLoadingCourses] = useState(false);
   const { toast} = useToast();
   const navigate = useNavigate();
 
@@ -74,12 +53,9 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
   useEffect(() => {
     if (selectedGroup) {
       loadStudents(selectedGroup);
-      loadCourses(selectedGroup);
     } else {
       setStudents([]);
-      setCourses([]);
       setSelectedStudent('');
-      setSelectedCourse('');
     }
   }, [selectedGroup]);
 
@@ -105,36 +81,21 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
   const loadStudents = async (groupId: string) => {
     setLoadingStudents(true);
     try {
-      // Buscar o perfil "Estudantes" do grupo
-      const { data: profileData, error: profileError } = await supabase
-        .from('profiles')
-        .select('id')
-        .eq('group_id', groupId)
-        .eq('name', 'Estudantes')
-        .single();
-
-      if (profileError) {
-        console.error('Perfil "Estudantes" não encontrado:', profileError);
-        setStudents([]);
-        return;
-      }
-
-      // Buscar usuários que estão no perfil "Estudantes"
+      // Buscar usuários com vínculo ativo do tipo "Estudante" no grupo
       const { data, error } = await supabase
-        .from('user_profiles')
+        .from('user_bonds')
         .select(`
-          user:users!user_profiles_user_id_fkey(
-            id, name, identifier,
-            user_bonds!user_bonds_user_id_fkey!inner(type)
+          user:users!user_bonds_user_id_fkey(
+            id, name, identifier
           )
         `)
-        .eq('profile_id', profileData.id)
-        .eq('user.user_bonds.type', 'Estudante');
+        .eq('type', 'Estudante')
+        .eq('active', true);
 
       if (error) throw error;
 
       const studentsData = data
-        ?.map(up => up.user)
+        ?.map(ub => ub.user)
         .filter(user => user) || [];
 
       setStudents(studentsData as Student[]);
@@ -150,52 +111,11 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
     }
   };
 
-  const loadCourses = async (groupId: string) => {
-    setLoadingCourses(true);
-    try {
-      const { data, error } = await supabase
-        .from('courses')
-        .select(`
-          id, 
-          name,
-          years:course_years(
-            id,
-            year,
-            semesters:course_semesters(id, semester)
-          )
-        `)
-        .eq('group_id', groupId)
-        .eq('active', true);
-
-      if (error) throw error;
-      setCourses(data as Course[] || []);
-    } catch (error: any) {
-      console.error('Erro ao carregar cursos:', error);
-      toast({
-        variant: "destructive",
-        title: "Erro ao carregar cursos",
-        description: error.message,
-      });
-    } finally {
-      setLoadingCourses(false);
-    }
-  };
-
-  // Atualizar semestres quando selecionar curso e ano
-  useEffect(() => {
-    if (selectedCourse && selectedYear) {
-      const course = courses.find(c => c.id === selectedCourse);
-      const year = course?.years?.find(y => y.id === selectedYear);
-      setSemesters((year as any)?.semesters || []);
-    } else {
-      setSemesters([]);
-    }
-  }, [selectedCourse, selectedYear, courses]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!selectedGroup || !selectedStudent || !selectedSemester) {
+    if (!selectedGroup || !selectedStudent) {
       toast({
         variant: "destructive",
         title: "Campos obrigatórios",
@@ -221,32 +141,22 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
 
       if (userError) throw userError;
 
-      // Etapa 8.2: Validar conflito ANTES de criar o PAEE
-      const { data: courseYearData } = await supabase
-        .from('course_semesters')
-        .select('course_year:course_years!inner(course_id)')
-        .eq('id', selectedSemester)
-        .single();
+      // Verificar se já existe PAEE ativo para este estudante
+      const { data: existingPaee } = await supabase
+        .from('paees')
+        .select('id')
+        .eq('student_id', selectedStudent)
+        .eq('status', 'Ativo')
+        .maybeSingle();
 
-      const courseId = courseYearData?.course_year?.course_id;
-
-      // Verificar se o estudante é docente/coordenador neste curso
-      if (courseId) {
-        const { data: isTeacher } = await supabase
-          .rpc('user_is_teacher_in_course', {
-            p_user_id: selectedStudent,
-            p_course_id: courseId
-          });
-
-        if (isTeacher) {
-          toast({
-            variant: "destructive",
-            title: "Conflito de vínculo",
-            description: "Este usuário é docente ou coordenador neste curso e não pode ser adicionado como estudante.",
-          });
-          setIsSubmitting(false);
-          return;
-        }
+      if (existingPaee) {
+        toast({
+          variant: "destructive",
+          title: "PAEE já existe",
+          description: "Este estudante já possui um PAEE ativo.",
+        });
+        setIsSubmitting(false);
+        return;
       }
 
       // Criar o PAEE
@@ -255,7 +165,6 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
         .insert({
           group_id: selectedGroup,
           student_id: selectedStudent,
-          course_semester_id: selectedSemester,
           created_by: userData.id,
           status: 'Em elaboração'
         })
@@ -290,9 +199,7 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
       // Resetar formulário ao fechar
       setSelectedGroup('');
       setSelectedStudent('');
-      setSelectedCourse('');
       setStudents([]);
-      setCourses([]);
     }
     onOpenChange(open);
   };
@@ -343,95 +250,6 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
                   {students.map(student => (
                     <SelectItem key={student.id} value={student.id}>
                       {student.name} - {student.identifier}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="course">Curso *</Label>
-            <Select 
-              value={selectedCourse} 
-              onValueChange={(value) => {
-                setSelectedCourse(value);
-                setSelectedYear('');
-                setSelectedSemester('');
-              }}
-              disabled={!selectedGroup || loadingCourses}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder={
-                  loadingCourses 
-                    ? "Carregando cursos..." 
-                    : !selectedGroup 
-                      ? "Selecione um grupo primeiro" 
-                      : "Selecione um curso"
-                } />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {courses.map(course => (
-                    <SelectItem key={course.id} value={course.id}>
-                      {course.name}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="year">Ano *</Label>
-            <Select 
-              value={selectedYear} 
-              onValueChange={(value) => {
-                setSelectedYear(value);
-                setSelectedSemester('');
-              }}
-              disabled={!selectedCourse}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder={
-                  !selectedCourse 
-                    ? "Selecione um curso primeiro" 
-                    : "Selecione o ano"
-                } />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {courses.find(c => c.id === selectedCourse)?.years?.map(year => (
-                    <SelectItem key={year.id} value={year.id}>
-                      {year.year}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="semester">Semestre *</Label>
-            <Select 
-              value={selectedSemester} 
-              onValueChange={setSelectedSemester}
-              disabled={!selectedYear}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder={
-                  !selectedYear 
-                    ? "Selecione um ano primeiro" 
-                    : semesters.length === 0 
-                      ? "Nenhum semestre disponível"
-                      : "Selecione o semestre"
-                } />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {semesters.map(semester => (
-                    <SelectItem key={semester.id} value={semester.id}>
-                      {semester.semester}º Semestre
                     </SelectItem>
                   ))}
                 </SelectGroup>
