@@ -6,6 +6,7 @@ import { PEIModule } from '@/types/peiTypes';
 export const usePEIModules = (peiId: string) => {
   const [modules, setModules] = useState<PEIModule[]>([]);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const { toast } = useToast();
 
   const fetchModules = useCallback(async () => {
@@ -33,6 +34,7 @@ export const usePEIModules = (peiId: string) => {
   }, [peiId, toast]);
 
   const saveModule = useCallback(async (moduleNumber: number, moduleData: any, completed: boolean = false) => {
+    setSaving(true);
     try {
       const { data: userData } = await supabase.auth.getUser();
       const { data: userRecord } = await supabase
@@ -69,6 +71,8 @@ export const usePEIModules = (peiId: string) => {
         description: error.message
       });
       return null;
+    } finally {
+      setSaving(false);
     }
   }, [peiId, fetchModules, toast]);
 
@@ -79,6 +83,7 @@ export const usePEIModules = (peiId: string) => {
   return {
     modules,
     loading,
+    saving,
     fetchModules,
     saveModule
   };
