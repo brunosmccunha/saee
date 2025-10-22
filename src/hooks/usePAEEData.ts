@@ -4,14 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 interface PAEEData {
   id: string;
   student_name: string;
-  matricula: string;
-  course_name: string;
-  nivel: string;
-  formacao: string;
-  year: number;
-  semester: number;
-  escolaridade_completa: string;
-  periodo_letivo: string;
+  group_name: string;
 }
 
 export const usePAEEData = (paeeId: string) => {
@@ -29,49 +22,35 @@ export const usePAEEData = (paeeId: string) => {
           .select(`
             id,
             student:users!paees_student_id_fkey(
-              name,
-              identifier
+              name
             ),
-            course_semester:course_semesters(
-              semester,
-              course_year:course_years(
-                year,
-                course:courses(
-                  name,
-                  nivel,
-                  formacao
-                )
-              )
+            group:groups!paees_group_id_fkey(
+              name
             )
           `)
           .eq('id', paeeId)
-          .single();
+          .maybeSingle();
 
-        if (error) throw error;
+        if (error) {
+          console.error('Erro na query do PAEE:', error);
+          throw error;
+        }
+
+        if (!data) {
+          throw new Error('PAEE não encontrado');
+        }
 
         const student = data.student as any;
-        const semester = data.course_semester as any;
-        const year = semester.course_year;
-        const course = year.course;
-
-        const escolaridadeCompleta = `${course.name} - ${course.nivel} ${course.formacao} - ${year.year} - ${semester.semester}º Semestre`;
-        const periodoLetivo = `${year.year}.${semester.semester}`;
+        const group = data.group as any;
 
         setPaeeData({
           id: data.id,
-          student_name: student.name,
-          matricula: student.identifier,
-          course_name: course.name,
-          nivel: course.nivel,
-          formacao: course.formacao,
-          year: year.year,
-          semester: semester.semester,
-          escolaridade_completa: escolaridadeCompleta,
-          periodo_letivo: periodoLetivo
+          student_name: student?.name || 'Nome não disponível',
+          group_name: group?.name || 'Grupo não disponível'
         });
       } catch (err: any) {
         console.error('Erro ao buscar dados do PAEE:', err);
-        setError(err.message);
+        setError(err.message || 'Erro desconhecido ao carregar dados do PAEE');
       } finally {
         setLoading(false);
       }
