@@ -101,15 +101,31 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
 
         // Se já foi autorizado, marcar como concluído automaticamente
         if (data?.autoriza_avaliacao === 'sim' && data?.assinatura) {
+          console.log('Módulo 2 - Autorização detectada:', {
+            autoriza: data.autoriza_avaliacao,
+            assinatura: !!data.assinatura,
+          });
+          
           setViewMode(true);
           
           // Garantir que está marcado como completed no banco
+          console.log('Módulo 2 - Status no banco:', {
+            completed: moduleData?.completed,
+          });
+          
           if (moduleData && !moduleData.completed) {
-            await supabase
+            console.log('Módulo 2 - Marcando como completo...');
+            const { error: updateError } = await supabase
               .from('paee_modules')
               .update({ completed: true })
               .eq('paee_id', paeeId)
               .eq('module_number', 2);
+            
+            if (updateError) {
+              console.error('Erro ao marcar módulo 2 como completo:', updateError);
+            } else {
+              console.log('Módulo 2 - Marcado como completo com sucesso');
+            }
           }
         } else if (moduleData?.completed) {
           setViewMode(true);
@@ -469,14 +485,22 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
                   }
                   
                   // Salvar com completed: true
+                  console.log('Módulo 2 - Confirmando autorização, salvando com completed: true');
                   await onSave(formData, true);
                   
                   // Garantir explicitamente que está marcado como completed no banco
-                  await supabase
+                  console.log('Módulo 2 - Atualizando banco para completed: true');
+                  const { error: updateError } = await supabase
                     .from('paee_modules')
                     .update({ completed: true })
                     .eq('paee_id', paeeId)
                     .eq('module_number', 2);
+                  
+                  if (updateError) {
+                    console.error('Erro ao marcar módulo 2 como completo:', updateError);
+                  } else {
+                    console.log('Módulo 2 - Confirmação salva com completed: true');
+                  }
                   
                   // Atualizar status do PAEE para "Autorizado"
                   await supabase

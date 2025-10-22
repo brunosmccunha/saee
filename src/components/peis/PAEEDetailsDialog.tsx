@@ -14,7 +14,8 @@ import {
 } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Loader2, Home, User, GraduationCap, Laptop, Palette, Smile, MessageSquare, FileText, Baby, Plus } from "lucide-react";
+import { Loader2, Home, User, GraduationCap, Laptop, Palette, Smile, MessageSquare, FileText, Baby, Plus, Trash2 } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useNavigate } from "react-router-dom";
 import { usePEIs } from "@/hooks/usePEIs";
 import { PEICard } from "./PEICard";
@@ -37,8 +38,11 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
   const [showPEIForm, setShowPEIForm] = useState(false);
   const [creatingPEI, setCreatingPEI] = useState(false);
   const [courseSemesterId, setCourseSemesterId] = useState<string>('');
+  const [selectedTurno, setSelectedTurno] = useState<string>('');
   const [availableSemesters, setAvailableSemesters] = useState<any[]>([]);
-  const { peis, loading: peisLoading, fetchPEIs } = usePEIs(open ? paeeId : undefined);
+  const [availableTurnos, setAvailableTurnos] = useState<string[]>([]);
+  const [deletingPEIId, setDeletingPEIId] = useState<string | null>(null);
+  const { peis, loading: peisLoading, fetchPEIs, deletePEI } = usePEIs(open ? paeeId : undefined);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -55,6 +59,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
         .select(`
           id,
           semester,
+          turno,
           course_year:course_years(
             id,
             year,
@@ -72,11 +77,29 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
     }
   };
 
+  const handleSemesterChange = (semesterId: string) => {
+    setCourseSemesterId(semesterId);
+    const selected = availableSemesters.find(s => s.id === semesterId);
+    if (selected?.turno) {
+      setAvailableTurnos(selected.turno);
+      setSelectedTurno('');
+    }
+  };
+
   const handleCreatePEI = async () => {
     if (!courseSemesterId) {
       toast({
         title: "Erro",
         description: "Selecione um curso/semestre para criar o PEI",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (!selectedTurno) {
+      toast({
+        title: "Erro",
+        description: "Selecione um turno para o PEI",
         variant: "destructive"
       });
       return;
@@ -90,6 +113,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
         .insert({
           paee_id: paeeId,
           course_semester_id: courseSemesterId,
+          turno: selectedTurno,
           status: 'Em elaboração'
         })
         .select()
@@ -104,6 +128,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
       
       setShowPEIForm(false);
       setCourseSemesterId('');
+      setSelectedTurno('');
       fetchPEIs();
       
       // Navegar para módulos do PEI
@@ -118,6 +143,20 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
       });
     } finally {
       setCreatingPEI(false);
+    }
+  };
+
+  const handleEditPEI = (peiId: string) => {
+    navigate(`/peis/${peiId}`);
+    onOpenChange(false);
+  };
+
+  const handleDeletePEI = async () => {
+    if (!deletingPEIId) return;
+    
+    const success = await deletePEI(deletingPEIId);
+    if (success) {
+      setDeletingPEIId(null);
     }
   };
 
@@ -1375,7 +1414,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
               <div className="p-4 border rounded-lg bg-muted/30 space-y-4">
                 <div className="space-y-2">
                   <Label>Selecione o Curso/Semestre *</Label>
-                  <Select value={courseSemesterId} onValueChange={setCourseSemesterId}>
+                  <Select value={courseSemesterId} onValueChange={handleSemesterChange}>
                     <SelectTrigger>
                       <SelectValue placeholder="Escolha o curso e semestre" />
                     </SelectTrigger>
@@ -1388,10 +1427,29 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
                     </SelectContent>
                   </Select>
                 </div>
+                
+                {availableTurnos.length > 0 && (
+                  <div className="space-y-2">
+                    <Label>Selecione o Turno *</Label>
+                    <Select value={selectedTurno} onValueChange={setSelectedTurno}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Escolha o turno" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {availableTurnos.map((turno) => (
+                          <SelectItem key={turno} value={turno}>
+                            {turno}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+                
                 <div className="flex gap-2">
                   <Button 
                     onClick={handleCreatePEI}
-                    disabled={creatingPEI || !courseSemesterId}
+                    disabled={creatingPEI || !courseSemesterId || !selectedTurno}
                     size="sm"
                   >
                     {creatingPEI ? (
@@ -1407,6 +1465,8 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
                     onClick={() => {
                       setShowPEIForm(false);
                       setCourseSemesterId('');
+                      setSelectedTurno('');
+                      setAvailableTurnos([]);
                     }}
                     variant="outline"
                     size="sm"
@@ -1429,8 +1489,10 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
                     pei={pei}
                     onViewModules={(peiId) => {
                       onOpenChange(false);
-                      navigate(`/pei-modules/${peiId}`);
+                      navigate(`/peis/${peiId}`);
                     }}
+                    onEdit={handleEditPEI}
+                    onDelete={(peiId) => setDeletingPEIId(peiId)}
                   />
                 ))}
               </div>
@@ -1449,6 +1511,24 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
           </div>
         </div>
       </DialogContent>
+
+      {/* Dialog de confirmação de exclusão */}
+      <AlertDialog open={!!deletingPEIId} onOpenChange={() => setDeletingPEIId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir este PEI? Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeletePEI} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 }

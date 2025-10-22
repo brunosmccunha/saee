@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ChevronDown, ChevronRight, FileText, BookOpen, Plus, Eye } from 'lucide-react';
+import { ChevronDown, ChevronRight, FileText, BookOpen, Plus, Eye, Pencil, Trash2 } from 'lucide-react';
 import { usePEIDisciplines } from '@/hooks/usePEIDisciplines';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -14,9 +14,11 @@ import {
 interface PEICardProps {
   pei: any;
   onViewModules?: (peiId: string) => void;
+  onEdit?: (peiId: string) => void;
+  onDelete?: (peiId: string) => void;
 }
 
-export function PEICard({ pei, onViewModules }: PEICardProps) {
+export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) {
   const [isOpen, setIsOpen] = useState(false);
   const { disciplines, loading } = usePEIDisciplines(isOpen ? pei.id : undefined);
   const navigate = useNavigate();
@@ -38,7 +40,7 @@ export function PEICard({ pei, onViewModules }: PEICardProps) {
   const courseName = pei.course_semester?.course_year?.course?.name || 'Curso não definido';
   const year = pei.course_semester?.course_year?.year || '-';
   const semester = pei.course_semester?.semester || '-';
-  const turno = pei.course_semester?.turno?.join(', ') || '-';
+  const turno = pei.turno || pei.course_semester?.turno?.join(', ') || '-';
 
   return (
     <Card className="hover:shadow-md transition-shadow">
@@ -61,14 +63,32 @@ export function PEICard({ pei, onViewModules }: PEICardProps) {
               </Badge>
             </div>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onViewModules?.(pei.id)}
-          >
-            <Eye className="h-4 w-4 mr-1" />
-            Módulos
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onEdit?.(pei.id)}
+            >
+              <Pencil className="h-4 w-4 mr-1" />
+              Editar
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onViewModules?.(pei.id)}
+            >
+              <Eye className="h-4 w-4 mr-1" />
+              Módulos
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onDelete?.(pei.id)}
+              className="text-destructive hover:text-destructive"
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
       </CardHeader>
       

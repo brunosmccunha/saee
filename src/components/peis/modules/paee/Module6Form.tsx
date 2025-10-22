@@ -104,6 +104,11 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave }) => {
         if (userRecord) {
           setCurrentUser(userRecord.name);
           form.setValue('responsavel_preenchimento', userRecord.name);
+          
+          // Se data_preenchimento estiver vazia, preencher com data atual
+          if (!data.data_preenchimento) {
+            form.setValue('data_preenchimento', new Date().toISOString().split('T')[0]);
+          }
         }
       }
     };

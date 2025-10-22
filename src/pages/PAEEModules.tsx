@@ -82,11 +82,25 @@ const PAEEModules: React.FC = () => {
     }
   }, [paee_id, currentModule]);
 
-  // Handler para próximo módulo com marcação de conclusão
+  // Handler para mudança de módulo (sidebar ou botão)
+  const handleModuleChange = async (newModule: number) => {
+    // Verificar se o módulo atual tem dados preenchidos
+    const currentModuleData = modules?.modules[currentModule]?.data;
+    const currentModuleCompleted = modules?.modules[currentModule]?.completed;
+    
+    // Se tem dados e não está marcado como completo, marcar agora
+    if (currentModuleData && Object.keys(currentModuleData).length > 0 && !currentModuleCompleted) {
+      await markAsCompleted(currentModule);
+      setHasChanges(true);
+    }
+    
+    // Navegar para o novo módulo
+    setCurrentModule(newModule);
+  };
+
+  // Handler para próximo módulo
   const handleNextModule = async () => {
-    await markAsCompleted(currentModule);
-    setHasChanges(true);
-    setCurrentModule(Math.min(6, currentModule + 1));
+    await handleModuleChange(Math.min(6, currentModule + 1));
   };
 
   const isModule2Authorized = () => {
@@ -121,6 +135,14 @@ const PAEEModules: React.FC = () => {
   };
 
   const handleFinalizePAEE = async () => {
+    // Garantir que módulo 6 está marcado como completo
+    const module6Data = modules?.modules[6]?.data;
+    const module6Completed = modules?.modules[6]?.completed;
+    
+    if (module6Data && Object.keys(module6Data).length > 0 && !module6Completed) {
+      await markAsCompleted(6);
+    }
+
     if (!canFinalizePAEE()) {
       toast({
         variant: "destructive",
@@ -228,7 +250,7 @@ const PAEEModules: React.FC = () => {
               <CardContent className="p-4">
                 <ModuleSidebar
                   currentModule={currentModule}
-                  onModuleChange={setCurrentModule}
+                  onModuleChange={handleModuleChange}
                   modules={modules}
                   type="paee"
                   canAccessModule={canAccessModule}
@@ -312,7 +334,7 @@ const PAEEModules: React.FC = () => {
             <SheetContent side="left">
               <ModuleSidebar
                 currentModule={currentModule}
-                onModuleChange={setCurrentModule}
+                onModuleChange={handleModuleChange}
                 modules={modules}
                 type="paee"
                 canAccessModule={canAccessModule}

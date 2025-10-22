@@ -542,6 +542,7 @@ export type Database = {
           id: string
           paee_id: string
           status: string
+          turno: string | null
           updated_at: string
         }
         Insert: {
@@ -552,6 +553,7 @@ export type Database = {
           id?: string
           paee_id: string
           status?: string
+          turno?: string | null
           updated_at?: string
         }
         Update: {
@@ -562,6 +564,7 @@ export type Database = {
           id?: string
           paee_id?: string
           status?: string
+          turno?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -936,46 +939,25 @@ export type Database = {
         }
         Returns: boolean
       }
-      check_password_strength: {
-        Args: { password: string }
-        Returns: boolean
-      }
+      check_password_strength: { Args: { password: string }; Returns: boolean }
       course_has_disciplines: {
         Args: { course_uuid: string }
         Returns: boolean
       }
-      course_has_paees: {
-        Args: { course_uuid: string }
-        Returns: boolean
-      }
-      course_has_years: {
-        Args: { course_uuid: string }
-        Returns: boolean
-      }
+      course_has_paees: { Args: { course_uuid: string }; Returns: boolean }
+      course_has_years: { Args: { course_uuid: string }; Returns: boolean }
       discipline_has_teachers: {
         Args: { discipline_uuid: string }
         Returns: boolean
       }
-      get_user_active_bond: {
-        Args: { user_email: string }
-        Returns: string
-      }
-      get_user_group_id: {
-        Args: { user_email: string }
-        Returns: string
-      }
-      is_global_admin: {
-        Args: { user_email: string }
-        Returns: boolean
-      }
+      get_user_active_bond: { Args: { user_email: string }; Returns: string }
+      get_user_group_id: { Args: { user_email: string }; Returns: string }
+      is_global_admin: { Args: { user_email: string }; Returns: boolean }
       is_group_admin: {
         Args: { target_group_id: string; user_email: string }
         Returns: boolean
       }
-      is_system_admin: {
-        Args: { user_email: string }
-        Returns: boolean
-      }
+      is_system_admin: { Args: { user_email: string }; Returns: boolean }
       semester_has_disciplines: {
         Args: { semester_uuid: string }
         Returns: boolean
@@ -988,10 +970,7 @@ export type Database = {
         Args: { p_course_id: string; p_user_id: string }
         Returns: boolean
       }
-      year_has_semesters: {
-        Args: { year_uuid: string }
-        Returns: boolean
-      }
+      year_has_semesters: { Args: { year_uuid: string }; Returns: boolean }
     }
     Enums: {
       permission_type:
