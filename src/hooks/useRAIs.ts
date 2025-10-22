@@ -24,7 +24,8 @@ export const useRAIs = () => {
               pei:peis(
                 id,
                 paee:paees(
-                  student:users!paees_student_id_fkey(id, name, identifier)
+                  student_id,
+                  student:users!paees_student_id_fkey(id, name)
                 ),
                 course_semester:course_semesters(
                   semester,
@@ -40,7 +41,50 @@ export const useRAIs = () => {
         .order('created_at', { ascending: false });
       
       if (error) throw error;
-      setRais(data as any || []);
+
+      // Buscar vínculos de estudante para obter identifier correto
+      if (data && data.length > 0) {
+        const studentIds = data
+          .map(rai => rai.pea?.pei_discipline?.pei?.paee?.student_id)
+          .filter(Boolean);
+        
+        const { data: bonds } = await supabase
+          .from('user_bonds')
+          .select('user_id, identifier')
+          .in('user_id', studentIds)
+          .eq('type', 'Estudante')
+          .eq('active', true);
+
+        const bondsMap = new Map(bonds?.map(b => [b.user_id, b.identifier]) || []);
+        const enrichedData = data.map(rai => {
+          if (rai.pea?.pei_discipline?.pei?.paee) {
+            return {
+              ...rai,
+              pea: {
+                ...rai.pea,
+                pei_discipline: {
+                  ...rai.pea.pei_discipline,
+                  pei: {
+                    ...rai.pea.pei_discipline.pei,
+                    paee: {
+                      ...rai.pea.pei_discipline.pei.paee,
+                      student: {
+                        ...(rai.pea.pei_discipline.pei.paee.student as any),
+                        identifier: bondsMap.get(rai.pea.pei_discipline.pei.paee.student_id) || '-'
+                      }
+                    }
+                  }
+                }
+              }
+            };
+          }
+          return rai;
+        });
+
+        setRais(enrichedData as any);
+      } else {
+        setRais([]);
+      }
     } catch (error: any) {
       toast({
         variant: "destructive",

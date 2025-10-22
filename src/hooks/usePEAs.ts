@@ -21,7 +21,8 @@ export const usePEAs = () => {
             pei:peis(
               id,
               paee:paees(
-                student:users!paees_student_id_fkey(id, name, identifier)
+                student_id,
+                student:users!paees_student_id_fkey(id, name)
               ),
               course_semester:course_semesters(
                 semester,
@@ -37,7 +38,47 @@ export const usePEAs = () => {
         .order('created_at', { ascending: false });
       
       if (error) throw error;
-      setPeas(data || []);
+
+      // Buscar vínculos de estudante para obter identifier correto
+      if (data && data.length > 0) {
+        const studentIds = data
+          .map(pea => pea.pei_discipline?.pei?.paee?.student_id)
+          .filter(Boolean);
+        
+        const { data: bonds } = await supabase
+          .from('user_bonds')
+          .select('user_id, identifier')
+          .in('user_id', studentIds)
+          .eq('type', 'Estudante')
+          .eq('active', true);
+
+        const bondsMap = new Map(bonds?.map(b => [b.user_id, b.identifier]) || []);
+        const enrichedData = data.map(pea => {
+          if (pea.pei_discipline?.pei?.paee) {
+            return {
+              ...pea,
+              pei_discipline: {
+                ...pea.pei_discipline,
+                pei: {
+                  ...pea.pei_discipline.pei,
+                  paee: {
+                    ...pea.pei_discipline.pei.paee,
+                    student: {
+                      ...(pea.pei_discipline.pei.paee.student as any),
+                      identifier: bondsMap.get(pea.pei_discipline.pei.paee.student_id) || '-'
+                    }
+                  }
+                }
+              }
+            };
+          }
+          return pea;
+        });
+
+        setPeas(enrichedData);
+      } else {
+        setPeas([]);
+      }
     } catch (error: any) {
       toast({
         variant: "destructive",

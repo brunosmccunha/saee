@@ -17,11 +17,13 @@ export const usePEIs = (paeeId?: string) => {
           *,
           paee:paees(
             id,
-            student:users!paees_student_id_fkey(id, name, identifier)
+            student_id,
+            student:users!paees_student_id_fkey(id, name)
           ),
           course_semester:course_semesters(
             id,
             semester,
+            turno,
             course_year:course_years(
               id,
               year,
@@ -38,7 +40,33 @@ export const usePEIs = (paeeId?: string) => {
       const { data, error } = await query;
       
       if (error) throw error;
-      setPeis(data || []);
+
+      // Buscar vínculos de estudante para obter identifier correto
+      if (data && data.length > 0) {
+        const studentIds = data.map(pei => pei.paee.student_id);
+        const { data: bonds } = await supabase
+          .from('user_bonds')
+          .select('user_id, identifier')
+          .in('user_id', studentIds)
+          .eq('type', 'Estudante')
+          .eq('active', true);
+
+        const bondsMap = new Map(bonds?.map(b => [b.user_id, b.identifier]) || []);
+        const enrichedData = data.map(pei => ({
+          ...pei,
+          paee: {
+            ...pei.paee,
+            student: {
+              ...(pei.paee.student as any),
+              identifier: bondsMap.get(pei.paee.student_id) || '-'
+            }
+          }
+        }));
+
+        setPeis(enrichedData);
+      } else {
+        setPeis([]);
+      }
     } catch (error: any) {
       toast({
         variant: "destructive",

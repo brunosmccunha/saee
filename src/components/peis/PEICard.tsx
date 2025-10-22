@@ -1,0 +1,159 @@
+import { useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { ChevronDown, ChevronRight, FileText, BookOpen, Plus, Eye } from 'lucide-react';
+import { usePEIDisciplines } from '@/hooks/usePEIDisciplines';
+import { useNavigate } from 'react-router-dom';
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+
+interface PEICardProps {
+  pei: any;
+  onViewModules?: (peiId: string) => void;
+}
+
+export function PEICard({ pei, onViewModules }: PEICardProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const { disciplines, loading } = usePEIDisciplines(isOpen ? pei.id : undefined);
+  const navigate = useNavigate();
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "Ativo":
+      case "Finalizado":
+        return "bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/20";
+      case "Em elaboração":
+        return "bg-yellow-500/10 text-yellow-700 dark:text-yellow-400 border-yellow-500/20";
+      case "Em revisão":
+        return "bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20";
+      default:
+        return "bg-gray-500/10 text-gray-700 dark:text-gray-400 border-gray-500/20";
+    }
+  };
+
+  const courseName = pei.course_semester?.course_year?.course?.name || 'Curso não definido';
+  const year = pei.course_semester?.course_year?.year || '-';
+  const semester = pei.course_semester?.semester || '-';
+  const turno = pei.course_semester?.turno?.join(', ') || '-';
+
+  return (
+    <Card className="hover:shadow-md transition-shadow">
+      <CardHeader className="pb-3">
+        <div className="flex items-start justify-between">
+          <div className="flex-1">
+            <CardTitle className="text-lg flex items-center gap-2">
+              <FileText className="h-5 w-5 text-primary" />
+              {courseName}
+            </CardTitle>
+            <div className="flex flex-wrap gap-2 mt-2">
+              <Badge variant="outline" className="text-xs">
+                {year}º Ano - {semester}º Semestre
+              </Badge>
+              <Badge variant="outline" className="text-xs">
+                Turno: {turno}
+              </Badge>
+              <Badge className={getStatusColor(pei.status)}>
+                {pei.status}
+              </Badge>
+            </div>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => onViewModules?.(pei.id)}
+          >
+            <Eye className="h-4 w-4 mr-1" />
+            Módulos
+          </Button>
+        </div>
+      </CardHeader>
+      
+      <CardContent className="pt-0">
+        <Collapsible open={isOpen} onOpenChange={setIsOpen}>
+          <CollapsibleTrigger asChild>
+            <Button variant="ghost" className="w-full justify-start p-2 h-auto">
+              {isOpen ? (
+                <ChevronDown className="h-4 w-4 mr-2" />
+              ) : (
+                <ChevronRight className="h-4 w-4 mr-2" />
+              )}
+              <BookOpen className="h-4 w-4 mr-2" />
+              <span className="text-sm font-medium">
+                Disciplinas {disciplines.length > 0 && `(${disciplines.length})`}
+              </span>
+            </Button>
+          </CollapsibleTrigger>
+          
+          <CollapsibleContent className="mt-3">
+            {loading ? (
+              <div className="text-sm text-muted-foreground text-center py-4">
+                Carregando disciplinas...
+              </div>
+            ) : disciplines.length > 0 ? (
+              <div className="space-y-2">
+                {disciplines.map((discipline) => (
+                  <div
+                    key={discipline.id}
+                    className="border rounded-lg p-3 hover:bg-muted/50 transition-colors"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p className="font-medium text-sm truncate">
+                            {discipline.discipline.name}
+                          </p>
+                          <Badge variant="outline" className="text-xs">
+                            {discipline.discipline.code}
+                          </Badge>
+                          {discipline.needs_adaptation && (
+                            <Badge className="bg-blue-500/10 text-blue-700 border-blue-500/20 text-xs">
+                              Adaptação
+                            </Badge>
+                          )}
+                        </div>
+                        
+                        {discipline.pea ? (
+                          <div className="mt-2 flex items-center gap-2 flex-wrap">
+                            <Badge className={getStatusColor(discipline.pea.status)}>
+                              PEA: {discipline.pea.status}
+                            </Badge>
+                            <span className="text-xs text-muted-foreground">
+                              Prof: {discipline.pea.teacher.name}
+                            </span>
+                          </div>
+                        ) : (
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Nenhum PEA criado
+                          </p>
+                        )}
+                      </div>
+                      
+                      {discipline.pea && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => navigate(`/pea-modules/${discipline.pea.id}`)}
+                        >
+                          <Eye className="h-3 w-3 mr-1" />
+                          PEA
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-sm text-muted-foreground text-center py-4">
+                Nenhuma disciplina associada a este PEI
+              </div>
+            )}
+          </CollapsibleContent>
+        </Collapsible>
+      </CardContent>
+    </Card>
+  );
+}

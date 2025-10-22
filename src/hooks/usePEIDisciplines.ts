@@ -1,30 +1,92 @@
-import { useState, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { PEIDiscipline } from '@/types/peiTypes';
 
-export const usePEIDisciplines = (peiId: string) => {
+export interface PEIDiscipline {
+  id: string;
+  pei_id: string;
+  discipline_id: string;
+  needs_adaptation: boolean;
+  created_at: string;
+  discipline: {
+    id: string;
+    name: string;
+    code: string;
+  };
+  pea?: {
+    id: string;
+    status: string;
+    teacher: {
+      id: string;
+      name: string;
+      email: string;
+    };
+  };
+}
+
+export const usePEIDisciplines = (peiId?: string) => {
   const [disciplines, setDisciplines] = useState<PEIDiscipline[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   
   const fetchDisciplines = useCallback(async () => {
+    if (!peiId) {
+      setDisciplines([]);
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
-      const { data, error } = await supabase
+      const { data: peiDisciplinesData, error: disciplinesError } = await supabase
         .from('pei_disciplines')
         .select(`
-          *,
+          id,
+          pei_id,
+          discipline_id,
+          needs_adaptation,
+          created_at,
           discipline:disciplines(id, name, code)
         `)
-        .eq('pei_id', peiId);
+        .eq('pei_id', peiId)
+        .order('created_at', { ascending: true });
       
-      if (error) throw error;
-      setDisciplines(data || []);
+      if (disciplinesError) throw disciplinesError;
+
+      // Buscar PEAs para essas disciplinas
+      const disciplineIds = peiDisciplinesData?.map(d => d.id) || [];
+      
+      let peasData: any[] = [];
+      if (disciplineIds.length > 0) {
+        const { data: peasResult, error: peasError } = await supabase
+          .from('peas')
+          .select(`
+            id,
+            pei_discipline_id,
+            status,
+            teacher:users!peas_teacher_id_fkey(id, name, email)
+          `)
+          .in('pei_discipline_id', disciplineIds);
+        
+        if (peasError) throw peasError;
+        peasData = peasResult || [];
+      }
+
+      // Mapear PEAs às disciplinas
+      const enrichedData: PEIDiscipline[] = peiDisciplinesData?.map(discipline => {
+        const pea = peasData.find(p => p.pei_discipline_id === discipline.id);
+        return {
+          ...discipline,
+          pea: pea || undefined
+        };
+      }) || [];
+      
+      setDisciplines(enrichedData);
     } catch (error: any) {
+      console.error('Error fetching PEI disciplines:', error);
       toast({
         variant: "destructive",
-        title: "Erro ao carregar disciplinas",
+        title: "Erro ao carregar disciplinas do PEI",
         description: error.message
       });
     } finally {
@@ -32,105 +94,13 @@ export const usePEIDisciplines = (peiId: string) => {
     }
   }, [peiId, toast]);
   
-  const saveDisciplines = useCallback(async (disciplineIds: string[]) => {
-    try {
-      const { data: userData } = await supabase.auth.getUser();
-      const { data: userRecord } = await supabase
-        .from('users')
-        .select('id')
-        .eq('email', userData.user?.email)
-        .single();
-
-      // Deletar disciplinas não selecionadas
-      if (disciplineIds.length > 0) {
-        await supabase
-          .from('pei_disciplines')
-          .delete()
-          .eq('pei_id', peiId)
-          .not('discipline_id', 'in', `(${disciplineIds.join(',')})`);
-      } else {
-        await supabase
-          .from('pei_disciplines')
-          .delete()
-          .eq('pei_id', peiId);
-      }
-      
-      // Inserir novas disciplinas
-      if (disciplineIds.length > 0) {
-        const newDisciplines = disciplineIds.map(disciplineId => ({
-          pei_id: peiId,
-          discipline_id: disciplineId,
-          created_by: userRecord?.id
-        }));
-        
-        await supabase
-          .from('pei_disciplines')
-          .upsert(newDisciplines, { onConflict: 'pei_id,discipline_id' });
-      }
-      
-      toast({
-        title: "Disciplinas salvas com sucesso",
-        description: "Os PEAs serão criados automaticamente."
-      });
-      
-      // Criar PEAs automaticamente para cada disciplina
-      await createPEAsForDisciplines(disciplineIds);
-      
-      fetchDisciplines();
-      return true;
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Erro ao salvar disciplinas",
-        description: error.message
-      });
-      return false;
-    }
-  }, [peiId, toast, fetchDisciplines]);
-  
-  const createPEAsForDisciplines = async (disciplineIds: string[]) => {
-    if (disciplineIds.length === 0) return;
-    
-    try {
-      // Buscar professores das disciplinas
-      const { data: userDisciplines } = await supabase
-        .from('user_disciplines')
-        .select('discipline_id, user_id')
-        .in('discipline_id', disciplineIds)
-        .eq('role', 'titular');
-      
-      if (!userDisciplines) return;
-      
-      // Buscar pei_disciplines
-      const { data: peiDisciplines } = await supabase
-        .from('pei_disciplines')
-        .select('id, discipline_id')
-        .eq('pei_id', peiId);
-      
-      if (!peiDisciplines) return;
-      
-      // Criar PEAs
-      const peasToCreate = peiDisciplines.map(pd => {
-        const teacher = userDisciplines.find(ud => ud.discipline_id === pd.discipline_id);
-        return {
-          pei_discipline_id: pd.id,
-          teacher_id: teacher?.user_id,
-          status: 'Pendente'
-        };
-      }).filter(pea => pea.teacher_id); // Só criar se tiver professor
-      
-      if (peasToCreate.length > 0) {
-        await supabase.from('peas').insert(peasToCreate);
-      }
-    } catch (error: any) {
-      console.error('Erro ao criar PEAs:', error);
-    }
-  };
+  useEffect(() => {
+    fetchDisciplines();
+  }, [fetchDisciplines]);
   
   return {
     disciplines,
     loading,
-    fetchDisciplines,
-    saveDisciplines
+    fetchDisciplines
   };
 };

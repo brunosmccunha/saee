@@ -14,8 +14,10 @@ import {
 } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Loader2, Home, User, GraduationCap, Laptop, Palette, Smile, MessageSquare, FileText, Baby } from "lucide-react";
+import { Loader2, Home, User, GraduationCap, Laptop, Palette, Smile, MessageSquare, FileText, Baby, Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { usePEIs } from "@/hooks/usePEIs";
+import { PEICard } from "./PEICard";
 
 interface PAEEDetailsDialogProps {
   open: boolean;
@@ -28,7 +30,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
   const [loading, setLoading] = useState(true);
   const [paeeData, setPaeeData] = useState<any>(null);
   const [modules, setModules] = useState<any>({});
-  const [peis, setPeis] = useState<any[]>([]);
+  const { peis, loading: peisLoading, fetchPEIs } = usePEIs(open ? paeeId : undefined);
 
   useEffect(() => {
     if (open && paeeId) {
@@ -76,19 +78,6 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
         return acc;
       }, {});
       setModules(modulesMap);
-
-      // Fetch PEIs
-      const { data: peisData, error: peisError } = await supabase
-        .from("peis")
-        .select(`
-          *,
-          discipline:disciplines(name),
-          teacher:users!peis_teacher_id_fkey(name)
-        `)
-        .eq("paee_id", paeeId);
-
-      if (peisError) throw peisError;
-      setPeis(peisData || []);
     } catch (error) {
       console.error("Error fetching PAEE details:", error);
     } finally {
@@ -866,39 +855,53 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
           </Accordion>
 
           {/* PEIs */}
-          <div className="space-y-3">
-            <h3 className="font-semibold text-lg">PEIs Relacionados</h3>
-            {peis.length > 0 ? (
-              <div className="space-y-2">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-semibold text-lg">PEIs do Estudante</h3>
+              <Button 
+                size="sm" 
+                variant="outline"
+                onClick={() => {
+                  onOpenChange(false);
+                  navigate(`/paees/${paeeId}`);
+                }}
+              >
+                <Plus className="h-4 w-4 mr-1" />
+                Novo PEI
+              </Button>
+            </div>
+            
+            {peisLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : peis.length > 0 ? (
+              <div className="space-y-3">
                 {peis.map((pei) => (
-                  <div
-                    key={pei.id}
-                    className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 transition-colors"
-                  >
-                    <div>
-                      <p className="font-medium">{pei.discipline?.name}</p>
-                      <p className="text-sm text-muted-foreground">
-                        Professor: {pei.teacher?.name}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Badge className={getStatusColor(pei.status)}>{pei.status}</Badge>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          onOpenChange(false);
-                          navigate(`/pei-modules/${pei.id}`);
-                        }}
-                      >
-                        Ver detalhes
-                      </Button>
-                    </div>
-                  </div>
+                  <PEICard 
+                    key={pei.id} 
+                    pei={pei}
+                    onViewModules={(peiId) => {
+                      onOpenChange(false);
+                      navigate(`/pei-modules/${peiId}`);
+                    }}
+                  />
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">Nenhum PEI relacionado</p>
+              <div className="text-center py-8 border-2 border-dashed rounded-lg">
+                <p className="text-sm text-muted-foreground mb-3">Nenhum PEI criado ainda</p>
+                <Button 
+                  size="sm"
+                  onClick={() => {
+                    onOpenChange(false);
+                    navigate(`/paees/${paeeId}`);
+                  }}
+                >
+                  <Plus className="h-4 w-4 mr-1" />
+                  Criar Primeiro PEI
+                </Button>
+              </div>
             )}
           </div>
         </div>
