@@ -222,47 +222,63 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
             <div className="flex items-center">
               <Home className="h-4 w-4 mr-2" />
               Perfil Sociocultural da Família
-              {getSectionBadge(data, ['responsavel1_nome', 'responsavel1_parentesco', 'responsavel1_reside_estudante'])}
             </div>
           </AccordionTrigger>
           <AccordionContent>
             <div className="space-y-6">
-              {/* Dados do Responsável 1 */}
-              <div>
-                <h4 className="font-semibold mb-3 flex items-center">
-                  <User className="h-4 w-4 mr-2" />
-                  Dados do Responsável 1
-                </h4>
-                <div className="grid grid-cols-2 gap-4">
-                  {renderField("Nome", data.responsavel1_nome)}
-                  {renderField("Parentesco", data.responsavel1_parentesco)}
-                  {renderField("Reside com estudante", data.responsavel1_reside_estudante)}
-                  {renderField("Gênero", data.responsavel1_genero === 'outro' ? data.responsavel1_genero_outro : data.responsavel1_genero)}
-                  {renderField("Data de Nascimento", formatDate(data.responsavel1_data_nascimento))}
-                  {renderField("Naturalidade", data.responsavel1_naturalidade)}
-                  {renderField("Nacionalidade", data.responsavel1_nacionalidade)}
-                  {renderField("Escolaridade", data.responsavel1_escolaridade)}
-                  {renderField("Ocupação", data.responsavel1_ocupacao)}
-                  {renderField("RG", data.responsavel1_rg)}
-                  {renderField("CPF", data.responsavel1_cpf)}
-                  {renderField("Telefone", data.responsavel1_telefone)}
-                  {renderField("E-mail", data.responsavel1_email)}
-                  {renderField("CEP", data.responsavel1_cep)}
-                  {renderField("Logradouro", data.responsavel1_logradouro)}
-                  {renderField("Bairro", data.responsavel1_bairro)}
-                  {renderField("Cidade", data.responsavel1_cidade)}
-                  {renderField("UF", data.responsavel1_uf)}
+              {/* Responsáveis da Família */}
+              {data.responsaveis && Array.isArray(data.responsaveis) && data.responsaveis.length > 0 && (
+                <div>
+                  <h4 className="font-semibold mb-3 flex items-center">
+                    <User className="h-4 w-4 mr-2" />
+                    Responsáveis da Família
+                  </h4>
+                  {data.responsaveis.map((resp: any, idx: number) => (
+                    <div key={idx} className="mb-4 p-4 border rounded-lg bg-muted/30">
+                      <p className="font-medium mb-2">Responsável {idx + 1}</p>
+                      <div className="grid grid-cols-2 gap-4">
+                        {renderField("Nome", resp.nome)}
+                        {renderField("Parentesco", resp.parentesco)}
+                        {renderField("Reside com estudante", resp.reside_estudante)}
+                        {renderField("Gênero", resp.genero === 'outro' ? resp.genero_outro : resp.genero)}
+                        {renderField("Data de Nascimento", formatDate(resp.data_nascimento))}
+                        {renderField("Naturalidade", resp.naturalidade)}
+                        {renderField("Nacionalidade", resp.nacionalidade)}
+                        {renderField("Escolaridade", resp.escolaridade)}
+                        {renderField("Ocupação", resp.ocupacao)}
+                        {renderField("RG", resp.rg)}
+                        {renderField("CPF", resp.cpf)}
+                        {renderField("Telefone", resp.telefone)}
+                        {renderField("E-mail", resp.email)}
+                        {renderField("CEP", resp.cep)}
+                        {renderField("Logradouro", resp.logradouro)}
+                        {renderField("Bairro", resp.bairro)}
+                        {renderField("Cidade", resp.cidade)}
+                        {renderField("UF", resp.uf)}
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              </div>
+              )}
 
               {/* Convivência Familiar */}
-              {(data.mora_com || data.quantidade_pessoas_casa || data.irmao_afinidade) && (
+              {(data.mora_com || data.quantidade_pessoas_casa || data.convivencia_pais) && (
                 <div>
-                  <h4 className="font-semibold mb-3">Convivência Familiar</h4>
+                  <h4 className="font-semibold mb-3">👨‍👩‍👧‍👦 Convivência Familiar</h4>
                   <div className="grid grid-cols-2 gap-4">
                     {renderField("Mora com", formatArray(data.mora_com))}
                     {renderField("Quantidade de pessoas em casa", data.quantidade_pessoas_casa)}
+                    {renderField("Convivência com pais", data.convivencia_pais)}
+                    {renderField("Possui irmãos", data.possui_irmaos)}
+                    {renderField("Quantidade de irmãos", data.quantidade_irmaos)}
+                    {renderField("Irmãos mais velhos", data.irmaos_mais_velhos)}
+                    {renderField("Membros que convivem", formatArray(data.membros_convivem))}
+                    {renderField("Relação negativa", data.relacao_negativa)}
+                    {renderField("Identificação familiar", data.identificacao_familiar)}
+                    {renderField("Falecimento recente", data.falecimento_recente)}
                     {renderField("Irmão de afinidade", data.irmao_afinidade)}
+                    {renderField("Nome do irmão de afinidade", data.irmao_afinidade_nome)}
+                    {renderField("Data nascimento irmão afinidade", formatDate(data.irmao_afinidade_data_nascimento))}
                     {data.irmao_afinidade === 'sim' && renderField("Gênero do irmão", data.irmao_afinidade_genero === 'outro' ? data.irmao_afinidade_genero_outro : data.irmao_afinidade_genero)}
                   </div>
                 </div>
@@ -271,7 +287,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
               {/* Histórico de Saúde Familiar */}
               {(data.historico_deficiencia_familia || data.historico_qual) && (
                 <div>
-                  <h4 className="font-semibold mb-3">Histórico de Saúde Familiar</h4>
+                  <h4 className="font-semibold mb-3">🏥 Histórico de Saúde Familiar</h4>
                   <div className="grid grid-cols-2 gap-4">
                     {renderField("Histórico de deficiência na família", data.historico_deficiencia_familia)}
                     {renderField("Qual deficiência", data.historico_qual)}
@@ -283,7 +299,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
               {/* Perfil Sociocultural */}
               {(data.renda_familiar || data.beneficios_sociais) && (
                 <div>
-                  <h4 className="font-semibold mb-3">Perfil Sociocultural</h4>
+                  <h4 className="font-semibold mb-3">💰 Perfil Sociocultural</h4>
                   <div className="grid grid-cols-2 gap-4">
                     {renderField("Renda familiar", data.renda_familiar)}
                     {renderField("Benefícios sociais", formatArray(data.beneficios_sociais))}
@@ -297,10 +313,12 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
               {/* Acesso à Informação */}
               {(data.acesso_internet || data.dispositivos) && (
                 <div>
-                  <h4 className="font-semibold mb-3">Acesso à Informação</h4>
+                  <h4 className="font-semibold mb-3">💻 Acesso à Informação</h4>
                   <div className="grid grid-cols-2 gap-4">
                     {renderField("Acesso à internet", data.acesso_internet)}
                     {renderField("Dispositivos", formatArray(data.dispositivos))}
+                    {renderField("Celulares", data.celulares)}
+                    {renderField("Computadores", data.computadores)}
                   </div>
                 </div>
               )}
@@ -308,10 +326,11 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
               {/* Condições de Moradia */}
               {(data.tipo_moradia || data.num_comodos) && (
                 <div>
-                  <h4 className="font-semibold mb-3">Condições de Moradia</h4>
+                  <h4 className="font-semibold mb-3">🏠 Condições de Moradia</h4>
                   <div className="grid grid-cols-2 gap-4">
                     {renderField("Tipo de moradia", data.tipo_moradia)}
                     {renderField("Número de cômodos", data.num_comodos)}
+                    {renderField("Banheiros", data.banheiro)}
                     {renderField("Estudante tem quarto", data.estudante_tem_quarto)}
                     {renderField("Saneamento básico", data.saneamento_basico)}
                     {renderField("Energia elétrica", data.energia_eletrica)}
@@ -330,8 +349,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
           <AccordionTrigger>
             <div className="flex items-center">
               <Baby className="h-4 w-4 mr-2" />
-              Desenvolvimento do Estudante
-              {getSectionBadge(data, ['gestacao_planejada', 'tipo_parto', 'teve_complicacoes'])}
+              Desenvolvimento e Saúde do Estudante
             </div>
           </AccordionTrigger>
           <AccordionContent>
@@ -339,7 +357,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
               {/* Primeiros Anos */}
               {(data.gestacao_planejada || data.tipo_parto) && (
                 <div>
-                  <h4 className="font-semibold mb-3">Primeiros Anos</h4>
+                  <h4 className="font-semibold mb-3">👶 Primeiros Anos</h4>
                   <div className="grid grid-cols-2 gap-4">
                     {renderField("Gestação planejada", data.gestacao_planejada)}
                     {renderField("Tipo de parto", data.tipo_parto)}
@@ -356,7 +374,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
               {/* Responsável pelos Cuidados */}
               {(data.responsavel_cuidados || data.auxilio_cuidados) && (
                 <div>
-                  <h4 className="font-semibold mb-3">Responsável pelos Cuidados</h4>
+                  <h4 className="font-semibold mb-3">👨‍👩‍👧 Responsável pelos Cuidados</h4>
                   <div className="grid grid-cols-2 gap-4">
                     {renderField("Responsável pelos cuidados", data.responsavel_cuidados)}
                     {renderField("Auxílio nos cuidados", data.auxilio_cuidados)}
@@ -367,40 +385,84 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
                 </div>
               )}
 
-              {/* Condições de Saúde */}
-              {(data.condicoes_saude || data.tipo_deficiencia_tea) && (
+              {/* Saúde e Desenvolvimento */}
+              {(data.acompanhamento_desenvolvimento || data.acompanhamento_psicologico) && (
                 <div>
-                  <h4 className="font-semibold mb-3">Condições de Saúde Geral</h4>
+                  <h4 className="font-semibold mb-3">🏥 Saúde e Desenvolvimento</h4>
                   <div className="grid grid-cols-2 gap-4">
-                    {renderField("Condições de saúde", formatArray(data.condicoes_saude))}
-                    {renderField("Tipo de deficiência/TEA", data.tipo_deficiencia_tea)}
-                    {renderField("Diagnóstico de deficiência/TEA", data.diagnostico_deficiencia_tea)}
+                    {renderField("Acompanhamento desenvolvimento", data.acompanhamento_desenvolvimento)}
+                    {renderField("Acompanhamento psicológico", data.acompanhamento_psicologico)}
+                    {renderField("Alergias", data.alergias)}
+                    {renderField("Alteração desenvolvimento", data.alteracao_desenvolvimento)}
+                    {renderField("Diagnóstico deficiência/TEA", data.diagnostico_deficiencia_tea)}
+                    {renderField("Tipo de deficiência", formatArray(data.tipo_deficiencia))}
                     {renderField("Outra hipótese diagnóstica", data.outra_hipotese_diagnostica)}
-                    {renderField("Qual outra hipótese", data.outra_hipotese_qual)}
-                    {renderField("Outras condições", data.outras_condicoes)}
+                    {renderField("Outras deficiências", data.outras_deficiencias)}
+                    {renderField("Profissional que atestou", formatArray(data.profissional_atestou))}
+                    {renderField("Usa medicamento", data.usa_medicamento)}
                   </div>
                 </div>
               )}
 
-              {/* Medicação */}
-              {(data.faz_uso_medicacao) && (
+              {/* Atividades Físicas e Lazer */}
+              {(data.atividade_fisica || data.interesse_artistico) && (
                 <div>
-                  <h4 className="font-semibold mb-3">Medicação</h4>
+                  <h4 className="font-semibold mb-3">🏃 Atividades Físicas e Lazer</h4>
                   <div className="grid grid-cols-2 gap-4">
-                    {renderField("Faz uso de medicação", data.faz_uso_medicacao)}
-                    {renderField("Quais medicações", data.medicacoes_quais)}
+                    {renderField("Atividade física", data.atividade_fisica)}
+                    {renderField("Qual atividade física", data.atividade_fisica_qual)}
+                    {renderField("Interesse artístico", data.interesse_artistico)}
                   </div>
                 </div>
               )}
 
-              {/* Acompanhamento Terapêutico */}
-              {(data.acompanhamento_terapeutico) && (
+              {/* Participação e Engajamento */}
+              {(data.nivel_participacao || data.envolvimento_projetos) && (
                 <div>
-                  <h4 className="font-semibold mb-3">Acompanhamento Terapêutico</h4>
+                  <h4 className="font-semibold mb-3">🎯 Participação e Engajamento</h4>
                   <div className="grid grid-cols-2 gap-4">
-                    {renderField("Acompanhamento terapêutico", data.acompanhamento_terapeutico)}
-                    {renderField("Tipos de terapia", formatArray(data.tipos_terapia))}
-                    {renderField("Local do acompanhamento", data.local_acompanhamento)}
+                    {renderField("Nível de participação", data.nivel_participacao)}
+                    {renderField("Envolvimento em projetos", data.envolvimento_projetos)}
+                    {renderField("Participa de comemorações", data.participa_comemoracoes)}
+                    {renderField("Participa de reuniões", data.participa_reunioes)}
+                    {renderField("Faz visitas", data.faz_visitas)}
+                    {renderField("Faz acompanhamento", data.faz_acompanhamento)}
+                  </div>
+                </div>
+              )}
+
+              {/* Direitos e Consciência */}
+              {(data.consciencia_direitos || data.exige_garantia) && (
+                <div>
+                  <h4 className="font-semibold mb-3">⚖️ Direitos e Consciência</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    {renderField("Consciência de direitos", data.consciencia_direitos)}
+                    {renderField("Exige garantia", data.exige_garantia)}
+                  </div>
+                </div>
+              )}
+
+              {/* Autonomia do Estudante */}
+              {(data.responsavel_alimentacao || data.responsavel_estudos) && (
+                <div>
+                  <h4 className="font-semibold mb-3">🎯 Autonomia do Estudante</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    {renderField("Responsável alimentação", data.responsavel_alimentacao)}
+                    {renderField("Responsável estudos", data.responsavel_estudos)}
+                    {renderField("Responsável higiene", data.responsavel_higiene)}
+                    {renderField("Responsável locomoção", data.responsavel_locomocao)}
+                    {renderField("Responsável saúde", data.responsavel_saude)}
+                    {renderField("Sai sozinho", data.sair_sozinho)}
+                  </div>
+                </div>
+              )}
+
+              {/* Cuidados Institucionais */}
+              {data.cuidados_instituicao && (
+                <div>
+                  <h4 className="font-semibold mb-3">🏫 Cuidados Institucionais</h4>
+                  <div className="space-y-1">
+                    <p className="text-sm whitespace-pre-wrap">{data.cuidados_instituicao}</p>
                   </div>
                 </div>
               )}
@@ -414,7 +476,6 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
             <div className="flex items-center">
               <GraduationCap className="h-4 w-4 mr-2" />
               Considerações sobre Escolarização
-              {getSectionBadge(data, ['expectativas_familia', 'participacao_vida_escolar'])}
             </div>
           </AccordionTrigger>
           <AccordionContent>
@@ -422,12 +483,24 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
               {/* Expectativas */}
               {(data.expectativas_familia || data.participacao_vida_escolar) && (
                 <div>
-                  <h4 className="font-semibold mb-3">Expectativas e Participação</h4>
-                  <div className="grid grid-cols-2 gap-4">
-                    {renderField("Expectativas da família", data.expectativas_familia)}
-                    {renderField("Participação na vida escolar", data.participacao_vida_escolar)}
-                    {renderField("Conhece direitos PcD", data.conhece_direitos_pcd)}
-                    {renderField("Conhece PAEE/PEI", data.conhece_paee_pei)}
+                  <h4 className="font-semibold mb-3">🎯 Expectativas e Participação</h4>
+                  <div className="space-y-3">
+                    {data.expectativas_familia && (
+                      <div className="space-y-1">
+                        <p className="text-sm font-medium text-muted-foreground">Expectativas da família</p>
+                        <p className="text-sm whitespace-pre-wrap">{data.expectativas_familia}</p>
+                      </div>
+                    )}
+                    {data.participacao_vida_escolar && (
+                      <div className="space-y-1">
+                        <p className="text-sm font-medium text-muted-foreground">Participação na vida escolar</p>
+                        <p className="text-sm whitespace-pre-wrap">{data.participacao_vida_escolar}</p>
+                      </div>
+                    )}
+                    <div className="grid grid-cols-2 gap-4 mt-3">
+                      {renderField("Conhece direitos PcD", data.conhece_direitos_pcd)}
+                      {renderField("Conhece PAEE/PEI", data.conhece_paee_pei)}
+                    </div>
                   </div>
                 </div>
               )}
@@ -435,11 +508,26 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
               {/* Interesses */}
               {(data.interesses_estudante || data.habilidades_estudante) && (
                 <div>
-                  <h4 className="font-semibold mb-3">Interesses e Habilidades</h4>
-                  <div className="grid grid-cols-2 gap-4">
-                    {renderField("Interesses do estudante", data.interesses_estudante)}
-                    {renderField("Habilidades do estudante", data.habilidades_estudante)}
-                    {renderField("Dificuldades do estudante", data.dificuldades_estudante)}
+                  <h4 className="font-semibold mb-3">✨ Interesses e Habilidades</h4>
+                  <div className="space-y-3">
+                    {data.interesses_estudante && (
+                      <div className="space-y-1">
+                        <p className="text-sm font-medium text-muted-foreground">Interesses do estudante</p>
+                        <p className="text-sm whitespace-pre-wrap">{data.interesses_estudante}</p>
+                      </div>
+                    )}
+                    {data.habilidades_estudante && (
+                      <div className="space-y-1">
+                        <p className="text-sm font-medium text-muted-foreground">Habilidades do estudante</p>
+                        <p className="text-sm whitespace-pre-wrap">{data.habilidades_estudante}</p>
+                      </div>
+                    )}
+                    {data.dificuldades_estudante && (
+                      <div className="space-y-1">
+                        <p className="text-sm font-medium text-muted-foreground">Dificuldades do estudante</p>
+                        <p className="text-sm whitespace-pre-wrap">{data.dificuldades_estudante}</p>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -447,10 +535,20 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
               {/* Desejos */}
               {(data.desejos_familia || data.objetivos_familia) && (
                 <div>
-                  <h4 className="font-semibold mb-3">Desejos e Objetivos</h4>
-                  <div className="grid grid-cols-2 gap-4">
-                    {renderField("Desejos da família", data.desejos_familia)}
-                    {renderField("Objetivos da família", data.objetivos_familia)}
+                  <h4 className="font-semibold mb-3">💭 Desejos e Objetivos</h4>
+                  <div className="space-y-3">
+                    {data.desejos_familia && (
+                      <div className="space-y-1">
+                        <p className="text-sm font-medium text-muted-foreground">Desejos da família</p>
+                        <p className="text-sm whitespace-pre-wrap">{data.desejos_familia}</p>
+                      </div>
+                    )}
+                    {data.objetivos_familia && (
+                      <div className="space-y-1">
+                        <p className="text-sm font-medium text-muted-foreground">Objetivos da família</p>
+                        <p className="text-sm whitespace-pre-wrap">{data.objetivos_familia}</p>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -475,7 +573,6 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
               <div className="flex items-center">
                 <Baby className="h-4 w-4 mr-2" />
                 Creche e Pré-escola
-                {getSectionBadge(data, ['frequentou_creche', 'frequentou_pre_escola'])}
               </div>
             </AccordionTrigger>
             <AccordionContent>
@@ -496,13 +593,21 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
               <div className="flex items-center">
                 <FileText className="h-4 w-4 mr-2" />
                 Alfabetização
-                {getSectionBadge(data, ['alfabetizado', 'idade_alfabetizacao'])}
               </div>
             </AccordionTrigger>
             <AccordionContent>
-              <div className="grid grid-cols-2 gap-4">
-                {renderField("Alfabetizado", data.alfabetizado)}
-                {renderField("Idade de alfabetização", data.idade_alfabetizacao)}
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-4">
+                  {renderField("Alfabetizado", data.alfabetizado)}
+                  {renderField("Idade de alfabetização", data.idade_alfabetizacao)}
+                  {renderField("Estudava sozinho", data.estudava_sozinho)}
+                </div>
+                {data.alfabetizado_onde && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Onde foi alfabetizado</p>
+                    <p className="text-sm whitespace-pre-wrap">{data.alfabetizado_onde}</p>
+                  </div>
+                )}
               </div>
             </AccordionContent>
           </AccordionItem>
@@ -515,7 +620,6 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
               <div className="flex items-center">
                 <GraduationCap className="h-4 w-4 mr-2" />
                 Trajetória Escolar
-                {getSectionBadge(data, ['estudou_escola_especial', 'primeira_matricula', 'numero_escolas'])}
               </div>
             </AccordionTrigger>
             <AccordionContent>
@@ -523,6 +627,9 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
                 {renderField("Estudou em escola especial", data.estudou_escola_especial)}
                 {renderField("Primeira matrícula", data.primeira_matricula)}
                 {renderField("Número de escolas", data.numero_escolas)}
+                {renderField("Quantas escolas", data.quantas_escolas)}
+                {renderField("Professor em sala", data.professor_em_sala)}
+                {renderField("Retenção", data.retencao)}
               </div>
             </AccordionContent>
           </AccordionItem>
@@ -535,7 +642,6 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
               <div className="flex items-center">
                 <GraduationCap className="h-4 w-4 mr-2" />
                 Última Escola
-                {getSectionBadge(data, ['nome_ultima_escola', 'tipo_ultima_escola', 'cidade_ultima_escola'])}
               </div>
             </AccordionTrigger>
             <AccordionContent>
@@ -548,6 +654,10 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
                 {renderField("Turno", data.turno_ultima_escola)}
                 {renderField("Ano/Série", data.ano_serie_ultima_escola)}
                 {renderField("Ano de ingresso", data.ano_ingresso_ultima_escola)}
+                {renderField("Ano de saída", data.ultima_escola_ano_saida)}
+                {renderField("Endereço", data.ultima_escola_endereco)}
+                {renderField("Idade de entrada", data.ultima_escola_idade_entrada)}
+                {renderField("Período de permanência", data.ultima_escola_periodo_permanencia)}
                 {renderField("Motivo da saída", data.motivo_saida_ultima_escola)}
               </div>
             </AccordionContent>
@@ -594,19 +704,19 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
         )}
 
         {/* Reprovação */}
-        {(data.reprovou) && (
+        {(data.reprovou || data.ja_reprovou) && (
           <AccordionItem value="reprovacao">
             <AccordionTrigger>
               <div className="flex items-center">
                 <FileText className="h-4 w-4 mr-2" />
                 Reprovação
-                {getSectionBadge(data, ['reprovou', 'quantas_vezes_reprovou', 'motivo_reprovacao'])}
               </div>
             </AccordionTrigger>
             <AccordionContent>
               <div className="grid grid-cols-2 gap-4">
-                {renderField("Reprovou", data.reprovou)}
-                {renderField("Quantas vezes", data.quantas_vezes_reprovou)}
+                {renderField("Já reprovou", data.ja_reprovou || data.reprovou)}
+                {renderField("Quantas vezes", data.reprovou_quantas_vezes || data.quantas_vezes_reprovou)}
+                {renderField("Série/Ano", data.reprovou_serie_ano)}
                 {renderField("Motivo", data.motivo_reprovacao)}
               </div>
             </AccordionContent>
@@ -620,7 +730,6 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
               <div className="flex items-center">
                 <GraduationCap className="h-4 w-4 mr-2" />
                 AEE - Atendimento Educacional Especializado
-                {getSectionBadge(data, ['recebeu_aee', 'tipo_aee', 'frequencia_aee'])}
               </div>
             </AccordionTrigger>
             <AccordionContent>
@@ -629,6 +738,23 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
                 {renderField("Tipo de AEE", data.tipo_aee)}
                 {renderField("Frequência", data.frequencia_aee)}
                 {renderField("Benefícios percebidos", data.beneficios_aee)}
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        )}
+
+        {/* Acompanhamento Escolar */}
+        {data.acompanhamento_escolar && (
+          <AccordionItem value="acompanhamento">
+            <AccordionTrigger>
+              <div className="flex items-center">
+                <GraduationCap className="h-4 w-4 mr-2" />
+                Acompanhamento Escolar
+              </div>
+            </AccordionTrigger>
+            <AccordionContent>
+              <div className="space-y-1">
+                <p className="text-sm whitespace-pre-wrap">{data.acompanhamento_escolar}</p>
               </div>
             </AccordionContent>
           </AccordionItem>
@@ -651,13 +777,17 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
               <div className="flex items-center">
                 <Baby className="h-4 w-4 mr-2" />
                 Desenvolvimento e Avanços
-                {getSectionBadge(data, ['registrou_desenvolvimento', 'dificuldades_facilidades_professores'])}
               </div>
             </AccordionTrigger>
             <AccordionContent>
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {renderField("Registrou desenvolvimento", data.registrou_desenvolvimento)}
-                {renderField("Dificuldades e facilidades observadas pelos professores", data.dificuldades_facilidades_professores)}
+                {data.dificuldades_facilidades_professores && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Dificuldades e facilidades observadas pelos professores</p>
+                    <p className="text-sm whitespace-pre-wrap">{data.dificuldades_facilidades_professores}</p>
+                  </div>
+                )}
               </div>
             </AccordionContent>
           </AccordionItem>
@@ -768,6 +898,51 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
           </AccordionItem>
         )}
 
+        {/* Desempenho Acadêmico */}
+        {(data.disciplinas_desempenho || data.disciplinas_dificuldade) && (
+          <AccordionItem value="desempenho">
+            <AccordionTrigger>
+              <div className="flex items-center">
+                <GraduationCap className="h-4 w-4 mr-2" />
+                Desempenho Acadêmico
+              </div>
+            </AccordionTrigger>
+            <AccordionContent>
+              <div className="space-y-3">
+                {data.disciplinas_desempenho && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Disciplinas com melhor desempenho</p>
+                    <p className="text-sm whitespace-pre-wrap">{data.disciplinas_desempenho}</p>
+                  </div>
+                )}
+                {data.disciplinas_dificuldade && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Disciplinas com dificuldade</p>
+                    <p className="text-sm whitespace-pre-wrap">{data.disciplinas_dificuldade}</p>
+                  </div>
+                )}
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        )}
+
+        {/* Histórico Escolar */}
+        {data.historico_escolar && (
+          <AccordionItem value="historico">
+            <AccordionTrigger>
+              <div className="flex items-center">
+                <FileText className="h-4 w-4 mr-2" />
+                Histórico Escolar Detalhado
+              </div>
+            </AccordionTrigger>
+            <AccordionContent>
+              <div className="space-y-1">
+                <p className="text-sm whitespace-pre-wrap">{data.historico_escolar}</p>
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        )}
+
         {/* Relatórios e Família */}
         {(data.ha_relatorios_anteriores || data.envolvimento_familia) && (
           <AccordionItem value="relatorios">
@@ -775,15 +950,27 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
               <div className="flex items-center">
                 <FileText className="h-4 w-4 mr-2" />
                 Relatórios e Família
-                {getSectionBadge(data, ['ha_relatorios_anteriores', 'envolvimento_familia', 'informacao_relevante'])}
               </div>
             </AccordionTrigger>
             <AccordionContent>
-              <div className="grid grid-cols-2 gap-4">
-                {renderField("Há relatórios anteriores", data.ha_relatorios_anteriores)}
-                {renderField("Envolvimento da família", data.envolvimento_familia)}
-                {renderField("Informação relevante", data.informacao_relevante)}
-                {renderField("Qual informação", data.informacao_relevante_qual)}
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-4">
+                  {renderField("Há relatórios anteriores", data.ha_relatorios_anteriores)}
+                  {renderField("Informação relevante", data.informacao_relevante)}
+                  {renderField("Responsável pelo preenchimento", data.responsavel_preenchimento)}
+                </div>
+                {data.envolvimento_familia && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Envolvimento da família</p>
+                    <p className="text-sm whitespace-pre-wrap">{data.envolvimento_familia}</p>
+                  </div>
+                )}
+                {data.informacao_relevante_qual && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Qual informação relevante</p>
+                    <p className="text-sm whitespace-pre-wrap">{data.informacao_relevante_qual}</p>
+                  </div>
+                )}
               </div>
             </AccordionContent>
           </AccordionItem>
@@ -801,17 +988,10 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
       case 1:
         return (
           <div className="grid grid-cols-2 gap-4">
-            {renderField("Instituição Atual", data.instituicao_atual)}
-            {renderField("Matrícula", data.matricula)}
-            {renderField("Data de Matrícula", formatDate(data.data_matricula))}
-            {renderField("Turma Atual", data.turma_atual)}
-            {renderField("Turno", formatArray(data.turno))}
-            {renderField("Série/Ano Atual", data.serie_ano_atual)}
-            {renderField("Modalidade de Ensino", data.modalidade_ensino)}
-            {renderField("Data de Ingresso", formatDate(data.data_ingresso))}
-            {renderField("Curso", data.curso)}
-            {renderField("Situação", data.situacao)}
-            {renderField("Observações", data.observacoes)}
+            {renderField("Ano de Ingresso", data.ano_ingresso)}
+            {renderField("Escolaridade Atual", data.escolaridade_atual)}
+            {renderField("Motivo do Encaminhamento", formatArray(data.motivo_encaminhamento))}
+            {renderField("Situação Acadêmica", data.situacao_academica)}
           </div>
         );
       case 2:
@@ -843,51 +1023,10 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
       case 3:
         return (
           <div className="space-y-6">
-            {/* Informações Básicas */}
-            <div>
-              <h4 className="font-semibold mb-3 flex items-center">
-                <User className="h-4 w-4 mr-2" />
-                Informações Básicas
-              </h4>
-              <div className="grid grid-cols-2 gap-4">
-                {renderField("Nome completo", data.nome_completo)}
-                {renderField("Data de nascimento", formatDate(data.data_nascimento))}
-                {renderField("Idade", data.idade)}
-                {renderField("Gênero", data.genero === 'outro' ? data.genero_outro : data.genero)}
-                {renderField("Nacionalidade", data.nacionalidade)}
-                {renderField("Naturalidade", data.naturalidade)}
-                {renderField("RG", data.rg)}
-                {renderField("CPF", data.cpf)}
-                {renderField("Certidão de Nascimento", data.certidao_nascimento)}
-                {renderField("Telefone", data.telefone_contato)}
-                {renderField("E-mail", data.email)}
-                {renderField("Cor/Raça", data.cor_raca)}
-              </div>
-            </div>
-
-            {/* Endereço */}
-            {(data.cep || data.logradouro) && (
-              <div>
-                <h4 className="font-semibold mb-3 flex items-center">
-                  <Home className="h-4 w-4 mr-2" />
-                  Endereço
-                </h4>
-                <div className="grid grid-cols-2 gap-4">
-                  {renderField("CEP", data.cep)}
-                  {renderField("Logradouro", data.logradouro)}
-                  {renderField("Número", data.numero)}
-                  {renderField("Complemento", data.complemento)}
-                  {renderField("Bairro", data.bairro)}
-                  {renderField("Cidade", data.cidade)}
-                  {renderField("UF", data.uf)}
-                </div>
-              </div>
-            )}
-            
             {/* Autonomia nas AVDs */}
-            {data.alimentar_se && (
+            {(data.alimentar_se || data.vestir_se || data.tomar_banho) && (
               <div>
-                <h4 className="font-semibold mb-3">Autonomia nas Atividades de Vida Diária (AVDs)</h4>
+                <h4 className="font-semibold mb-3">💪 Autonomia nas Atividades de Vida Diária (AVDs)</h4>
                 <div className="grid grid-cols-3 gap-4">
                   {renderField("Alimentar-se", data.alimentar_se)}
                   {renderField("Vestir-se", data.vestir_se)}
@@ -906,7 +1045,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
               <div>
                 <h4 className="font-semibold mb-3 flex items-center">
                   <MessageSquare className="h-4 w-4 mr-2" />
-                  Comunicação e Compreensão
+                  💬 Comunicação e Compreensão
                 </h4>
                 <div className="grid grid-cols-2 gap-4">
                   {renderField("Forma de comunicação", formatArray(data.forma_comunicacao))}
@@ -919,11 +1058,11 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
             )}
 
             {/* Comportamento */}
-            {(data.comportamento_casa || data.comportamento_escola) && (
+            {(data.comportamento_casa || data.comportamento_escola || data.comportamento_irmaos) && (
               <div>
                 <h4 className="font-semibold mb-3 flex items-center">
                   <Smile className="h-4 w-4 mr-2" />
-                  Comportamento
+                  😊 Comportamento
                 </h4>
                 <div className="space-y-3">
                   {data.comportamento_casa && (
@@ -938,6 +1077,24 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
                       <p className="text-sm">{formatArray(data.comportamento_escola)}</p>
                     </div>
                   )}
+                  {data.comportamento_irmaos && (
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-muted-foreground">Com irmãos</p>
+                      <p className="text-sm">{formatArray(data.comportamento_irmaos)}</p>
+                    </div>
+                  )}
+                  {data.comportamento_outras_pessoas && (
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-muted-foreground">Com outras pessoas</p>
+                      <p className="text-sm">{formatArray(data.comportamento_outras_pessoas)}</p>
+                    </div>
+                  )}
+                  {data.comportamento_responsaveis && (
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-muted-foreground">Com responsáveis</p>
+                      <p className="text-sm">{formatArray(data.comportamento_responsaveis)}</p>
+                    </div>
+                  )}
                   {renderField("Temperamento", data.temperamento)}
                   {renderField("Reação a frustrações", data.reacao_frustracoes)}
                 </div>
@@ -947,7 +1104,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
             {/* Socialização */}
             {(data.socializa_colegas || data.socializa_adultos) && (
               <div>
-                <h4 className="font-semibold mb-3">Socialização</h4>
+                <h4 className="font-semibold mb-3">👥 Socialização</h4>
                 <div className="grid grid-cols-2 gap-4">
                   {renderField("Socializa com colegas", data.socializa_colegas)}
                   {renderField("Socializa com adultos", data.socializa_adultos)}
@@ -963,24 +1120,139 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
               <div>
                 <h4 className="font-semibold mb-3 flex items-center">
                   <Palette className="h-4 w-4 mr-2" />
-                  Hábitos e Preferências
+                  🎨 Hábitos e Preferências
                 </h4>
                 <div className="grid grid-cols-2 gap-4">
                   {renderField("Preferências de lazer", formatArray(data.preferencia_lazer))}
                   {renderField("Atividades preferidas", data.atividades_preferidas)}
                   {renderField("Rotina diária", data.rotina_diaria)}
                   {renderField("Horas de sono", data.horas_sono)}
+                  {renderField("Qualidade de sono", data.qualidade_sono)}
                   {renderField("Alimentação", data.alimentacao)}
                   {renderField("Restrições alimentares", data.restricoes_alimentares)}
                 </div>
               </div>
             )}
 
+            {/* Rotina Diária */}
+            {(data.acordar || data.dormir || data.estudar) && (
+              <div>
+                <h4 className="font-semibold mb-3">🏠 Rotina Diária</h4>
+                <div className="grid grid-cols-3 gap-4">
+                  {renderField("Acordar", data.acordar)}
+                  {renderField("Dormir", data.dormir)}
+                  {renderField("Estudar", data.estudar)}
+                  {renderField("Ir à escola", data.ir_escola)}
+                  {renderField("Ir a passeios", data.ir_passeios)}
+                  {renderField("Ir à casa de parentes", data.ir_casa_parentes)}
+                  {renderField("Interagir com pares", data.interagir_pares)}
+                  {renderField("Locomover em casa", data.locomover_casa)}
+                  {renderField("Organizar/limpar lar", data.organizar_limpar_lar)}
+                  {renderField("Organizar material escolar", data.organizar_material_escolar)}
+                  {renderField("Sair de casa sozinho", data.sair_casa_sozinho)}
+                </div>
+              </div>
+            )}
+
+            {/* Trabalho */}
+            {(data.trabalha) && (
+              <div>
+                <h4 className="font-semibold mb-3">💼 Trabalho</h4>
+                <div className="grid grid-cols-2 gap-4">
+                  {renderField("Trabalha", data.trabalha)}
+                  {renderField("Dias de trabalho", formatArray(data.dias_trabalho))}
+                  {renderField("Horário de trabalho", data.horario_trabalho)}
+                  {renderField("Jornada de trabalho", data.jornada_trabalho)}
+                </div>
+              </div>
+            )}
+
+            {/* Perfil Pessoal */}
+            {(data.eu_sou || data.fico_feliz_quando) && (
+              <div>
+                <h4 className="font-semibold mb-3">✨ Perfil Emocional</h4>
+                <div className="space-y-3">
+                  {data.eu_sou && (
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-muted-foreground">Eu sou...</p>
+                      <p className="text-sm whitespace-pre-wrap">{data.eu_sou}</p>
+                    </div>
+                  )}
+                  {data.fico_feliz_quando && (
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-muted-foreground">Fico feliz quando...</p>
+                      <p className="text-sm whitespace-pre-wrap">{data.fico_feliz_quando}</p>
+                    </div>
+                  )}
+                  {data.fora_escola_gosto && (
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-muted-foreground">Fora da escola gosto de...</p>
+                      <p className="text-sm whitespace-pre-wrap">{data.fora_escola_gosto}</p>
+                    </div>
+                  )}
+                  {data.gostaria_aprender && (
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-muted-foreground">Gostaria de aprender...</p>
+                      <p className="text-sm whitespace-pre-wrap">{data.gostaria_aprender}</p>
+                    </div>
+                  )}
+                  {data.me_preocupa_atualmente && (
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-muted-foreground">Me preocupa atualmente...</p>
+                      <p className="text-sm whitespace-pre-wrap">{data.me_preocupa_atualmente}</p>
+                    </div>
+                  )}
+                  {data.perco_calma_quando && (
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-muted-foreground">Perco a calma quando...</p>
+                      <p className="text-sm whitespace-pre-wrap">{data.perco_calma_quando}</p>
+                    </div>
+                  )}
+                  {data.sinto_orgulho_quando && (
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-muted-foreground">Sinto orgulho quando...</p>
+                      <p className="text-sm whitespace-pre-wrap">{data.sinto_orgulho_quando}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Informações Familiares do Estudante */}
+            {(data.possui_filhos || data.as_vezes_preocupado) && (
+              <div>
+                <h4 className="font-semibold mb-3">👨‍👩‍👧‍👦 Informações Familiares</h4>
+                <div className="grid grid-cols-2 gap-4">
+                  {renderField("Possui filhos", data.possui_filhos)}
+                  {renderField("Quantidade de filhos", data.quantidade_filhos)}
+                  {renderField("Às vezes preocupado", data.as_vezes_preocupado)}
+                </div>
+              </div>
+            )}
+
+            {/* Responsáveis do Estudante */}
+            {data.responsaveis && Array.isArray(data.responsaveis) && data.responsaveis.length > 0 && (
+              <div>
+                <h4 className="font-semibold mb-3">👤 Responsáveis pelo Estudante</h4>
+                {data.responsaveis.map((resp: any, idx: number) => (
+                  <div key={idx} className="mb-4 p-4 border rounded-lg bg-muted/30">
+                    <p className="font-medium mb-2">Responsável {idx + 1}</p>
+                    <div className="grid grid-cols-2 gap-4">
+                      {renderField("Nome", resp.nome)}
+                      {renderField("Parentesco", resp.parentesco)}
+                      {renderField("Telefone", resp.telefone)}
+                      {renderField("E-mail", resp.email)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
             {/* Observações Adicionais */}
             {data.observacoes_adicionais && (
               <div>
-                <h4 className="font-semibold mb-3">Observações Adicionais</h4>
-                <p className="text-sm">{data.observacoes_adicionais}</p>
+                <h4 className="font-semibold mb-3">📝 Observações Adicionais</h4>
+                <p className="text-sm whitespace-pre-wrap">{data.observacoes_adicionais}</p>
               </div>
             )}
           </div>
