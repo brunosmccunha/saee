@@ -28,14 +28,43 @@ export const usePAEEs = () => {
       const { data, error } = await supabase
         .from('paees')
         .select(`
-          *,
-          student:users!paees_student_id_fkey(id, name, identifier)
+          id,
+          group_id,
+          student_id,
+          status,
+          created_at,
+          updated_at,
+          created_by,
+          student:users!paees_student_id_fkey(id, name)
         `)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
 
-      setPaees(data || []);
+      if (data && data.length > 0) {
+        // Buscar vínculos de estudante para todos os student_ids
+        const studentIds = data.map(p => p.student_id);
+        const { data: bonds } = await supabase
+          .from('user_bonds')
+          .select('user_id, identifier')
+          .in('user_id', studentIds)
+          .eq('type', 'Estudante')
+          .eq('active', true);
+
+        // Mapear os bonds aos PAEEs
+        const bondsMap = new Map(bonds?.map(b => [b.user_id, b.identifier]) || []);
+        const enrichedData = data.map(paee => ({
+          ...paee,
+          student: {
+            ...(paee.student as any),
+            identifier: bondsMap.get(paee.student_id) || '-'
+          }
+        }));
+
+        setPaees(enrichedData);
+      } else {
+        setPaees([]);
+      }
     } catch (error) {
       console.error('Erro ao buscar PAEEs:', error);
       toast({
