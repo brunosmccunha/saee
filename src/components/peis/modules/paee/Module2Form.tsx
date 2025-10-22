@@ -99,7 +99,19 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
           .eq('module_number', 2)
           .maybeSingle();
 
-        if (moduleData?.completed || (data?.autoriza_avaliacao === 'sim' && data?.assinatura)) {
+        // Se já foi autorizado, marcar como concluído automaticamente
+        if (data?.autoriza_avaliacao === 'sim' && data?.assinatura) {
+          setViewMode(true);
+          
+          // Garantir que está marcado como completed no banco
+          if (moduleData && !moduleData.completed) {
+            await supabase
+              .from('paee_modules')
+              .update({ completed: true })
+              .eq('paee_id', paeeId)
+              .eq('module_number', 2);
+          }
+        } else if (moduleData?.completed) {
           setViewMode(true);
         }
 
@@ -456,7 +468,21 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
                     return;
                   }
                   
+                  // Salvar com completed: true
                   await onSave(formData, true);
+                  
+                  // Garantir explicitamente que está marcado como completed no banco
+                  await supabase
+                    .from('paee_modules')
+                    .update({ completed: true })
+                    .eq('paee_id', paeeId)
+                    .eq('module_number', 2);
+                  
+                  // Atualizar status do PAEE para "Autorizado"
+                  await supabase
+                    .from('paees')
+                    .update({ status: 'Autorizado' })
+                    .eq('id', paeeId);
                   
                   // Aguardar o banco atualizar antes de ativar viewMode
                   setTimeout(() => {

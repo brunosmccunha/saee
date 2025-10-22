@@ -107,7 +107,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
       fetchPEIs();
       
       // Navegar para módulos do PEI
-      navigate(`/pei-modules/${data.id}`);
+      navigate(`/peis/${data.id}`);
       onOpenChange(false);
     } catch (error: any) {
       console.error('Error creating PEI:', error);

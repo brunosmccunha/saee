@@ -44,7 +44,13 @@ export const ModuleSidebar: React.FC<ModuleSidebarProps> = ({
   const modulesList = type === 'paee' ? paeeModules : peiModules;
   
   const getCompletionStatus = (moduleNumber: number) => {
-    return modules?.modules?.[moduleNumber]?.completed || false;
+    if (type === 'paee') {
+      return modules?.modules?.[moduleNumber]?.completed || false;
+    } else {
+      // Para PEI, modules é um array
+      const module = modules?.find((m: any) => m.module_number === moduleNumber);
+      return module?.completed || false;
+    }
   };
 
   return (

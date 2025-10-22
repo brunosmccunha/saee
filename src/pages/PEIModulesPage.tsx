@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import MainLayout from '@/components/layout/MainLayout';
 import { ModuleSidebar } from '@/components/peis/modules/ModuleSidebar';
@@ -10,6 +10,11 @@ import { ArrowLeft, ArrowRight, Loader2 } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Menu } from 'lucide-react';
+import { Module7Form } from '@/components/peis/modules/pei/Module7Form';
+import { Module8Form } from '@/components/peis/modules/pei/Module8Form';
+import { Module9Form } from '@/components/peis/modules/pei/Module9Form';
+import { Module10Form } from '@/components/peis/modules/pei/Module10Form';
+import { Module11Form } from '@/components/peis/modules/pei/Module11Form';
 
 const getModuleTitle = (moduleNumber: number): string => {
   const titles: { [key: number]: string } = {
@@ -26,17 +31,47 @@ const PEIModulesPage: React.FC = () => {
   const { pei_id } = useParams<{ pei_id: string }>();
   const navigate = useNavigate();
   const [currentModule, setCurrentModule] = useState(7);
-  const { modules, loading, saving } = usePEIModules(pei_id!);
+  const { modules, loading, saving, saveModule } = usePEIModules(pei_id!);
   const isMobile = useIsMobile();
 
+  // Scroll to top when module changes
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [currentModule]);
+
   const renderModuleContent = () => {
-    return (
-      <div className="space-y-4">
-        <p className="text-muted-foreground">
-          Formulário do Módulo {currentModule} em desenvolvimento...
-        </p>
-      </div>
-    );
+    const moduleData = modules.find(m => m.module_number === currentModule)?.module_data || {};
+    
+    switch (currentModule) {
+      case 7:
+        return <Module7Form 
+          data={moduleData} 
+          onSave={(data) => saveModule(currentModule, data)}
+        />;
+      case 8:
+        return <Module8Form 
+          data={moduleData} 
+          onSave={(data) => saveModule(currentModule, data)}
+          peiId={pei_id!}
+        />;
+      case 9:
+        return <Module9Form 
+          data={moduleData} 
+          onSave={(data) => saveModule(currentModule, data)}
+        />;
+      case 10:
+        return <Module10Form 
+          data={moduleData} 
+          onSave={(data) => saveModule(currentModule, data)}
+        />;
+      case 11:
+        return <Module11Form 
+          data={moduleData} 
+          onSave={(data) => saveModule(currentModule, data)}
+        />;
+      default:
+        return <div>Módulo não encontrado</div>;
+    }
   };
 
   if (loading) {
