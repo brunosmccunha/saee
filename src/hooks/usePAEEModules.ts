@@ -83,16 +83,19 @@ export const usePAEEModules = (paeeId: string) => {
       
       // Recarregar módulos do banco para garantir sincronização
       await loadModules();
+      
+      return true; // Indica que houve mudança
     } catch (error: any) {
       toast({
         variant: "destructive",
         title: "Erro ao salvar",
         description: error.message
       });
+      return false;
     } finally {
       setSaving(false);
     }
-  }, [paeeId, toast]);
+  }, [paeeId, toast, loadModules]);
   
   const markAsCompleted = async (moduleNumber: number) => {
     try {

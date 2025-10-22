@@ -800,66 +800,187 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
     switch (moduleNumber) {
       case 1:
         return (
-          <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-4">
+            {renderField("Instituição Atual", data.instituicao_atual)}
             {renderField("Matrícula", data.matricula)}
-            {renderField("Data de matrícula", formatDate(data.data_matricula))}
-            {renderField("Turma", data.turma)}
-            {renderField("Turno", data.turno)}
+            {renderField("Data de Matrícula", formatDate(data.data_matricula))}
+            {renderField("Turma Atual", data.turma_atual)}
+            {renderField("Turno", formatArray(data.turno))}
+            {renderField("Série/Ano Atual", data.serie_ano_atual)}
+            {renderField("Modalidade de Ensino", data.modalidade_ensino)}
+            {renderField("Data de Ingresso", formatDate(data.data_ingresso))}
+            {renderField("Curso", data.curso)}
+            {renderField("Situação", data.situacao)}
+            {renderField("Observações", data.observacoes)}
           </div>
         );
       case 2:
         return (
-          <div className="space-y-3">
-            {renderField("Autorização para avaliação", data.autoriza_avaliacao === 'sim' ? 'Sim' : 'Não')}
-            {data.autoriza_avaliacao === 'sim' && (
-              <>
-                {renderField("Nome do autorizador", data.nome_autorizador)}
-                {renderField("CPF", data.cpf_autorizador)}
-                {renderField("Grau de parentesco", data.grau_parentesco)}
-                {renderField("Data da autorização", formatDate(data.data_autorizacao))}
-                {renderField("Assinatura", data.assinatura)}
-              </>
-            )}
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              {renderField("Autorização para avaliação", data.autoriza_avaliacao === 'sim' ? 'Sim' : data.autoriza_avaliacao === 'nao' ? 'Não' : data.autoriza_avaliacao)}
+              {data.autoriza_avaliacao === 'sim' && (
+                <>
+                  {renderField("Nome do autorizador", data.nome_autorizador)}
+                  {renderField("CPF do autorizador", data.cpf_autorizador)}
+                  {renderField("Grau de parentesco", data.grau_parentesco)}
+                  {renderField("Telefone", data.telefone_autorizador)}
+                  {renderField("E-mail", data.email_autorizador)}
+                  {renderField("Data da autorização", formatDate(data.data_autorizacao))}
+                  {renderField("Assinatura", data.assinatura)}
+                  {renderField("Local", data.local_autorizacao)}
+                </>
+              )}
+              {data.autoriza_avaliacao === 'nao' && (
+                <>
+                  {renderField("Motivo da não autorização", data.motivo_nao_autorizacao)}
+                  {renderField("Observações", data.observacoes_nao_autorizacao)}
+                </>
+              )}
+            </div>
           </div>
         );
       case 3:
         return (
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              {renderField("Nome completo", data.nome_completo)}
-              {renderField("Data de nascimento", formatDate(data.data_nascimento))}
-              {renderField("Gênero", data.genero === 'outro' ? data.genero_outro : data.genero)}
-              {renderField("Telefone", data.telefone_contato)}
-              {renderField("E-mail", data.email)}
+          <div className="space-y-6">
+            {/* Informações Básicas */}
+            <div>
+              <h4 className="font-semibold mb-3 flex items-center">
+                <User className="h-4 w-4 mr-2" />
+                Informações Básicas
+              </h4>
+              <div className="grid grid-cols-2 gap-4">
+                {renderField("Nome completo", data.nome_completo)}
+                {renderField("Data de nascimento", formatDate(data.data_nascimento))}
+                {renderField("Idade", data.idade)}
+                {renderField("Gênero", data.genero === 'outro' ? data.genero_outro : data.genero)}
+                {renderField("Nacionalidade", data.nacionalidade)}
+                {renderField("Naturalidade", data.naturalidade)}
+                {renderField("RG", data.rg)}
+                {renderField("CPF", data.cpf)}
+                {renderField("Certidão de Nascimento", data.certidao_nascimento)}
+                {renderField("Telefone", data.telefone_contato)}
+                {renderField("E-mail", data.email)}
+                {renderField("Cor/Raça", data.cor_raca)}
+              </div>
             </div>
+
+            {/* Endereço */}
+            {(data.cep || data.logradouro) && (
+              <div>
+                <h4 className="font-semibold mb-3 flex items-center">
+                  <Home className="h-4 w-4 mr-2" />
+                  Endereço
+                </h4>
+                <div className="grid grid-cols-2 gap-4">
+                  {renderField("CEP", data.cep)}
+                  {renderField("Logradouro", data.logradouro)}
+                  {renderField("Número", data.numero)}
+                  {renderField("Complemento", data.complemento)}
+                  {renderField("Bairro", data.bairro)}
+                  {renderField("Cidade", data.cidade)}
+                  {renderField("UF", data.uf)}
+                </div>
+              </div>
+            )}
             
+            {/* Autonomia nas AVDs */}
             {data.alimentar_se && (
               <div>
-                <h4 className="font-semibold mb-2">Autonomia nas AVDs</h4>
-                <div className="grid grid-cols-3 gap-2 text-sm">
+                <h4 className="font-semibold mb-3">Autonomia nas Atividades de Vida Diária (AVDs)</h4>
+                <div className="grid grid-cols-3 gap-4">
                   {renderField("Alimentar-se", data.alimentar_se)}
                   {renderField("Vestir-se", data.vestir_se)}
                   {renderField("Tomar banho", data.tomar_banho)}
                   {renderField("Usar banheiro", data.usar_banheiro)}
-                  {renderField("Cuidar higiene", data.cuidar_higiene)}
+                  {renderField("Cuidar da higiene", data.cuidar_higiene)}
                   {renderField("Locomover-se", data.locomover_se)}
+                  {renderField("Escovar dentes", data.escovar_dentes)}
+                  {renderField("Pentear cabelo", data.pentear_cabelo)}
                 </div>
               </div>
             )}
 
+            {/* Comunicação */}
+            {(data.forma_comunicacao || data.compreende_comandos) && (
+              <div>
+                <h4 className="font-semibold mb-3 flex items-center">
+                  <MessageSquare className="h-4 w-4 mr-2" />
+                  Comunicação e Compreensão
+                </h4>
+                <div className="grid grid-cols-2 gap-4">
+                  {renderField("Forma de comunicação", formatArray(data.forma_comunicacao))}
+                  {renderField("Compreende comandos", data.compreende_comandos)}
+                  {renderField("Vocabulário", data.vocabulario)}
+                  {renderField("Expressa desejos", data.expressa_desejos)}
+                  {renderField("Como expressa desejos", data.como_expressa_desejos)}
+                </div>
+              </div>
+            )}
+
+            {/* Comportamento */}
             {(data.comportamento_casa || data.comportamento_escola) && (
               <div>
-                <h4 className="font-semibold mb-2">Comportamento</h4>
-                <div className="space-y-2">
-                  {data.comportamento_casa && renderField("Em casa", formatArray(data.comportamento_casa))}
-                  {data.comportamento_escola && renderField("Na escola", formatArray(data.comportamento_escola))}
+                <h4 className="font-semibold mb-3 flex items-center">
+                  <Smile className="h-4 w-4 mr-2" />
+                  Comportamento
+                </h4>
+                <div className="space-y-3">
+                  {data.comportamento_casa && (
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-muted-foreground">Em casa</p>
+                      <p className="text-sm">{formatArray(data.comportamento_casa)}</p>
+                    </div>
+                  )}
+                  {data.comportamento_escola && (
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-muted-foreground">Na escola</p>
+                      <p className="text-sm">{formatArray(data.comportamento_escola)}</p>
+                    </div>
+                  )}
+                  {renderField("Temperamento", data.temperamento)}
+                  {renderField("Reação a frustrações", data.reacao_frustracoes)}
                 </div>
               </div>
             )}
 
-            {data.preferencia_lazer && (
+            {/* Socialização */}
+            {(data.socializa_colegas || data.socializa_adultos) && (
               <div>
-                {renderField("Preferências de lazer", formatArray(data.preferencia_lazer))}
+                <h4 className="font-semibold mb-3">Socialização</h4>
+                <div className="grid grid-cols-2 gap-4">
+                  {renderField("Socializa com colegas", data.socializa_colegas)}
+                  {renderField("Socializa com adultos", data.socializa_adultos)}
+                  {renderField("Participa de atividades em grupo", data.participa_atividades_grupo)}
+                  {renderField("Brinca sozinho", data.brinca_sozinho)}
+                  {renderField("Brinca com outros", data.brinca_com_outros)}
+                </div>
+              </div>
+            )}
+
+            {/* Hábitos e Preferências */}
+            {(data.preferencia_lazer || data.atividades_preferidas) && (
+              <div>
+                <h4 className="font-semibold mb-3 flex items-center">
+                  <Palette className="h-4 w-4 mr-2" />
+                  Hábitos e Preferências
+                </h4>
+                <div className="grid grid-cols-2 gap-4">
+                  {renderField("Preferências de lazer", formatArray(data.preferencia_lazer))}
+                  {renderField("Atividades preferidas", data.atividades_preferidas)}
+                  {renderField("Rotina diária", data.rotina_diaria)}
+                  {renderField("Horas de sono", data.horas_sono)}
+                  {renderField("Alimentação", data.alimentacao)}
+                  {renderField("Restrições alimentares", data.restricoes_alimentares)}
+                </div>
+              </div>
+            )}
+
+            {/* Observações Adicionais */}
+            {data.observacoes_adicionais && (
+              <div>
+                <h4 className="font-semibold mb-3">Observações Adicionais</h4>
+                <p className="text-sm">{data.observacoes_adicionais}</p>
               </div>
             )}
           </div>

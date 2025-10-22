@@ -39,6 +39,15 @@ const PAEEModules: React.FC = () => {
   const { modules, loading, saving, saveModule, markAsCompleted } = usePAEEModules(paee_id!);
   const isMobile = useIsMobile();
   const [module2Completed, setModule2Completed] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [hasChanges, setHasChanges] = useState(false);
+
+  // Detectar se é edição
+  useEffect(() => {
+    if (modules && Object.keys(modules.modules || {}).length > 0) {
+      setIsEditing(true);
+    }
+  }, [modules]);
 
   // Scroll to top when module changes
   useEffect(() => {
@@ -56,26 +65,27 @@ const PAEEModules: React.FC = () => {
         .maybeSingle();
       
       if (!error && data) {
-        setModule2Completed(data.completed);
-        
-        // Se estiver completo no banco mas não localmente, forçar atualização
-        if (data.completed && !modules?.modules[2]?.completed) {
-          window.location.reload();
+        // Atualizar apenas o estado local, sem reload
+        if (data.completed !== module2Completed) {
+          setModule2Completed(data.completed);
         }
       }
     };
     
+    // Verificar ao montar e ao mudar de módulo
     checkModule2Completion();
     
-    // Verificar a cada 1 segundo
-    const interval = setInterval(checkModule2Completion, 1000);
-    
-    return () => clearInterval(interval);
-  }, [paee_id, currentModule, modules]);
+    // Verificar apenas quando estiver no módulo 2, com intervalo de 3 segundos
+    if (currentModule === 2) {
+      const interval = setInterval(checkModule2Completion, 3000);
+      return () => clearInterval(interval);
+    }
+  }, [paee_id, currentModule]);
 
   // Handler para próximo módulo com marcação de conclusão
   const handleNextModule = async () => {
     await markAsCompleted(currentModule);
+    setHasChanges(true);
     setCurrentModule(Math.min(6, currentModule + 1));
   };
 
@@ -271,7 +281,9 @@ const PAEEModules: React.FC = () => {
                 onClick={handleFinalizePAEE}
                 className="bg-green-600 hover:bg-green-700 text-white"
               >
-                Finalizar PAEE e ir para os PEIs
+                {isEditing && hasChanges 
+                  ? "Atualizar PAEE e ir para os PEIs" 
+                  : "Finalizar PAEE e ir para os PEIs"}
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             ) : (
