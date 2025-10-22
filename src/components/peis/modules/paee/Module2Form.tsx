@@ -24,6 +24,7 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
   const [isMinor, setIsMinor] = useState(false);
   const [loading, setLoading] = useState(true);
   const [authorizerName, setAuthorizerName] = useState('');
+  const [viewMode, setViewMode] = useState(false);
   const { toast } = useToast();
   const navigate = useNavigate();
   
@@ -90,17 +91,28 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
 
         setStudentData(student);
 
-        // Preencher automaticamente os dados do autorizador
-        if (minor && student?.responsible) {
-          setAuthorizerName(student.responsible.name);
-          form.setValue('nome_autorizador', student.responsible.name);
-          form.setValue('grau_parentesco', 'Responsável');
-          // CPF será preenchido manualmente
-        } else if (!minor) {
-          setAuthorizerName(student?.name || '');
-          form.setValue('nome_autorizador', student?.name || '');
-          form.setValue('grau_parentesco', 'Próprio estudante');
-          // CPF será preenchido manualmente
+        // Verificar se já está completo e autorizado
+        if (data?.autoriza_avaliacao === 'sim' && data?.assinatura) {
+          setViewMode(true);
+        }
+
+        // Preencher formulário com dados salvos
+        if (data) {
+          Object.keys(data).forEach((key) => {
+            form.setValue(key as any, data[key]);
+          });
+          setAuthorizerName(data.nome_autorizador || '');
+        } else {
+          // Preencher automaticamente os dados do autorizador apenas se não houver dados salvos
+          if (minor && student?.responsible) {
+            setAuthorizerName(student.responsible.name);
+            form.setValue('nome_autorizador', student.responsible.name);
+            form.setValue('grau_parentesco', 'Responsável');
+          } else if (!minor) {
+            setAuthorizerName(student?.name || '');
+            form.setValue('nome_autorizador', student?.name || '');
+            form.setValue('grau_parentesco', 'Próprio estudante');
+          }
         }
 
         setLoading(false);
@@ -157,6 +169,55 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
           Por favor, acesse a página de Usuários e vincule um responsável a este estudante.
         </AlertDescription>
       </Alert>
+    );
+  }
+
+  // Modo de visualização quando já autorizado
+  if (viewMode) {
+    return (
+      <div className="space-y-6">
+        <Alert>
+          <InfoIcon className="h-4 w-4" />
+          <AlertDescription>
+            A autorização já foi confirmada anteriormente.
+          </AlertDescription>
+        </Alert>
+
+        <div className="bg-muted/50 p-6 rounded-lg space-y-4">
+          <h3 className="font-semibold text-lg">Dados da Autorização Confirmada</h3>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <p className="text-sm text-muted-foreground">Nome do autorizador</p>
+              <p className="font-medium">{data.nome_autorizador}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">CPF</p>
+              <p className="font-medium">{data.cpf_autorizador}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Grau de parentesco</p>
+              <p className="font-medium">{data.grau_parentesco}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Data da autorização</p>
+              <p className="font-medium">{new Date(data.data_autorizacao).toLocaleDateString('pt-BR')}</p>
+            </div>
+          </div>
+          <div>
+            <p className="text-sm text-muted-foreground">Assinatura</p>
+            <p className="font-medium italic">{data.assinatura}</p>
+          </div>
+        </div>
+
+        <div className="flex justify-end">
+          <Button 
+            variant="outline" 
+            onClick={() => setViewMode(false)}
+          >
+            Editar Autorização
+          </Button>
+        </div>
+      </div>
     );
   }
 

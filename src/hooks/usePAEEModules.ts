@@ -92,8 +92,64 @@ export const usePAEEModules = (paeeId: string) => {
   }, [paeeId, toast]);
   
   const markAsCompleted = async (moduleNumber: number) => {
-    const moduleData = modules?.modules[moduleNumber]?.data || {};
-    await saveModule(moduleNumber, moduleData, true);
+    try {
+      setSaving(true);
+      
+      const { data: userData } = await supabase.auth.getUser();
+      const { data: userRecord } = await supabase
+        .from('users')
+        .select('id')
+        .eq('email', userData.user?.email)
+        .single();
+
+      const currentModuleData = modules?.modules[moduleNumber]?.data || {};
+      
+      const { error } = await supabase
+        .from('paee_modules')
+        .upsert({
+          paee_id: paeeId,
+          module_number: moduleNumber,
+          module_data: currentModuleData,
+          completed: true,
+          last_updated_by: userRecord?.id
+        }, {
+          onConflict: 'paee_id,module_number'
+        });
+
+      if (error) throw error;
+
+      // Atualizar estado local imediatamente
+      setModules((prev: any) => ({
+        ...prev!,
+        modules: {
+          ...prev!.modules,
+          [moduleNumber]: {
+            ...prev!.modules[moduleNumber],
+            completed: true
+          }
+        }
+      }));
+
+      // Recarregar módulos do banco
+      await loadModules();
+
+      toast({
+        title: "Módulo concluído!",
+        description: `Módulo ${moduleNumber} marcado como completo.`
+      });
+
+      return true;
+    } catch (error: any) {
+      console.error('Error marking module as completed:', error);
+      toast({
+        variant: "destructive",
+        title: "Erro ao marcar módulo como completo",
+        description: error.message
+      });
+      return false;
+    } finally {
+      setSaving(false);
+    }
   };
 
   const closePAEE = async (reason: string) => {

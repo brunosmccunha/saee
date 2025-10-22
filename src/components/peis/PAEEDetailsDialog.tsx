@@ -805,25 +805,58 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
       case 2:
         return (
           <div className="space-y-3">
-            {renderField("Nome completo", data.nome_completo)}
-            {renderField("Data de nascimento", formatDate(data.data_nascimento))}
-            {renderField("Gênero", data.genero === 'outro' ? data.genero_outro : data.genero)}
-            {renderField("RG", data.rg)}
-            {renderField("CPF", data.cpf)}
-            {renderField("Telefone", data.telefone)}
-            {renderField("E-mail", data.email)}
+            {renderField("Autorização para avaliação", data.autoriza_avaliacao === 'sim' ? 'Sim' : 'Não')}
+            {data.autoriza_avaliacao === 'sim' && (
+              <>
+                {renderField("Nome do autorizador", data.nome_autorizador)}
+                {renderField("CPF", data.cpf_autorizador)}
+                {renderField("Grau de parentesco", data.grau_parentesco)}
+                {renderField("Data da autorização", formatDate(data.data_autorizacao))}
+                {renderField("Assinatura", data.assinatura)}
+              </>
+            )}
           </div>
         );
       case 3:
         return (
-          <div className="space-y-3">
-            {renderField("Naturalidade", data.naturalidade)}
-            {renderField("Nacionalidade", data.nacionalidade)}
-            {renderField("CEP", data.cep)}
-            {renderField("Logradouro", data.logradouro)}
-            {renderField("Bairro", data.bairro)}
-            {renderField("Cidade", data.cidade)}
-            {renderField("UF", data.uf)}
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              {renderField("Nome completo", data.nome_completo)}
+              {renderField("Data de nascimento", formatDate(data.data_nascimento))}
+              {renderField("Gênero", data.genero === 'outro' ? data.genero_outro : data.genero)}
+              {renderField("Telefone", data.telefone_contato)}
+              {renderField("E-mail", data.email)}
+            </div>
+            
+            {data.alimentar_se && (
+              <div>
+                <h4 className="font-semibold mb-2">Autonomia nas AVDs</h4>
+                <div className="grid grid-cols-3 gap-2 text-sm">
+                  {renderField("Alimentar-se", data.alimentar_se)}
+                  {renderField("Vestir-se", data.vestir_se)}
+                  {renderField("Tomar banho", data.tomar_banho)}
+                  {renderField("Usar banheiro", data.usar_banheiro)}
+                  {renderField("Cuidar higiene", data.cuidar_higiene)}
+                  {renderField("Locomover-se", data.locomover_se)}
+                </div>
+              </div>
+            )}
+
+            {(data.comportamento_casa || data.comportamento_escola) && (
+              <div>
+                <h4 className="font-semibold mb-2">Comportamento</h4>
+                <div className="space-y-2">
+                  {data.comportamento_casa && renderField("Em casa", formatArray(data.comportamento_casa))}
+                  {data.comportamento_escola && renderField("Na escola", formatArray(data.comportamento_escola))}
+                </div>
+              </div>
+            )}
+
+            {data.preferencia_lazer && (
+              <div>
+                {renderField("Preferências de lazer", formatArray(data.preferencia_lazer))}
+              </div>
+            )}
           </div>
         );
       case 4:
@@ -862,12 +895,12 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
   }
 
   const moduleTitles = {
-    1: "Dados Acadêmicos",
-    2: "Dados Pessoais",
-    3: "Dados de Endereço",
-    4: "Dados Familiares",
-    5: "Histórico Escolar",
-    6: "Informações Pedagógicas"
+    1: "Informações educacionais atuais",
+    2: "Autorização para avaliação",
+    3: "Dados pessoais do estudante",
+    4: "Dados pessoais da família",
+    5: "Escolarização prévia (família)",
+    6: "Escolarização (instituição)"
   };
 
   const completedModules = Object.values(modules).filter((m: any) => m.completed).length;
