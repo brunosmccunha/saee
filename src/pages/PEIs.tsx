@@ -183,9 +183,7 @@ const PEIs: React.FC = () => {
                   <TableRow key={paee.id}>
                     <TableCell className="font-medium">{paee.student?.name || '-'}</TableCell>
                     <TableCell>{paee.student?.identifier || '-'}</TableCell>
-                    <TableCell className="hidden md:table-cell">
-                      {paee.course_semester?.course_year?.course?.name || '-'}
-                    </TableCell>
+                    <TableCell className="hidden md:table-cell">-</TableCell>
                     <TableCell className="hidden md:table-cell">
                       <Badge variant={
                         paee.status === 'Ativo' ? 'default' :

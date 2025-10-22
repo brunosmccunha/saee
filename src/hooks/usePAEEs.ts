@@ -6,7 +6,6 @@ export interface PAEE {
   id: string;
   group_id: string;
   student_id: string;
-  course_semester_id: string | null;
   status: string;
   created_at: string;
   updated_at: string;
@@ -15,16 +14,6 @@ export interface PAEE {
     id: string;
     name: string;
     identifier: string;
-  };
-  course_semester?: {
-    id: string;
-    semester: number;
-    course_year: {
-      year: number;
-      course: {
-        name: string;
-      };
-    };
   };
 }
 
@@ -40,15 +29,7 @@ export const usePAEEs = () => {
         .from('paees')
         .select(`
           *,
-          student:users!paees_student_id_fkey(id, name, identifier),
-          course_semester:course_semesters(
-            id,
-            semester,
-            course_year:course_years(
-              year,
-              course:courses(name)
-            )
-          )
+          student:users!paees_student_id_fkey(id, name, identifier)
         `)
         .order('created_at', { ascending: false });
 

@@ -1,0 +1,85 @@
+import { useState, useEffect, useCallback } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+import { PEAModule, PEAModuleData } from '@/types/peaTypes';
+
+export const usePEAModule = (peaId: string) => {
+  const [module, setModule] = useState<PEAModule | null>(null);
+  const [loading, setLoading] = useState(true);
+  const { toast } = useToast();
+
+  const fetchModule = useCallback(async () => {
+    if (!peaId) return;
+    
+    try {
+      setLoading(true);
+      const { data, error } = await supabase
+        .from('pea_modules')
+        .select('*')
+        .eq('pea_id', peaId)
+        .eq('module_number', 1)
+        .single();
+
+      if (error && error.code !== 'PGRST116') throw error;
+      setModule(data as any);
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao carregar módulo",
+        description: error.message
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [peaId, toast]);
+
+  const saveModule = useCallback(async (moduleData: PEAModuleData, completed: boolean = false) => {
+    try {
+      const { data: userData } = await supabase.auth.getUser();
+      const { data: userRecord } = await supabase
+        .from('users')
+        .select('id')
+        .eq('email', userData.user?.email)
+        .single();
+
+      const { data, error } = await supabase
+        .from('pea_modules')
+        .upsert({
+          pea_id: peaId,
+          module_number: 1,
+          module_data: moduleData as any,
+          completed: completed,
+          last_updated_by: userRecord?.id
+        } as any, { onConflict: 'pea_id,module_number' })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      toast({
+        title: "Módulo salvo com sucesso"
+      });
+
+      fetchModule();
+      return data;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao salvar módulo",
+        description: error.message
+      });
+      return null;
+    }
+  }, [peaId, fetchModule, toast]);
+
+  useEffect(() => {
+    fetchModule();
+  }, [fetchModule]);
+
+  return {
+    module,
+    loading,
+    fetchModule,
+    saveModule
+  };
+};

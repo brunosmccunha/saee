@@ -336,6 +336,155 @@ export type Database = {
           },
         ]
       }
+      pea_modules: {
+        Row: {
+          completed: boolean
+          created_at: string
+          id: string
+          last_updated_by: string | null
+          module_data: Json
+          module_number: number
+          pea_id: string
+          updated_at: string
+        }
+        Insert: {
+          completed?: boolean
+          created_at?: string
+          id?: string
+          last_updated_by?: string | null
+          module_data?: Json
+          module_number?: number
+          pea_id: string
+          updated_at?: string
+        }
+        Update: {
+          completed?: boolean
+          created_at?: string
+          id?: string
+          last_updated_by?: string | null
+          module_data?: Json
+          module_number?: number
+          pea_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pea_modules_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pea_modules_pea_id_fkey"
+            columns: ["pea_id"]
+            isOneToOne: false
+            referencedRelation: "peas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      peas: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          pei_discipline_id: string
+          status: string
+          teacher_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          pei_discipline_id: string
+          status?: string
+          teacher_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          pei_discipline_id?: string
+          status?: string
+          teacher_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "peas_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peas_pei_discipline_id_fkey"
+            columns: ["pei_discipline_id"]
+            isOneToOne: true
+            referencedRelation: "pei_disciplines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peas_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pei_disciplines: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          discipline_id: string
+          id: string
+          needs_adaptation: boolean
+          pei_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          discipline_id: string
+          id?: string
+          needs_adaptation?: boolean
+          pei_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          discipline_id?: string
+          id?: string
+          needs_adaptation?: boolean
+          pei_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pei_disciplines_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pei_disciplines_discipline_id_fkey"
+            columns: ["discipline_id"]
+            isOneToOne: false
+            referencedRelation: "disciplines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pei_disciplines_pei_id_fkey"
+            columns: ["pei_id"]
+            isOneToOne: false
+            referencedRelation: "peis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pei_modules: {
         Row: {
           completed: boolean
@@ -506,6 +655,96 @@ export type Database = {
             columns: ["group_id"]
             isOneToOne: false
             referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rai_modules: {
+        Row: {
+          completed: boolean
+          created_at: string
+          id: string
+          last_updated_by: string | null
+          module_data: Json
+          module_number: number
+          rai_id: string
+          updated_at: string
+        }
+        Insert: {
+          completed?: boolean
+          created_at?: string
+          id?: string
+          last_updated_by?: string | null
+          module_data?: Json
+          module_number?: number
+          rai_id: string
+          updated_at?: string
+        }
+        Update: {
+          completed?: boolean
+          created_at?: string
+          id?: string
+          last_updated_by?: string | null
+          module_data?: Json
+          module_number?: number
+          rai_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rai_modules_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rai_modules_rai_id_fkey"
+            columns: ["rai_id"]
+            isOneToOne: false
+            referencedRelation: "rais"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rais: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          pea_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          pea_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          pea_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rais_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rais_pea_id_fkey"
+            columns: ["pea_id"]
+            isOneToOne: true
+            referencedRelation: "peas"
             referencedColumns: ["id"]
           },
         ]

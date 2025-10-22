@@ -1,43 +1,26 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-
-interface PEIModuleData {
-  pei_id: string;
-  modules: {
-    [key: number]: {
-      data: any;
-      completed: boolean;
-      updated_at: string;
-    };
-  };
-}
+import { PEIModule } from '@/types/peiTypes';
 
 export const usePEIModules = (peiId: string) => {
-  const [modules, setModules] = useState<PEIModuleData | null>(null);
+  const [modules, setModules] = useState<PEIModule[]>([]);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const { toast } = useToast();
-  
-  const loadModules = async () => {
+
+  const fetchModules = useCallback(async () => {
+    if (!peiId) return;
+    
     try {
+      setLoading(true);
       const { data, error } = await supabase
         .from('pei_modules')
         .select('*')
-        .eq('pei_id', peiId);
-      
+        .eq('pei_id', peiId)
+        .order('module_number');
+
       if (error) throw error;
-      
-      const modulesMap = (data || []).reduce((acc, mod) => ({
-        ...acc,
-        [mod.module_number]: {
-          data: mod.module_data,
-          completed: mod.completed,
-          updated_at: mod.updated_at
-        }
-      }), {});
-      
-      setModules({ pei_id: peiId, modules: modulesMap });
+      setModules(data || []);
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -47,10 +30,9 @@ export const usePEIModules = (peiId: string) => {
     } finally {
       setLoading(false);
     }
-  };
-  
-  const saveModule = useCallback(async (moduleNumber: number, data: any, completed: boolean = false) => {
-    setSaving(true);
+  }, [peiId, toast]);
+
+  const saveModule = useCallback(async (moduleNumber: number, moduleData: any, completed: boolean = false) => {
     try {
       const { data: userData } = await supabase.auth.getUser();
       const { data: userRecord } = await supabase
@@ -59,51 +41,45 @@ export const usePEIModules = (peiId: string) => {
         .eq('email', userData.user?.email)
         .single();
 
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('pei_modules')
         .upsert({
           pei_id: peiId,
           module_number: moduleNumber,
-          module_data: data,
+          module_data: moduleData,
           completed: completed,
           last_updated_by: userRecord?.id
-        });
-      
+        }, { onConflict: 'pei_id,module_number' })
+        .select()
+        .single();
+
       if (error) throw error;
-      
-      setModules(prev => ({
-        ...prev!,
-        modules: {
-          ...prev!.modules,
-          [moduleNumber]: { data, completed, updated_at: new Date().toISOString() }
-        }
-      }));
+
+      toast({
+        title: "Módulo salvo com sucesso",
+        description: `Módulo ${moduleNumber} foi atualizado.`
+      });
+
+      fetchModules();
+      return data;
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Erro ao salvar",
+        title: "Erro ao salvar módulo",
         description: error.message
       });
-    } finally {
-      setSaving(false);
+      return null;
     }
-  }, [peiId, toast]);
-  
-  const markAsCompleted = async (moduleNumber: number) => {
-    const moduleData = modules?.modules[moduleNumber]?.data || {};
-    await saveModule(moduleNumber, moduleData, true);
-  };
-  
+  }, [peiId, fetchModules, toast]);
+
   useEffect(() => {
-    if (peiId) loadModules();
-  }, [peiId]);
-  
+    fetchModules();
+  }, [fetchModules]);
+
   return {
     modules,
     loading,
-    saving,
-    saveModule,
-    markAsCompleted,
-    refreshModules: loadModules
+    fetchModules,
+    saveModule
   };
 };

@@ -24,10 +24,6 @@ export const useStudentsWithPAEE = (disciplineId: string) => {
               name,
               identifier
             ),
-            course_semester:course_semesters(
-              id,
-              semester
-            ),
             peis!left(
               id,
               discipline_id,
@@ -40,19 +36,10 @@ export const useStudentsWithPAEE = (disciplineId: string) => {
         
         if (error) throw error;
 
-        // Filtrar PAEEs que pertencem a semestres com esta disciplina
-        const { data: disciplineData } = await supabase
-          .from('course_disciplines')
-          .select('course_semester_id')
-          .eq('discipline_id', disciplineId);
+        // Nova estrutura: PAEEs não têm mais course_semester_id
+        // Retornar todos os PAEEs ativos
 
-        const semesterIds = disciplineData?.map(d => d.course_semester_id) || [];
-        
-        const filteredStudents = (data || []).filter(paee => 
-          semesterIds.includes(paee.course_semester?.id)
-        );
-
-        setStudents(filteredStudents);
+        setStudents(data || []);
       } catch (error) {
         console.error('Erro ao buscar estudantes com PAEE:', error);
         setStudents([]);

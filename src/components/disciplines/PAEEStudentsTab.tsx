@@ -36,36 +36,14 @@ export const PAEEStudentsTab: React.FC<PAEEStudentsTabProps> = ({ disciplineId }
         return;
       }
 
-      // Obter o semestre do PAEE
-      const { data: paeeData } = await supabase
-        .from('paees')
-        .select('course_semester_id')
-        .eq('id', paeeId)
-        .single();
-
-      // Criar registro na tabela peis
-      const { data, error } = await supabase
-        .from('peis')
-        .insert({
-          paee_id: paeeId,
-          discipline_id: disciplineId,
-          course_semester_id: paeeData?.course_semester_id,
-          teacher_id: userRecord.id,
-          needs_pei: true,
-          status: 'Em elaboração',
-          created_by: userRecord.id
-        })
-        .select()
-        .single();
-      
-      if (error) throw error;
-      
+      // Este componente precisa ser atualizado para a nova estrutura
+      // Por enquanto, desabilitado
       toast({
-        title: "PEI criado com sucesso",
-        description: "Você será redirecionado para os módulos do PEI"
+        variant: "destructive",
+        title: "Funcionalidade desabilitada",
+        description: "Use a nova estrutura de PEIs"
       });
-      
-      navigate(`/peis/${data.id}`);
+      return;
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -86,30 +64,13 @@ export const PAEEStudentsTab: React.FC<PAEEStudentsTabProps> = ({ disciplineId }
 
       if (!userRecord) return;
 
-      const { data: paeeData } = await supabase
-        .from('paees')
-        .select('course_semester_id')
-        .eq('id', paeeId)
-        .single();
-
-      const { error } = await supabase
-        .from('peis')
-        .insert({
-          paee_id: paeeId,
-          discipline_id: disciplineId,
-          course_semester_id: paeeData?.course_semester_id,
-          teacher_id: userRecord.id,
-          needs_pei: false,
-          status: 'Não necessário',
-          created_by: userRecord.id
-        });
-      
-      if (error) throw error;
-      
+      // Este componente precisa ser atualizado para a nova estrutura
       toast({
-        title: "Decisão registrada",
-        description: "PEI marcado como não necessário"
+        variant: "destructive",
+        title: "Funcionalidade desabilitada",
+        description: "Use a nova estrutura de PEIs"
       });
+      return;
     } catch (error: any) {
       toast({
         variant: "destructive",
