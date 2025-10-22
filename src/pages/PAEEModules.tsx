@@ -36,13 +36,19 @@ const PAEEModules: React.FC = () => {
   const { paee_id } = useParams<{ paee_id: string }>();
   const navigate = useNavigate();
   const [currentModule, setCurrentModule] = useState(1);
-  const { modules, loading, saving, saveModule } = usePAEEModules(paee_id!);
+  const { modules, loading, saving, saveModule, markAsCompleted } = usePAEEModules(paee_id!);
   const isMobile = useIsMobile();
 
   // Scroll to top when module changes
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [currentModule]);
+
+  // Handler para próximo módulo com marcação de conclusão
+  const handleNextModule = async () => {
+    await markAsCompleted(currentModule);
+    setCurrentModule(Math.min(6, currentModule + 1));
+  };
 
   const isModule2Authorized = () => {
     // Verificar se o módulo 2 foi marcado como completo
@@ -241,7 +247,7 @@ const PAEEModules: React.FC = () => {
               </Button>
             ) : (
               <Button
-                onClick={() => setCurrentModule(Math.min(6, currentModule + 1))}
+                onClick={handleNextModule}
                 disabled={!canAccessModule(currentModule + 1)}
               >
                 Próximo Módulo

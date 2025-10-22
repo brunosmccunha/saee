@@ -159,11 +159,17 @@ export const Module3Form: React.FC<Module3FormProps> = ({ data, onSave, paeeId }
         </Alert>
 
         <Tabs defaultValue="informacoes_pessoais" className="w-full">
-          <TabsList className="grid w-full grid-cols-2 bg-muted p-1 rounded-lg">
-            <TabsTrigger value="informacoes_pessoais">
+          <TabsList className="grid w-full grid-cols-2 bg-muted/50 p-1.5 rounded-lg h-auto gap-1">
+            <TabsTrigger 
+              value="informacoes_pessoais"
+              className="data-[state=active]:bg-background data-[state=active]:shadow-md data-[state=active]:text-foreground font-medium transition-all rounded-md"
+            >
               Informações Pessoais
             </TabsTrigger>
-            <TabsTrigger value="autonomia_avd">
+            <TabsTrigger 
+              value="autonomia_avd"
+              className="data-[state=active]:bg-background data-[state=active]:shadow-md data-[state=active]:text-foreground font-medium transition-all rounded-md"
+            >
               Autonomia nas AVDs
             </TabsTrigger>
           </TabsList>

@@ -137,10 +137,25 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
         </Alert>
 
         <Tabs defaultValue="tab1" className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="tab1">Perfil Sociocultural da Família</TabsTrigger>
-            <TabsTrigger value="tab2">Desenvolvimento do Estudante</TabsTrigger>
-            <TabsTrigger value="tab3">Considerações sobre Escolarização</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-1 lg:grid-cols-3 bg-muted/50 p-1.5 rounded-lg h-auto gap-1">
+            <TabsTrigger 
+              value="tab1"
+              className="data-[state=active]:bg-background data-[state=active]:shadow-md data-[state=active]:text-foreground font-medium transition-all rounded-md"
+            >
+              Perfil Sociocultural da Família
+            </TabsTrigger>
+            <TabsTrigger 
+              value="tab2"
+              className="data-[state=active]:bg-background data-[state=active]:shadow-md data-[state=active]:text-foreground font-medium transition-all rounded-md"
+            >
+              Desenvolvimento do Estudante
+            </TabsTrigger>
+            <TabsTrigger 
+              value="tab3"
+              className="data-[state=active]:bg-background data-[state=active]:shadow-md data-[state=active]:text-foreground font-medium transition-all rounded-md"
+            >
+              Considerações sobre Escolarização
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="tab1" className="space-y-6 mt-6">
@@ -216,6 +231,21 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                         </FormItem>
                       )}
                     />
+                    
+                    {form.watch(`responsaveis.${index}.grau_parentesco`) === 'Outro' && (
+                      <FormField
+                        control={form.control}
+                        name={`responsaveis.${index}.grau_parentesco_outro`}
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Especifique o grau de parentesco</FormLabel>
+                            <FormControl>
+                              <Input {...field} placeholder="Digite..." />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                    )}
 
                     <FormField
                       control={form.control}
@@ -361,6 +391,22 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                   </FormItem>
                 )}
               />
+              
+              {form.watch('membros_convivem')?.includes('Outros') && (
+                <FormField
+                  control={form.control}
+                  name="membros_convivem_outros"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Especifique outros membros</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Digite..." />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
 
               <FormField
                 control={form.control}
@@ -496,7 +542,7 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                           <FormItem>
                             <FormLabel>Especifique o gênero</FormLabel>
                             <FormControl>
-                              <Input {...field} />
+                              <Input {...field} placeholder="Digite..." />
                             </FormControl>
                             <FormMessage />
                           </FormItem>

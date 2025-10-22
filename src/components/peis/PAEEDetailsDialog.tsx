@@ -18,6 +18,10 @@ import { Loader2, Home, User, GraduationCap, Laptop, Palette, Smile, MessageSqua
 import { useNavigate } from "react-router-dom";
 import { usePEIs } from "@/hooks/usePEIs";
 import { PEICard } from "./PEICard";
+import { useToast } from "@/hooks/use-toast";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 interface PAEEDetailsDialogProps {
   open: boolean;
@@ -30,13 +34,92 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
   const [loading, setLoading] = useState(true);
   const [paeeData, setPaeeData] = useState<any>(null);
   const [modules, setModules] = useState<any>({});
+  const [showPEIForm, setShowPEIForm] = useState(false);
+  const [creatingPEI, setCreatingPEI] = useState(false);
+  const [courseSemesterId, setCourseSemesterId] = useState<string>('');
+  const [availableSemesters, setAvailableSemesters] = useState<any[]>([]);
   const { peis, loading: peisLoading, fetchPEIs } = usePEIs(open ? paeeId : undefined);
+  const { toast } = useToast();
 
   useEffect(() => {
     if (open && paeeId) {
       fetchData();
+      fetchCourseSemesters();
     }
   }, [paeeId, open]);
+
+  const fetchCourseSemesters = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('course_semesters')
+        .select(`
+          id,
+          semester,
+          course_year:course_years(
+            id,
+            year,
+            course:courses(id, name)
+          )
+        `)
+        .eq('active', true)
+        .order('semester');
+      
+      if (!error) {
+        setAvailableSemesters(data || []);
+      }
+    } catch (error) {
+      console.error('Error fetching course semesters:', error);
+    }
+  };
+
+  const handleCreatePEI = async () => {
+    if (!courseSemesterId) {
+      toast({
+        title: "Erro",
+        description: "Selecione um curso/semestre para criar o PEI",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      setCreatingPEI(true);
+      
+      const { data, error } = await supabase
+        .from('peis')
+        .insert({
+          paee_id: paeeId,
+          course_semester_id: courseSemesterId,
+          status: 'Em elaboração'
+        })
+        .select()
+        .single();
+      
+      if (error) throw error;
+      
+      toast({
+        title: "Sucesso",
+        description: "PEI criado com sucesso!"
+      });
+      
+      setShowPEIForm(false);
+      setCourseSemesterId('');
+      fetchPEIs();
+      
+      // Navegar para módulos do PEI
+      navigate(`/pei-modules/${data.id}`);
+      onOpenChange(false);
+    } catch (error: any) {
+      console.error('Error creating PEI:', error);
+      toast({
+        title: "Erro",
+        description: error.message || "Erro ao criar PEI",
+        variant: "destructive"
+      });
+    } finally {
+      setCreatingPEI(false);
+    }
+  };
 
   const fetchData = async () => {
     try {
@@ -47,17 +130,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
         .from("paees")
         .select(`
           *,
-          student:users!paees_student_id_fkey(id, name, email, birth_date),
-          course_semester:course_semesters(
-            id,
-            semester,
-            turno,
-            course_year:course_years(
-              id,
-              year,
-              course:courses(id, name)
-            )
-          )
+          student:users!paees_student_id_fkey(id, name, email, birth_date)
         `)
         .eq("id", paeeId)
         .single();
@@ -818,10 +891,8 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
                 </div>
               </div>
               <div className="space-y-2 text-sm">
-                <p><span className="text-muted-foreground">Curso:</span> {paeeData.course_semester?.course_year?.course?.name}</p>
-                <p><span className="text-muted-foreground">Ano:</span> {paeeData.course_semester?.course_year?.year}º</p>
-                <p><span className="text-muted-foreground">Semestre:</span> {paeeData.course_semester?.semester}º</p>
-                <p><span className="text-muted-foreground">Turno:</span> {formatArray(paeeData.course_semester?.turno)}</p>
+                <p><span className="text-muted-foreground">Status:</span> {paeeData.status}</p>
+                <p><span className="text-muted-foreground">Criado em:</span> {formatDate(paeeData.created_at)}</p>
               </div>
             </div>
             
@@ -861,15 +932,59 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
               <Button 
                 size="sm" 
                 variant="outline"
-                onClick={() => {
-                  onOpenChange(false);
-                  navigate(`/paees/${paeeId}`);
-                }}
+                onClick={() => setShowPEIForm(!showPEIForm)}
               >
                 <Plus className="h-4 w-4 mr-1" />
                 Novo PEI
               </Button>
             </div>
+
+            {/* Formulário inline para criar PEI */}
+            {showPEIForm && (
+              <div className="p-4 border rounded-lg bg-muted/30 space-y-4">
+                <div className="space-y-2">
+                  <Label>Selecione o Curso/Semestre *</Label>
+                  <Select value={courseSemesterId} onValueChange={setCourseSemesterId}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Escolha o curso e semestre" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableSemesters.map((sem) => (
+                        <SelectItem key={sem.id} value={sem.id}>
+                          {sem.course_year?.course?.name} - {sem.course_year?.year}º ano - {sem.semester}º semestre
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex gap-2">
+                  <Button 
+                    onClick={handleCreatePEI}
+                    disabled={creatingPEI || !courseSemesterId}
+                    size="sm"
+                  >
+                    {creatingPEI ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Criando...
+                      </>
+                    ) : (
+                      'Criar PEI'
+                    )}
+                  </Button>
+                  <Button 
+                    onClick={() => {
+                      setShowPEIForm(false);
+                      setCourseSemesterId('');
+                    }}
+                    variant="outline"
+                    size="sm"
+                  >
+                    Cancelar
+                  </Button>
+                </div>
+              </div>
+            )}
             
             {peisLoading ? (
               <div className="flex items-center justify-center py-8">
@@ -888,21 +1003,18 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
                   />
                 ))}
               </div>
-            ) : (
+            ) : !showPEIForm ? (
               <div className="text-center py-8 border-2 border-dashed rounded-lg">
                 <p className="text-sm text-muted-foreground mb-3">Nenhum PEI criado ainda</p>
                 <Button 
                   size="sm"
-                  onClick={() => {
-                    onOpenChange(false);
-                    navigate(`/paees/${paeeId}`);
-                  }}
+                  onClick={() => setShowPEIForm(true)}
                 >
                   <Plus className="h-4 w-4 mr-1" />
                   Criar Primeiro PEI
                 </Button>
               </div>
-            )}
+            ) : null}
           </div>
         </div>
       </DialogContent>
