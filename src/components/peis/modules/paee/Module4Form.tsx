@@ -17,6 +17,8 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Plus, X } from "lucide-react";
 
 interface Module4FormProps {
   data: any;
@@ -26,12 +28,9 @@ interface Module4FormProps {
 export const Module4Form = ({ data, onSave }: Module4FormProps) => {
   const form = useForm({
     defaultValues: data || {
-      responsavel1_nome: "",
-      responsavel1_escolaridade: "",
-      responsavel1_ocupacao: "",
-      responsavel1_telefone1: "",
-      responsavel1_telefone2: "",
-      responsavel1_email: "",
+      // Responsáveis/Familiares (movido do Módulo 3)
+      responsaveis: [],
+      
       membros_convivem: [],
       possui_irmaos: "",
       quantidade_irmaos: "",
@@ -145,107 +144,181 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
           </TabsList>
 
           <TabsContent value="tab1" className="space-y-6 mt-6">
+            {/* Responsáveis/Familiares (movido do Módulo 3) */}
             <div className="space-y-4 border-b pb-6">
-              <h3 className="text-lg font-semibold">Dados do Responsável 1</h3>
-
-              <FormField
-                control={form.control}
-                name="responsavel1_nome"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Nome completo</FormLabel>
-                    <FormControl>
-                      <Input {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="responsavel1_escolaridade"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Escolaridade</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="fundamental_incompleto">Fundamental Incompleto</SelectItem>
-                        <SelectItem value="fundamental_completo">Fundamental Completo</SelectItem>
-                        <SelectItem value="medio_incompleto">Médio Incompleto</SelectItem>
-                        <SelectItem value="medio_completo">Médio Completo</SelectItem>
-                        <SelectItem value="superior_incompleto">Superior Incompleto</SelectItem>
-                        <SelectItem value="superior_completo">Superior Completo</SelectItem>
-                        <SelectItem value="pos_graduacao">Pós-graduação</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="responsavel1_ocupacao"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Ocupação</FormLabel>
-                    <FormControl>
-                      <Input {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="responsavel1_telefone1"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Telefone 1</FormLabel>
-                      <FormControl>
-                        <Input {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="responsavel1_telefone2"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Telefone 2</FormLabel>
-                      <FormControl>
-                        <Input {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+              <div className="flex items-center justify-between">
+                <h3 className="font-semibold text-lg">Responsáveis/Familiares</h3>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const current = form.getValues('responsaveis') || [];
+                    form.setValue('responsaveis', [
+                      ...current,
+                      {
+                        grau_parentesco: '',
+                        nome: '',
+                        cpf: '',
+                        telefone: '',
+                        email: '',
+                        profissao: '',
+                        escolaridade: ''
+                      }
+                    ]);
+                  }}
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  Adicionar Familiar
+                </Button>
               </div>
 
-              <FormField
-                control={form.control}
-                name="responsavel1_email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>E-mail</FormLabel>
-                    <FormControl>
-                      <Input {...field} type="email" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {(form.watch('responsaveis') || []).map((_, index) => (
+                <div key={index} className="p-4 border rounded-lg space-y-4 relative">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute top-2 right-2"
+                    onClick={() => {
+                      const current = form.getValues('responsaveis') || [];
+                      form.setValue('responsaveis', current.filter((_, i) => i !== index));
+                    }}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name={`responsaveis.${index}.grau_parentesco`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Grau de Parentesco *</FormLabel>
+                          <Select value={field.value} onValueChange={field.onChange}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Selecione" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="Mãe">Mãe</SelectItem>
+                              <SelectItem value="Pai">Pai</SelectItem>
+                              <SelectItem value="Avó">Avó</SelectItem>
+                              <SelectItem value="Avô">Avô</SelectItem>
+                              <SelectItem value="Tia">Tia</SelectItem>
+                              <SelectItem value="Tio">Tio</SelectItem>
+                              <SelectItem value="Irmã">Irmã</SelectItem>
+                              <SelectItem value="Irmão">Irmão</SelectItem>
+                              <SelectItem value="Outro">Outro</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name={`responsaveis.${index}.nome`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Nome Completo *</FormLabel>
+                          <FormControl>
+                            <Input {...field} />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name={`responsaveis.${index}.cpf`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>CPF *</FormLabel>
+                          <FormControl>
+                            <Input {...field} maxLength={14} />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name={`responsaveis.${index}.telefone`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Telefone *</FormLabel>
+                          <FormControl>
+                            <Input {...field} />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name={`responsaveis.${index}.email`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>E-mail</FormLabel>
+                          <FormControl>
+                            <Input {...field} type="email" />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name={`responsaveis.${index}.profissao`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Profissão</FormLabel>
+                          <FormControl>
+                            <Input {...field} />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name={`responsaveis.${index}.escolaridade`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Escolaridade</FormLabel>
+                          <Select value={field.value} onValueChange={field.onChange}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Selecione" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="Fundamental Incompleto">Fundamental Incompleto</SelectItem>
+                              <SelectItem value="Fundamental Completo">Fundamental Completo</SelectItem>
+                              <SelectItem value="Médio Incompleto">Médio Incompleto</SelectItem>
+                              <SelectItem value="Médio Completo">Médio Completo</SelectItem>
+                              <SelectItem value="Superior Incompleto">Superior Incompleto</SelectItem>
+                              <SelectItem value="Superior Completo">Superior Completo</SelectItem>
+                              <SelectItem value="Pós-graduação">Pós-graduação</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
+              ))}
+
+              {(!form.watch('responsaveis') || form.watch('responsaveis').length === 0) && (
+                <Alert>
+                  <InfoIcon className="h-4 w-4" />
+                  <AlertDescription>
+                    Clique em "Adicionar Familiar" para cadastrar os responsáveis do estudante.
+                  </AlertDescription>
+                </Alert>
+              )}
             </div>
 
             <div className="space-y-4 border-b pb-6">

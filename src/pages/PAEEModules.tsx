@@ -39,6 +39,11 @@ const PAEEModules: React.FC = () => {
   const { modules, loading, saving, saveModule } = usePAEEModules(paee_id!);
   const isMobile = useIsMobile();
 
+  // Scroll to top when module changes
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [currentModule]);
+
   const isModule2Authorized = () => {
     // Verificar se o módulo 2 foi marcado como completo
     return modules?.modules[2]?.completed === true;
