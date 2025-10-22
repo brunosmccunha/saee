@@ -188,9 +188,14 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
     return new Date(date).toLocaleDateString('pt-BR');
   };
 
-  const formatArray = (arr: any[]) => {
-    if (!arr || arr.length === 0) return "Não informado";
-    return arr.join(", ");
+  const formatArray = (arr: any) => {
+    if (!arr) return "Não informado";
+    if (typeof arr === 'string') return arr;
+    if (Array.isArray(arr)) {
+      if (arr.length === 0) return "Não informado";
+      return arr.join(", ");
+    }
+    return String(arr);
   };
 
   const renderField = (label: string, value: any) => {
