@@ -12,7 +12,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 import { useNavigate } from 'react-router-dom';
+import { Check, ChevronsUpDown } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface PAEEFormProps {
   open: boolean;
@@ -41,6 +56,8 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
   const [students, setStudents] = useState<Student[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [loadingStudents, setLoadingStudents] = useState(false);
+  const [openStudentCombobox, setOpenStudentCombobox] = useState(false);
+  const [searchValue, setSearchValue] = useState('');
   const { toast} = useToast();
   const navigate = useNavigate();
 
@@ -81,12 +98,14 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
   const loadStudents = async (groupId: string) => {
     setLoadingStudents(true);
     try {
-      // Buscar usuários com vínculo ativo do tipo "Estudante" no grupo
+      // Buscar usuários com vínculo ativo do tipo "Estudante"
       const { data, error } = await supabase
         .from('user_bonds')
         .select(`
+          user_id,
+          identifier,
           user:users!user_bonds_user_id_fkey(
-            id, name, identifier
+            id, name
           )
         `)
         .eq('type', 'Estudante')
@@ -95,8 +114,12 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
       if (error) throw error;
 
       const studentsData = data
-        ?.map(ub => ub.user)
-        .filter(user => user) || [];
+        ?.map(ub => ({
+          id: ub.user?.id || '',
+          name: ub.user?.name || '',
+          identifier: ub.identifier // Usar o identifier do vínculo de estudante
+        }))
+        .filter(student => student.id) || [];
 
       setStudents(studentsData as Student[]);
     } catch (error: any) {
@@ -200,6 +223,8 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
       setSelectedGroup('');
       setSelectedStudent('');
       setStudents([]);
+      setSearchValue('');
+      setOpenStudentCombobox(false);
     }
     onOpenChange(open);
   };
@@ -231,30 +256,66 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
 
           <div className="space-y-2">
             <Label htmlFor="student">Estudante *</Label>
-            <Select 
-              value={selectedStudent} 
-              onValueChange={setSelectedStudent}
-              disabled={!selectedGroup || loadingStudents}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder={
-                  loadingStudents 
-                    ? "Carregando estudantes..." 
-                    : !selectedGroup 
-                      ? "Selecione um grupo primeiro" 
-                      : "Selecione um estudante"
-                } />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {students.map(student => (
-                    <SelectItem key={student.id} value={student.id}>
-                      {student.name} - {student.identifier}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
+            <Popover open={openStudentCombobox} onOpenChange={setOpenStudentCombobox}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  aria-expanded={openStudentCombobox}
+                  className="w-full justify-between"
+                  disabled={!selectedGroup || loadingStudents}
+                >
+                  {selectedStudent
+                    ? students.find((student) => student.id === selectedStudent)?.name + 
+                      ' - ' + 
+                      students.find((student) => student.id === selectedStudent)?.identifier
+                    : loadingStudents 
+                      ? "Carregando estudantes..." 
+                      : !selectedGroup 
+                        ? "Selecione um grupo primeiro" 
+                        : "Selecione um estudante"}
+                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-full p-0" align="start">
+                <Command>
+                  <CommandInput 
+                    placeholder="Buscar por nome ou matrícula..." 
+                    value={searchValue}
+                    onValueChange={setSearchValue}
+                  />
+                  <CommandList>
+                    <CommandEmpty>Nenhum estudante encontrado.</CommandEmpty>
+                    <CommandGroup>
+                      {students
+                        .filter(student => 
+                          student.name.toLowerCase().includes(searchValue.toLowerCase()) ||
+                          student.identifier.toLowerCase().includes(searchValue.toLowerCase())
+                        )
+                        .map((student) => (
+                          <CommandItem
+                            key={student.id}
+                            value={student.id}
+                            onSelect={() => {
+                              setSelectedStudent(student.id);
+                              setOpenStudentCombobox(false);
+                              setSearchValue('');
+                            }}
+                          >
+                            <Check
+                              className={cn(
+                                "mr-2 h-4 w-4",
+                                selectedStudent === student.id ? "opacity-100" : "opacity-0"
+                              )}
+                            />
+                            {student.name} - {student.identifier}
+                          </CommandItem>
+                        ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
           </div>
 
           <DialogFooter>
