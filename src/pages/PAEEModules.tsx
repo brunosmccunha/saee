@@ -38,11 +38,39 @@ const PAEEModules: React.FC = () => {
   const [currentModule, setCurrentModule] = useState(1);
   const { modules, loading, saving, saveModule, markAsCompleted } = usePAEEModules(paee_id!);
   const isMobile = useIsMobile();
+  const [module2Completed, setModule2Completed] = useState(false);
 
   // Scroll to top when module changes
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [currentModule]);
+
+  // Verificação em tempo real do status do módulo 2
+  useEffect(() => {
+    const checkModule2Completion = async () => {
+      const { data, error } = await supabase
+        .from('paee_modules')
+        .select('completed')
+        .eq('paee_id', paee_id)
+        .eq('module_number', 2)
+        .maybeSingle();
+      
+      if (!error && data) {
+        setModule2Completed(data.completed);
+      }
+    };
+    
+    checkModule2Completion();
+    
+    // Recarregar a cada 2 segundos enquanto estiver no módulo 2
+    const interval = currentModule === 2 
+      ? setInterval(checkModule2Completion, 2000)
+      : null;
+    
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [paee_id, currentModule]);
 
   // Handler para próximo módulo com marcação de conclusão
   const handleNextModule = async () => {
@@ -51,8 +79,8 @@ const PAEEModules: React.FC = () => {
   };
 
   const isModule2Authorized = () => {
-    // Verificar se o módulo 2 foi marcado como completo
-    return modules?.modules[2]?.completed === true;
+    // Verificar tanto o estado em tempo real quanto o estado local
+    return module2Completed || modules?.modules[2]?.completed === true;
   };
 
   const canAccessModule = (moduleNumber: number) => {

@@ -80,6 +80,9 @@ export const usePAEEModules = (paeeId: string) => {
           [moduleNumber]: { data, completed, updated_at: new Date().toISOString() }
         }
       }));
+      
+      // Recarregar módulos do banco para garantir sincronização
+      await loadModules();
     } catch (error: any) {
       toast({
         variant: "destructive",
