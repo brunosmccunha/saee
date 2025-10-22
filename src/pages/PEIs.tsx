@@ -165,7 +165,6 @@ const PEIs: React.FC = () => {
               <TableRow>
                 <TableHead>Nome do Estudante</TableHead>
                 <TableHead>Matrícula</TableHead>
-                <TableHead className="hidden md:table-cell">Curso</TableHead>
                 <TableHead className="hidden md:table-cell">Status</TableHead>
                 <TableHead className="hidden md:table-cell">Atualizado em</TableHead>
                 <TableHead className="text-right">Ações</TableHead>
@@ -174,7 +173,7 @@ const PEIs: React.FC = () => {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                  <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
                     Carregando...
                   </TableCell>
                 </TableRow>
@@ -183,7 +182,6 @@ const PEIs: React.FC = () => {
                   <TableRow key={paee.id}>
                     <TableCell className="font-medium">{paee.student?.name || '-'}</TableCell>
                     <TableCell>{paee.student?.identifier || '-'}</TableCell>
-                    <TableCell className="hidden md:table-cell">-</TableCell>
                     <TableCell className="hidden md:table-cell">
                       <Badge variant={
                         paee.status === 'Ativo' ? 'default' :
@@ -241,7 +239,7 @@ const PEIs: React.FC = () => {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                  <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
                     Nenhum PAEE encontrado.
                   </TableCell>
                 </TableRow>
