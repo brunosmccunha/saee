@@ -286,7 +286,6 @@ export type Database = {
       }
       paees: {
         Row: {
-          course_semester_id: string | null
           created_at: string
           created_by: string | null
           group_id: string
@@ -296,7 +295,6 @@ export type Database = {
           updated_at: string
         }
         Insert: {
-          course_semester_id?: string | null
           created_at?: string
           created_by?: string | null
           group_id: string
@@ -306,7 +304,6 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          course_semester_id?: string | null
           created_at?: string
           created_by?: string | null
           group_id?: string
@@ -316,13 +313,6 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "paees_course_semester_id_fkey"
-            columns: ["course_semester_id"]
-            isOneToOne: false
-            referencedRelation: "course_semesters"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "paees_created_by_fkey"
             columns: ["created_by"]
@@ -340,7 +330,7 @@ export type Database = {
           {
             foreignKeyName: "paees_student_id_fkey"
             columns: ["student_id"]
-            isOneToOne: false
+            isOneToOne: true
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
@@ -396,42 +386,43 @@ export type Database = {
       }
       peis: {
         Row: {
+          coordinator_id: string | null
           course_semester_id: string
           created_at: string
           created_by: string | null
-          discipline_id: string
           id: string
-          needs_pei: boolean
           paee_id: string
           status: string
-          teacher_id: string
           updated_at: string
         }
         Insert: {
+          coordinator_id?: string | null
           course_semester_id: string
           created_at?: string
           created_by?: string | null
-          discipline_id: string
           id?: string
-          needs_pei?: boolean
           paee_id: string
           status?: string
-          teacher_id: string
           updated_at?: string
         }
         Update: {
+          coordinator_id?: string | null
           course_semester_id?: string
           created_at?: string
           created_by?: string | null
-          discipline_id?: string
           id?: string
-          needs_pei?: boolean
           paee_id?: string
           status?: string
-          teacher_id?: string
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "peis_coordinator_id_fkey"
+            columns: ["coordinator_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "peis_course_semester_id_fkey"
             columns: ["course_semester_id"]
@@ -447,24 +438,10 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "peis_discipline_id_fkey"
-            columns: ["discipline_id"]
-            isOneToOne: false
-            referencedRelation: "disciplines"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "peis_paee_id_fkey"
             columns: ["paee_id"]
             isOneToOne: false
             referencedRelation: "paees"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "peis_teacher_id_fkey"
-            columns: ["teacher_id"]
-            isOneToOne: false
-            referencedRelation: "users"
             referencedColumns: ["id"]
           },
         ]
