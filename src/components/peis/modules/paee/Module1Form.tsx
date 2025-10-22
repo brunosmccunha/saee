@@ -34,6 +34,7 @@ export const Module1Form: React.FC<Module1FormProps> = ({ data, onSave, paeeId }
   const form = useForm({
     defaultValues: data || {
       ano_ingresso: '',
+      escolaridade_atual: '',
       situacao_academica: '',
       motivo_encaminhamento: [],
       motivo_outro: ''
@@ -84,34 +85,6 @@ export const Module1Form: React.FC<Module1FormProps> = ({ data, onSave, paeeId }
             />
           </div>
 
-          <div>
-            <Label className="text-muted-foreground">Escolaridade Atual</Label>
-            <Input 
-              value={paeeData?.escolaridade_completa || ''} 
-              disabled 
-              className="bg-background mt-2"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label className="text-muted-foreground">Matrícula</Label>
-              <Input 
-                value={paeeData?.matricula || ''} 
-                disabled 
-                className="bg-background mt-2"
-              />
-            </div>
-
-            <div>
-              <Label className="text-muted-foreground">Período Letivo Atual</Label>
-              <Input 
-                value={paeeData?.periodo_letivo || ''} 
-                disabled 
-                className="bg-background mt-2"
-              />
-            </div>
-          </div>
         </div>
 
         <div className="space-y-4 pt-4 border-t">
@@ -128,6 +101,37 @@ export const Module1Form: React.FC<Module1FormProps> = ({ data, onSave, paeeId }
                 </FormControl>
               </FormItem>
           )}
+          />
+
+          <FormField
+            control={form.control}
+            name="escolaridade_atual"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Escolaridade Atual *</FormLabel>
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="Fundamental - Incompleto">Fundamental - Incompleto</SelectItem>
+                    <SelectItem value="Fundamental - Completo">Fundamental - Completo</SelectItem>
+                    <SelectItem value="Médio - Incompleto">Médio - Incompleto</SelectItem>
+                    <SelectItem value="Médio - Completo">Médio - Completo</SelectItem>
+                    <SelectItem value="Superior - Incompleto">Superior - Incompleto</SelectItem>
+                    <SelectItem value="Superior - Completo">Superior - Completo</SelectItem>
+                    <SelectItem value="Pós-graduação (Lato senso) - Incompleto">Pós-graduação (Lato senso) - Incompleto</SelectItem>
+                    <SelectItem value="Pós-graduação (Lato senso) - Completo">Pós-graduação (Lato senso) - Completo</SelectItem>
+                    <SelectItem value="Pós-graduação (Stricto sensu, nível mestrado) - Incompleto">Pós-graduação (Stricto sensu, nível mestrado) - Incompleto</SelectItem>
+                    <SelectItem value="Pós-graduação (Stricto sensu, nível mestrado) - Completo">Pós-graduação (Stricto sensu, nível mestrado) - Completo</SelectItem>
+                    <SelectItem value="Pós-graduação (Stricto sensu, nível doutor) - Incompleto">Pós-graduação (Stricto sensu, nível doutor) - Incompleto</SelectItem>
+                    <SelectItem value="Pós-graduação (Stricto sensu, nível doutor) - Completo">Pós-graduação (Stricto sensu, nível doutor) - Completo</SelectItem>
+                  </SelectContent>
+                </Select>
+              </FormItem>
+            )}
           />
 
           <FormField

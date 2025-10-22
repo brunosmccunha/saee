@@ -15,7 +15,7 @@ import { validateCPF } from '@/components/users/userUtils';
 
 interface Module2FormProps {
   data: any;
-  onSave: (data: any) => void;
+  onSave: (data: any, completed?: boolean) => void;
   paeeId: string;
 }
 
@@ -185,7 +185,7 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
           render={({ field }) => (
             <FormItem>
               <FormLabel>
-                {isMinor ? 'O responsável autoriza a avaliação?' : 'Você autoriza a avaliação?'} *
+                {isMinor ? 'O responsável autoriza a coleta de dados para criação do PAEE/PEI?' : 'Você autoriza a coleta de dados para criação do PAEE/PEI?'} *
               </FormLabel>
               <FormControl>
                 <RadioGroup value={field.value} onValueChange={field.onChange}>
@@ -386,7 +386,7 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
                     return;
                   }
                   
-                  await onSave(formData);
+                  await onSave(formData, true);
                   
                   toast({
                     title: "Autorização confirmada",

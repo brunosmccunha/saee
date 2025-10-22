@@ -40,22 +40,8 @@ const PAEEModules: React.FC = () => {
   const isMobile = useIsMobile();
 
   const isModule2Authorized = () => {
-    const module2Data = modules?.modules[2]?.data;
-    
-    // Verificar se autorizou
-    if (module2Data?.autoriza_avaliacao !== 'sim') {
-      return false;
-    }
-    
-    // Verificar se a autorização foi CONFIRMADA (todos os campos preenchidos)
-    const isComplete = 
-      module2Data?.nome_autorizador &&
-      module2Data?.cpf_autorizador &&
-      module2Data?.grau_parentesco &&
-      module2Data?.data_autorizacao &&
-      module2Data?.assinatura;
-    
-    return !!isComplete;
+    // Verificar se o módulo 2 foi marcado como completo
+    return modules?.modules[2]?.completed === true;
   };
 
   const canAccessModule = (moduleNumber: number) => {
@@ -126,8 +112,7 @@ const PAEEModules: React.FC = () => {
           <AlertDescription>
             <strong>Módulo bloqueado.</strong>
             <br />
-            Para acessar os módulos 3 a 6, é necessário completar a autorização no Módulo 2 
-            e responder "Sim" à autorização de avaliação.
+            Para acessar os módulos 3 a 6, é necessário completar e confirmar a autorização no Módulo 2.
           </AlertDescription>
         </Alert>
       );
@@ -145,7 +130,7 @@ const PAEEModules: React.FC = () => {
       case 2:
         return <Module2Form 
           data={moduleData} 
-          onSave={(data) => saveModule(currentModule, data)}
+          onSave={(data, completed) => saveModule(currentModule, data, completed || false)}
           paeeId={paee_id!}
         />;
       case 3:
