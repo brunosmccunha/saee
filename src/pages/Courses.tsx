@@ -303,6 +303,15 @@ const Courses: React.FC = () => {
 
   // Handler para adicionar docente
   const handleAddTeacherClick = (disciplineId: string) => {
+    if (!disciplineId) {
+      toast({
+        variant: "destructive",
+        title: "Erro",
+        description: "ID da disciplina inválido"
+      });
+      return;
+    }
+    console.log('✅ Abrindo dialog de adicionar docente para disciplina:', disciplineId);
     setAddTeacherDisciplineId(disciplineId);
     setShowAddTeacher(true);
   };

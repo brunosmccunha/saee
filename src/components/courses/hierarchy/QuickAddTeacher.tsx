@@ -40,16 +40,23 @@ export const QuickAddTeacher: React.FC<QuickAddTeacherProps> = ({
   const { toast } = useToast();
 
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && disciplineId) {
       fetchTeachers();
     } else {
       setSelectedTeacherId('');
       setRole('titular');
       setOpen(false);
+      setTeachers([]);
     }
   }, [isOpen, groupId, disciplineId]);
 
   const fetchTeachers = async () => {
+    if (!disciplineId) {
+      console.warn('⚠️ fetchTeachers chamado sem disciplineId');
+      return;
+    }
+
+    console.log('🔍 Buscando docentes para disciplina:', disciplineId);
     setLoading(true);
     setTeachers([]);
     try {

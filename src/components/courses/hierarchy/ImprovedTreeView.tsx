@@ -114,10 +114,10 @@ export const ImprovedTreeView: React.FC<ImprovedTreeViewProps> = ({
       <div className="flex items-center justify-between pb-2 border-b">
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={expandAll}>
-            Expandir Tudo
+            Expandir
           </Button>
           <Button variant="outline" size="sm" onClick={collapseAll}>
-            Colapsar Tudo
+            Recolher
           </Button>
         </div>
         {onAddYear && (
