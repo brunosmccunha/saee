@@ -41,6 +41,7 @@ const CoursesTable: React.FC<CoursesTableProps> = ({
             <TableHead>Nível</TableHead>
             <TableHead>Formação</TableHead>
             <TableHead>Grupo</TableHead>
+            <TableHead>Turnos</TableHead>
             <TableHead>Status</TableHead>
             <TableHead className="text-right">Ações</TableHead>
           </TableRow>
@@ -64,6 +65,19 @@ const CoursesTable: React.FC<CoursesTableProps> = ({
                   {course.formacao ? <Badge variant="secondary">{course.formacao}</Badge> : '-'}
                 </TableCell>
                 <TableCell>{course.group?.name || '-'}</TableCell>
+                <TableCell>
+                  {course.turnos && course.turnos.length > 0 ? (
+                    <div className="flex flex-wrap gap-1">
+                      {course.turnos.map((turno) => (
+                        <Badge key={turno} variant="outline" className="text-xs">
+                          {turno}
+                        </Badge>
+                      ))}
+                    </div>
+                  ) : (
+                    '-'
+                  )}
+                </TableCell>
                 <TableCell>
                   <Badge variant={course.active ? "default" : "destructive"}>
                     {course.active ? "Ativo" : "Inativo"}
@@ -101,7 +115,7 @@ const CoursesTable: React.FC<CoursesTableProps> = ({
             ))
           ) : (
             <TableRow>
-              <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+              <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                 {loading ? 'Carregando cursos...' : 'Nenhum curso encontrado.'}
               </TableCell>
             </TableRow>

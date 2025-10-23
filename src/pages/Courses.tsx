@@ -156,9 +156,18 @@ const Courses: React.FC = () => {
     if (!hierarchy?.periods) return [];
     
     return hierarchy.periods.map((period: any) => {
+      // Obter todos os turnos do curso
+      const courseTurnos = selectedCourse?.turnos || ['Matutino', 'Vespertino', 'Noturno', 'Integral'];
+      
       // Agrupar disciplinas por turno
       const disciplinesByShift: Record<string, any[]> = {};
       
+      // Inicializar todos os turnos do curso (mesmo vazios)
+      courseTurnos.forEach((turno) => {
+        disciplinesByShift[turno] = [];
+      });
+      
+      // Adicionar disciplinas existentes aos seus turnos
       period.disciplines?.forEach((cd: any) => {
         const shift = cd.turno || 'Sem turno';
         if (!disciplinesByShift[shift]) {
@@ -167,7 +176,7 @@ const Courses: React.FC = () => {
         disciplinesByShift[shift].push(cd);
       });
       
-      // Criar nós de turno
+      // Criar nós de turno (agora sempre haverá nós, mesmo sem disciplinas)
       const shiftNodes = Object.entries(disciplinesByShift).map(([shift, disciplines]) => ({
         id: `${period.id}-${shift}`,
         type: 'shift' as const,
@@ -273,8 +282,9 @@ const Courses: React.FC = () => {
   const handleAddPeriod = async (periodNumber: number) => {
     if (!selectedCourse) return;
     
-    const periodType = selectedCourse.nivel === 'Graduação' && 
-                       selectedCourse.formacao === 'Bacharelado' 
+    // Apenas Técnico Integrado usa anos (year), todos os outros usam períodos (period)
+    const periodType = selectedCourse.nivel === 'Técnico' && 
+                       selectedCourse.formacao === 'Técnico Integrado'
                        ? 'year' 
                        : 'period';
     
@@ -538,7 +548,7 @@ const Courses: React.FC = () => {
         isOpen={showAddPeriod}
         onClose={() => setShowAddPeriod(false)}
         onAdd={handleAddPeriod}
-        periodType={selectedCourse?.nivel === 'Graduação' && selectedCourse?.formacao === 'Bacharelado' ? 'year' : 'period'}
+        periodType={selectedCourse?.nivel === 'Técnico' && selectedCourse?.formacao === 'Técnico Integrado' ? 'year' : 'period'}
         existingPeriods={hierarchyData?.periods?.map((p: any) => p.period_number) || []}
       />
 
