@@ -1,0 +1,183 @@
+import React, { useState, useEffect } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from '@/components/ui/command';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Check, ChevronsUpDown } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+interface Teacher {
+  id: string;
+  name: string;
+  email: string;
+}
+
+interface QuickAddTeacherProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onAdd: (teacherId: string, role: string) => Promise<any>;
+  disciplineId: string;
+  groupId: string | null;
+}
+
+export const QuickAddTeacher: React.FC<QuickAddTeacherProps> = ({
+  isOpen,
+  onClose,
+  onAdd,
+  disciplineId,
+  groupId,
+}) => {
+  const [teachers, setTeachers] = useState<Teacher[]>([]);
+  const [selectedTeacherId, setSelectedTeacherId] = useState<string>('');
+  const [role, setRole] = useState<string>('titular');
+  const [open, setOpen] = useState(false);
+  const [isAdding, setIsAdding] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if (isOpen) {
+      fetchTeachers();
+    }
+  }, [isOpen, groupId]);
+
+  const fetchTeachers = async () => {
+    setLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('users')
+        .select('id, name, email')
+        .eq('type', 'Docente')
+        .order('name');
+
+      if (error) throw error;
+      setTeachers(data || []);
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao carregar docentes",
+        description: error instanceof Error ? error.message : "Ocorreu um erro."
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAdd = async () => {
+    if (!selectedTeacherId) {
+      toast({
+        variant: "destructive",
+        title: "Docente não selecionado",
+        description: "Selecione um docente."
+      });
+      return;
+    }
+
+    setIsAdding(true);
+    try {
+      await onAdd(selectedTeacherId, role);
+      const selectedTeacher = teachers.find(t => t.id === selectedTeacherId);
+      toast({
+        title: "Docente adicionado",
+        description: `${selectedTeacher?.name} adicionado como ${role}!`
+      });
+      setSelectedTeacherId('');
+      setRole('titular');
+      onClose();
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao adicionar docente",
+        description: error instanceof Error ? error.message : "Ocorreu um erro."
+      });
+    } finally {
+      setIsAdding(false);
+    }
+  };
+
+  const selectedTeacher = teachers.find(t => t.id === selectedTeacherId);
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Adicionar Docente</DialogTitle>
+        </DialogHeader>
+        
+        <div className="space-y-4 py-4">
+          <div className="space-y-2">
+            <Label>Docente</Label>
+            <Popover open={open} onOpenChange={setOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  aria-expanded={open}
+                  className="w-full justify-between"
+                  disabled={loading}
+                >
+                  {selectedTeacher
+                    ? `${selectedTeacher.name} (${selectedTeacher.email})`
+                    : "Selecione um docente..."}
+                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-full p-0">
+                <Command>
+                  <CommandInput placeholder="Buscar docente..." />
+                  <CommandEmpty>Nenhum docente encontrado.</CommandEmpty>
+                  <CommandGroup className="max-h-64 overflow-auto">
+                    {teachers.map((teacher) => (
+                      <CommandItem
+                        key={teacher.id}
+                        value={`${teacher.name} ${teacher.email}`}
+                        onSelect={() => {
+                          setSelectedTeacherId(teacher.id);
+                          setOpen(false);
+                        }}
+                      >
+                        <Check
+                          className={cn(
+                            "mr-2 h-4 w-4",
+                            selectedTeacherId === teacher.id ? "opacity-100" : "opacity-0"
+                          )}
+                        />
+                        {teacher.name} ({teacher.email})
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                </Command>
+              </PopoverContent>
+            </Popover>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Papel</Label>
+            <Select value={role} onValueChange={setRole}>
+              <SelectTrigger>
+                <SelectValue placeholder="Selecione o papel" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="titular">Titular</SelectItem>
+                <SelectItem value="substituto">Substituto</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose} disabled={isAdding}>
+            Cancelar
+          </Button>
+          <Button onClick={handleAdd} disabled={isAdding || loading}>
+            {isAdding ? 'Adicionando...' : 'Adicionar'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};

@@ -1,18 +1,23 @@
 
 import React, { useState, useMemo } from 'react';
-import { Card } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import CoursesHeader from '@/components/courses/CoursesHeader';
 import CoursesTable from '@/components/courses/CoursesTable';
 import CoursesFilters from '@/components/courses/CoursesFilters';
 import CourseForm from '@/components/courses/CourseForm';
-import { CourseManagementWizard } from '@/components/courses/CourseManagementWizard';
 import DeleteCourseDialog from '@/components/courses/DeleteCourseDialog';
+import { ImprovedTreeView } from '@/components/courses/hierarchy/ImprovedTreeView';
+import { QuickAddYear } from '@/components/courses/hierarchy/QuickAddYear';
+import { QuickAddSemester } from '@/components/courses/hierarchy/QuickAddSemester';
+import { QuickAddDiscipline } from '@/components/courses/hierarchy/QuickAddDiscipline';
 import { useCourses, Course } from '@/hooks/useCourses';
 import { usePermissionGroups } from '@/hooks/usePermissionGroups';
 import { useUserGroup } from '@/context/UserGroupContext';
 import MainLayout from '@/components/layout/MainLayout';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { CourseYear, CourseSemester } from '@/types/courseTypes';
+import { Discipline } from '@/types/courseTypes';
 
 const Courses: React.FC = () => {
   const { 
@@ -38,6 +43,13 @@ const Courses: React.FC = () => {
   const [formacaoFilter, setFormacaoFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const { toast } = useToast();
+  
+  // Estados para dialogs de adição rápida
+  const [showAddYear, setShowAddYear] = useState(false);
+  const [showAddSemester, setShowAddSemester] = useState(false);
+  const [showAddDiscipline, setShowAddDiscipline] = useState(false);
+  const [addSemesterYearId, setAddSemesterYearId] = useState<string>('');
+  const [addDisciplineSemesterId, setAddDisciplineSemesterId] = useState<string>('');
 
   const filteredCourses = useMemo(() => {
     return courses.filter(course => {
@@ -134,6 +146,103 @@ const Courses: React.FC = () => {
     return true;
   };
 
+  // Handlers para TreeView
+  const handleAddYearClick = () => {
+    setShowAddYear(true);
+  };
+
+  const handleAddSemesterClick = (yearId: string) => {
+    setAddSemesterYearId(yearId);
+    setShowAddSemester(true);
+  };
+
+  const handleAddDisciplineClick = (semesterId: string, turno?: string) => {
+    setAddDisciplineSemesterId(semesterId);
+    setShowAddDiscipline(true);
+  };
+
+  const handleAddYearSubmit = async (year: number) => {
+    if (!selectedCourse) return;
+    await addYear(selectedCourse.id, year);
+  };
+
+  const handleAddSemesterSubmit = async (semester: number, turnos: string[], copyFromPrevious: boolean, previousSemesterId?: string) => {
+    await addSemester(addSemesterYearId, semester, turnos, copyFromPrevious, previousSemesterId);
+  };
+
+  const handleAddDisciplineSubmit = async (disciplineId: string) => {
+    const { error } = await supabase
+      .from('course_disciplines')
+      .insert({
+        course_semester_id: addDisciplineSemesterId,
+        discipline_id: disciplineId
+      });
+    
+    if (error) throw error;
+  };
+
+  const handleToggleYearStatus = async (id: string, active: boolean) => {
+    const { error } = await supabase
+      .from('course_years')
+      .update({ active })
+      .eq('id', id);
+    if (error) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao atualizar status",
+        description: error.message
+      });
+    }
+  };
+
+  const handleToggleSemesterStatus = async (id: string, active: boolean) => {
+    const { error } = await supabase
+      .from('course_semesters')
+      .update({ active })
+      .eq('id', id);
+    if (error) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao atualizar status",
+        description: error.message
+      });
+    }
+  };
+
+  const handleRemoveDisciplineFromSemester = async (disciplineId: string, semesterId: string) => {
+    const { error } = await supabase
+      .from('course_disciplines')
+      .delete()
+      .eq('discipline_id', disciplineId)
+      .eq('course_semester_id', semesterId);
+    
+    if (error) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao remover disciplina",
+        description: error.message
+      });
+    } else {
+      toast({
+        title: "Disciplina removida com sucesso"
+      });
+    }
+  };
+
+  const getExistingYears = () => {
+    return selectedCourse?.years?.map(y => y.year) || [];
+  };
+
+  const getExistingSemesters = (yearId: string) => {
+    const year = selectedCourse?.years?.find(y => y.id === yearId);
+    return year?.semesters?.map(s => s.semester) || [];
+  };
+
+  const getPreviousSemesters = (yearId: string) => {
+    const year = selectedCourse?.years?.find(y => y.id === yearId);
+    return year?.semesters?.map(s => ({ id: s.id, semester: s.semester })) || [];
+  };
+
   return (
     <MainLayout>
       <div className="space-y-4 sm:space-y-6">
@@ -168,30 +277,50 @@ const Courses: React.FC = () => {
           groups={groups}
         />
 
-        <CourseManagementWizard
-          course={selectedCourse}
-          open={showHierarchyViewer}
-          onOpenChange={setShowHierarchyViewer}
-          onAddYear={addYear}
-          onAddSemester={async (yearId: string, semester: number) => {
-            await addSemester(yearId, semester, [], false, '');
-          }}
-          onToggleYearStatus={async (id, active) => {
-            const { data, error } = await supabase
-              .from('course_years')
-              .update({ active })
-              .eq('id', id);
-            if (error) throw error;
-          }}
-          onToggleSemesterStatus={async (id, active) => {
-            const { data, error } = await supabase
-              .from('course_semesters')
-              .update({ active })
-              .eq('id', id);
-            if (error) throw error;
-          }}
-          onRemoveYear={removeYear}
-          onRemoveSemester={removeSemester}
+        {showHierarchyViewer && selectedCourse && (
+          <Card className="mt-4">
+            <CardHeader>
+              <CardTitle>Estrutura de {selectedCourse.name}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ImprovedTreeView
+                course={selectedCourse}
+                onAddYear={handleAddYearClick}
+                onAddSemester={handleAddSemesterClick}
+                onAddDiscipline={handleAddDisciplineClick}
+                onToggleYearStatus={handleToggleYearStatus}
+                onToggleSemesterStatus={handleToggleSemesterStatus}
+                onToggleDisciplineStatus={handleToggleDisciplineStatus}
+                onRemoveYear={removeYear}
+                onRemoveSemester={removeSemester}
+                onRemoveDiscipline={handleRemoveDisciplineFromSemester}
+              />
+            </CardContent>
+          </Card>
+        )}
+
+        <QuickAddYear
+          isOpen={showAddYear}
+          onClose={() => setShowAddYear(false)}
+          onAdd={handleAddYearSubmit}
+          existingYears={getExistingYears()}
+        />
+
+        <QuickAddSemester
+          isOpen={showAddSemester}
+          onClose={() => setShowAddSemester(false)}
+          onAdd={handleAddSemesterSubmit}
+          yearId={addSemesterYearId}
+          existingSemesters={getExistingSemesters(addSemesterYearId)}
+          previousSemesters={getPreviousSemesters(addSemesterYearId)}
+        />
+
+        <QuickAddDiscipline
+          isOpen={showAddDiscipline}
+          onClose={() => setShowAddDiscipline(false)}
+          onAdd={handleAddDisciplineSubmit}
+          semesterId={addDisciplineSemesterId}
+          groupId={selectedCourse?.group_id || null}
         />
 
         <DeleteCourseDialog
