@@ -33,7 +33,7 @@ const CoursesTable: React.FC<CoursesTableProps> = ({
   onToggleStatus
 }) => {
   return (
-    <div className="border rounded-md">
+    <div className="border rounded-md overflow-x-auto">
       <Table>
         <TableHeader>
           <TableRow>
@@ -41,7 +41,7 @@ const CoursesTable: React.FC<CoursesTableProps> = ({
             <TableHead>Nível</TableHead>
             <TableHead>Formação</TableHead>
             <TableHead>Grupo</TableHead>
-            <TableHead>Anos</TableHead>
+            <TableHead className="w-[100px]">Anos</TableHead>
             <TableHead>Status</TableHead>
             <TableHead className="text-right">Ações</TableHead>
           </TableRow>
@@ -65,7 +65,7 @@ const CoursesTable: React.FC<CoursesTableProps> = ({
                   {course.formacao ? <Badge variant="secondary">{course.formacao}</Badge> : '-'}
                 </TableCell>
                 <TableCell>{course.group?.name || '-'}</TableCell>
-                <TableCell>
+                <TableCell className="w-[100px]">
                   {course.years && course.years.length > 0
                     ? course.years.map(y => y.year).join(', ')
                     : '-'
@@ -108,7 +108,7 @@ const CoursesTable: React.FC<CoursesTableProps> = ({
             ))
           ) : (
             <TableRow>
-              <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+              <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                 {loading ? 'Carregando cursos...' : 'Nenhum curso encontrado.'}
               </TableCell>
             </TableRow>
