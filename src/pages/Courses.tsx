@@ -632,10 +632,12 @@ const Courses: React.FC = () => {
         onClose={() => {
           setShowAddTeacher(false);
           setSelectedDisciplineId(null);
+          setSelectedTurno(null);
         }}
         onAdd={handleAddTeacher}
         disciplineId={selectedDisciplineId || ''}
         groupId={selectedCourse?.group_id || null}
+        turno={selectedTurno}
       />
 
       <DeletePeriodDialog

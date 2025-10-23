@@ -22,6 +22,7 @@ interface QuickAddTeacherProps {
   onAdd: (teacherId: string, role: string) => Promise<any>;
   disciplineId: string;
   groupId: string | null;
+  turno?: string | null;
 }
 
 export const QuickAddTeacher: React.FC<QuickAddTeacherProps> = ({
@@ -30,6 +31,7 @@ export const QuickAddTeacher: React.FC<QuickAddTeacherProps> = ({
   onAdd,
   disciplineId,
   groupId,
+  turno,
 }) => {
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [selectedTeacherId, setSelectedTeacherId] = useState<string>('');
@@ -48,7 +50,7 @@ export const QuickAddTeacher: React.FC<QuickAddTeacherProps> = ({
       setOpen(false);
       setTeachers([]);
     }
-  }, [isOpen, groupId, disciplineId]);
+  }, [isOpen, groupId, disciplineId, turno]);
 
   const fetchTeachers = async () => {
     if (!disciplineId) {
@@ -56,16 +58,22 @@ export const QuickAddTeacher: React.FC<QuickAddTeacherProps> = ({
       return;
     }
 
-    console.log('🔍 Buscando docentes para disciplina:', disciplineId);
+    console.log('🔍 Buscando docentes para disciplina:', disciplineId, 'turno:', turno);
     setLoading(true);
     setTeachers([]);
     try {
-      // Buscar docentes já atribuídos a esta disciplina
-      const { data: existingTeachers } = await supabase
+      // Buscar docentes já atribuídos a esta disciplina NESTE TURNO
+      let existingQuery = supabase
         .from('user_disciplines')
         .select('user_id, active')
         .eq('discipline_id', disciplineId);
       
+      // Se houver turno, filtrar apenas docentes deste turno
+      if (turno) {
+        existingQuery = existingQuery.eq('turno', turno);
+      }
+      
+      const { data: existingTeachers } = await existingQuery;
       const existingIds = existingTeachers?.map(t => t.user_id) || [];
       
       // Buscar docentes do grupo com perfil "Professores"
