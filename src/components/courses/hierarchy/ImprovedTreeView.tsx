@@ -197,6 +197,7 @@ export const ImprovedTreeView: React.FC<ImprovedTreeViewProps> = ({
                       variant="ghost"
                       onClick={() => onToggleYearStatus(year.id, !year.active)}
                       className="h-7 w-7 p-0"
+                      title={year.active ? "Desativar ano" : "Reativar ano"}
                     >
                       {year.active ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
                     </Button>
@@ -279,6 +280,7 @@ export const ImprovedTreeView: React.FC<ImprovedTreeViewProps> = ({
                               variant="ghost"
                               onClick={() => onToggleSemesterStatus(semester.id, !semester.active)}
                               className="h-7 w-7 p-0"
+                              title={semester.active ? "Desativar semestre" : "Reativar semestre"}
                             >
                               {semester.active ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
                             </Button>
@@ -401,6 +403,7 @@ export const ImprovedTreeView: React.FC<ImprovedTreeViewProps> = ({
                                               variant="ghost"
                                               onClick={() => onToggleDisciplineStatus(discipline.id, !discipline.active)}
                                               className="h-6 w-6 p-0"
+                                              title={discipline.active ? "Desativar disciplina" : "Reativar disciplina"}
                                             >
                                               {discipline.active ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
                                             </Button>
@@ -425,13 +428,60 @@ export const ImprovedTreeView: React.FC<ImprovedTreeViewProps> = ({
                                               .map((teacher: any) => (
                                                 <div 
                                                   key={teacher.id}
-                                                  className="flex items-center gap-2 p-1.5 rounded text-xs text-muted-foreground"
+                                                  className={cn(
+                                                    "flex items-center gap-2 p-1.5 rounded text-xs hover:bg-accent/30 transition-colors",
+                                                    !teacher.active && "opacity-50"
+                                                  )}
                                                 >
                                                   <GraduationCap className="h-3 w-3" />
-                                                  <span>{teacher.user.name}</span>
-                                                  <Badge variant="secondary" className="text-xs ml-auto">
+                                                  <span className="flex-1">{teacher.user.name}</span>
+                                                  
+                                                  <Badge variant={teacher.active ? "secondary" : "outline"} className="text-xs">
                                                     {teacher.role === 'titular' ? 'Titular' : 'Substituto'}
                                                   </Badge>
+
+                                                  {!teacher.active && (
+                                                    <Badge variant="destructive" className="text-xs">
+                                                      Inativo
+                                                    </Badge>
+                                                  )}
+
+                                                  {/* Ações do Docente */}
+                                                  <div className="flex gap-1">
+                                                    {onEditTeacher && (
+                                                      <Button
+                                                        size="sm"
+                                                        variant="ghost"
+                                                        onClick={() => onEditTeacher(teacher, discipline.id)}
+                                                        className="h-5 w-5 p-0"
+                                                        title="Editar docente"
+                                                      >
+                                                        <Edit className="h-2.5 w-2.5" />
+                                                      </Button>
+                                                    )}
+                                                    {onToggleTeacherStatus && (
+                                                      <Button
+                                                        size="sm"
+                                                        variant="ghost"
+                                                        onClick={() => onToggleTeacherStatus(teacher.id, discipline.id, !teacher.active)}
+                                                        className="h-5 w-5 p-0"
+                                                        title={teacher.active ? "Desativar docente" : "Reativar docente"}
+                                                      >
+                                                        {teacher.active ? <EyeOff className="h-2.5 w-2.5" /> : <Eye className="h-2.5 w-2.5" />}
+                                                      </Button>
+                                                    )}
+                                                    {onRemoveTeacher && (
+                                                      <Button
+                                                        size="sm"
+                                                        variant="ghost"
+                                                        onClick={() => onRemoveTeacher(teacher.id, discipline.id)}
+                                                        className="h-5 w-5 p-0 text-destructive"
+                                                        title="Remover docente"
+                                                      >
+                                                        <Trash2 className="h-2.5 w-2.5" />
+                                                      </Button>
+                                                    )}
+                                                  </div>
                                                 </div>
                                               ))}
                                           </div>

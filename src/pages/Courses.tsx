@@ -10,6 +10,7 @@ import DeleteYearDialog from '@/components/courses/DeleteYearDialog';
 import DeleteSemesterDialog from '@/components/courses/DeleteSemesterDialog';
 import DeleteDisciplineDialog from '@/components/courses/DeleteDisciplineDialog';
 import { DeleteTeacherDialog } from '@/components/courses/DeleteTeacherDialog';
+import { ConfirmStatusDialog } from '@/components/courses/ConfirmStatusDialog';
 import { ImprovedTreeView } from '@/components/courses/hierarchy/ImprovedTreeView';
 import { QuickAddYear } from '@/components/courses/hierarchy/QuickAddYear';
 import { QuickAddSemester } from '@/components/courses/hierarchy/QuickAddSemester';
@@ -83,6 +84,16 @@ const Courses: React.FC = () => {
     canDelete: boolean;
   } | null>(null);
 
+  // Estados para confirmação de status
+  const [showStatusDialog, setShowStatusDialog] = useState(false);
+  const [statusDialogData, setStatusDialogData] = useState<{
+    type: 'year' | 'semester' | 'discipline' | 'teacher';
+    id: string;
+    disciplineId?: string; // Só para teachers
+    name: string;
+    currentStatus: boolean;
+  } | null>(null);
+
   // Sincronizar selectedCourse quando courses for atualizado
   useEffect(() => {
     if (selectedCourse) {
@@ -150,11 +161,23 @@ const Courses: React.FC = () => {
   };
 
   const handleToggleDisciplineStatus = async (id: string, active: boolean) => {
-    const { error } = await supabase
-      .from('disciplines')
-      .update({ active })
-      .eq('id', id);
-    if (error) throw error;
+    let discipline: Discipline | undefined;
+    selectedCourse?.years?.forEach(y => {
+      y.semesters?.forEach(s => {
+        const found = s.disciplines?.find(d => d.id === id);
+        if (found) discipline = found;
+      });
+    });
+    
+    if (!discipline) return;
+    
+    setStatusDialogData({
+      type: 'discipline',
+      id,
+      name: `${discipline.name} (${discipline.code})`,
+      currentStatus: discipline.active
+    });
+    setShowStatusDialog(true);
   };
 
   const handleRemoveYearClick = async (yearId: string) => {
@@ -321,31 +344,34 @@ const Courses: React.FC = () => {
   };
 
   const handleToggleYearStatus = async (id: string, active: boolean) => {
-    const { error } = await supabase
-      .from('course_years')
-      .update({ active })
-      .eq('id', id);
-    if (error) {
-      toast({
-        variant: "destructive",
-        title: "Erro ao atualizar status",
-        description: error.message
-      });
-    }
+    const year = selectedCourse?.years?.find(y => y.id === id);
+    if (!year) return;
+    
+    setStatusDialogData({
+      type: 'year',
+      id,
+      name: `Ano ${year.year}`,
+      currentStatus: year.active
+    });
+    setShowStatusDialog(true);
   };
 
   const handleToggleSemesterStatus = async (id: string, active: boolean) => {
-    const { error } = await supabase
-      .from('course_semesters')
-      .update({ active })
-      .eq('id', id);
-    if (error) {
-      toast({
-        variant: "destructive",
-        title: "Erro ao atualizar status",
-        description: error.message
-      });
-    }
+    let semester: CourseSemester | undefined;
+    selectedCourse?.years?.forEach(y => {
+      const found = y.semesters?.find(s => s.id === id);
+      if (found) semester = found;
+    });
+    
+    if (!semester) return;
+    
+    setStatusDialogData({
+      type: 'semester',
+      id,
+      name: `${semester.semester}º Semestre`,
+      currentStatus: semester.active
+    });
+    setShowStatusDialog(true);
   };
 
 
@@ -566,22 +592,32 @@ const Courses: React.FC = () => {
   // Handler para toggle status de docente
   const handleToggleTeacherStatus = async (teacherId: string, disciplineId: string, active: boolean) => {
     try {
-      const { error } = await supabase
+      // Buscar dados do docente
+      const { data: teacherData } = await supabase
         .from('user_disciplines')
-        .update({ active })
-        .eq('id', teacherId);
+        .select(`
+          id,
+          role,
+          active,
+          user:users(name)
+        `)
+        .eq('id', teacherId)
+        .single();
       
-      if (error) throw error;
+      if (!teacherData) return;
       
-      toast({
-        title: active ? "Docente ativado" : "Docente desativado"
+      setStatusDialogData({
+        type: 'teacher',
+        id: teacherId,
+        disciplineId,
+        name: `${teacherData.user.name} (${teacherData.role === 'titular' ? 'Titular' : 'Substituto'})`,
+        currentStatus: teacherData.active
       });
-      
-      await fetchCourses();
+      setShowStatusDialog(true);
     } catch (error) {
       toast({
         variant: "destructive",
-        title: "Erro ao atualizar status",
+        title: "Erro ao verificar docente",
         description: error instanceof Error ? error.message : "Erro desconhecido"
       });
     }
@@ -591,6 +627,65 @@ const Courses: React.FC = () => {
   const handleEditTeacher = (teacher: any, disciplineId: string) => {
     setEditType('teacher');
     setEditingNode({ teacher, disciplineId });
+  };
+
+  // Handler para confirmar mudança de status
+  const handleConfirmStatusChange = async () => {
+    if (!statusDialogData) return;
+    
+    try {
+      const newStatus = !statusDialogData.currentStatus;
+      
+      switch (statusDialogData.type) {
+        case 'year':
+          const { error: yearError } = await supabase
+            .from('course_years')
+            .update({ active: newStatus })
+            .eq('id', statusDialogData.id);
+          if (yearError) throw yearError;
+          break;
+          
+        case 'semester':
+          const { error: semesterError } = await supabase
+            .from('course_semesters')
+            .update({ active: newStatus })
+            .eq('id', statusDialogData.id);
+          if (semesterError) throw semesterError;
+          break;
+          
+        case 'discipline':
+          const { error: disciplineError } = await supabase
+            .from('disciplines')
+            .update({ active: newStatus })
+            .eq('id', statusDialogData.id);
+          if (disciplineError) throw disciplineError;
+          break;
+          
+        case 'teacher':
+          const { error: teacherError } = await supabase
+            .from('user_disciplines')
+            .update({ active: newStatus })
+            .eq('id', statusDialogData.id);
+          if (teacherError) throw teacherError;
+          break;
+      }
+      
+      toast({
+        title: newStatus ? "Ativado com sucesso" : "Desativado com sucesso",
+        description: `${statusDialogData.name} foi ${newStatus ? 'ativado' : 'desativado'}.`
+      });
+      
+      await fetchCourses();
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao atualizar status",
+        description: error instanceof Error ? error.message : "Erro desconhecido"
+      });
+    } finally {
+      setShowStatusDialog(false);
+      setStatusDialogData(null);
+    }
   };
 
   return (
@@ -744,6 +839,15 @@ const Courses: React.FC = () => {
           onOpenChange={setShowDeleteTeacher}
           onDelete={handleConfirmDeleteTeacher}
           teacherData={deleteTeacherData}
+        />
+
+        <ConfirmStatusDialog
+          open={showStatusDialog}
+          onOpenChange={setShowStatusDialog}
+          onConfirm={handleConfirmStatusChange}
+          type={statusDialogData?.type || 'year'}
+          name={statusDialogData?.name || ''}
+          currentStatus={statusDialogData?.currentStatus || false}
         />
       </div>
     </MainLayout>
