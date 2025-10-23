@@ -158,28 +158,26 @@ export const QuickAddTeacher: React.FC<QuickAddTeacherProps> = ({
                     <CommandEmpty>
                       {loading ? "Carregando..." : "Nenhum docente disponível."}
                     </CommandEmpty>
-                    {!loading && teachers.length > 0 && (
-                      <CommandGroup className="max-h-64 overflow-auto">
-                        {teachers.map((teacher) => (
-                          <CommandItem
-                            key={teacher.id}
-                            value={`${teacher.name} ${teacher.email}`}
-                            onSelect={() => {
-                              setSelectedTeacherId(teacher.id);
-                              setOpen(false);
-                            }}
-                          >
-                            <Check
-                              className={cn(
-                                "mr-2 h-4 w-4",
-                                selectedTeacherId === teacher.id ? "opacity-100" : "opacity-0"
-                              )}
-                            />
-                            {teacher.name} ({teacher.email})
-                          </CommandItem>
-                        ))}
-                      </CommandGroup>
-                    )}
+                    <CommandGroup>
+                      {!loading && teachers.map((teacher) => (
+                        <CommandItem
+                          key={teacher.id}
+                          value={`${teacher.name} ${teacher.email}`}
+                          onSelect={() => {
+                            setSelectedTeacherId(teacher.id);
+                            setOpen(false);
+                          }}
+                        >
+                          <Check
+                            className={cn(
+                              "mr-2 h-4 w-4",
+                              selectedTeacherId === teacher.id ? "opacity-100" : "opacity-0"
+                            )}
+                          />
+                          {teacher.name} ({teacher.email})
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
                   </CommandList>
                 </Command>
               </PopoverContent>
