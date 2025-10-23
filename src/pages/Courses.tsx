@@ -377,16 +377,20 @@ const Courses: React.FC = () => {
     if (!selectedDisciplineId || !selectedCourse) return;
     
     const courseTurnos = selectedCourse.turnos || [];
-    const currentDisciplineId = selectedDisciplineId; // Capturar o valor atual
+    const currentDisciplineId = selectedDisciplineId;
+    const currentTurno = selectedTurno;
     
-    // Se o curso tem múltiplos turnos, perguntar ao usuário
-    if (courseTurnos.length > 1) {
+    // Filtrar apenas turnos diferentes do atual
+    const otherTurnos = courseTurnos.filter(t => t !== currentTurno);
+    
+    // Se há outros turnos disponíveis, perguntar ao usuário
+    if (otherTurnos.length > 0) {
       setPendingTeacher({ teacherId, role, disciplineId: currentDisciplineId });
       setShowConfirmMultipleTurnos(true);
     } else {
-      // Se tem apenas um turno ou nenhum, adicionar diretamente
+      // Se não há outros turnos, adicionar apenas no turno atual
       await addTeacherToTurnos(
-        courseTurnos.length > 0 ? [courseTurnos[0]] : [selectedTurno || ''], 
+        [currentTurno || ''], 
         teacherId, 
         role,
         currentDisciplineId
@@ -710,7 +714,8 @@ const Courses: React.FC = () => {
         disciplineName={hierarchyData?.periods
           ?.flatMap((p: any) => p.disciplines || [])
           .find((d: any) => d.discipline.id === selectedDisciplineId)?.discipline.name || ''}
-        courseTurnos={selectedCourse?.turnos || []}
+        courseTurnos={selectedCourse?.turnos?.filter(t => t !== selectedTurno) || []}
+        currentTurno={selectedTurno || ''}
       />
     </MainLayout>
   );
