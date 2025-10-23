@@ -25,7 +25,9 @@ export const NodeBadges: React.FC<NodeBadgesProps> = ({
       
       {count !== undefined && count > 0 && (
         <Badge variant="secondary" className="text-xs">
-          {count} {countLabel}
+          {count} {count === 1 && countLabel?.endsWith('s') 
+            ? countLabel.slice(0, -1)
+            : countLabel}
         </Badge>
       )}
       

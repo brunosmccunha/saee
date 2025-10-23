@@ -17,6 +17,7 @@ interface QuickActionsProps {
   onManage?: () => void;
   active?: boolean;
   compact?: boolean;
+  addLabel?: string;
 }
 
 export const QuickActions: React.FC<QuickActionsProps> = ({
@@ -27,6 +28,7 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
   onManage,
   active = true,
   compact = false,
+  addLabel,
 }) => {
   if (compact) {
     return (
@@ -83,12 +85,12 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
 
   return (
     <div className="flex items-center gap-1">
-      {onAdd && (
-        <Button variant="outline" size="sm" onClick={onAdd}>
-          <Plus className="h-4 w-4 mr-2" />
-          Adicionar Disciplina
-        </Button>
-      )}
+          {onAdd && (
+            <Button variant="outline" size="sm" onClick={onAdd}>
+              <Plus className="h-4 w-4 mr-2" />
+              {addLabel || 'Adicionar'}
+            </Button>
+          )}
       {onEdit && (
         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onEdit}>
           <Pencil className="h-4 w-4" />

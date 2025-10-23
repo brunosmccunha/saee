@@ -104,6 +104,7 @@ export const TreeNode: React.FC<TreeNodeProps> = ({ node, level = 0, onNodeClick
             onManage={node.actions.find(a => a.type === 'manage')?.onClick}
             active={node.active}
             compact={node.type === 'teacher'}
+            addLabel={node.actions.find(a => a.type === 'add')?.label}
           />
         )}
       </div>
