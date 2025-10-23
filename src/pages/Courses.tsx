@@ -1,5 +1,5 @@
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import CoursesHeader from '@/components/courses/CoursesHeader';
 import CoursesTable from '@/components/courses/CoursesTable';
@@ -72,6 +72,16 @@ const Courses: React.FC = () => {
   const [addTeacherDisciplineId, setAddTeacherDisciplineId] = useState<string>('');
   const [editingNode, setEditingNode] = useState<any>(null);
   const [editType, setEditType] = useState<'year'|'semester'|'discipline'|null>(null);
+
+  // Sincronizar selectedCourse quando courses for atualizado
+  useEffect(() => {
+    if (selectedCourse) {
+      const updatedCourse = courses.find(c => c.id === selectedCourse.id);
+      if (updatedCourse) {
+        setSelectedCourse(updatedCourse);
+      }
+    }
+  }, [courses, selectedCourse]);
 
   const filteredCourses = useMemo(() => {
     return courses.filter(course => {
