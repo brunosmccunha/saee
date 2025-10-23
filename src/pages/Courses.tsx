@@ -18,7 +18,8 @@ import { QuickAddDiscipline } from '@/components/courses/hierarchy/QuickAddDisci
 import { QuickAddTeacher } from '@/components/courses/hierarchy/QuickAddTeacher';
 import { DeletePeriodDialog } from '@/components/courses/DeletePeriodDialog';
 import DeleteDisciplineDialog from '@/components/courses/DeleteDisciplineDialog';
-import { DeleteTeacherDialog } from '@/components/courses/DeleteTeacherDialog';
+import { TeacherBondsDialog, TeacherBondsData } from '@/components/courses/TeacherBondsDialog';
+import { fetchTeacherBonds } from '@/hooks/useTeacherBonds';
 import { ConfirmAddTeacherToMultipleTurnos } from '@/components/courses/hierarchy/ConfirmAddTeacherToMultipleTurnos';
 import { useUsers } from '@/hooks/useUsers';
 import { HierarchyNode, CourseStats } from '@/types/hierarchy';
@@ -71,6 +72,7 @@ const Courses: React.FC = () => {
   const [periodToDelete, setPeriodToDelete] = useState<any>(null);
   const [disciplineToDelete, setDisciplineToDelete] = useState<any>(null);
   const [teacherToDelete, setTeacherToDelete] = useState<any>(null);
+  const [teacherBondsData, setTeacherBondsData] = useState<TeacherBondsData | null>(null);
 
   // Estados para confirmação de múltiplos turnos
   const [showConfirmMultipleTurnos, setShowConfirmMultipleTurnos] = useState(false);
@@ -219,8 +221,12 @@ const Courses: React.FC = () => {
               {
                 type: 'delete',
                 label: 'Remover',
-                onClick: () => {
+                onClick: async () => {
                   setTeacherToDelete(t);
+                  
+                  // Buscar vínculos antes de mostrar dialog
+                  const bondsData = await fetchTeacherBonds(t.id);
+                  setTeacherBondsData(bondsData);
                   setShowDeleteTeacher(true);
                 }
               }
@@ -482,35 +488,52 @@ const Courses: React.FC = () => {
     setDisciplineToDelete(null);
   };
 
-  const handleConfirmDeleteTeacher = async () => {
+  const handleConfirmDeleteTeacher = async (action: 'remove' | 'deactivate') => {
     if (!teacherToDelete) return;
     
     try {
-      const { error } = await supabase
-        .from('user_disciplines')
-        .delete()
-        .eq('id', teacherToDelete.id);
-      
-      if (error) throw error;
-      
-      toast({
-        title: "Docente removido",
-        description: "Docente removido da disciplina com sucesso",
-      });
-      
+      if (action === 'deactivate') {
+        // Desativar vínculo
+        const { error } = await supabase
+          .from('user_disciplines')
+          .update({ active: false })
+          .eq('id', teacherToDelete.id);
+
+        if (error) throw error;
+
+        toast({
+          title: "Docente desativado",
+          description: "Docente desativado da disciplina. Os dados foram preservados.",
+        });
+      } else {
+        // Remover completamente
+        const { error } = await supabase
+          .from('user_disciplines')
+          .delete()
+          .eq('id', teacherToDelete.id);
+
+        if (error) throw error;
+
+        toast({
+          title: "Docente removido",
+          description: "Docente removido da disciplina com sucesso",
+        });
+      }
+
       if (selectedCourse) {
         await loadCourseHierarchy(selectedCourse.id);
       }
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Erro ao remover docente",
+        title: "Erro",
         description: error.message,
       });
     }
     
     setShowDeleteTeacher(false);
     setTeacherToDelete(null);
+    setTeacherBondsData(null);
   };
 
   return (
@@ -659,16 +682,12 @@ const Courses: React.FC = () => {
         } : null}
       />
 
-      <DeleteTeacherDialog
+      <TeacherBondsDialog
         open={showDeleteTeacher}
         onOpenChange={setShowDeleteTeacher}
-        onDelete={handleConfirmDeleteTeacher}
-        teacherData={teacherToDelete ? {
-          id: teacherToDelete.id,
-          name: teacherToDelete.user?.name || '',
-          role: teacherToDelete.role || 'titular',
-          canDelete: true
-        } : null}
+        onRemove={() => handleConfirmDeleteTeacher('remove')}
+        onDeactivate={() => handleConfirmDeleteTeacher('deactivate')}
+        bondsData={teacherBondsData}
       />
 
       <ConfirmAddTeacherToMultipleTurnos

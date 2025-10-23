@@ -1,0 +1,153 @@
+import React from 'react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { AlertCircle, BookOpen, Users } from "lucide-react";
+
+export interface TeacherBond {
+  discipline: string;
+  turno: string | null;
+  role: string;
+  userDisciplineId: string;
+}
+
+export interface TeacherBondsData {
+  teacherId: string;
+  teacherName: string;
+  bonds: TeacherBond[];
+  hasPEAs: boolean;
+  hasRAIs: boolean;
+  canDelete: boolean;
+}
+
+interface TeacherBondsDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onRemove: () => void;
+  onDeactivate: () => void;
+  bondsData: TeacherBondsData | null;
+}
+
+export const TeacherBondsDialog: React.FC<TeacherBondsDialogProps> = ({
+  open,
+  onOpenChange,
+  onRemove,
+  onDeactivate,
+  bondsData
+}) => {
+  if (!bondsData) return null;
+
+  const { teacherName, bonds, hasPEAs, hasRAIs, canDelete } = bondsData;
+
+  return (
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialogContent className="max-w-2xl">
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {canDelete ? 'Confirmar Remoção de Docente' : 'Desativar Docente'}
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            Docente: <strong>{teacherName}</strong>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+
+        <div className="space-y-4 py-4">
+          {/* Vínculos Ativos */}
+          {bonds.length > 0 && (
+            <div>
+              <h4 className="font-semibold mb-3 flex items-center gap-2">
+                <BookOpen className="h-4 w-4" />
+                Vínculos Ativos ({bonds.length})
+              </h4>
+              <div className="space-y-2 max-h-48 overflow-y-auto">
+                {bonds.map((bond) => (
+                  <div
+                    key={bond.userDisciplineId}
+                    className="flex items-center justify-between p-3 bg-muted rounded-lg"
+                  >
+                    <div className="flex-1">
+                      <p className="font-medium">{bond.discipline}</p>
+                      <div className="flex gap-2 mt-1">
+                        {bond.turno && (
+                          <Badge variant="outline" className="text-xs">
+                            {bond.turno}
+                          </Badge>
+                        )}
+                        <Badge variant="secondary" className="text-xs">
+                          {bond.role === 'titular' ? 'Titular' : 'Substituto'}
+                        </Badge>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Avisos sobre dados vinculados */}
+          {(hasPEAs || hasRAIs) && (
+            <Alert variant="destructive">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>
+                <strong>Atenção!</strong> Este docente possui dados vinculados:
+                <ul className="list-disc list-inside mt-2 space-y-1">
+                  {hasPEAs && (
+                    <li className="flex items-center gap-2">
+                      <Users className="h-3 w-3" />
+                      <span>PEAs (Planos de Ensino Adaptados)</span>
+                    </li>
+                  )}
+                  {hasRAIs && (
+                    <li className="flex items-center gap-2">
+                      <Users className="h-3 w-3" />
+                      <span>RAIs (Relatórios de Acompanhamento Individual)</span>
+                    </li>
+                  )}
+                </ul>
+                <p className="mt-3 text-sm">
+                  {canDelete 
+                    ? "Recomendamos desativar ao invés de remover para preservar o histórico."
+                    : "Não é possível remover. Use a opção 'Desativar' para preservar os dados."}
+                </p>
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {/* Informação sobre desativação */}
+          <Alert>
+            <AlertDescription className="text-sm">
+              <strong>Desativar:</strong> O docente não aparecerá mais para seleção, mas todos os dados serão preservados.
+              <br />
+              {canDelete && (
+                <>
+                  <strong className="mt-2 inline-block">Remover:</strong> Remove o vínculo permanentemente (use apenas se não houver dados dependentes).
+                </>
+              )}
+            </AlertDescription>
+          </Alert>
+        </div>
+
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+          <AlertDialogAction onClick={onDeactivate} className="bg-orange-600 hover:bg-orange-700">
+            Desativar
+          </AlertDialogAction>
+          {canDelete && (
+            <AlertDialogAction onClick={onRemove} className="bg-destructive hover:bg-destructive/90">
+              Remover
+            </AlertDialogAction>
+          )}
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+};
