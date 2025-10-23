@@ -66,11 +66,14 @@ export const QuickAddTeacher: React.FC<QuickAddTeacherProps> = ({
       let existingQuery = supabase
         .from('user_disciplines')
         .select('user_id, active')
-        .eq('discipline_id', disciplineId);
+        .eq('discipline_id', disciplineId)
+        .eq('active', true);
       
-      // Se houver turno, filtrar apenas docentes deste turno
+      // SEMPRE filtrar por turno (se null, buscar registros null)
       if (turno) {
         existingQuery = existingQuery.eq('turno', turno);
+      } else {
+        existingQuery = existingQuery.is('turno', null);
       }
       
       const { data: existingTeachers } = await existingQuery;

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,6 +11,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { AlertCircle, BookOpen, Users } from "lucide-react";
 
 export interface TeacherBond {
@@ -32,8 +34,8 @@ export interface TeacherBondsData {
 interface TeacherBondsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onRemove: () => void;
-  onDeactivate: () => void;
+  onRemove: (bondIds: string[]) => void;
+  onDeactivate: (bondIds: string[]) => void;
   bondsData: TeacherBondsData | null;
 }
 
@@ -44,9 +46,33 @@ export const TeacherBondsDialog: React.FC<TeacherBondsDialogProps> = ({
   onDeactivate,
   bondsData
 }) => {
+  const [selectedBonds, setSelectedBonds] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (open && bondsData) {
+      setSelectedBonds([]);
+    }
+  }, [open, bondsData]);
+
   if (!bondsData) return null;
 
   const { teacherName, bonds, hasPEAs, hasRAIs, canDelete } = bondsData;
+
+  const toggleBond = (bondId: string) => {
+    setSelectedBonds(prev =>
+      prev.includes(bondId)
+        ? prev.filter(id => id !== bondId)
+        : [...prev, bondId]
+    );
+  };
+
+  const toggleAll = () => {
+    if (selectedBonds.length === bonds.length) {
+      setSelectedBonds([]);
+    } else {
+      setSelectedBonds(bonds.map(b => b.userDisciplineId));
+    }
+  };
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -64,16 +90,29 @@ export const TeacherBondsDialog: React.FC<TeacherBondsDialogProps> = ({
           {/* Vínculos Ativos */}
           {bonds.length > 0 && (
             <div>
-              <h4 className="font-semibold mb-3 flex items-center gap-2">
-                <BookOpen className="h-4 w-4" />
-                Vínculos Ativos ({bonds.length})
-              </h4>
+              <div className="flex justify-between items-center mb-3">
+                <h4 className="font-semibold flex items-center gap-2">
+                  <BookOpen className="h-4 w-4" />
+                  Vínculos Ativos ({bonds.length})
+                </h4>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={toggleAll}
+                >
+                  {selectedBonds.length === bonds.length ? 'Desmarcar Todos' : 'Selecionar Todos'}
+                </Button>
+              </div>
               <div className="space-y-2 max-h-48 overflow-y-auto">
                 {bonds.map((bond) => (
                   <div
                     key={bond.userDisciplineId}
-                    className="flex items-center justify-between p-3 bg-muted rounded-lg"
+                    className="flex items-center gap-3 p-3 bg-muted rounded-lg"
                   >
+                    <Checkbox
+                      checked={selectedBonds.includes(bond.userDisciplineId)}
+                      onCheckedChange={() => toggleBond(bond.userDisciplineId)}
+                    />
                     <div className="flex-1">
                       <p className="font-medium">{bond.discipline}</p>
                       <div className="flex gap-2 mt-1">
@@ -138,12 +177,20 @@ export const TeacherBondsDialog: React.FC<TeacherBondsDialogProps> = ({
 
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
-          <AlertDialogAction onClick={onDeactivate} className="bg-orange-600 hover:bg-orange-700">
-            Desativar
+          <AlertDialogAction 
+            onClick={() => onDeactivate(selectedBonds)} 
+            className="bg-orange-600 hover:bg-orange-700"
+            disabled={selectedBonds.length === 0}
+          >
+            Desativar Selecionados ({selectedBonds.length})
           </AlertDialogAction>
           {canDelete && (
-            <AlertDialogAction onClick={onRemove} className="bg-destructive hover:bg-destructive/90">
-              Remover
+            <AlertDialogAction 
+              onClick={() => onRemove(selectedBonds)} 
+              className="bg-destructive hover:bg-destructive/90"
+              disabled={selectedBonds.length === 0}
+            >
+              Remover Selecionados ({selectedBonds.length})
             </AlertDialogAction>
           )}
         </AlertDialogFooter>

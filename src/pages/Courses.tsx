@@ -198,6 +198,13 @@ const Courses: React.FC = () => {
           teachersByShift[turno].push(teacher);
         });
         
+        // Garantir que todos os turnos do curso existam (mesmo vazios)
+        courseTurnos.forEach(turno => {
+          if (!teachersByShift[turno]) {
+            teachersByShift[turno] = [];
+          }
+        });
+        
         // Criar nós de turno com docentes
         const shiftNodes = Object.entries(teachersByShift).map(([shift, teachers]) => ({
           id: `${discipline.id}-${shift}`,
@@ -405,8 +412,17 @@ const Courses: React.FC = () => {
       setShowConfirmMultipleTurnos(true);
     } else {
       // Se não há outros turnos disponíveis, adicionar apenas no turno atual
+      if (!currentTurno) {
+        toast({
+          variant: "destructive",
+          title: "Erro",
+          description: "Turno não selecionado. Por favor, tente novamente."
+        });
+        return;
+      }
+      
       await addTeacherToTurnos(
-        [currentTurno || ''], 
+        [currentTurno], 
         teacherId, 
         role,
         currentDisciplineId
@@ -508,35 +524,35 @@ const Courses: React.FC = () => {
     setDisciplineToDelete(null);
   };
 
-  const handleConfirmDeleteTeacher = async (action: 'remove' | 'deactivate') => {
-    if (!teacherToDelete) return;
+  const handleConfirmDeleteTeacher = async (action: 'remove' | 'deactivate', bondIds: string[]) => {
+    if (!teacherToDelete || bondIds.length === 0) return;
     
     try {
       if (action === 'deactivate') {
-        // Desativar vínculo
+        // Desativar vínculos selecionados
         const { error } = await supabase
           .from('user_disciplines')
           .update({ active: false })
-          .eq('id', teacherToDelete.id);
+          .in('id', bondIds);
 
         if (error) throw error;
 
         toast({
-          title: "Docente desativado",
-          description: "Docente desativado da disciplina. Os dados foram preservados.",
+          title: "Vínculos desativados",
+          description: `${bondIds.length} vínculo(s) desativado(s) com sucesso.`,
         });
       } else {
-        // Remover completamente
+        // Remover vínculos selecionados
         const { error } = await supabase
           .from('user_disciplines')
           .delete()
-          .eq('id', teacherToDelete.id);
+          .in('id', bondIds);
 
         if (error) throw error;
 
         toast({
-          title: "Docente removido",
-          description: "Docente removido da disciplina com sucesso",
+          title: "Vínculos removidos",
+          description: `${bondIds.length} vínculo(s) removido(s) com sucesso.`,
         });
       }
 
@@ -705,8 +721,8 @@ const Courses: React.FC = () => {
       <TeacherBondsDialog
         open={showDeleteTeacher}
         onOpenChange={setShowDeleteTeacher}
-        onRemove={() => handleConfirmDeleteTeacher('remove')}
-        onDeactivate={() => handleConfirmDeleteTeacher('deactivate')}
+        onRemove={(bondIds) => handleConfirmDeleteTeacher('remove', bondIds)}
+        onDeactivate={(bondIds) => handleConfirmDeleteTeacher('deactivate', bondIds)}
         bondsData={teacherBondsData}
       />
 
