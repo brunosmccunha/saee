@@ -66,8 +66,8 @@ const CoursesTable: React.FC<CoursesTableProps> = ({
                 </TableCell>
                 <TableCell>{course.group?.name || '-'}</TableCell>
                 <TableCell className="w-[100px]">
-                  {course.years && course.years.length > 0
-                    ? course.years.map(y => y.year).join(', ')
+                  {course.periods && course.periods.length > 0
+                    ? course.periods.map(p => `${p.period_number}º`).join(', ')
                     : '-'
                   }
                 </TableCell>

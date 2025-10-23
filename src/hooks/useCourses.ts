@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { Course } from '@/types/courseTypes';
-import { fetchCoursesData, createCourseData, updateCourseData, deleteCourseData, createCourseYear, createCourseSemester, copySemesterData, deleteCourseYear, deleteCourseSemester, toggleCourseYearStatus, toggleCourseSemesterStatus, checkDuplicateCourse } from '@/services/courseService';
+import { fetchCoursesData, createCourseData, updateCourseData, deleteCourseData, createCoursePeriod, deleteCoursePeriod, toggleCoursePeriodStatus, checkDuplicateCourse, getPeriodType } from '@/services/courseService';
 
 export type { Course } from '@/types/courseTypes';
 
@@ -108,7 +108,7 @@ export const useCourses = () => {
     }
   };
 
-  const updateCourse = async (id: string, name: string, groupId: string | null, nivel: string | null, formacao: string | null, coordenadorId: string | null = null) => {
+  const updateCourse = async (id: string, name: string, groupId: string | null, nivel: string | null, formacao: string | null, coordenadorId: string | null = null, turnos: string[] | null = null) => {
     try {
       // Validação de duplicação (excluindo o próprio curso)
       const { isDuplicate, error: checkError } = await checkDuplicateCourse(
@@ -136,7 +136,8 @@ export const useCourses = () => {
         group_id: groupId,
         nivel,
         formacao,
-        coordenador_id: coordenadorId
+        coordenador_id: coordenadorId,
+        turnos
       });
 
       if (error) throw error;

@@ -197,89 +197,58 @@ export const deleteCourseData = async (id: string) => {
   }
 };
 
-// Atualizar status de um ano
-export const toggleCourseYearStatus = async (id: string, active: boolean) => {
+// Atualizar status de um período
+export const toggleCoursePeriodStatus = async (id: string, active: boolean) => {
   try {
     const { error } = await supabase
-      .from('course_years')
+      .from('course_periods')
       .update({ active })
       .eq('id', id);
 
     if (error) throw error;
     return { success: true, error: null };
   } catch (error: any) {
-    console.error('Erro ao atualizar status do ano:', error);
+    console.error('Erro ao atualizar status do período:', error);
     return { success: false, error };
   }
 };
 
-// Excluir um ano
-export const deleteCourseYear = async (id: string) => {
+// Excluir um período
+export const deleteCoursePeriod = async (id: string) => {
   try {
     const { error } = await supabase
-      .from('course_years')
+      .from('course_periods')
       .delete()
       .eq('id', id);
 
     if (error) throw error;
     return { success: true, error: null };
   } catch (error: any) {
-    console.error('Erro ao excluir ano:', error);
+    console.error('Erro ao excluir período:', error);
     return { success: false, error };
   }
 };
 
-// Atualizar status de um semestre
-export const toggleCourseSemesterStatus = async (id: string, active: boolean) => {
+// Criar um período para um curso
+export const createCoursePeriod = async (params: CreatePeriodParams) => {
   try {
-    const { error } = await supabase
-      .from('course_semesters')
-      .update({ active })
-      .eq('id', id);
-
-    if (error) throw error;
-    return { success: true, error: null };
-  } catch (error: any) {
-    console.error('Erro ao atualizar status do semestre:', error);
-    return { success: false, error };
-  }
-};
-
-// Excluir um semestre
-export const deleteCourseSemester = async (id: string) => {
-  try {
-    const { error } = await supabase
-      .from('course_semesters')
-      .delete()
-      .eq('id', id);
-
-    if (error) throw error;
-    return { success: true, error: null };
-  } catch (error: any) {
-    console.error('Erro ao excluir semestre:', error);
-    return { success: false, error };
-  }
-};
-
-// Criar um ano para um curso
-export const createCourseYear = async (params: CreateYearParams) => {
-  try {
-    // Verificar se o ano já existe para este curso
-    const { data: existingYear, error: checkError } = await supabase
-      .from('course_years')
-      .select('id, year')
+    // Verificar se o período já existe para este curso
+    const { data: existingPeriod, error: checkError } = await supabase
+      .from('course_periods')
+      .select('id, period_number')
       .eq('course_id', params.course_id)
-      .eq('year', params.year)
+      .eq('period_number', params.period_number)
       .maybeSingle();
 
     if (checkError) throw checkError;
     
-    if (existingYear) {
-      throw new Error(`O ano ${params.year} já está cadastrado para este curso`);
+    if (existingPeriod) {
+      const label = params.period_type === 'year' ? 'ano' : 'período';
+      throw new Error(`O ${params.period_number}º ${label} já está cadastrado para este curso`);
     }
 
     const { data, error } = await supabase
-      .from('course_years')
+      .from('course_periods')
       .insert([params])
       .select()
       .single();
@@ -287,140 +256,7 @@ export const createCourseYear = async (params: CreateYearParams) => {
     if (error) throw error;
     return { data, error: null };
   } catch (error: any) {
-    console.error('Erro ao criar ano:', error);
+    console.error('Erro ao criar período:', error);
     return { data: null, error };
-  }
-};
-
-// Criar um semestre para um ano
-export const createCourseSemester = async (params: CreateSemesterParams) => {
-  try {
-    // Verificar se o semestre já existe para este ano
-    const { data: existingSemesters, error: checkError } = await supabase
-      .from('course_semesters')
-      .select('id, semester, turno')
-      .eq('course_year_id', params.course_year_id)
-      .eq('semester', params.semester);
-
-    if (checkError) throw checkError;
-    
-    if (existingSemesters && existingSemesters.length > 0) {
-      // Verificar se há conflito de turnos
-      for (const existing of existingSemesters) {
-        const existingTurnos = existing.turno || [];
-        const newTurnos = params.turno || [];
-        
-        // Se houver overlap de turnos, é duplicação
-        const hasOverlap = newTurnos.some((t: string) => existingTurnos.includes(t));
-        
-        if (hasOverlap) {
-          const overlappingTurnos = newTurnos.filter((t: string) => existingTurnos.includes(t));
-          throw new Error(
-            `O ${params.semester}º Semestre já possui ${overlappingTurnos.length > 1 ? 'os turnos' : 'o turno'} ${overlappingTurnos.join(', ')} cadastrado${overlappingTurnos.length > 1 ? 's' : ''}`
-          );
-        }
-      }
-    }
-
-    const { data, error } = await supabase
-      .from('course_semesters')
-      .insert([params])
-      .select(`
-        *,
-        course_year:course_years(
-          *,
-          course:courses(*)
-        )
-      `)
-      .single();
-
-    if (error) throw error;
-    return { data, error: null };
-  } catch (error: any) {
-    console.error('Erro ao criar semestre:', error);
-    return { data: null, error };
-  }
-};
-
-// Copiar disciplinas e docentes de um semestre para outro
-export const copySemesterData = async (sourceSemesterId: string, targetSemesterId: string) => {
-  try {
-    // Buscar disciplinas do semestre origem
-    const { data: sourceDisciplines, error: fetchError } = await supabase
-      .from('course_disciplines')
-      .select(`
-        discipline_id,
-        disciplines:discipline_id(
-          id,
-          name,
-          description,
-          group_id,
-          active
-        )
-      `)
-      .eq('course_semester_id', sourceSemesterId);
-
-    if (fetchError) throw fetchError;
-    if (!sourceDisciplines || sourceDisciplines.length === 0) {
-      return { success: true, error: null };
-    }
-
-    // Para cada disciplina, copiar ela e seus docentes
-    for (const item of sourceDisciplines) {
-      const discipline = item.disciplines;
-      if (!discipline) continue;
-
-      // Criar disciplina nova (cópia)
-      const { data: newDiscipline, error: createDisciplineError } = await supabase
-        .from('disciplines')
-        .insert([{
-          name: discipline.name,
-          description: discipline.description,
-          group_id: discipline.group_id,
-          active: discipline.active
-        }])
-        .select()
-        .single();
-
-      if (createDisciplineError) throw createDisciplineError;
-
-      // Associar disciplina ao novo semestre
-      const { error: linkError } = await supabase
-        .from('course_disciplines')
-        .insert([{
-          course_semester_id: targetSemesterId,
-          discipline_id: newDiscipline.id
-        }]);
-
-      if (linkError) throw linkError;
-
-      // Copiar docentes
-      const { data: teachers, error: teachersError } = await supabase
-        .from('user_disciplines')
-        .select('user_id, role, group_id')
-        .eq('discipline_id', discipline.id);
-
-      if (teachersError) throw teachersError;
-
-      if (teachers && teachers.length > 0) {
-        const teachersToInsert = teachers.map(t => ({
-          discipline_id: newDiscipline.id,
-          user_id: t.user_id,
-          role: t.role,
-          group_id: t.group_id
-        }));
-
-        const { error: insertTeachersError } = await supabase
-          .from('user_disciplines')
-          .insert(teachersToInsert);
-
-        if (insertTeachersError) throw insertTeachersError;
-      }
-    }
-
-    return { success: true, error: null };
-  } catch (error: any) {
-    console.error('Erro ao copiar dados do semestre:', error);
-    return { success: false, error };
   }
 };
