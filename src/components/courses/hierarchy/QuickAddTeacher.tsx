@@ -68,17 +68,42 @@ export const QuickAddTeacher: React.FC<QuickAddTeacherProps> = ({
       
       const existingIds = existingTeachers?.map(t => t.user_id) || [];
       
-      // Buscar todos os docentes
-      const { data, error } = await supabase
+      // Buscar docentes do grupo com perfil "Professores"
+      let query = supabase
         .from('users')
-        .select('id, name, email')
+        .select(`
+          id,
+          name,
+          email,
+          user_profiles!inner(
+            profile_id,
+            profiles!inner(
+              group_id,
+              name
+            )
+          )
+        `)
         .eq('type', 'Docente')
         .order('name');
 
+      // Filtrar por grupo se fornecido
+      if (groupId) {
+        query = query.eq('user_profiles.profiles.group_id', groupId);
+      }
+
+      const { data, error } = await query;
+
       if (error) throw error;
       
-      // Filtrar docentes que já estão na disciplina
-      const availableTeachers = (data || []).filter(t => !existingIds.includes(t.id));
+      // Filtrar docentes que já estão na disciplina e que não têm o perfil adequado
+      const availableTeachers = (data || [])
+        .filter(t => !existingIds.includes(t.id))
+        .map(t => ({
+          id: t.id,
+          name: t.name,
+          email: t.email
+        }));
+        
       setTeachers(availableTeachers);
     } catch (error) {
       toast({

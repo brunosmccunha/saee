@@ -329,15 +329,33 @@ const Courses: React.FC = () => {
     await addSemester(addSemesterYearId, semester, turnos, copyFromPrevious, previousSemesterId);
   };
 
-  const handleAddDisciplineSubmit = async (disciplineId: string) => {
-    const { error } = await supabase
+  const handleAddDisciplineSubmit = async (disciplineData: { name: string; code: string; description?: string }) => {
+    if (!selectedCourse) return;
+    
+    // 1. Criar disciplina
+    const { data: newDiscipline, error: disciplineError } = await supabase
+      .from('disciplines')
+      .insert({
+        name: disciplineData.name,
+        code: disciplineData.code,
+        description: disciplineData.description,
+        group_id: selectedCourse.group_id,
+        active: true
+      })
+      .select()
+      .single();
+    
+    if (disciplineError) throw disciplineError;
+    
+    // 2. Associar ao semestre
+    const { error: linkError } = await supabase
       .from('course_disciplines')
       .insert({
         course_semester_id: addDisciplineSemesterId,
-        discipline_id: disciplineId
+        discipline_id: newDiscipline.id
       });
     
-    if (error) throw error;
+    if (linkError) throw linkError;
     
     // Atualizar lista de cursos
     await fetchCourses();
