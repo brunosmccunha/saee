@@ -5,7 +5,7 @@ import CoursesHeader from '@/components/courses/CoursesHeader';
 import CoursesTable from '@/components/courses/CoursesTable';
 import CoursesFilters from '@/components/courses/CoursesFilters';
 import CourseForm from '@/components/courses/CourseForm';
-import { CourseHierarchyViewer } from '@/components/courses/CourseHierarchyViewer';
+import { CourseManagementWizard } from '@/components/courses/CourseManagementWizard';
 import DeleteCourseDialog from '@/components/courses/DeleteCourseDialog';
 import { useCourses, Course } from '@/hooks/useCourses';
 import { usePermissionGroups } from '@/hooks/usePermissionGroups';
@@ -168,12 +168,14 @@ const Courses: React.FC = () => {
           groups={groups}
         />
 
-        <CourseHierarchyViewer
+        <CourseManagementWizard
           course={selectedCourse}
           open={showHierarchyViewer}
           onOpenChange={setShowHierarchyViewer}
           onAddYear={addYear}
-          onAddSemester={addSemester}
+          onAddSemester={async (yearId: string, semester: number) => {
+            await addSemester(yearId, semester, [], false, '');
+          }}
           onToggleYearStatus={async (id, active) => {
             const { data, error } = await supabase
               .from('course_years')
@@ -190,9 +192,6 @@ const Courses: React.FC = () => {
           }}
           onRemoveYear={removeYear}
           onRemoveSemester={removeSemester}
-          onToggleDisciplineStatus={handleToggleDisciplineStatus}
-          onRemoveDiscipline={handleRemoveDiscipline}
-          onRemoveTeacher={handleRemoveTeacher}
         />
 
         <DeleteCourseDialog

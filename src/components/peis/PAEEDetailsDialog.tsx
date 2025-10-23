@@ -28,9 +28,10 @@ interface PAEEDetailsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   paeeId: string;
+  onPEIDeleted?: () => void;
 }
 
-export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDialogProps) {
+export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: PAEEDetailsDialogProps) {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [paeeData, setPaeeData] = useState<any>(null);
@@ -157,6 +158,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId }: PAEEDetailsDia
     const success = await deletePEI(deletingPEIId);
     if (success) {
       setDeletingPEIId(null);
+      onPEIDeleted?.();
     }
   };
 

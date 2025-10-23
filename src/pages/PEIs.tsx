@@ -258,6 +258,7 @@ const PEIs: React.FC = () => {
         open={showDetailsDialog}
         onOpenChange={setShowDetailsDialog}
         paeeId={selectedPaeeId}
+        onPEIDeleted={() => fetchPAEEs()}
       />
 
       <DeletePEIDialog
