@@ -4,18 +4,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { CourseYear, CourseSemester, Discipline, DisciplineTeacher } from '@/types/courseTypes';
+import { CoursePeriod, Discipline, DisciplineTeacher } from '@/types/courseTypes';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 interface EditSidePanelProps {
   isOpen: boolean;
   onClose: () => void;
-  editType: 'year' | 'semester' | 'discipline' | 'teacher' | null;
-  editData: CourseYear | CourseSemester | { discipline: Discipline; semesterId: string } | { teacher: DisciplineTeacher; disciplineId: string } | null;
+  editType: 'period' | 'discipline' | 'teacher' | null;
+  editData: CoursePeriod | { discipline: Discipline; periodId: string } | { teacher: DisciplineTeacher; disciplineId: string } | null;
   onSave: (data: any) => void;
 }
-
-const TURNOS = ['Matutino', 'Vespertino', 'Noturno', 'Integral'];
 
 export const EditSidePanel: React.FC<EditSidePanelProps> = ({
   isOpen,
@@ -28,16 +26,9 @@ export const EditSidePanel: React.FC<EditSidePanelProps> = ({
 
   useEffect(() => {
     if (editData) {
-      if (editType === 'year') {
-        const year = editData as CourseYear;
-        setFormData({ year: year.year, active: year.active });
-      } else if (editType === 'semester') {
-        const sem = editData as CourseSemester;
-        setFormData({ 
-          semester: sem.semester, 
-          turno: sem.turno || [],
-          active: sem.active 
-        });
+      if (editType === 'period') {
+        const period = editData as CoursePeriod;
+        setFormData({ period_number: period.period_number, active: period.active });
       } else if (editType === 'discipline') {
         const disc = (editData as any).discipline;
         setFormData({ 
@@ -60,75 +51,31 @@ export const EditSidePanel: React.FC<EditSidePanelProps> = ({
     onClose();
   };
 
-  const toggleTurno = (turno: string) => {
-    setFormData((prev: any) => ({
-      ...prev,
-      turno: prev.turno?.includes(turno)
-        ? prev.turno.filter((t: string) => t !== turno)
-        : [...(prev.turno || []), turno]
-    }));
-  };
-
   const renderForm = () => {
     if (!editType || !editData) return null;
 
     switch (editType) {
-      case 'year':
+      case 'period':
+        const period = editData as CoursePeriod;
+        const label = period.period_type === 'year' ? 'Ano' : 'Período';
         return (
           <div className="space-y-4">
             <div>
-              <Label>Ano Letivo</Label>
+              <Label>{label}</Label>
               <Input
                 type="number"
-                value={formData.year || ''}
-                onChange={(e) => setFormData({ ...formData, year: parseInt(e.target.value) })}
-              />
-            </div>
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="year-active"
-                checked={formData.active}
-                onCheckedChange={(checked) => setFormData({ ...formData, active: checked })}
-              />
-              <Label htmlFor="year-active">Ativo</Label>
-            </div>
-          </div>
-        );
-
-      case 'semester':
-        return (
-          <div className="space-y-4">
-            <div>
-              <Label>Semestre</Label>
-              <Input
-                type="number"
-                value={formData.semester || ''}
-                onChange={(e) => setFormData({ ...formData, semester: parseInt(e.target.value) })}
+                value={formData.period_number || ''}
+                onChange={(e) => setFormData({ ...formData, period_number: parseInt(e.target.value) })}
                 disabled
               />
             </div>
-            <div>
-              <Label className="mb-2 block">Turnos</Label>
-              <div className="space-y-2">
-                {TURNOS.map(turno => (
-                  <div key={turno} className="flex items-center space-x-2">
-                    <Checkbox
-                      id={`edit-turno-${turno}`}
-                      checked={formData.turno?.includes(turno)}
-                      onCheckedChange={() => toggleTurno(turno)}
-                    />
-                    <Label htmlFor={`edit-turno-${turno}`}>{turno}</Label>
-                  </div>
-                ))}
-              </div>
-            </div>
             <div className="flex items-center space-x-2">
               <Checkbox
-                id="semester-active"
+                id="period-active"
                 checked={formData.active}
                 onCheckedChange={(checked) => setFormData({ ...formData, active: checked })}
               />
-              <Label htmlFor="semester-active">Ativo</Label>
+              <Label htmlFor="period-active">Ativo</Label>
             </div>
           </div>
         );
@@ -199,10 +146,10 @@ export const EditSidePanel: React.FC<EditSidePanelProps> = ({
     if (!editType || !editData) return 'Editar';
     
     switch (editType) {
-      case 'year':
-        return `Editar Ano ${(editData as CourseYear).year}`;
-      case 'semester':
-        return `Editar ${(editData as CourseSemester).semester}º Semestre`;
+      case 'period':
+        const period = editData as CoursePeriod;
+        const label = period.period_type === 'year' ? 'Ano' : 'Período';
+        return `Editar ${label} ${period.period_number}`;
       case 'discipline':
         return `Editar ${(editData as any).discipline.name}`;
       case 'teacher':

@@ -182,19 +182,21 @@ export const useCourses = () => {
     }
   };
 
-  const addYear = async (courseId: string, year: number) => {
+  const addPeriod = async (courseId: string, periodNumber: number, periodType: 'year' | 'period') => {
     try {
-      const { data, error } = await createCourseYear({ 
+      const { data, error } = await createCoursePeriod({ 
         course_id: courseId, 
-        year,
+        period_number: periodNumber,
+        period_type: periodType,
         active: true 
       });
 
       if (error) throw error;
       
+      const label = periodType === 'year' ? 'Ano' : 'Período';
       toast({
-        title: "Ano adicionado",
-        description: `Ano ${year} adicionado com sucesso`,
+        title: `${label} adicionado`,
+        description: `${label} ${periodNumber} adicionado com sucesso`,
       });
       
       await fetchCourses();
@@ -202,69 +204,22 @@ export const useCourses = () => {
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Erro ao adicionar ano",
+        title: "Erro ao adicionar período",
         description: error.message,
       });
       return null;
     }
   };
 
-  const addSemester = async (courseYearId: string, semester: number, turno: string[] | null, copyFromPrevious: boolean = false, previousSemesterId?: string) => {
+  const togglePeriodStatus = async (id: string, active: boolean) => {
     try {
-      const { data, error } = await createCourseSemester({ 
-        course_year_id: courseYearId, 
-        semester,
-        turno,
-        active: true 
-      });
-
-      if (error) throw error;
-
-      // Se deve copiar do semestre anterior
-      if (copyFromPrevious && previousSemesterId && data) {
-        const { success: copySuccess, error: copyError } = await copySemesterData(previousSemesterId, data.id);
-        
-        if (copyError) {
-          console.error('Erro ao copiar dados do semestre anterior:', copyError);
-          toast({
-            variant: "destructive",
-            title: "Aviso",
-            description: "Semestre criado, mas não foi possível copiar os dados do semestre anterior",
-          });
-        } else if (copySuccess) {
-          toast({
-            title: "Semestre adicionado",
-            description: `Semestre ${semester} adicionado com disciplinas e docentes do semestre anterior`,
-          });
-        }
-      } else {
-        toast({
-          title: "Semestre adicionado",
-          description: `Semestre ${semester} adicionado com sucesso`,
-        });
-      }
-      
-      await fetchCourses();
-      return data;
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Erro ao adicionar semestre",
-        description: error.message,
-      });
-      return null;
-    }
-  };
-
-  const toggleYearStatus = async (id: string, active: boolean) => {
-    try {
-      const { success, error } = await toggleCourseYearStatus(id, active);
+      const { success, error } = await toggleCoursePeriodStatus(id, active);
 
       if (error) throw error;
       
       toast({
-        title: active ? "Ano ativado" : "Ano desativado",
-        description: `Ano ${active ? 'ativado' : 'desativado'} com sucesso`,
+        title: active ? "Período ativado" : "Período desativado",
+        description: `Período ${active ? 'ativado' : 'desativado'} com sucesso`,
       });
       
       await fetchCourses();
@@ -272,22 +227,22 @@ export const useCourses = () => {
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Erro ao alterar status do ano",
+        title: "Erro ao alterar status do período",
         description: error.message,
       });
       return false;
     }
   };
 
-  const removeYear = async (id: string) => {
+  const removePeriod = async (id: string) => {
     try {
-      const { success, error } = await deleteCourseYear(id);
+      const { success, error } = await deleteCoursePeriod(id);
 
       if (error) throw error;
       
       toast({
-        title: "Ano excluído",
-        description: "Ano excluído com sucesso",
+        title: "Período excluído",
+        description: "Período excluído com sucesso",
       });
       
       await fetchCourses();
@@ -295,85 +250,24 @@ export const useCourses = () => {
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Erro ao excluir ano",
+        title: "Erro ao excluir período",
         description: error.message,
       });
       return false;
     }
   };
 
-  const removeSemester = async (id: string) => {
-    try {
-      const { success, error } = await deleteCourseSemester(id);
-
-      if (error) throw error;
-      
-      toast({
-        title: "Semestre excluído",
-        description: "Semestre excluído com sucesso",
-      });
-      
-      await fetchCourses();
-      return success;
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Erro ao excluir semestre",
-        description: error.message,
-      });
-      return false;
-    }
-  };
-
-  const toggleSemesterStatus = async (id: string, active: boolean) => {
-    try {
-      const { success, error } = await toggleCourseSemesterStatus(id, active);
-
-      if (error) throw error;
-      
-      toast({
-        title: active ? "Semestre ativado" : "Semestre desativado",
-        description: `Semestre ${active ? 'ativado' : 'desativado'} com sucesso`,
-      });
-      
-      await fetchCourses();
-      return success;
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Erro ao alterar status do semestre",
-        description: error.message,
-      });
-      return false;
-    }
-  };
-
-  const canDeleteYear = async (yearId: string): Promise<boolean> => {
-    try {
-      const { data, error } = await supabase
-        .from('course_semesters')
-        .select('id')
-        .eq('course_year_id', yearId);
-      
-      if (error) throw error;
-      return !data || data.length === 0;
-    } catch (error) {
-      console.error('Error checking if year can be deleted:', error);
-      return false;
-    }
-  };
-
-  const canDeleteSemester = async (semesterId: string): Promise<boolean> => {
+  const canDeletePeriod = async (periodId: string): Promise<boolean> => {
     try {
       const { data, error } = await supabase
         .from('course_disciplines')
         .select('id')
-        .eq('course_semester_id', semesterId);
+        .eq('course_period_id', periodId);
       
       if (error) throw error;
       return !data || data.length === 0;
     } catch (error) {
-      console.error('Error checking if semester can be deleted:', error);
+      console.error('Error checking if period can be deleted:', error);
       return false;
     }
   };
@@ -406,14 +300,10 @@ export const useCourses = () => {
     updateCourse,
     toggleCourseStatus,
     deleteCourse,
-    addYear,
-    addSemester,
-    removeYear,
-    removeSemester,
-    toggleYearStatus,
-    toggleSemesterStatus,
-    canDeleteYear,
-    canDeleteSemester,
+    addPeriod,
+    removePeriod,
+    togglePeriodStatus,
+    canDeletePeriod,
     canDeleteDiscipline,
   };
 };

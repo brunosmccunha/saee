@@ -156,14 +156,14 @@ const DisciplineTeachersManager: React.FC<DisciplineTeachersManagerProps> = ({
       const { data: disciplineData } = await supabase
         .from('course_disciplines')
         .select(`
-          course_semester:course_semesters!inner(
-            course_year:course_years!inner(course_id)
+          course_period:course_periods!inner(
+            course_id
           )
         `)
         .eq('discipline_id', disciplineId)
         .maybeSingle();
 
-      const courseId = disciplineData?.course_semester?.course_year?.course_id;
+      const courseId = disciplineData?.course_period?.course_id;
 
       // Validação: Verificar se o docente é estudante neste curso
       if (courseId) {

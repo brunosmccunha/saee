@@ -28,21 +28,29 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
   useEffect(() => {
     const fetchDisciplines = async () => {
       try {
-        // Buscar disciplinas do semestre do PEI
+        // Buscar disciplinas do período do PEI
         const { data: peiData } = await supabase
           .from('peis')
-          .select('course_semester_id')
+          .select('course_period_id, turno')
           .eq('id', peiId)
           .single();
 
-        if (peiData?.course_semester_id) {
-          const { data: courseDisciplines, error } = await supabase
+        if (peiData?.course_period_id) {
+          let query = supabase
             .from('course_disciplines')
             .select(`
               id,
+              turno,
               discipline:disciplines(id, name)
             `)
-            .eq('course_semester_id', peiData.course_semester_id);
+            .eq('course_period_id', peiData.course_period_id);
+          
+          // Filtrar pelo turno se especificado
+          if (peiData.turno) {
+            query = query.eq('turno', peiData.turno);
+          }
+
+          const { data: courseDisciplines, error } = await query;
 
           if (error) throw error;
           setDisciplines(courseDisciplines || []);

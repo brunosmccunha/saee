@@ -20,16 +20,11 @@ export const usePEAs = () => {
             discipline:disciplines(id, name),
             pei:peis(
               id,
+              school_year,
+              school_semester,
               paee:paees(
                 student_id,
                 student:users!paees_student_id_fkey(id, name)
-              ),
-              course_semester:course_semesters(
-                semester,
-                course_year:course_years(
-                  year,
-                  course:courses(name)
-                )
               )
             )
           ),

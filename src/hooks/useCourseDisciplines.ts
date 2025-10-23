@@ -7,13 +7,13 @@ export const useCourseDisciplines = () => {
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
 
-  // Buscar disciplinas de um semestre de curso
-  const getCourseDisciplines = async (semesterId: string): Promise<string[]> => {
+  // Buscar disciplinas de um período de curso
+  const getCourseDisciplines = async (periodId: string): Promise<string[]> => {
     try {
       const { data, error } = await supabase
         .from('course_disciplines')
         .select('discipline_id')
-        .eq('course_semester_id', semesterId);
+        .eq('course_period_id', periodId);
 
       if (error) throw error;
       
@@ -29,22 +29,22 @@ export const useCourseDisciplines = () => {
     }
   };
 
-  // Atualizar disciplinas de um semestre
-  const updateCourseDisciplines = async (semesterId: string, disciplineIds: string[]): Promise<boolean> => {
+  // Atualizar disciplinas de um período
+  const updateCourseDisciplines = async (periodId: string, disciplineIds: string[]): Promise<boolean> => {
     setLoading(true);
     try {
       // Primeiro, remover todas as associações existentes
       const { error: deleteError } = await supabase
         .from('course_disciplines')
         .delete()
-        .eq('course_semester_id', semesterId);
+        .eq('course_period_id', periodId);
 
       if (deleteError) throw deleteError;
 
       // Depois, inserir as novas associações
       if (disciplineIds.length > 0) {
         const insertData = disciplineIds.map(disciplineId => ({
-          course_semester_id: semesterId,
+          course_period_id: periodId,
           discipline_id: disciplineId
         }));
 
@@ -80,16 +80,14 @@ export const useCourseDisciplines = () => {
       const { data, error } = await supabase
         .from('course_disciplines')
         .select(`
-          course_semester:course_semesters(
+          course_period:course_periods(
             id,
-            semester,
-            course_year:course_years(
-              year,
-              course:courses(
-                id,
-                name,
-                group:groups(id, name)
-              )
+            period_number,
+            period_type,
+            course:courses(
+              id,
+              name,
+              group:groups(id, name)
             )
           )
         `)
@@ -97,7 +95,7 @@ export const useCourseDisciplines = () => {
 
       if (error) throw error;
       
-      return data?.map(item => item.course_semester) || [];
+      return data?.map(item => item.course_period) || [];
     } catch (error: any) {
       console.error('Erro ao buscar cursos da disciplina:', error);
       toast({
@@ -117,26 +115,22 @@ export const useCourseDisciplines = () => {
           id,
           name,
           active,
-          years:course_years(
+          periods:course_periods(
             id,
-            year,
+            period_number,
+            period_type,
             active,
-            semesters:course_semesters(
-              id,
-              semester,
+            disciplines:course_disciplines(
               turno,
-              active,
-              disciplines:course_disciplines(
-                discipline:disciplines(
+              discipline:disciplines(
+                id,
+                name,
+                active,
+                teachers:user_disciplines(
                   id,
-                  name,
-                  code,
+                  role,
                   active,
-                  teachers:user_disciplines(
-                    id,
-                    role,
-                    user:users(id, name, email)
-                  )
+                  user:users(id, name, email)
                 )
               )
             )
@@ -156,56 +150,45 @@ export const useCourseDisciplines = () => {
   const getCourseStats = async (courseId: string) => {
     const hierarchy = await getFullCourseHierarchy(courseId);
     
-    if (!hierarchy || !hierarchy.years) {
+    if (!hierarchy || !hierarchy.periods) {
       return {
-        totalYears: 0,
-        totalSemesters: 0,
+        totalPeriods: 0,
         totalDisciplines: 0,
         totalTeachers: 0,
-        activeYears: 0,
-        activeSemesters: 0,
+        activePeriods: 0,
         activeDisciplines: 0,
         activeTeachers: 0,
         disciplinesWithoutTeachers: 0,
       };
     }
 
-    let totalSemesters = 0;
     let totalDisciplines = 0;
     let totalTeachers = 0;
-    let activeSemesters = 0;
     let activeDisciplines = 0;
     let activeTeachers = 0;
     let disciplinesWithoutTeachers = 0;
 
     const uniqueTeachers = new Set();
 
-    hierarchy.years.forEach((year: any) => {
-      if (year.semesters) {
-        totalSemesters += year.semesters.length;
-        activeSemesters += year.semesters.filter((s: any) => s.active).length;
+    hierarchy.periods.forEach((period: any) => {
+      if (period.disciplines) {
+        period.disciplines.forEach((cd: any) => {
+          if (cd.discipline) {
+            totalDisciplines++;
+            if (cd.discipline.active) activeDisciplines++;
 
-        year.semesters.forEach((semester: any) => {
-          if (semester.disciplines) {
-            semester.disciplines.forEach((cd: any) => {
-              if (cd.discipline) {
-                totalDisciplines++;
-                if (cd.discipline.active) activeDisciplines++;
-
-                if (cd.discipline.teachers && cd.discipline.teachers.length > 0) {
-                  cd.discipline.teachers.forEach((t: any) => {
-                    if (t.user) {
-                      uniqueTeachers.add(t.user.id);
-                      if (cd.discipline.active) {
-                        activeTeachers++;
-                      }
-                    }
-                  });
-                } else {
-                  disciplinesWithoutTeachers++;
+            if (cd.discipline.teachers && cd.discipline.teachers.length > 0) {
+              cd.discipline.teachers.forEach((t: any) => {
+                if (t.user) {
+                  uniqueTeachers.add(t.user.id);
+                  if (cd.discipline.active && t.active) {
+                    activeTeachers++;
+                  }
                 }
-              }
-            });
+              });
+            } else {
+              disciplinesWithoutTeachers++;
+            }
           }
         });
       }
@@ -214,12 +197,10 @@ export const useCourseDisciplines = () => {
     totalTeachers = uniqueTeachers.size;
 
     return {
-      totalYears: hierarchy.years.length,
-      totalSemesters,
+      totalPeriods: hierarchy.periods.length,
       totalDisciplines,
       totalTeachers,
-      activeYears: hierarchy.years.filter((y: any) => y.active).length,
-      activeSemesters,
+      activePeriods: hierarchy.periods.filter((p: any) => p.active).length,
       activeDisciplines,
       activeTeachers,
       disciplinesWithoutTeachers,
