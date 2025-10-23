@@ -89,8 +89,11 @@ export const ConfirmAddTeacherToMultipleTurnos: React.FC<ConfirmAddTeacherProps>
           <Button variant="outline" onClick={handleCancel}>
             Apenas {currentTurno}
           </Button>
-          <Button onClick={handleConfirm}>
-            Adicionar {selectedTurnos.length > 0 ? `em ${selectedTurnos.length + 1} turnos` : `apenas em ${currentTurno}`}
+          <Button 
+            onClick={handleConfirm}
+            disabled={selectedTurnos.length === 0}
+          >
+            Adicionar em todos ({selectedTurnos.length + 1} turnos)
           </Button>
         </DialogFooter>
       </DialogContent>

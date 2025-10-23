@@ -425,10 +425,15 @@ const Courses: React.FC = () => {
       setShowConfirmMultipleTurnos(false);
       setPendingTeacher(null);
     } catch (error: any) {
+      const isDuplicateError = error.message?.includes('duplicate key') || 
+                              error.message?.includes('unique constraint');
+      
       toast({
         variant: "destructive",
         title: "Erro ao adicionar docente",
-        description: error.message,
+        description: isDuplicateError 
+          ? "Este docente já está vinculado a esta disciplina neste turno."
+          : error.message,
       });
     }
   };
