@@ -1,3 +1,4 @@
+// Version 2.0 - Form-based discipline creation
 import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -26,6 +27,13 @@ export const QuickAddDiscipline: React.FC<QuickAddDisciplineProps> = ({
   const [description, setDescription] = useState('');
   const [isAdding, setIsAdding] = useState(false);
   const { toast } = useToast();
+
+  const handleClose = () => {
+    setName('');
+    setCode('');
+    setDescription('');
+    onClose();
+  };
 
   const handleSubmit = async () => {
     if (!name.trim()) {
@@ -59,10 +67,7 @@ export const QuickAddDiscipline: React.FC<QuickAddDisciplineProps> = ({
         description: `${name} foi criada com sucesso!`
       });
       
-      setName('');
-      setCode('');
-      setDescription('');
-      onClose();
+      handleClose();
     } catch (error) {
       toast({
         variant: "destructive",
@@ -75,7 +80,7 @@ export const QuickAddDiscipline: React.FC<QuickAddDisciplineProps> = ({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog key={`add-discipline-${semesterId}-${isOpen}`} open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Adicionar Disciplina</DialogTitle>
@@ -118,7 +123,7 @@ export const QuickAddDiscipline: React.FC<QuickAddDisciplineProps> = ({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={isAdding}>
+          <Button variant="outline" onClick={handleClose} disabled={isAdding}>
             Cancelar
           </Button>
           <Button onClick={handleSubmit} disabled={isAdding}>
