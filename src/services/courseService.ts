@@ -24,7 +24,6 @@ export const fetchCoursesData = async () => {
         periods:course_periods(
           *,
           disciplines:course_disciplines(
-            turno,
             discipline:disciplines(
               id,
               name,
@@ -36,6 +35,7 @@ export const fetchCoursesData = async () => {
                 user_id,
                 role,
                 active,
+                turno,
                 user:users(id, name, identifier)
               )
             )
@@ -72,7 +72,6 @@ export const fetchCoursesData = async () => {
         ...period,
         disciplines: period.disciplines?.map((cd: any) => ({
           ...cd.discipline,
-          turno: cd.turno,
           teachers: cd.discipline.teachers || []
         })) || []
       })) || []
