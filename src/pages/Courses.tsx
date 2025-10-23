@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import CoursesHeader from '@/components/courses/CoursesHeader';
 import CoursesTable from '@/components/courses/CoursesTable';
 import CoursesFilters from '@/components/courses/CoursesFilters';
@@ -9,6 +10,18 @@ import { useCourses, Course } from '@/hooks/useCourses';
 import { usePermissionGroups } from '@/hooks/usePermissionGroups';
 import { useUserGroup } from '@/context/UserGroupContext';
 import MainLayout from '@/components/layout/MainLayout';
+import { useCourseDisciplines } from '@/hooks/useCourseDisciplines';
+import { TreeNode } from '@/components/courses/hierarchy/TreeNode';
+import { CourseStatsCards } from '@/components/courses/hierarchy/CourseStatsCards';
+import { QuickAddPeriod } from '@/components/courses/hierarchy/QuickAddPeriod';
+import { QuickAddDiscipline } from '@/components/courses/hierarchy/QuickAddDiscipline';
+import { QuickAddTeacher } from '@/components/courses/hierarchy/QuickAddTeacher';
+import { DeletePeriodDialog } from '@/components/courses/DeletePeriodDialog';
+import DeleteDisciplineDialog from '@/components/courses/DeleteDisciplineDialog';
+import { DeleteTeacherDialog } from '@/components/courses/DeleteTeacherDialog';
+import { HierarchyNode, CourseStats } from '@/types/hierarchy';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
 
 const Courses: React.FC = () => {
   const { 
@@ -18,10 +31,14 @@ const Courses: React.FC = () => {
     updateCourse, 
     toggleCourseStatus,
     deleteCourse,
+    addPeriod,
+    removePeriod,
+    togglePeriodStatus,
   } = useCourses();
   
   const { groups } = usePermissionGroups();
   const { userGroupId, isGlobalAdmin } = useUserGroup();
+  const { toast } = useToast();
   const [showCourseForm, setShowCourseForm] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
@@ -29,6 +46,30 @@ const Courses: React.FC = () => {
   const [nivelFilter, setNivelFilter] = useState('all');
   const [formacaoFilter, setFormacaoFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
+
+  // Estados para visualização hierárquica
+  const [showHierarchy, setShowHierarchy] = useState(false);
+  const [hierarchyData, setHierarchyData] = useState<any>(null);
+  const [courseStats, setCourseStats] = useState<CourseStats | null>(null);
+  const [hierarchyLoading, setHierarchyLoading] = useState(false);
+
+  // Estados para adicionar elementos
+  const [showAddPeriod, setShowAddPeriod] = useState(false);
+  const [showAddDiscipline, setShowAddDiscipline] = useState(false);
+  const [showAddTeacher, setShowAddTeacher] = useState(false);
+  const [selectedPeriodId, setSelectedPeriodId] = useState<string | null>(null);
+  const [selectedTurno, setSelectedTurno] = useState<string | null>(null);
+  const [selectedDisciplineId, setSelectedDisciplineId] = useState<string | null>(null);
+
+  // Estados para deletar
+  const [showDeletePeriod, setShowDeletePeriod] = useState(false);
+  const [showDeleteDiscipline, setShowDeleteDiscipline] = useState(false);
+  const [showDeleteTeacher, setShowDeleteTeacher] = useState(false);
+  const [periodToDelete, setPeriodToDelete] = useState<any>(null);
+  const [disciplineToDelete, setDisciplineToDelete] = useState<any>(null);
+  const [teacherToDelete, setTeacherToDelete] = useState<any>(null);
+
+  const { getFullCourseHierarchy, getCourseStats } = useCourseDisciplines();
 
   const filteredCourses = useMemo(() => {
     return courses.filter(course => {
@@ -49,8 +90,32 @@ const Courses: React.FC = () => {
     setShowCourseForm(true);
   };
 
+  const loadCourseHierarchy = async (courseId: string) => {
+    setHierarchyLoading(true);
+    try {
+      const [hierarchy, stats] = await Promise.all([
+        getFullCourseHierarchy(courseId),
+        getCourseStats(courseId)
+      ]);
+      
+      setHierarchyData(hierarchy);
+      setCourseStats(stats);
+      setShowHierarchy(true);
+    } catch (error) {
+      console.error('Erro ao carregar hierarquia:', error);
+      toast({
+        variant: "destructive",
+        title: "Erro ao carregar estrutura do curso",
+        description: "Não foi possível carregar a estrutura do curso.",
+      });
+    } finally {
+      setHierarchyLoading(false);
+    }
+  };
+
   const handleSelectCourse = (course: Course) => {
     setSelectedCourse(course);
+    loadCourseHierarchy(course.id);
   };
 
   const handleEditCourse = (course: Course) => {
@@ -83,7 +148,295 @@ const Courses: React.FC = () => {
     if (success) {
       setShowDeleteDialog(false);
       setSelectedCourse(null);
+      setShowHierarchy(false);
     }
+  };
+
+  const buildHierarchyNodes = (hierarchy: any): HierarchyNode[] => {
+    if (!hierarchy?.periods) return [];
+    
+    return hierarchy.periods.map((period: any) => {
+      // Agrupar disciplinas por turno
+      const disciplinesByShift: Record<string, any[]> = {};
+      
+      period.disciplines?.forEach((cd: any) => {
+        const shift = cd.turno || 'Sem turno';
+        if (!disciplinesByShift[shift]) {
+          disciplinesByShift[shift] = [];
+        }
+        disciplinesByShift[shift].push(cd);
+      });
+      
+      // Criar nós de turno
+      const shiftNodes = Object.entries(disciplinesByShift).map(([shift, disciplines]) => ({
+        id: `${period.id}-${shift}`,
+        type: 'shift' as const,
+        label: shift,
+        active: true,
+        metadata: {
+          shift,
+          count: disciplines.length
+        },
+        children: disciplines.map((cd: any) => ({
+          id: cd.discipline.id,
+          type: 'discipline' as const,
+          label: cd.discipline.name,
+          active: cd.discipline.active,
+          metadata: {
+            count: cd.discipline.teachers?.length || 0
+          },
+          children: cd.discipline.teachers?.map((t: any) => ({
+            id: t.id,
+            type: 'teacher' as const,
+            label: t.user.name,
+            active: t.active,
+            metadata: {
+              role: t.role,
+              email: t.user.email
+            },
+            actions: [
+              {
+                type: 'delete',
+                label: 'Remover',
+                onClick: () => {
+                  setTeacherToDelete(t);
+                  setShowDeleteTeacher(true);
+                }
+              }
+            ]
+          })) || [],
+          actions: [
+            {
+              type: 'manage',
+              label: 'Gerenciar docentes',
+              onClick: () => {
+                setSelectedDisciplineId(cd.discipline.id);
+                setShowAddTeacher(true);
+              }
+            },
+            {
+              type: 'delete',
+              label: 'Remover',
+              onClick: () => {
+                setDisciplineToDelete({ ...cd, periodId: period.id });
+                setShowDeleteDiscipline(true);
+              }
+            }
+          ]
+        })),
+        actions: [
+          {
+            type: 'add',
+            label: 'Adicionar disciplina',
+            onClick: () => {
+              setSelectedPeriodId(period.id);
+              setSelectedTurno(shift);
+              setShowAddDiscipline(true);
+            }
+          }
+        ]
+      }));
+      
+      return {
+        id: period.id,
+        type: 'period' as const,
+        label: `${period.period_number}º ${period.period_type === 'year' ? 'Ano' : 'Período'}`,
+        active: period.active,
+        metadata: {
+          count: period.disciplines?.length || 0
+        },
+        children: shiftNodes,
+        actions: [
+          {
+            type: 'toggle',
+            label: period.active ? 'Desativar' : 'Ativar',
+            onClick: async () => {
+              await togglePeriodStatus(period.id, !period.active);
+              if (selectedCourse) {
+                await loadCourseHierarchy(selectedCourse.id);
+              }
+            }
+          },
+          {
+            type: 'delete',
+            label: 'Remover',
+            onClick: () => {
+              setPeriodToDelete(period);
+              setShowDeletePeriod(true);
+            }
+          }
+        ]
+      };
+    });
+  };
+
+  const handleAddPeriod = async (periodNumber: number) => {
+    if (!selectedCourse) return;
+    
+    const periodType = selectedCourse.nivel === 'Graduação' && 
+                       selectedCourse.formacao === 'Bacharelado' 
+                       ? 'year' 
+                       : 'period';
+    
+    await addPeriod(selectedCourse.id, periodNumber, periodType);
+    await loadCourseHierarchy(selectedCourse.id);
+    setShowAddPeriod(false);
+  };
+
+  const handleAddDiscipline = async (disciplineData: { name: string; description?: string }) => {
+    if (!selectedPeriodId || !selectedTurno) return;
+    
+    try {
+      // 1. Criar a disciplina no banco
+      const { data: newDiscipline, error } = await supabase
+        .from('disciplines')
+        .insert({
+          name: disciplineData.name,
+          description: disciplineData.description,
+          group_id: selectedCourse?.group_id
+        })
+        .select()
+        .single();
+      
+      if (error) throw error;
+      
+      // 2. Vincular ao período/turno
+      const { error: linkError } = await supabase
+        .from('course_disciplines')
+        .insert({
+          course_period_id: selectedPeriodId,
+          discipline_id: newDiscipline.id,
+          turno: selectedTurno
+        });
+      
+      if (linkError) throw linkError;
+      
+      toast({
+        title: "Disciplina adicionada",
+        description: `${disciplineData.name} foi adicionada com sucesso`,
+      });
+      
+      // 3. Recarregar hierarquia
+      if (selectedCourse) {
+        await loadCourseHierarchy(selectedCourse.id);
+      }
+      
+      return newDiscipline;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao adicionar disciplina",
+        description: error.message,
+      });
+      throw error;
+    }
+  };
+
+  const handleAddTeacher = async (teacherId: string, role: string) => {
+    if (!selectedDisciplineId) return;
+    
+    try {
+      const { error } = await supabase
+        .from('user_disciplines')
+        .insert({
+          user_id: teacherId,
+          discipline_id: selectedDisciplineId,
+          role,
+          group_id: selectedCourse?.group_id
+        });
+      
+      if (error) throw error;
+      
+      toast({
+        title: "Docente adicionado",
+        description: "Docente vinculado à disciplina com sucesso",
+      });
+      
+      if (selectedCourse) {
+        await loadCourseHierarchy(selectedCourse.id);
+      }
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao adicionar docente",
+        description: error.message,
+      });
+    }
+  };
+
+  const handleConfirmDeletePeriod = async () => {
+    if (!periodToDelete) return;
+    
+    await removePeriod(periodToDelete.id);
+    if (selectedCourse) {
+      await loadCourseHierarchy(selectedCourse.id);
+    }
+    setShowDeletePeriod(false);
+    setPeriodToDelete(null);
+  };
+
+  const handleConfirmDeleteDiscipline = async () => {
+    if (!disciplineToDelete) return;
+    
+    try {
+      // Remover vínculo do curso
+      const { error } = await supabase
+        .from('course_disciplines')
+        .delete()
+        .eq('course_period_id', disciplineToDelete.periodId)
+        .eq('discipline_id', disciplineToDelete.discipline.id);
+      
+      if (error) throw error;
+      
+      toast({
+        title: "Disciplina removida",
+        description: "Disciplina removida do curso com sucesso",
+      });
+      
+      if (selectedCourse) {
+        await loadCourseHierarchy(selectedCourse.id);
+      }
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao remover disciplina",
+        description: error.message,
+      });
+    }
+    
+    setShowDeleteDiscipline(false);
+    setDisciplineToDelete(null);
+  };
+
+  const handleConfirmDeleteTeacher = async () => {
+    if (!teacherToDelete) return;
+    
+    try {
+      const { error } = await supabase
+        .from('user_disciplines')
+        .delete()
+        .eq('id', teacherToDelete.id);
+      
+      if (error) throw error;
+      
+      toast({
+        title: "Docente removido",
+        description: "Docente removido da disciplina com sucesso",
+      });
+      
+      if (selectedCourse) {
+        await loadCourseHierarchy(selectedCourse.id);
+      }
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao remover docente",
+        description: error.message,
+      });
+    }
+    
+    setShowDeleteTeacher(false);
+    setTeacherToDelete(null);
   };
 
   return (
@@ -115,6 +468,50 @@ const Courses: React.FC = () => {
             loading={loading}
           />
         </Card>
+
+        {selectedCourse && showHierarchy && (
+          <Card className="p-6">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-semibold">
+                  Estrutura do Curso: {selectedCourse.name}
+                </h3>
+                <Button
+                  onClick={() => {
+                    setShowHierarchy(false);
+                    setSelectedCourse(null);
+                  }}
+                  variant="outline"
+                  size="sm"
+                >
+                  Fechar
+                </Button>
+              </div>
+              
+              {hierarchyLoading ? (
+                <div className="text-center py-8">Carregando estrutura...</div>
+              ) : (
+                <>
+                  {courseStats && <CourseStatsCards stats={courseStats} loading={hierarchyLoading} />}
+                  
+                  <div className="space-y-2">
+                    {buildHierarchyNodes(hierarchyData).map(node => (
+                      <TreeNode key={node.id} node={node} />
+                    ))}
+                  </div>
+                  
+                  <Button
+                    onClick={() => setShowAddPeriod(true)}
+                    variant="outline"
+                    className="w-full"
+                  >
+                    + Adicionar Período
+                  </Button>
+                </>
+              )}
+            </div>
+          </Card>
+        )}
       </div>
 
       {showCourseForm && (
@@ -135,6 +532,68 @@ const Courses: React.FC = () => {
         onOpenChange={setShowDeleteDialog}
         onDelete={handleConfirmDelete}
         course={selectedCourse}
+      />
+
+      <QuickAddPeriod
+        isOpen={showAddPeriod}
+        onClose={() => setShowAddPeriod(false)}
+        onAdd={handleAddPeriod}
+        periodType={selectedCourse?.nivel === 'Graduação' && selectedCourse?.formacao === 'Bacharelado' ? 'year' : 'period'}
+        existingPeriods={hierarchyData?.periods?.map((p: any) => p.period_number) || []}
+      />
+
+      <QuickAddDiscipline
+        isOpen={showAddDiscipline}
+        onClose={() => {
+          setShowAddDiscipline(false);
+          setSelectedPeriodId(null);
+          setSelectedTurno(null);
+        }}
+        onAdd={handleAddDiscipline}
+        semesterId={selectedPeriodId || ''}
+        groupId={selectedCourse?.group_id || null}
+      />
+
+      <QuickAddTeacher
+        isOpen={showAddTeacher}
+        onClose={() => {
+          setShowAddTeacher(false);
+          setSelectedDisciplineId(null);
+        }}
+        onAdd={handleAddTeacher}
+        disciplineId={selectedDisciplineId || ''}
+        groupId={selectedCourse?.group_id || null}
+      />
+
+      <DeletePeriodDialog
+        open={showDeletePeriod}
+        onOpenChange={setShowDeletePeriod}
+        onConfirm={handleConfirmDeletePeriod}
+        periodNumber={periodToDelete?.period_number || 0}
+        periodType={periodToDelete?.period_type || 'period'}
+      />
+
+      <DeleteDisciplineDialog
+        open={showDeleteDiscipline}
+        onOpenChange={setShowDeleteDiscipline}
+        onDelete={handleConfirmDeleteDiscipline}
+        disciplineData={disciplineToDelete ? {
+          id: disciplineToDelete.discipline.id,
+          name: disciplineToDelete.discipline.name,
+          canDelete: true
+        } : null}
+      />
+
+      <DeleteTeacherDialog
+        open={showDeleteTeacher}
+        onOpenChange={setShowDeleteTeacher}
+        onDelete={handleConfirmDeleteTeacher}
+        teacherData={teacherToDelete ? {
+          id: teacherToDelete.id,
+          name: teacherToDelete.user?.name || '',
+          role: teacherToDelete.role || 'titular',
+          canDelete: true
+        } : null}
       />
     </MainLayout>
   );
