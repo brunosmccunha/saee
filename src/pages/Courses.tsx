@@ -19,6 +19,8 @@ import { QuickAddTeacher } from '@/components/courses/hierarchy/QuickAddTeacher'
 import { DeletePeriodDialog } from '@/components/courses/DeletePeriodDialog';
 import DeleteDisciplineDialog from '@/components/courses/DeleteDisciplineDialog';
 import { DeleteTeacherDialog } from '@/components/courses/DeleteTeacherDialog';
+import { ConfirmAddTeacherToMultipleTurnos } from '@/components/courses/hierarchy/ConfirmAddTeacherToMultipleTurnos';
+import { useUsers } from '@/hooks/useUsers';
 import { HierarchyNode, CourseStats } from '@/types/hierarchy';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -39,6 +41,7 @@ const Courses: React.FC = () => {
   const { groups } = usePermissionGroups();
   const { userGroupId, isGlobalAdmin } = useUserGroup();
   const { toast } = useToast();
+  const { users } = useUsers();
   const [showCourseForm, setShowCourseForm] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
@@ -68,6 +71,10 @@ const Courses: React.FC = () => {
   const [periodToDelete, setPeriodToDelete] = useState<any>(null);
   const [disciplineToDelete, setDisciplineToDelete] = useState<any>(null);
   const [teacherToDelete, setTeacherToDelete] = useState<any>(null);
+
+  // Estados para confirmação de múltiplos turnos
+  const [showConfirmMultipleTurnos, setShowConfirmMultipleTurnos] = useState(false);
+  const [pendingTeacher, setPendingTeacher] = useState<{ teacherId: string; role: string } | null>(null);
 
   const { getFullCourseHierarchy, getCourseStats } = useCourseDisciplines();
 
@@ -156,52 +163,57 @@ const Courses: React.FC = () => {
     if (!hierarchy?.periods) return [];
     
     return hierarchy.periods.map((period: any) => {
-      // Obter todos os turnos do curso
-      const courseTurnos = selectedCourse?.turnos || ['Matutino', 'Vespertino', 'Noturno', 'Integral'];
+      const courseTurnos = selectedCourse?.turnos || [];
       
-      // Agrupar disciplinas por turno
-      const disciplinesByShift: Record<string, any[]> = {};
-      
-      // Inicializar todos os turnos do curso (mesmo vazios)
-      courseTurnos.forEach((turno) => {
-        disciplinesByShift[turno] = [];
-      });
-      
-      // Adicionar disciplinas existentes aos seus turnos
+      // Agrupar disciplinas únicas (sem duplicação por turno)
+      const uniqueDisciplines = new Map();
       period.disciplines?.forEach((cd: any) => {
-        const shift = cd.turno || 'Sem turno';
-        if (!disciplinesByShift[shift]) {
-          disciplinesByShift[shift] = [];
+        if (!uniqueDisciplines.has(cd.discipline.id)) {
+          uniqueDisciplines.set(cd.discipline.id, {
+            ...cd.discipline,
+            teachers: cd.discipline.teachers || []
+          });
         }
-        disciplinesByShift[shift].push(cd);
       });
       
-      // Criar nós de turno (agora sempre haverá nós, mesmo sem disciplinas)
-      const shiftNodes = Object.entries(disciplinesByShift).map(([shift, disciplines]) => ({
-        id: `${period.id}-${shift}`,
-        type: 'shift' as const,
-        label: shift,
-        active: true,
-        metadata: {
-          shift,
-          count: disciplines.length
-        },
-        children: disciplines.map((cd: any) => ({
-          id: cd.discipline.id,
-          type: 'discipline' as const,
-          label: cd.discipline.name,
-          active: cd.discipline.active,
+      // Criar nós de disciplina com turnos como filhos
+      const disciplineNodes = Array.from(uniqueDisciplines.values()).map((discipline: any) => {
+        // Agrupar docentes por turno
+        const teachersByShift: Record<string, any[]> = {};
+        
+        // Inicializar todos os turnos do curso
+        courseTurnos.forEach((turno: string) => {
+          teachersByShift[turno] = [];
+        });
+        
+        // Distribuir docentes pelos turnos
+        discipline.teachers?.forEach((teacher: any) => {
+          const turno = teacher.turno || courseTurnos[0] || 'Todos';
+          if (!teachersByShift[turno]) {
+            teachersByShift[turno] = [];
+          }
+          teachersByShift[turno].push(teacher);
+        });
+        
+        // Criar nós de turno com docentes
+        const shiftNodes = Object.entries(teachersByShift).map(([shift, teachers]) => ({
+          id: `${discipline.id}-${shift}`,
+          type: 'shift' as const,
+          label: shift,
+          active: true,
           metadata: {
-            count: cd.discipline.teachers?.length || 0
+            shift,
+            count: teachers.length
           },
-          children: cd.discipline.teachers?.map((t: any) => ({
+          children: teachers.map((t: any) => ({
             id: t.id,
             type: 'teacher' as const,
             label: t.user.name,
             active: t.active,
             metadata: {
               role: t.role,
-              email: t.user.email
+              email: t.user.email,
+              turno: t.turno
             },
             actions: [
               {
@@ -213,38 +225,41 @@ const Courses: React.FC = () => {
                 }
               }
             ]
-          })) || [],
+          })),
           actions: [
             {
-              type: 'manage',
-              label: 'Gerenciar docentes',
+              type: 'add',
+              label: 'Adicionar docente',
               onClick: () => {
-                setSelectedDisciplineId(cd.discipline.id);
+                setSelectedDisciplineId(discipline.id);
+                setSelectedTurno(shift);
                 setShowAddTeacher(true);
               }
-            },
+            }
+          ]
+        }));
+        
+        return {
+          id: discipline.id,
+          type: 'discipline' as const,
+          label: discipline.name,
+          active: discipline.active,
+          metadata: {
+            count: discipline.teachers?.length || 0
+          },
+          children: shiftNodes,
+          actions: [
             {
               type: 'delete',
-              label: 'Remover',
+              label: 'Remover disciplina',
               onClick: () => {
-                setDisciplineToDelete({ ...cd, periodId: period.id });
+                setDisciplineToDelete({ discipline, periodId: period.id });
                 setShowDeleteDiscipline(true);
               }
             }
           ]
-        })),
-        actions: [
-          {
-            type: 'add',
-            label: 'Adicionar disciplina',
-            onClick: () => {
-              setSelectedPeriodId(period.id);
-              setSelectedTurno(shift);
-              setShowAddDiscipline(true);
-            }
-          }
-        ]
-      }));
+        };
+      });
       
       return {
         id: period.id,
@@ -252,10 +267,18 @@ const Courses: React.FC = () => {
         label: `${period.period_number}º ${period.period_type === 'year' ? 'Ano' : 'Período'}`,
         active: period.active,
         metadata: {
-          count: period.disciplines?.length || 0
+          count: uniqueDisciplines.size
         },
-        children: shiftNodes,
+        children: disciplineNodes,
         actions: [
+          {
+            type: 'add',
+            label: 'Adicionar disciplina',
+            onClick: () => {
+              setSelectedPeriodId(period.id);
+              setShowAddDiscipline(true);
+            }
+          },
           {
             type: 'toggle',
             label: period.active ? 'Desativar' : 'Ativar',
@@ -268,7 +291,7 @@ const Courses: React.FC = () => {
           },
           {
             type: 'delete',
-            label: 'Remover',
+            label: 'Remover período',
             onClick: () => {
               setPeriodToDelete(period);
               setShowDeletePeriod(true);
@@ -294,7 +317,7 @@ const Courses: React.FC = () => {
   };
 
   const handleAddDiscipline = async (disciplineData: { name: string; description?: string }) => {
-    if (!selectedPeriodId || !selectedTurno) return;
+    if (!selectedPeriodId) return;
     
     try {
       // 1. Criar a disciplina no banco
@@ -310,26 +333,28 @@ const Courses: React.FC = () => {
       
       if (error) throw error;
       
-      // 2. Vincular ao período/turno
+      // 2. Vincular ao período (SEM turno)
       const { error: linkError } = await supabase
         .from('course_disciplines')
         .insert({
           course_period_id: selectedPeriodId,
-          discipline_id: newDiscipline.id,
-          turno: selectedTurno
+          discipline_id: newDiscipline.id
         });
       
       if (linkError) throw linkError;
       
       toast({
         title: "Disciplina adicionada",
-        description: `${disciplineData.name} foi adicionada com sucesso`,
+        description: `${disciplineData.name} foi adicionada ao período!`,
       });
       
       // 3. Recarregar hierarquia
       if (selectedCourse) {
         await loadCourseHierarchy(selectedCourse.id);
       }
+      
+      setShowAddDiscipline(false);
+      setSelectedPeriodId(null);
       
       return newDiscipline;
     } catch (error: any) {
@@ -343,28 +368,51 @@ const Courses: React.FC = () => {
   };
 
   const handleAddTeacher = async (teacherId: string, role: string) => {
-    if (!selectedDisciplineId) return;
+    if (!selectedDisciplineId || !selectedCourse) return;
     
+    const courseTurnos = selectedCourse.turnos || [];
+    
+    // Se o curso tem múltiplos turnos, perguntar ao usuário
+    if (courseTurnos.length > 1) {
+      setPendingTeacher({ teacherId, role });
+      setShowConfirmMultipleTurnos(true);
+    } else {
+      // Se tem apenas um turno ou nenhum, adicionar diretamente
+      await addTeacherToTurnos(courseTurnos.length > 0 ? [courseTurnos[0]] : [selectedTurno || ''], teacherId, role);
+    }
+  };
+
+  const addTeacherToTurnos = async (turnos: string[], teacherId: string, role: string) => {
     try {
+      // Inserir um registro para cada turno selecionado
+      const inserts = turnos.map(turno => ({
+        user_id: teacherId,
+        discipline_id: selectedDisciplineId,
+        role,
+        turno,
+        group_id: selectedCourse?.group_id
+      }));
+      
       const { error } = await supabase
         .from('user_disciplines')
-        .insert({
-          user_id: teacherId,
-          discipline_id: selectedDisciplineId,
-          role,
-          group_id: selectedCourse?.group_id
-        });
+        .insert(inserts);
       
       if (error) throw error;
-      
-      toast({
-        title: "Docente adicionado",
-        description: "Docente vinculado à disciplina com sucesso",
-      });
       
       if (selectedCourse) {
         await loadCourseHierarchy(selectedCourse.id);
       }
+      
+      toast({
+        title: "Docente adicionado",
+        description: `Docente adicionado em ${turnos.length} turno(s)!`,
+      });
+      
+      setShowAddTeacher(false);
+      setSelectedDisciplineId(null);
+      setSelectedTurno(null);
+      setShowConfirmMultipleTurnos(false);
+      setPendingTeacher(null);
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -389,12 +437,12 @@ const Courses: React.FC = () => {
     if (!disciplineToDelete) return;
     
     try {
-      // Remover vínculo do curso
+      // Remover vínculo do curso (agora por discipline.id)
       const { error } = await supabase
         .from('course_disciplines')
         .delete()
         .eq('course_period_id', disciplineToDelete.periodId)
-        .eq('discipline_id', disciplineToDelete.discipline.id);
+        .eq('discipline_id', disciplineToDelete.discipline?.id || disciplineToDelete.id);
       
       if (error) throw error;
       
@@ -557,7 +605,6 @@ const Courses: React.FC = () => {
         onClose={() => {
           setShowAddDiscipline(false);
           setSelectedPeriodId(null);
-          setSelectedTurno(null);
         }}
         onAdd={handleAddDiscipline}
         semesterId={selectedPeriodId || ''}
@@ -604,6 +651,25 @@ const Courses: React.FC = () => {
           role: teacherToDelete.role || 'titular',
           canDelete: true
         } : null}
+      />
+
+      <ConfirmAddTeacherToMultipleTurnos
+        open={showConfirmMultipleTurnos}
+        onClose={() => {
+          setShowConfirmMultipleTurnos(false);
+          setPendingTeacher(null);
+        }}
+        onConfirm={(selectedTurnos) => {
+          if (pendingTeacher) {
+            addTeacherToTurnos(selectedTurnos, pendingTeacher.teacherId, pendingTeacher.role);
+          }
+        }}
+        teacherName={users.find(u => u.id === pendingTeacher?.teacherId)?.name || ''}
+        disciplineName={hierarchyData?.periods
+          ?.flatMap((p: any) => p.disciplines || [])
+          .find((d: any) => d.discipline.id === selectedDisciplineId)?.discipline.name || ''}
+        currentTurno={selectedTurno || selectedCourse?.turnos?.[0] || ''}
+        otherTurnos={selectedCourse?.turnos?.filter(t => t !== (selectedTurno || selectedCourse?.turnos?.[0])) || []}
       />
     </MainLayout>
   );

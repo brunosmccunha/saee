@@ -121,7 +121,6 @@ export const useCourseDisciplines = () => {
             period_type,
             active,
             disciplines:course_disciplines(
-              turno,
               discipline:disciplines(
                 id,
                 name,
@@ -130,6 +129,7 @@ export const useCourseDisciplines = () => {
                   id,
                   role,
                   active,
+                  turno,
                   user:users(id, name, email)
                 )
               )

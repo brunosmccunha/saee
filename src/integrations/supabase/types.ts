@@ -20,21 +20,18 @@ export type Database = {
           created_at: string
           discipline_id: string
           id: string
-          turno: string | null
         }
         Insert: {
           course_period_id?: string | null
           created_at?: string
           discipline_id: string
           id?: string
-          turno?: string | null
         }
         Update: {
           course_period_id?: string | null
           created_at?: string
           discipline_id?: string
           id?: string
-          turno?: string | null
         }
         Relationships: [
           {
@@ -813,6 +810,7 @@ export type Database = {
           group_id: string | null
           id: string
           role: string
+          turno: string | null
           user_id: string | null
         }
         Insert: {
@@ -822,6 +820,7 @@ export type Database = {
           group_id?: string | null
           id?: string
           role?: string
+          turno?: string | null
           user_id?: string | null
         }
         Update: {
@@ -831,6 +830,7 @@ export type Database = {
           group_id?: string | null
           id?: string
           role?: string
+          turno?: string | null
           user_id?: string | null
         }
         Relationships: [
