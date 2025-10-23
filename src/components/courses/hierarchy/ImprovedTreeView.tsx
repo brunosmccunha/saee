@@ -20,7 +20,7 @@ interface ImprovedTreeViewProps {
   onToggleDisciplineStatus?: (id: string, active: boolean) => void;
   onRemoveYear?: (id: string) => void;
   onRemoveSemester?: (id: string) => void;
-  onRemoveDiscipline?: (disciplineId: string, semesterId: string) => void;
+  onRemoveDiscipline?: (disciplineId: string, semesterId: string, turno: string) => void;
   onToggleTeacherStatus?: (teacherId: string, disciplineId: string, active: boolean) => void;
   onRemoveTeacher?: (teacherId: string, disciplineId: string) => void;
   onEditTeacher?: (teacher: DisciplineTeacher, disciplineId: string) => void;
@@ -103,7 +103,7 @@ export const ImprovedTreeView: React.FC<ImprovedTreeViewProps> = ({
   };
 
   const getDisciplinesForTurno = (semester: CourseSemester, turno: string) => {
-    return semester.disciplines?.filter(d => d.active) || [];
+    return semester.disciplines?.filter(d => d.turno === turno) || [];
   };
 
   const getTurnoLabel = (turno: string) => {
@@ -437,7 +437,7 @@ export const ImprovedTreeView: React.FC<ImprovedTreeViewProps> = ({
                                             <Button
                                               size="sm"
                                               variant="ghost"
-                                              onClick={() => onRemoveDiscipline(discipline.id, semester.id)}
+                                              onClick={() => onRemoveDiscipline(discipline.id, semester.id, turno)}
                                               className="h-6 w-6 p-0 text-destructive"
                                             >
                                               <Trash2 className="h-3 w-3" />

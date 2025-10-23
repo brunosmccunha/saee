@@ -21,14 +21,14 @@ interface Teacher {
   user: {
     id: string;
     name: string;
-    email: string;
+    identifier: string;
   };
 }
 
 interface User {
   id: string;
   name: string;
-  email: string;
+  identifier: string;
   type: string;
 }
 
@@ -58,7 +58,7 @@ const DisciplineTeachersManager: React.FC<DisciplineTeachersManagerProps> = ({
           user_id,
           role,
           active,
-          user:users(id, name, email)
+          user:users(id, name, identifier)
         `)
         .eq('discipline_id', disciplineId);
 
@@ -197,7 +197,7 @@ const DisciplineTeachersManager: React.FC<DisciplineTeachersManagerProps> = ({
           user_id,
           role,
           active,
-          user:users(id, name, email)
+          user:users(id, name, identifier)
         `)
         .single();
 
@@ -297,7 +297,10 @@ const DisciplineTeachersManager: React.FC<DisciplineTeachersManagerProps> = ({
                 <SelectContent>
                   {availableUsersFiltered.map((user) => (
                     <SelectItem key={user.id} value={user.id}>
-                      {user.name} ({user.email})
+                      <div className="flex flex-col">
+                        <span className="font-medium truncate">{user.name}</span>
+                        <span className="text-sm text-muted-foreground truncate">Matrícula: {user.identifier}</span>
+                      </div>
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -335,14 +338,14 @@ const DisciplineTeachersManager: React.FC<DisciplineTeachersManagerProps> = ({
                   key={teacher.id}
                   className="flex items-center justify-between p-3 border rounded-lg"
                 >
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium">{teacher.user.name}</span>
-                      <span className="text-sm text-muted-foreground">({teacher.user.email})</span>
-                      <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-medium truncate">{teacher.user.name}</span>
+                      <span className="text-sm text-muted-foreground truncate">Matrícula: {teacher.user.identifier}</span>
+                      <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded whitespace-nowrap">
                         {teacher.role === 'titular' ? 'Titular' : 'Substituto'}
                       </span>
-                      <span className={`text-xs px-2 py-1 rounded ${
+                      <span className={`text-xs px-2 py-1 rounded whitespace-nowrap ${
                         teacher.active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
                       }`}>
                         {teacher.active ? 'Ativo' : 'Inativo'}

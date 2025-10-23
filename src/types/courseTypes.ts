@@ -52,6 +52,7 @@ export interface Discipline {
   group_id: string | null;
   created_at: string;
   updated_at: string;
+  turno?: string;
   teachers?: DisciplineTeacher[];
 }
 
@@ -65,6 +66,7 @@ export interface DisciplineTeacher {
     id: string;
     name: string;
     email: string;
+    identifier: string;
   };
 }
 

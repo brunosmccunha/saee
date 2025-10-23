@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils';
 interface Teacher {
   id: string;
   name: string;
-  email: string;
+  identifier: string;
 }
 
 interface QuickAddTeacherProps {
@@ -74,7 +74,7 @@ export const QuickAddTeacher: React.FC<QuickAddTeacherProps> = ({
         .select(`
           id,
           name,
-          email,
+          identifier,
           user_profiles!inner(
             profile_id,
             profiles!inner(
@@ -101,7 +101,7 @@ export const QuickAddTeacher: React.FC<QuickAddTeacherProps> = ({
         .map(t => ({
           id: t.id,
           name: t.name,
-          email: t.email
+          identifier: t.identifier
         }));
         
       setTeachers(availableTeachers);
@@ -170,9 +170,11 @@ export const QuickAddTeacher: React.FC<QuickAddTeacherProps> = ({
                   className="w-full justify-between"
                   disabled={loading}
                 >
-                  {selectedTeacher
-                    ? `${selectedTeacher.name} (${selectedTeacher.email})`
-                    : "Selecione um docente..."}
+                  <span className="truncate">
+                    {selectedTeacher
+                      ? `${selectedTeacher.name} (${selectedTeacher.identifier})`
+                      : "Selecione um docente..."}
+                  </span>
                   <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
               </PopoverTrigger>
@@ -187,7 +189,7 @@ export const QuickAddTeacher: React.FC<QuickAddTeacherProps> = ({
                       {!loading && teachers.map((teacher) => (
                         <CommandItem
                           key={teacher.id}
-                          value={`${teacher.name} ${teacher.email}`}
+                          value={`${teacher.name} ${teacher.identifier}`}
                           onSelect={() => {
                             setSelectedTeacherId(teacher.id);
                             setOpen(false);
@@ -199,7 +201,10 @@ export const QuickAddTeacher: React.FC<QuickAddTeacherProps> = ({
                               selectedTeacherId === teacher.id ? "opacity-100" : "opacity-0"
                             )}
                           />
-                          {teacher.name} ({teacher.email})
+                          <div className="flex-1 min-w-0">
+                            <p className="font-medium truncate">{teacher.name}</p>
+                            <p className="text-sm text-muted-foreground truncate">Matrícula: {teacher.identifier}</p>
+                          </div>
                         </CommandItem>
                       ))}
                     </CommandGroup>

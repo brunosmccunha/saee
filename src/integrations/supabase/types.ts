@@ -20,18 +20,21 @@ export type Database = {
           created_at: string
           discipline_id: string
           id: string
+          turno: string | null
         }
         Insert: {
           course_semester_id?: string | null
           created_at?: string
           discipline_id: string
           id?: string
+          turno?: string | null
         }
         Update: {
           course_semester_id?: string | null
           created_at?: string
           discipline_id?: string
           id?: string
+          turno?: string | null
         }
         Relationships: [
           {

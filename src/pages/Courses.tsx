@@ -225,11 +225,11 @@ const Courses: React.FC = () => {
     setShowDeleteSemester(true);
   };
 
-  const handleRemoveDisciplineClick = async (disciplineId: string, semesterId: string) => {
+  const handleRemoveDisciplineClick = async (disciplineId: string, semesterId: string, turno: string) => {
     let discipline: Discipline | undefined;
     selectedCourse?.years?.forEach(y => {
       y.semesters?.forEach(s => {
-        const found = s.disciplines?.find(d => d.id === disciplineId);
+        const found = s.disciplines?.find(d => d.id === disciplineId && d.turno === turno);
         if (found) discipline = found;
       });
     });
@@ -238,7 +238,7 @@ const Courses: React.FC = () => {
     
     const canDelete = await canDeleteDiscipline(disciplineId);
     setDeleteDisciplineData({ 
-      id: `${disciplineId}_${semesterId}`, 
+      id: `${disciplineId}_${semesterId}_${turno}`, 
       name: discipline.name, 
       canDelete 
     });
@@ -284,14 +284,19 @@ const Courses: React.FC = () => {
   const handleConfirmDeleteDiscipline = async () => {
     if (!deleteDisciplineData) return;
     
-    const [disciplineId, semesterId] = deleteDisciplineData.id.split('_');
+    const parts = deleteDisciplineData.id.split('_');
+    const disciplineId = parts[0];
+    const semesterId = parts[1];
+    const turno = parts[2];
     
     if (deleteDisciplineData.canDelete) {
+      // Deletar apenas o vínculo course_disciplines específico deste turno
       const { error } = await supabase
         .from('course_disciplines')
         .delete()
         .eq('discipline_id', disciplineId)
-        .eq('course_semester_id', semesterId);
+        .eq('course_semester_id', semesterId)
+        .eq('turno', turno);
       
       if (error) {
         toast({
@@ -300,8 +305,23 @@ const Courses: React.FC = () => {
           description: error.message
         });
       } else {
+        // Verificar se ainda existem vínculos desta disciplina em outros turnos
+        const { data: remainingLinks } = await supabase
+          .from('course_disciplines')
+          .select('id')
+          .eq('discipline_id', disciplineId);
+        
+        // Se não houver mais vínculos, deletar a disciplina também
+        if (!remainingLinks || remainingLinks.length === 0) {
+          await supabase
+            .from('disciplines')
+            .delete()
+            .eq('id', disciplineId);
+        }
+        
         toast({
-          title: "Disciplina removida com sucesso"
+          title: "Disciplina removida com sucesso",
+          description: `Disciplina removida do turno ${turno}`
         });
       }
     } else {
@@ -376,6 +396,13 @@ const Courses: React.FC = () => {
   ) => {
     if (!selectedCourse) return;
     
+    // Buscar o semestre para obter os turnos
+    const semester = selectedCourse?.years
+      ?.flatMap(y => y.semesters || [])
+      .find(s => s.id === addDisciplineSemesterId);
+    
+    const turnosToAdd = targetTurnos || semester?.turno || [];
+    
     // 1. Criar disciplina
     const { data: newDiscipline, error: disciplineError } = await supabase
       .from('disciplines')
@@ -390,15 +417,16 @@ const Courses: React.FC = () => {
     
     if (disciplineError) throw disciplineError;
     
-    // 2. Associar ao semestre
-    // Se targetTurnos foi fornecido, estamos adicionando apenas para turnos específicos
-    // Caso contrário, adiciona normalmente ao semestre
+    // 2. Inserir um registro em course_disciplines para cada turno
+    const courseDisciplines = turnosToAdd.map(turno => ({
+      course_semester_id: addDisciplineSemesterId,
+      discipline_id: newDiscipline.id,
+      turno: turno
+    }));
+    
     const { error: linkError } = await supabase
       .from('course_disciplines')
-      .insert({
-        course_semester_id: addDisciplineSemesterId,
-        discipline_id: newDiscipline.id
-      });
+      .insert(courseDisciplines);
     
     if (linkError) throw linkError;
     
