@@ -97,6 +97,7 @@ export const TreeNode: React.FC<TreeNodeProps> = ({ node, level = 0, onNodeClick
 
         {node.actions && node.actions.length > 0 && (
           <QuickActions
+            onAdd={node.actions.find(a => a.type === 'add')?.onClick}
             onEdit={node.actions.find(a => a.type === 'edit')?.onClick}
             onDelete={node.actions.find(a => a.type === 'delete')?.onClick}
             onToggle={node.actions.find(a => a.type === 'toggle')?.onClick}

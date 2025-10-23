@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { Pencil, Trash, Power, PowerOff, Settings } from 'lucide-react';
+import { Plus, Pencil, Trash, Power, PowerOff, Settings } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,6 +10,7 @@ import {
 import { MoreVertical } from 'lucide-react';
 
 interface QuickActionsProps {
+  onAdd?: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
   onToggle?: () => void;
@@ -19,6 +20,7 @@ interface QuickActionsProps {
 }
 
 export const QuickActions: React.FC<QuickActionsProps> = ({
+  onAdd,
   onEdit,
   onDelete,
   onToggle,
@@ -35,6 +37,12 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          {onAdd && (
+            <DropdownMenuItem onClick={onAdd}>
+              <Plus className="h-4 w-4 mr-2" />
+              Adicionar
+            </DropdownMenuItem>
+          )}
           {onEdit && (
             <DropdownMenuItem onClick={onEdit}>
               <Pencil className="h-4 w-4 mr-2" />
@@ -75,6 +83,12 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
 
   return (
     <div className="flex items-center gap-1">
+      {onAdd && (
+        <Button variant="outline" size="sm" onClick={onAdd}>
+          <Plus className="h-4 w-4 mr-2" />
+          Adicionar Disciplina
+        </Button>
+      )}
       {onEdit && (
         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onEdit}>
           <Pencil className="h-4 w-4" />
