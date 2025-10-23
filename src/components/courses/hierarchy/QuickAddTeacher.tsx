@@ -5,7 +5,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from '@/components/ui/command';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Check, ChevronsUpDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -154,31 +154,33 @@ export const QuickAddTeacher: React.FC<QuickAddTeacherProps> = ({
               <PopoverContent className="w-full p-0">
                 <Command>
                   <CommandInput placeholder="Buscar docente..." />
-                  <CommandEmpty>
-                    {loading ? "Carregando..." : "Nenhum docente disponível."}
-                  </CommandEmpty>
-                  {!loading && teachers.length > 0 && (
-                    <CommandGroup className="max-h-64 overflow-auto">
-                      {teachers.map((teacher) => (
-                        <CommandItem
-                          key={teacher.id}
-                          value={`${teacher.name} ${teacher.email}`}
-                          onSelect={() => {
-                            setSelectedTeacherId(teacher.id);
-                            setOpen(false);
-                          }}
-                        >
-                          <Check
-                            className={cn(
-                              "mr-2 h-4 w-4",
-                              selectedTeacherId === teacher.id ? "opacity-100" : "opacity-0"
-                            )}
-                          />
-                          {teacher.name} ({teacher.email})
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  )}
+                  <CommandList>
+                    <CommandEmpty>
+                      {loading ? "Carregando..." : "Nenhum docente disponível."}
+                    </CommandEmpty>
+                    {!loading && teachers.length > 0 && (
+                      <CommandGroup className="max-h-64 overflow-auto">
+                        {teachers.map((teacher) => (
+                          <CommandItem
+                            key={teacher.id}
+                            value={`${teacher.name} ${teacher.email}`}
+                            onSelect={() => {
+                              setSelectedTeacherId(teacher.id);
+                              setOpen(false);
+                            }}
+                          >
+                            <Check
+                              className={cn(
+                                "mr-2 h-4 w-4",
+                                selectedTeacherId === teacher.id ? "opacity-100" : "opacity-0"
+                              )}
+                            />
+                            {teacher.name} ({teacher.email})
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    )}
+                  </CommandList>
                 </Command>
               </PopoverContent>
             </Popover>
