@@ -362,7 +362,7 @@ export const ImprovedTreeView: React.FC<ImprovedTreeViewProps> = ({
 
                                         {discipline.teachers && discipline.teachers.length > 0 && (
                                           <Badge variant="outline" className="text-xs">
-                                            {discipline.teachers.length} docentes
+                                            {discipline.teachers.length} docente{discipline.teachers.length > 1 ? 's' : ''}
                                           </Badge>
                                         )}
 
@@ -410,6 +410,26 @@ export const ImprovedTreeView: React.FC<ImprovedTreeViewProps> = ({
                                             </Button>
                                           )}
                                         </div>
+
+                                        {/* Lista de docentes da disciplina */}
+                                        {discipline.teachers && discipline.teachers.length > 0 && (
+                                          <div className="ml-10 mt-1 space-y-1">
+                                            {discipline.teachers
+                                              .filter((teacher: any) => teacher.user)
+                                              .map((teacher: any) => (
+                                                <div 
+                                                  key={teacher.id}
+                                                  className="flex items-center gap-2 p-1.5 rounded text-xs text-muted-foreground"
+                                                >
+                                                  <GraduationCap className="h-3 w-3" />
+                                                  <span>{teacher.user.name}</span>
+                                                  <Badge variant="secondary" className="text-xs ml-auto">
+                                                    {teacher.role === 'titular' ? 'Titular' : 'Substituto'}
+                                                  </Badge>
+                                                </div>
+                                              ))}
+                                          </div>
+                                        )}
                                       </div>
                                     ))}
                                   </div>

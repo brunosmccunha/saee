@@ -47,11 +47,21 @@ export const QuickAddTeacher: React.FC<QuickAddTeacherProps> = ({
       setRole('titular');
       setOpen(false);
     }
-  }, [isOpen, groupId]);
+  }, [isOpen, groupId, disciplineId]);
 
   const fetchTeachers = async () => {
     setLoading(true);
+    setTeachers([]);
     try {
+      // Buscar docentes já atribuídos a esta disciplina
+      const { data: existingTeachers } = await supabase
+        .from('user_disciplines')
+        .select('user_id')
+        .eq('discipline_id', disciplineId);
+      
+      const existingIds = existingTeachers?.map(t => t.user_id) || [];
+      
+      // Buscar todos os docentes
       const { data, error } = await supabase
         .from('users')
         .select('id, name, email')
@@ -59,13 +69,17 @@ export const QuickAddTeacher: React.FC<QuickAddTeacherProps> = ({
         .order('name');
 
       if (error) throw error;
-      setTeachers(data || []);
+      
+      // Filtrar docentes que já estão na disciplina
+      const availableTeachers = (data || []).filter(t => !existingIds.includes(t.id));
+      setTeachers(availableTeachers);
     } catch (error) {
       toast({
         variant: "destructive",
         title: "Erro ao carregar docentes",
         description: error instanceof Error ? error.message : "Ocorreu um erro."
       });
+      setTeachers([]);
     } finally {
       setLoading(false);
     }
@@ -134,9 +148,9 @@ export const QuickAddTeacher: React.FC<QuickAddTeacherProps> = ({
                 <Command>
                   <CommandInput placeholder="Buscar docente..." />
                   <CommandEmpty>
-                    {loading ? "Carregando..." : "Nenhum docente encontrado."}
+                    {loading ? "Carregando..." : "Nenhum docente disponível."}
                   </CommandEmpty>
-                  {loading ? null : (
+                  {!loading && teachers.length > 0 && (
                     <CommandGroup className="max-h-64 overflow-auto">
                       {teachers.map((teacher) => (
                         <CommandItem
