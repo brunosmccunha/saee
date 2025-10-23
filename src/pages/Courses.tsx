@@ -77,6 +77,7 @@ const Courses: React.FC = () => {
   // Estados para confirmação de múltiplos turnos
   const [showConfirmMultipleTurnos, setShowConfirmMultipleTurnos] = useState(false);
   const [pendingTeacher, setPendingTeacher] = useState<{ teacherId: string; role: string; disciplineId: string } | null>(null);
+  const [availableTurnos, setAvailableTurnos] = useState<string[]>([]);
 
   const { getFullCourseHierarchy, getCourseStats } = useCourseDisciplines();
 
@@ -380,15 +381,30 @@ const Courses: React.FC = () => {
     const currentDisciplineId = selectedDisciplineId;
     const currentTurno = selectedTurno;
     
-    // Filtrar apenas turnos diferentes do atual
-    const otherTurnos = courseTurnos.filter(t => t !== currentTurno);
+    // Buscar turnos onde o docente já está cadastrado nesta disciplina
+    const { data: existingBonds } = await supabase
+      .from('user_disciplines')
+      .select('turno')
+      .eq('user_id', teacherId)
+      .eq('discipline_id', currentDisciplineId)
+      .eq('active', true);
+    
+    const existingTurnos = existingBonds?.map(b => b.turno) || [];
+    
+    // Filtrar apenas turnos onde o docente NÃO está cadastrado (exceto o atual)
+    const available = courseTurnos.filter(t => 
+      t !== currentTurno && !existingTurnos.includes(t)
+    );
+    
+    // Salvar no estado
+    setAvailableTurnos(available);
     
     // Se há outros turnos disponíveis, perguntar ao usuário
-    if (otherTurnos.length > 0) {
+    if (available.length > 0) {
       setPendingTeacher({ teacherId, role, disciplineId: currentDisciplineId });
       setShowConfirmMultipleTurnos(true);
     } else {
-      // Se não há outros turnos, adicionar apenas no turno atual
+      // Se não há outros turnos disponíveis, adicionar apenas no turno atual
       await addTeacherToTurnos(
         [currentTurno || ''], 
         teacherId, 
@@ -714,7 +730,7 @@ const Courses: React.FC = () => {
         disciplineName={hierarchyData?.periods
           ?.flatMap((p: any) => p.disciplines || [])
           .find((d: any) => d.discipline.id === selectedDisciplineId)?.discipline.name || ''}
-        courseTurnos={selectedCourse?.turnos?.filter(t => t !== selectedTurno) || []}
+        courseTurnos={availableTurnos}
         currentTurno={selectedTurno || ''}
       />
     </MainLayout>
