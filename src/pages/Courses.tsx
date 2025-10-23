@@ -332,7 +332,7 @@ const Courses: React.FC = () => {
       <div className="space-y-4 sm:space-y-6">
         <CoursesHeader onAddClick={handleAddCourse} />
 
-        <div className="grid grid-cols-1 lg:grid-cols-[60%_40%] gap-4">
+        <div className="space-y-4">
           {/* Coluna Esquerda: Lista de Cursos */}
           <Card className="p-4 sm:p-6">
             <CoursesFilters

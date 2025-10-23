@@ -42,6 +42,10 @@ export const QuickAddTeacher: React.FC<QuickAddTeacherProps> = ({
   useEffect(() => {
     if (isOpen) {
       fetchTeachers();
+    } else {
+      setSelectedTeacherId('');
+      setRole('titular');
+      setOpen(false);
     }
   }, [isOpen, groupId]);
 
@@ -129,27 +133,31 @@ export const QuickAddTeacher: React.FC<QuickAddTeacherProps> = ({
               <PopoverContent className="w-full p-0">
                 <Command>
                   <CommandInput placeholder="Buscar docente..." />
-                  <CommandEmpty>Nenhum docente encontrado.</CommandEmpty>
-                  <CommandGroup className="max-h-64 overflow-auto">
-                    {teachers.map((teacher) => (
-                      <CommandItem
-                        key={teacher.id}
-                        value={`${teacher.name} ${teacher.email}`}
-                        onSelect={() => {
-                          setSelectedTeacherId(teacher.id);
-                          setOpen(false);
-                        }}
-                      >
-                        <Check
-                          className={cn(
-                            "mr-2 h-4 w-4",
-                            selectedTeacherId === teacher.id ? "opacity-100" : "opacity-0"
-                          )}
-                        />
-                        {teacher.name} ({teacher.email})
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
+                  <CommandEmpty>
+                    {loading ? "Carregando..." : "Nenhum docente encontrado."}
+                  </CommandEmpty>
+                  {loading ? null : (
+                    <CommandGroup className="max-h-64 overflow-auto">
+                      {teachers.map((teacher) => (
+                        <CommandItem
+                          key={teacher.id}
+                          value={`${teacher.name} ${teacher.email}`}
+                          onSelect={() => {
+                            setSelectedTeacherId(teacher.id);
+                            setOpen(false);
+                          }}
+                        >
+                          <Check
+                            className={cn(
+                              "mr-2 h-4 w-4",
+                              selectedTeacherId === teacher.id ? "opacity-100" : "opacity-0"
+                            )}
+                          />
+                          {teacher.name} ({teacher.email})
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  )}
                 </Command>
               </PopoverContent>
             </Popover>
