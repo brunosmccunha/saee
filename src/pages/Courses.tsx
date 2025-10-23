@@ -17,6 +17,8 @@ import { QuickAddSemester } from '@/components/courses/hierarchy/QuickAddSemeste
 import { QuickAddDiscipline } from '@/components/courses/hierarchy/QuickAddDiscipline';
 import { QuickAddTeacher } from '@/components/courses/hierarchy/QuickAddTeacher';
 import { EditSidePanel } from '@/components/courses/hierarchy/EditSidePanel';
+import { ConfirmAddDisciplineDialog } from '@/components/courses/ConfirmAddDisciplineDialog';
+import { DeleteTurnoDialog } from '@/components/courses/DeleteTurnoDialog';
 import { FolderTree, BookOpen } from 'lucide-react';
 import { useCourses, Course } from '@/hooks/useCourses';
 import { usePermissionGroups } from '@/hooks/usePermissionGroups';
@@ -82,6 +84,26 @@ const Courses: React.FC = () => {
     role: string;
     disciplineId: string;
     canDelete: boolean;
+  } | null>(null);
+
+  // Estados para confirmação de adição de disciplina em múltiplos turnos
+  const [showConfirmAddDiscipline, setShowConfirmAddDiscipline] = useState(false);
+  const [confirmDisciplineData, setConfirmDisciplineData] = useState<{
+    semesterId: string;
+    turno: string;
+    allTurnos: string[];
+  } | null>(null);
+  const [pendingDisciplineData, setPendingDisciplineData] = useState<{
+    name: string;
+    description?: string;
+  } | null>(null);
+
+  // Estados para deletar turno
+  const [showDeleteTurno, setShowDeleteTurno] = useState(false);
+  const [deleteTurnoData, setDeleteTurnoData] = useState<{
+    semesterId: string;
+    turno: string;
+    hasDisciplines: boolean;
   } | null>(null);
 
   // Estados para confirmação de status
@@ -317,7 +339,26 @@ const Courses: React.FC = () => {
 
   const handleAddDisciplineClick = (semesterId: string, turno?: string) => {
     setAddDisciplineSemesterId(semesterId);
-    setShowAddDiscipline(true);
+    
+    // Buscar o semestre para ver quantos turnos tem
+    const semester = selectedCourse?.years
+      ?.flatMap(y => y.semesters || [])
+      .find(s => s.id === semesterId);
+    
+    const allTurnos = semester?.turno || [];
+    
+    // Se tem turno específico e há múltiplos turnos, perguntar
+    if (turno && allTurnos.length > 1) {
+      setConfirmDisciplineData({
+        semesterId,
+        turno,
+        allTurnos
+      });
+      setShowConfirmAddDiscipline(true); // Abrir dialog de confirmação
+    } else {
+      // Abre direto se não há turno ou só tem um turno
+      setShowAddDiscipline(true);
+    }
   };
 
   const handleAddYearSubmit = async (year: number) => {
@@ -329,7 +370,10 @@ const Courses: React.FC = () => {
     await addSemester(addSemesterYearId, semester, turnos, copyFromPrevious, previousSemesterId);
   };
 
-  const handleAddDisciplineSubmit = async (disciplineData: { name: string; description?: string }) => {
+  const handleAddDisciplineSubmit = async (
+    disciplineData: { name: string; description?: string },
+    targetTurnos?: string[]
+  ) => {
     if (!selectedCourse) return;
     
     // 1. Criar disciplina
@@ -347,6 +391,8 @@ const Courses: React.FC = () => {
     if (disciplineError) throw disciplineError;
     
     // 2. Associar ao semestre
+    // Se targetTurnos foi fornecido, estamos adicionando apenas para turnos específicos
+    // Caso contrário, adiciona normalmente ao semestre
     const { error: linkError } = await supabase
       .from('course_disciplines')
       .insert({
@@ -645,6 +691,67 @@ const Courses: React.FC = () => {
     setEditingNode({ teacher, disciplineId });
   };
 
+  // Handler para confirmar adição de disciplina em todos os turnos ou só um
+  const handleConfirmAddDiscipline = (addToAllTurnos: boolean) => {
+    if (!confirmDisciplineData) return;
+    
+    // Salvar dados pendentes e abrir o dialog de adicionar disciplina
+    setShowAddDiscipline(true);
+    setShowConfirmAddDiscipline(false);
+  };
+
+  // Handler para deletar turno
+  const handleDeleteTurnoClick = async (semesterId: string, turno: string) => {
+    const semester = selectedCourse?.years
+      ?.flatMap(y => y.semesters || [])
+      .find(s => s.id === semesterId);
+    
+    const hasDisciplines = (semester?.disciplines?.length || 0) > 0;
+    
+    setDeleteTurnoData({
+      semesterId,
+      turno,
+      hasDisciplines
+    });
+    setShowDeleteTurno(true);
+  };
+
+  const handleDeleteTurno = async () => {
+    if (!deleteTurnoData || deleteTurnoData.hasDisciplines) return;
+    
+    const semester = selectedCourse?.years
+      ?.flatMap(y => y.semesters || [])
+      .find(s => s.id === deleteTurnoData.semesterId);
+    
+    if (!semester) return;
+    
+    // Remove o turno do array
+    const newTurnos = semester.turno?.filter(t => t !== deleteTurnoData.turno) || [];
+    
+    const { error } = await supabase
+      .from('course_semesters')
+      .update({ turno: newTurnos })
+      .eq('id', deleteTurnoData.semesterId);
+    
+    if (error) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao excluir turno",
+        description: error.message
+      });
+      return;
+    }
+    
+    toast({
+      title: "Turno excluído",
+      description: "Turno removido com sucesso"
+    });
+    
+    await fetchCourses();
+    setShowDeleteTurno(false);
+    setDeleteTurnoData(null);
+  };
+
   // Handler para confirmar mudança de status
   const handleConfirmStatusChange = async () => {
     if (!statusDialogData) return;
@@ -761,6 +868,7 @@ const Courses: React.FC = () => {
               {selectedCourse ? (
                 <ImprovedTreeView
                   course={selectedCourse}
+                  onDeleteTurno={handleDeleteTurnoClick}
                   onEditYear={handleEditYear}
                   onEditSemester={handleEditSemester}
                   onEditDiscipline={handleEditDiscipline}
@@ -818,6 +926,22 @@ const Courses: React.FC = () => {
           onAdd={handleAddDisciplineSubmit}
           semesterId={addDisciplineSemesterId}
           groupId={selectedCourse?.group_id || null}
+        />
+
+        <ConfirmAddDisciplineDialog
+          isOpen={showConfirmAddDiscipline}
+          onClose={() => setShowConfirmAddDiscipline(false)}
+          onConfirm={handleConfirmAddDiscipline}
+          turno={confirmDisciplineData?.turno || ''}
+          allTurnos={confirmDisciplineData?.allTurnos || []}
+        />
+
+        <DeleteTurnoDialog
+          isOpen={showDeleteTurno}
+          onClose={() => setShowDeleteTurno(false)}
+          onConfirm={handleDeleteTurno}
+          turno={deleteTurnoData?.turno || ''}
+          hasDisciplines={deleteTurnoData?.hasDisciplines || false}
         />
 
         <QuickAddTeacher

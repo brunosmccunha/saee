@@ -24,6 +24,7 @@ interface ImprovedTreeViewProps {
   onToggleTeacherStatus?: (teacherId: string, disciplineId: string, active: boolean) => void;
   onRemoveTeacher?: (teacherId: string, disciplineId: string) => void;
   onEditTeacher?: (teacher: DisciplineTeacher, disciplineId: string) => void;
+  onDeleteTurno?: (semesterId: string, turno: string) => void;
 }
 
 export const ImprovedTreeView: React.FC<ImprovedTreeViewProps> = ({
@@ -44,6 +45,7 @@ export const ImprovedTreeView: React.FC<ImprovedTreeViewProps> = ({
   onToggleTeacherStatus,
   onRemoveTeacher,
   onEditTeacher,
+  onDeleteTurno,
 }) => {
   const [expandedYears, setExpandedYears] = useState<Set<string>>(new Set());
   const [expandedSemesters, setExpandedSemesters] = useState<Set<string>>(new Set());
@@ -330,16 +332,42 @@ export const ImprovedTreeView: React.FC<ImprovedTreeViewProps> = ({
                                     {disciplines.length} disciplinas
                                   </Badge>
 
-                                  {onAddDiscipline && (
-                                    <Button
-                                      size="sm"
-                                      variant="ghost"
-                                      onClick={() => onAddDiscipline(semester.id, turno)}
-                                      className="h-7 w-7 p-0"
-                                    >
-                                      <Plus className="h-3 w-3" />
-                                    </Button>
-                                  )}
+                                  {/* Ações do Turno */}
+                                  <div className="flex gap-1">
+                                    {onAddDiscipline && (
+                                      <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        onClick={() => onAddDiscipline(semester.id, turno)}
+                                        className="h-7 w-7 p-0"
+                                        title="Adicionar disciplina"
+                                      >
+                                        <Plus className="h-3 w-3" />
+                                      </Button>
+                                    )}
+                                    {onEditSemester && (
+                                      <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        onClick={() => onEditSemester(semester)}
+                                        className="h-7 w-7 p-0"
+                                        title="Editar turnos do semestre"
+                                      >
+                                        <Edit className="h-3 w-3" />
+                                      </Button>
+                                    )}
+                                    {onDeleteTurno && disciplines.length === 0 && (
+                                      <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        onClick={() => onDeleteTurno(semester.id, turno)}
+                                        className="h-7 w-7 p-0 text-destructive"
+                                        title="Excluir turno"
+                                      >
+                                        <Trash2 className="h-3 w-3" />
+                                      </Button>
+                                    )}
+                                  </div>
                                 </div>
 
                                 {/* Disciplinas do turno */}

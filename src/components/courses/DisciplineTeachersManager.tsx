@@ -64,6 +64,7 @@ const DisciplineTeachersManager: React.FC<DisciplineTeachersManagerProps> = ({
 
       if (error) throw error;
 
+      console.log('Docentes carregados:', data);
       setTeachers(data as unknown as Teacher[]);
     } catch (error: any) {
       console.error('Erro ao carregar docentes:', error);
@@ -188,19 +189,22 @@ const DisciplineTeachersManager: React.FC<DisciplineTeachersManagerProps> = ({
         .insert({
           user_id: selectedUserId,
           discipline_id: disciplineId,
-          role: selectedRole
+          role: selectedRole,
+          active: true
         })
         .select(`
           id,
           user_id,
           role,
+          active,
           user:users(id, name, email)
         `)
         .single();
 
       if (error) throw error;
 
-      setTeachers([...teachers, data as unknown as Teacher]);
+      console.log('Docente adicionado:', data);
+      await loadTeachers(); // Recarregar lista para garantir estado correto
       setSelectedUserId('');
       setSelectedRole('titular');
 
@@ -220,24 +224,24 @@ const DisciplineTeachersManager: React.FC<DisciplineTeachersManagerProps> = ({
     }
   };
 
-  const handleToggleTeacher = async (teacherId: string, currentActive: boolean) => {
+  const handleToggleTeacher = async (teacherId: string, currentActive: boolean | undefined) => {
+    const newActiveState = !currentActive;
     try {
       const { error } = await supabase
         .from('user_disciplines')
-        .update({ active: !currentActive })
+        .update({ active: newActiveState })
         .eq('id', teacherId);
 
       if (error) throw error;
 
-      setTeachers(teachers.map(t => 
-        t.id === teacherId ? { ...t, active: !currentActive } : t
-      ));
+      console.log('Status atualizado:', { teacherId, oldActive: currentActive, newActive: newActiveState });
+      await loadTeachers(); // Recarregar para garantir sincronização
 
       toast({
-        title: currentActive ? "Docente desativado" : "Docente ativado",
-        description: currentActive 
-          ? "Docente desvinculado temporariamente da disciplina" 
-          : "Docente reativado na disciplina",
+        title: newActiveState ? "Docente ativado" : "Docente desativado",
+        description: newActiveState 
+          ? "Docente reativado na disciplina" 
+          : "Docente desvinculado temporariamente da disciplina",
       });
     } catch (error: any) {
       toast({
@@ -339,9 +343,9 @@ const DisciplineTeachersManager: React.FC<DisciplineTeachersManagerProps> = ({
                         {teacher.role === 'titular' ? 'Titular' : 'Substituto'}
                       </span>
                       <span className={`text-xs px-2 py-1 rounded ${
-                        teacher.active !== false ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                        teacher.active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
                       }`}>
-                        {teacher.active !== false ? 'Ativo' : 'Inativo'}
+                        {teacher.active ? 'Ativo' : 'Inativo'}
                       </span>
                     </div>
                   </div>
@@ -349,10 +353,10 @@ const DisciplineTeachersManager: React.FC<DisciplineTeachersManagerProps> = ({
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => handleToggleTeacher(teacher.id, teacher.active !== false)}
-                      title={teacher.active !== false ? "Desativar" : "Ativar"}
+                      onClick={() => handleToggleTeacher(teacher.id, teacher.active)}
+                      title={teacher.active ? "Desativar" : "Ativar"}
                     >
-                      {teacher.active !== false ? <PowerOff className="h-4 w-4" /> : <Power className="h-4 w-4" />}
+                      {teacher.active ? <PowerOff className="h-4 w-4" /> : <Power className="h-4 w-4" />}
                     </Button>
                     <Button
                       variant="ghost"

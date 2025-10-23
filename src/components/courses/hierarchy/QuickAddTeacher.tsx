@@ -63,7 +63,7 @@ export const QuickAddTeacher: React.FC<QuickAddTeacherProps> = ({
       // Buscar docentes já atribuídos a esta disciplina
       const { data: existingTeachers } = await supabase
         .from('user_disciplines')
-        .select('user_id')
+        .select('user_id, active')
         .eq('discipline_id', disciplineId);
       
       const existingIds = existingTeachers?.map(t => t.user_id) || [];
