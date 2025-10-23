@@ -37,6 +37,7 @@ interface TeacherBondsDialogProps {
   onRemove: (bondIds: string[]) => void;
   onDeactivate: (bondIds: string[]) => void;
   bondsData: TeacherBondsData | null;
+  originBondId?: string | null;
 }
 
 export const TeacherBondsDialog: React.FC<TeacherBondsDialogProps> = ({
@@ -44,15 +45,21 @@ export const TeacherBondsDialog: React.FC<TeacherBondsDialogProps> = ({
   onOpenChange,
   onRemove,
   onDeactivate,
-  bondsData
+  bondsData,
+  originBondId
 }) => {
   const [selectedBonds, setSelectedBonds] = useState<string[]>([]);
 
   useEffect(() => {
     if (open && bondsData) {
-      setSelectedBonds([]);
+      // Se tem originBondId, pré-selecionar
+      if (originBondId && bondsData.bonds.some(b => b.userDisciplineId === originBondId)) {
+        setSelectedBonds([originBondId]);
+      } else {
+        setSelectedBonds([]);
+      }
     }
-  }, [open, bondsData]);
+  }, [open, bondsData, originBondId]);
 
   if (!bondsData) return null;
 

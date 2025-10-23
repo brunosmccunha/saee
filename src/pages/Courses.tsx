@@ -73,6 +73,7 @@ const Courses: React.FC = () => {
   const [disciplineToDelete, setDisciplineToDelete] = useState<any>(null);
   const [teacherToDelete, setTeacherToDelete] = useState<any>(null);
   const [teacherBondsData, setTeacherBondsData] = useState<TeacherBondsData | null>(null);
+  const [originBondId, setOriginBondId] = useState<string | null>(null);
 
   // Estados para confirmação de múltiplos turnos
   const [showConfirmMultipleTurnos, setShowConfirmMultipleTurnos] = useState(false);
@@ -235,6 +236,13 @@ const Courses: React.FC = () => {
                   // Buscar vínculos antes de mostrar dialog
                   const bondsData = await fetchTeacherBonds(t.id);
                   setTeacherBondsData(bondsData);
+                  
+                  // Identificar o vínculo desta disciplina + turno
+                  const currentBond = bondsData.bonds.find(
+                    b => b.userDisciplineId === t.id
+                  );
+                  setOriginBondId(currentBond?.userDisciplineId || null);
+                  
                   setShowDeleteTeacher(true);
                 }
               }
@@ -720,10 +728,16 @@ const Courses: React.FC = () => {
 
       <TeacherBondsDialog
         open={showDeleteTeacher}
-        onOpenChange={setShowDeleteTeacher}
+        onOpenChange={(open) => {
+          setShowDeleteTeacher(open);
+          if (!open) {
+            setOriginBondId(null);
+          }
+        }}
         onRemove={(bondIds) => handleConfirmDeleteTeacher('remove', bondIds)}
         onDeactivate={(bondIds) => handleConfirmDeleteTeacher('deactivate', bondIds)}
         bondsData={teacherBondsData}
+        originBondId={originBondId}
       />
 
       <ConfirmAddTeacherToMultipleTurnos
