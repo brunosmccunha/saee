@@ -126,9 +126,6 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
                           <p className="font-medium text-sm truncate">
                             {discipline.discipline.name}
                           </p>
-                          <Badge variant="outline" className="text-xs">
-                            {discipline.discipline.code}
-                          </Badge>
                           {discipline.needs_adaptation && (
                             <Badge className="bg-blue-500/10 text-blue-700 border-blue-500/20 text-xs">
                               Adaptação

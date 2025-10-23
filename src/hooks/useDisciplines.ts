@@ -6,7 +6,6 @@ import { supabase } from '@/integrations/supabase/client';
 export interface Discipline {
   id: string;
   name: string;
-  code: string;
   description: string | null;
   group_id: string | null;
   active: boolean;
@@ -89,7 +88,6 @@ export const useDisciplines = () => {
   // Create a new discipline
   const createDiscipline = async (disciplineData: { 
     name: string; 
-    code: string; 
     description?: string;
     group_id?: string;
   }) => {

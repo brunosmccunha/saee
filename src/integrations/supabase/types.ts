@@ -177,7 +177,6 @@ export type Database = {
       disciplines: {
         Row: {
           active: boolean
-          code: string
           created_at: string
           description: string | null
           group_id: string | null
@@ -187,7 +186,6 @@ export type Database = {
         }
         Insert: {
           active?: boolean
-          code: string
           created_at?: string
           description?: string | null
           group_id?: string | null
@@ -197,7 +195,6 @@ export type Database = {
         }
         Update: {
           active?: boolean
-          code?: string
           created_at?: string
           description?: string | null
           group_id?: string | null

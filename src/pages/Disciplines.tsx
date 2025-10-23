@@ -33,7 +33,6 @@ const Disciplines: React.FC = () => {
 
   const handleCreateDiscipline = async (data: { 
     name: string; 
-    code: string; 
     description?: string;
   }) => {
     setIsSubmitting(true);
@@ -53,7 +52,7 @@ const Disciplines: React.FC = () => {
     setShowEditDialog(true);
   };
 
-  const handleUpdateDiscipline = async (data: { name: string; code: string; description?: string }) => {
+  const handleUpdateDiscipline = async (data: { name: string; description?: string }) => {
     if (!selectedDiscipline) return false;
     
     setIsSubmitting(true);

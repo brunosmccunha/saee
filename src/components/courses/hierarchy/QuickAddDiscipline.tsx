@@ -10,7 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 interface QuickAddDisciplineProps {
   isOpen: boolean;
   onClose: () => void;
-  onAdd: (disciplineData: { name: string; code: string; description?: string }) => Promise<any>;
+  onAdd: (disciplineData: { name: string; description?: string }) => Promise<any>;
   semesterId: string;
   groupId: string | null;
 }
@@ -23,14 +23,12 @@ export const QuickAddDiscipline: React.FC<QuickAddDisciplineProps> = ({
   groupId,
 }) => {
   const [name, setName] = useState('');
-  const [code, setCode] = useState('');
   const [description, setDescription] = useState('');
   const [isAdding, setIsAdding] = useState(false);
   const { toast } = useToast();
 
   const handleClose = () => {
     setName('');
-    setCode('');
     setDescription('');
     onClose();
   };
@@ -45,20 +43,10 @@ export const QuickAddDiscipline: React.FC<QuickAddDisciplineProps> = ({
       return;
     }
 
-    if (!code.trim()) {
-      toast({
-        variant: "destructive",
-        title: "Código obrigatório",
-        description: "Por favor, informe o código da disciplina."
-      });
-      return;
-    }
-
     setIsAdding(true);
     try {
       await onAdd({
         name: name.trim(),
-        code: code.trim(),
         description: description.trim() || undefined
       });
       
@@ -94,17 +82,6 @@ export const QuickAddDiscipline: React.FC<QuickAddDisciplineProps> = ({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Ex: Cálculo I"
-              disabled={isAdding}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="code">Código *</Label>
-            <Input
-              id="code"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              placeholder="Ex: MAT101"
               disabled={isAdding}
             />
           </div>

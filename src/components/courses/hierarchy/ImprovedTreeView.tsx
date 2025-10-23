@@ -359,9 +359,6 @@ export const ImprovedTreeView: React.FC<ImprovedTreeViewProps> = ({
 
                                         <span className="flex-1 text-sm">
                                           {discipline.name}
-                                          <span className="text-muted-foreground ml-2">
-                                            ({discipline.code})
-                                          </span>
                                         </span>
 
                                         <Badge variant={discipline.active ? "default" : "secondary"} className="text-xs">

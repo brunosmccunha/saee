@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 interface DisciplineFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (data: { name: string; code: string; description?: string }) => Promise<boolean>;
+  onSubmit: (data: { name: string; description?: string }) => Promise<boolean>;
   isSubmitting: boolean;
 }
 
@@ -21,7 +21,6 @@ export const DisciplineForm: React.FC<DisciplineFormProps> = ({
 }) => {
   const [formData, setFormData] = useState({
     name: '',
-    code: '',
     description: ''
   });
 
@@ -29,7 +28,7 @@ export const DisciplineForm: React.FC<DisciplineFormProps> = ({
     e.preventDefault();
     const success = await onSubmit(formData);
     if (success) {
-      setFormData({ name: '', code: '', description: '' });
+      setFormData({ name: '', description: '' });
       onOpenChange(false);
     }
   };
@@ -48,16 +47,6 @@ export const DisciplineForm: React.FC<DisciplineFormProps> = ({
               value={formData.name}
               onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
               placeholder="Digite o nome da disciplina"
-              required
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="code">Código *</Label>
-            <Input
-              id="code"
-              value={formData.code}
-              onChange={(e) => setFormData(prev => ({ ...prev, code: e.target.value }))}
-              placeholder="Digite o código da disciplina"
               required
             />
           </div>

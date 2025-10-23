@@ -174,7 +174,7 @@ const Courses: React.FC = () => {
     setStatusDialogData({
       type: 'discipline',
       id,
-      name: `${discipline.name} (${discipline.code})`,
+      name: discipline.name,
       currentStatus: discipline.active
     });
     setShowStatusDialog(true);
@@ -329,32 +329,14 @@ const Courses: React.FC = () => {
     await addSemester(addSemesterYearId, semester, turnos, copyFromPrevious, previousSemesterId);
   };
 
-  const handleAddDisciplineSubmit = async (disciplineData: { name: string; code: string; description?: string }) => {
+  const handleAddDisciplineSubmit = async (disciplineData: { name: string; description?: string }) => {
     if (!selectedCourse) return;
-    
-    // Verificar se já existe disciplina com esse código no grupo
-    const { data: existingDiscipline } = await supabase
-      .from('disciplines')
-      .select('id, name, code')
-      .eq('code', disciplineData.code)
-      .eq('group_id', selectedCourse.group_id)
-      .maybeSingle();
-    
-    if (existingDiscipline) {
-      toast({
-        variant: "destructive",
-        title: "Código já existe",
-        description: `Já existe uma disciplina com o código "${disciplineData.code}" neste grupo: ${existingDiscipline.name}. Use um código diferente.`
-      });
-      throw new Error('Código duplicado');
-    }
     
     // 1. Criar disciplina
     const { data: newDiscipline, error: disciplineError } = await supabase
       .from('disciplines')
       .insert({
         name: disciplineData.name,
-        code: disciplineData.code,
         description: disciplineData.description,
         group_id: selectedCourse.group_id,
         active: true
@@ -454,7 +436,6 @@ const Courses: React.FC = () => {
         await supabase.from('disciplines')
           .update({ 
             name: data.name, 
-            code: data.code,
             description: data.description,
             active: data.active 
           })

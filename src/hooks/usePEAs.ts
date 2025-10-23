@@ -17,7 +17,7 @@ export const usePEAs = () => {
           *,
           pei_discipline:pei_disciplines(
             id,
-            discipline:disciplines(id, name, code),
+            discipline:disciplines(id, name),
             pei:peis(
               id,
               paee:paees(

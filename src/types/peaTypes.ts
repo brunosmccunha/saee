@@ -12,7 +12,6 @@ export interface PEA {
     discipline?: {
       id: string;
       name: string;
-      code: string;
     };
     pei?: {
       id: string;

@@ -44,7 +44,7 @@ const PAEEPEIs: React.FC = () => {
         .from('peis')
         .select(`
           *,
-          discipline:disciplines(name, code),
+          discipline:disciplines(name),
           teacher:users!peis_teacher_id_fkey(name)
         `)
         .eq('paee_id', paee_id);
@@ -83,9 +83,6 @@ const PAEEPEIs: React.FC = () => {
                 <CardTitle className="text-lg flex items-start justify-between">
                   <div>
                     <p>{pei.discipline?.name}</p>
-                    <p className="text-sm text-muted-foreground font-normal">
-                      {pei.discipline?.code}
-                    </p>
                   </div>
                   <Badge variant={
                     pei.status === 'Concluído' ? 'default' :

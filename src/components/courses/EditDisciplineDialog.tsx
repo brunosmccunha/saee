@@ -27,7 +27,6 @@ const EditDisciplineDialog: React.FC<EditDisciplineDialogProps> = ({
   onUpdate
 }) => {
   const [name, setName] = useState('');
-  const [code, setCode] = useState('');
   const [description, setDescription] = useState('');
   const [active, setActive] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -36,14 +35,13 @@ const EditDisciplineDialog: React.FC<EditDisciplineDialogProps> = ({
   useEffect(() => {
     if (discipline) {
       setName(discipline.name);
-      setCode(discipline.code);
       setDescription(discipline.description || '');
       setActive(discipline.active);
     }
   }, [discipline]);
 
   const handleSubmit = async () => {
-    if (!name.trim() || !code.trim() || !discipline) return;
+    if (!name.trim() || !discipline) return;
 
     setIsSubmitting(true);
     try {
@@ -51,7 +49,6 @@ const EditDisciplineDialog: React.FC<EditDisciplineDialogProps> = ({
         .from('disciplines')
         .update({
           name,
-          code,
           description: description || null,
           active
         })
@@ -104,25 +101,14 @@ const EditDisciplineDialog: React.FC<EditDisciplineDialogProps> = ({
           </TabsList>
           
           <TabsContent value="info" className="space-y-4 py-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="name">Nome *</Label>
-                <Input
-                  id="name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Ex: Matemática I"
-                />
-              </div>
-              <div>
-                <Label htmlFor="code">Código *</Label>
-                <Input
-                  id="code"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  placeholder="Ex: MAT001"
-                />
-              </div>
+            <div>
+              <Label htmlFor="name">Nome *</Label>
+              <Input
+                id="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Ex: Matemática I"
+              />
             </div>
             <div>
               <Label htmlFor="description">Descrição</Label>
@@ -162,7 +148,7 @@ const EditDisciplineDialog: React.FC<EditDisciplineDialogProps> = ({
           <Button 
             className="bg-brasil-green hover:bg-brasil-green/90"
             onClick={handleSubmit}
-            disabled={isSubmitting || !name.trim() || !code.trim()}
+            disabled={isSubmitting || !name.trim()}
           >
             {isSubmitting ? "Salvando..." : "Salvar"}
           </Button>

@@ -47,7 +47,6 @@ export interface CourseSemester {
 export interface Discipline {
   id: string;
   name: string;
-  code: string;
   description?: string;
   active: boolean;
   group_id: string | null;

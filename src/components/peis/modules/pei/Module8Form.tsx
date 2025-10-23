@@ -40,7 +40,7 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
             .from('course_disciplines')
             .select(`
               id,
-              discipline:disciplines(id, name, code)
+              discipline:disciplines(id, name)
             `)
             .eq('course_semester_id', peiData.course_semester_id);
 
@@ -115,9 +115,6 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
                         className="flex-1 cursor-pointer"
                       >
                         <p className="font-medium">{discipline.name}</p>
-                        <p className="text-sm text-muted-foreground">
-                          Código: {discipline.code}
-                        </p>
                       </label>
                     </div>
                   );

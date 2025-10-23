@@ -169,9 +169,6 @@ export const UserDisciplinesView: React.FC<UserDisciplinesViewProps> = ({
                 <Badge className={getRoleColor(assignment.role)}>
                   {getRoleLabel(assignment.role)}
                 </Badge>
-                <span className="text-xs text-muted-foreground">
-                  {assignment.discipline?.code}
-                </span>
               </div>
               {isEditable && (
                 <Button
@@ -205,7 +202,7 @@ export const UserDisciplinesView: React.FC<UserDisciplinesViewProps> = ({
                 <SelectContent>
                   {availableDisciplines.map(discipline => (
                     <SelectItem key={discipline.id} value={discipline.id}>
-                      {discipline.name} ({discipline.code})
+                      {discipline.name}
                     </SelectItem>
                   ))}
                 </SelectContent>

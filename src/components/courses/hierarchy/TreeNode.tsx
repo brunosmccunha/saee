@@ -80,9 +80,6 @@ export const TreeNode: React.FC<TreeNodeProps> = ({ node, level = 0, onNodeClick
           {getIcon()}
           <span className="font-medium truncate">
             {node.label}
-            {node.metadata.code && (
-              <span className="text-sm text-muted-foreground ml-2">({node.metadata.code})</span>
-            )}
             {node.metadata.role && (
               <span className="text-sm text-muted-foreground ml-2">- {node.metadata.role}</span>
             )}

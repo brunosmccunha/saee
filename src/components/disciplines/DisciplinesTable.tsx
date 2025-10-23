@@ -52,10 +52,9 @@ export const DisciplinesTable: React.FC<DisciplinesTableProps> = ({
     return (
       <div className="w-full overflow-x-auto">
         <Table>
-          <TableHeader>
+        <TableHeader>
             <TableRow>
               <TableHead className="min-w-[150px]">Nome</TableHead>
-              <TableHead className="min-w-[100px]">Código</TableHead>
               {!isMobile && <TableHead className="min-w-[200px]">Descrição</TableHead>}
               {!isMobile && <TableHead className="min-w-[120px]">Criado em</TableHead>}
               <TableHead className="text-right min-w-[120px]">Ações</TableHead>
@@ -63,7 +62,7 @@ export const DisciplinesTable: React.FC<DisciplinesTableProps> = ({
           </TableHeader>
           <TableBody>
             <TableRow>
-              <TableCell colSpan={isMobile ? 3 : 5} className="text-center py-8">
+              <TableCell colSpan={isMobile ? 2 : 4} className="text-center py-8">
                 Carregando disciplinas...
               </TableCell>
             </TableRow>
@@ -80,7 +79,6 @@ export const DisciplinesTable: React.FC<DisciplinesTableProps> = ({
           <TableHeader>
             <TableRow>
               <TableHead className="min-w-[150px]">Nome</TableHead>
-              <TableHead className="min-w-[100px]">Código</TableHead>
               {!isMobile && <TableHead className="min-w-[200px]">Descrição</TableHead>}
               {!isMobile && <TableHead className="min-w-[120px]">Criado em</TableHead>}
               <TableHead className="text-right min-w-[120px]">Ações</TableHead>
@@ -88,7 +86,7 @@ export const DisciplinesTable: React.FC<DisciplinesTableProps> = ({
           </TableHeader>
           <TableBody>
             <TableRow>
-              <TableCell colSpan={isMobile ? 3 : 5} className="text-center py-8 text-muted-foreground">
+              <TableCell colSpan={isMobile ? 2 : 4} className="text-center py-8 text-muted-foreground">
                 Nenhuma disciplina encontrada.
               </TableCell>
             </TableRow>
@@ -104,7 +102,6 @@ export const DisciplinesTable: React.FC<DisciplinesTableProps> = ({
         <TableHeader>
           <TableRow>
             <TableHead className="min-w-[150px]">Nome</TableHead>
-            <TableHead className="min-w-[100px]">Código</TableHead>
             {!isMobile && <TableHead className="min-w-[200px]">Descrição</TableHead>}
             {!isMobile && <TableHead className="min-w-[120px]">Criado em</TableHead>}
             <TableHead className="text-right min-w-[120px]">Ações</TableHead>
@@ -139,7 +136,6 @@ export const DisciplinesTable: React.FC<DisciplinesTableProps> = ({
                   )}
                 </div>
               </TableCell>
-              <TableCell className="text-sm font-mono">{discipline.code}</TableCell>
               {!isMobile && (
                 <TableCell className="text-sm max-w-[200px]">
                   <div className="truncate" title={discipline.description || '-'}>

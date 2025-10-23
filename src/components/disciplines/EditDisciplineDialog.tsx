@@ -18,7 +18,7 @@ interface EditDisciplineDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   discipline: Discipline | null;
-  onSave: (data: { name: string; code: string; description?: string }) => Promise<boolean>;
+  onSave: (data: { name: string; description?: string }) => Promise<boolean>;
   isSubmitting: boolean;
 }
 
@@ -31,7 +31,6 @@ export const EditDisciplineDialog: React.FC<EditDisciplineDialogProps> = ({
 }) => {
   const [formData, setFormData] = useState({
     name: '',
-    code: '',
     description: '',
   });
   const isMobile = useIsMobile();
@@ -40,7 +39,6 @@ export const EditDisciplineDialog: React.FC<EditDisciplineDialogProps> = ({
     if (discipline) {
       setFormData({
         name: discipline.name,
-        code: discipline.code,
         description: discipline.description || '',
       });
     }
@@ -56,7 +54,6 @@ export const EditDisciplineDialog: React.FC<EditDisciplineDialogProps> = ({
     
     const success = await onSave({
       name: formData.name,
-      code: formData.code,
       description: formData.description || undefined
     });
     
@@ -87,17 +84,6 @@ export const EditDisciplineDialog: React.FC<EditDisciplineDialogProps> = ({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="code" className={isMobile ? 'text-sm' : ''}>Código</Label>
-            <Input
-              id="code"
-              name="code"
-              value={formData.code}
-              onChange={handleInputChange}
-              className={isMobile ? 'text-sm' : ''}
-            />
-          </div>
-
-          <div className="space-y-2">
             <Label htmlFor="description" className={isMobile ? 'text-sm' : ''}>Descrição (opcional)</Label>
             <Textarea
               id="description"
@@ -121,7 +107,7 @@ export const EditDisciplineDialog: React.FC<EditDisciplineDialogProps> = ({
           </Button>
           <Button 
             onClick={handleSubmit}
-            disabled={isSubmitting || !formData.name.trim() || !formData.code.trim()}
+            disabled={isSubmitting || !formData.name.trim()}
             className={`bg-brasil-green hover:bg-brasil-green/90 ${isMobile ? 'w-full' : ''}`}
           >
             {isSubmitting ? "Salvando..." : "Salvar"}

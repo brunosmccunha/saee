@@ -42,7 +42,6 @@ export const EditSidePanel: React.FC<EditSidePanelProps> = ({
         const disc = (editData as any).discipline;
         setFormData({ 
           name: disc.name, 
-          code: disc.code,
           description: disc.description || '',
           active: disc.active 
         });
@@ -142,13 +141,6 @@ export const EditSidePanel: React.FC<EditSidePanelProps> = ({
               <Input
                 value={formData.name || ''}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              />
-            </div>
-            <div>
-              <Label>Código</Label>
-              <Input
-                value={formData.code || ''}
-                onChange={(e) => setFormData({ ...formData, code: e.target.value })}
               />
             </div>
             <div>

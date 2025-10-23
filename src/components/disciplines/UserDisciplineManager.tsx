@@ -106,12 +106,6 @@ export const UserDisciplineManager: React.FC<UserDisciplineManagerProps> = ({
         </DialogHeader>
 
         <div className="space-y-4">
-          <div className="flex items-center gap-2">
-            <Badge variant="secondary">
-              Código: {discipline.code}
-            </Badge>
-          </div>
-
           <Separator />
 
           {/* Seção para adicionar professores */}

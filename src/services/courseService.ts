@@ -345,7 +345,6 @@ export const copySemesterData = async (sourceSemesterId: string, targetSemesterI
         disciplines:discipline_id(
           id,
           name,
-          code,
           description,
           group_id,
           active
@@ -368,7 +367,6 @@ export const copySemesterData = async (sourceSemesterId: string, targetSemesterI
         .from('disciplines')
         .insert([{
           name: discipline.name,
-          code: discipline.code,
           description: discipline.description,
           group_id: discipline.group_id,
           active: discipline.active
