@@ -15,13 +15,12 @@ export const fetchCoursesData = async () => {
           semesters:course_semesters(
             *,
             disciplines:course_disciplines(
-              discipline:disciplines(
-                id,
-                name,
-                code,
-                description,
-                active,
-                group_id,
+        discipline:disciplines(
+          id,
+          name,
+          description,
+          active,
+          group_id,
                 teachers:user_disciplines(
                   id,
                   user_id,

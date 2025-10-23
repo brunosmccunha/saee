@@ -17,7 +17,7 @@ import { QuickAddSemester } from '@/components/courses/hierarchy/QuickAddSemeste
 import { QuickAddDiscipline } from '@/components/courses/hierarchy/QuickAddDiscipline';
 import { QuickAddTeacher } from '@/components/courses/hierarchy/QuickAddTeacher';
 import { EditSidePanel } from '@/components/courses/hierarchy/EditSidePanel';
-import { FolderTree } from 'lucide-react';
+import { FolderTree, BookOpen } from 'lucide-react';
 import { useCourses, Course } from '@/hooks/useCourses';
 import { usePermissionGroups } from '@/hooks/usePermissionGroups';
 import { useUserGroup } from '@/context/UserGroupContext';
@@ -722,15 +722,29 @@ const Courses: React.FC = () => {
               statusFilter={statusFilter}
               onStatusFilterChange={setStatusFilter}
             />
-            <CoursesTable
-              courses={filteredCourses}
-              loading={loading}
-              selectedCourseId={selectedCourse?.id}
-              onSelectCourse={handleSelectCourse}
-              onEdit={handleEditCourse}
-              onDelete={handleDeleteCourse}
-              onToggleStatus={handleToggleStatus}
-            />
+            {filteredCourses.length === 0 && !loading ? (
+              <div className="flex flex-col items-center gap-4 py-12">
+                <div className="rounded-full bg-muted p-3">
+                  <BookOpen className="h-8 w-8 text-muted-foreground" />
+                </div>
+                <div className="text-center">
+                  <h3 className="text-lg font-semibold">Nenhum curso cadastrado</h3>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Comece criando seu primeiro curso usando o botão "Adicionar Curso"
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <CoursesTable
+                courses={filteredCourses}
+                loading={loading}
+                selectedCourseId={selectedCourse?.id}
+                onSelectCourse={handleSelectCourse}
+                onEdit={handleEditCourse}
+                onDelete={handleDeleteCourse}
+                onToggleStatus={handleToggleStatus}
+              />
+            )}
           </Card>
           
           {/* Coluna Direita: TreeView Permanente */}

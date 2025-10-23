@@ -47,7 +47,7 @@ export const useCourses = () => {
         toast({
           variant: "destructive",
           title: "Curso já existe",
-          description: `Já existe um curso "${name}" com o mesmo nível, formação e grupo.`,
+          description: `Já existe um curso "${name}" (${nivel} - ${formacao}) ${groupId ? 'neste grupo' : 'cadastrado'}. Verifique se o curso está visível na lista ou se você tem permissão para visualizá-lo.`,
         });
         return null;
       }
@@ -124,7 +124,7 @@ export const useCourses = () => {
         toast({
           variant: "destructive",
           title: "Curso já existe",
-          description: `Já existe outro curso "${name}" com o mesmo nível, formação e grupo.`,
+          description: `Já existe outro curso "${name}" (${nivel} - ${formacao}) ${groupId ? 'neste grupo' : 'cadastrado'}. Verifique se o curso está visível na lista.`,
         });
         return false;
       }
