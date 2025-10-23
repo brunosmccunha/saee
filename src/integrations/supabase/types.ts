@@ -16,21 +16,21 @@ export type Database = {
     Tables: {
       course_disciplines: {
         Row: {
-          course_semester_id: string | null
+          course_period_id: string | null
           created_at: string
           discipline_id: string
           id: string
           turno: string | null
         }
         Insert: {
-          course_semester_id?: string | null
+          course_period_id?: string | null
           created_at?: string
           discipline_id: string
           id?: string
           turno?: string | null
         }
         Update: {
-          course_semester_id?: string | null
+          course_period_id?: string | null
           created_at?: string
           discipline_id?: string
           id?: string
@@ -38,17 +38,55 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "course_disciplines_course_semester_id_fkey"
-            columns: ["course_semester_id"]
-            isOneToOne: false
-            referencedRelation: "course_semesters"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "course_disciplines_discipline_id_fkey"
             columns: ["discipline_id"]
             isOneToOne: false
             referencedRelation: "disciplines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_course_disciplines_period"
+            columns: ["course_period_id"]
+            isOneToOne: false
+            referencedRelation: "course_periods"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_periods: {
+        Row: {
+          active: boolean
+          course_id: string
+          created_at: string
+          id: string
+          period_number: number
+          period_type: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          course_id: string
+          created_at?: string
+          id?: string
+          period_number: number
+          period_type?: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          course_id?: string
+          created_at?: string
+          id?: string
+          period_number?: number
+          period_type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_years_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
             referencedColumns: ["id"]
           },
         ]
@@ -86,42 +124,7 @@ export type Database = {
             foreignKeyName: "course_semesters_course_year_id_fkey"
             columns: ["course_year_id"]
             isOneToOne: false
-            referencedRelation: "course_years"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      course_years: {
-        Row: {
-          active: boolean
-          course_id: string
-          created_at: string
-          id: string
-          updated_at: string
-          year: number
-        }
-        Insert: {
-          active?: boolean
-          course_id: string
-          created_at?: string
-          id?: string
-          updated_at?: string
-          year: number
-        }
-        Update: {
-          active?: boolean
-          course_id?: string
-          created_at?: string
-          id?: string
-          updated_at?: string
-          year?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "course_years_course_id_fkey"
-            columns: ["course_id"]
-            isOneToOne: false
-            referencedRelation: "courses"
+            referencedRelation: "course_periods"
             referencedColumns: ["id"]
           },
         ]
@@ -136,6 +139,7 @@ export type Database = {
           id: string
           name: string
           nivel: string | null
+          turnos: string[] | null
           updated_at: string
         }
         Insert: {
@@ -147,6 +151,7 @@ export type Database = {
           id?: string
           name: string
           nivel?: string | null
+          turnos?: string[] | null
           updated_at?: string
         }
         Update: {
@@ -158,6 +163,7 @@ export type Database = {
           id?: string
           name?: string
           nivel?: string | null
+          turnos?: string[] | null
           updated_at?: string
         }
         Relationships: [
@@ -442,6 +448,7 @@ export type Database = {
           created_by: string | null
           discipline_id: string
           id: string
+          justification: string | null
           needs_adaptation: boolean
           pei_id: string
         }
@@ -450,6 +457,7 @@ export type Database = {
           created_by?: string | null
           discipline_id: string
           id?: string
+          justification?: string | null
           needs_adaptation?: boolean
           pei_id: string
         }
@@ -458,6 +466,7 @@ export type Database = {
           created_by?: string | null
           discipline_id?: string
           id?: string
+          justification?: string | null
           needs_adaptation?: boolean
           pei_id?: string
         }
@@ -536,50 +545,56 @@ export type Database = {
       peis: {
         Row: {
           coordinator_id: string | null
-          course_semester_id: string
+          course_period_id: string | null
           created_at: string
           created_by: string | null
           id: string
           paee_id: string
+          school_semester: string
+          school_year: number
           status: string
           turno: string | null
           updated_at: string
         }
         Insert: {
           coordinator_id?: string | null
-          course_semester_id: string
+          course_period_id?: string | null
           created_at?: string
           created_by?: string | null
           id?: string
           paee_id: string
+          school_semester?: string
+          school_year?: number
           status?: string
           turno?: string | null
           updated_at?: string
         }
         Update: {
           coordinator_id?: string | null
-          course_semester_id?: string
+          course_period_id?: string | null
           created_at?: string
           created_by?: string | null
           id?: string
           paee_id?: string
+          school_semester?: string
+          school_year?: number
           status?: string
           turno?: string | null
           updated_at?: string
         }
         Relationships: [
           {
+            foreignKeyName: "fk_peis_course_period"
+            columns: ["course_period_id"]
+            isOneToOne: false
+            referencedRelation: "course_periods"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "peis_coordinator_id_fkey"
             columns: ["coordinator_id"]
             isOneToOne: false
             referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "peis_course_semester_id_fkey"
-            columns: ["course_semester_id"]
-            isOneToOne: false
-            referencedRelation: "course_semesters"
             referencedColumns: ["id"]
           },
           {
@@ -958,8 +973,8 @@ export type Database = {
         Returns: boolean
       }
       is_system_admin: { Args: { user_email: string }; Returns: boolean }
-      semester_has_disciplines: {
-        Args: { semester_uuid: string }
+      period_has_disciplines: {
+        Args: { period_uuid: string }
         Returns: boolean
       }
       user_is_student_in_course: {
@@ -970,7 +985,6 @@ export type Database = {
         Args: { p_course_id: string; p_user_id: string }
         Returns: boolean
       }
-      year_has_semesters: { Args: { year_uuid: string }; Returns: boolean }
     }
     Enums: {
       permission_type:

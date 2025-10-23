@@ -31,7 +31,7 @@ export const useCourses = () => {
     }
   };
 
-  const createCourse = async (name: string, groupId: string | null, nivel: string | null, formacao: string | null, coordenadorId: string | null = null) => {
+  const createCourse = async (name: string, groupId: string | null, nivel: string | null, formacao: string | null, coordenadorId: string | null = null, turnos: string[] | null = null) => {
     try {
       // Validação de duplicação
       const { isDuplicate, error: checkError } = await checkDuplicateCourse(
@@ -58,6 +58,7 @@ export const useCourses = () => {
         nivel,
         formacao,
         coordenador_id: coordenadorId,
+        turnos,
         active: true
       });
 

@@ -14,7 +14,7 @@ import CoordinatorSelector from './CoordinatorSelector';
 interface CourseFormProps {
   open: boolean;
   onClose: () => void;
-  onSave: (name: string, groupId: string | null, nivel: string | null, formacao: string | null, coordenadorId: string | null) => Promise<void>;
+  onSave: (name: string, groupId: string | null, nivel: string | null, formacao: string | null, coordenadorId: string | null, turnos: string[] | null) => Promise<void>;
   course?: Course | null;
   groups: Group[];
 }
@@ -40,6 +40,7 @@ const CourseForm: React.FC<CourseFormProps> = ({
   const [nivel, setNivel] = useState<string>('');
   const [formacao, setFormacao] = useState<string>('');
   const [coordenadorId, setCoordenadorId] = useState<string | null>(null);
+  const [turnos, setTurnos] = useState<string[]>([]);
   const [active, setActive] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [customNiveis, setCustomNiveis] = useState<string[]>([]);
@@ -56,19 +57,28 @@ const CourseForm: React.FC<CourseFormProps> = ({
       setNivel(course.nivel || '');
       setFormacao(course.formacao || '');
       setCoordenadorId(course.coordenador_id || null);
+      setTurnos(course.turnos || []);
       setActive(course.active ?? true);
     } else {
       setName('');
-      // Se o usuário tem um grupo definido, usar como padrão
       setGroupId(userGroupId || 'none');
       setNivel('');
       setFormacao('');
       setCoordenadorId(null);
+      setTurnos([]);
       setActive(true);
       setCustomNiveis([]);
       setCustomFormacoes([]);
     }
   }, [course, open, userGroupId]);
+
+  const toggleTurno = (turno: string) => {
+    setTurnos(prev => 
+      prev.includes(turno) 
+        ? prev.filter(t => t !== turno)
+        : [...prev, turno]
+    );
+  };
 
   const handleSubmit = async () => {
     if (!name.trim()) return;
@@ -80,7 +90,8 @@ const CourseForm: React.FC<CourseFormProps> = ({
         groupId === 'none' ? null : groupId,
         nivel || null,
         formacao || null,
-        coordenadorId
+        coordenadorId,
+        turnos.length > 0 ? turnos : null
       );
       onClose();
     } catch (error) {
@@ -274,6 +285,27 @@ const CourseForm: React.FC<CourseFormProps> = ({
             value={coordenadorId}
             onChange={setCoordenadorId}
           />
+
+          <div className="space-y-2">
+            <Label>Turnos Oferecidos</Label>
+            <div className="flex flex-wrap gap-4 mt-2">
+              {['Matutino', 'Vespertino', 'Noturno', 'Integral'].map((turno) => (
+                <div key={turno} className="flex items-center space-x-2">
+                  <Checkbox 
+                    id={`turno-${turno}`}
+                    checked={turnos.includes(turno)}
+                    onCheckedChange={() => toggleTurno(turno)}
+                  />
+                  <Label 
+                    htmlFor={`turno-${turno}`}
+                    className="font-normal cursor-pointer"
+                  >
+                    {turno}
+                  </Label>
+                </div>
+              ))}
+            </div>
+          </div>
           
           <div className="flex items-center space-x-2">
             <Checkbox

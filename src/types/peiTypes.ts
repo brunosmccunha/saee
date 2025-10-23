@@ -1,7 +1,10 @@
 export interface PEI {
   id: string;
   paee_id: string;
-  course_semester_id: string;
+  course_period_id: string;
+  school_year: number;
+  school_semester: string;
+  turno: string;
   coordinator_id: string | null;
   status: string;
   created_at: string;
@@ -16,16 +19,14 @@ export interface PEI {
       identifier: string;
     };
   };
-  course_semester?: {
+  course_period?: {
     id: string;
-    semester: number;
-    course_year?: {
+    period_number: number;
+    period_type: 'year' | 'period';
+    course?: {
       id: string;
-      year: number;
-      course?: {
-        id: string;
-        name: string;
-      };
+      name: string;
+      turnos: string[];
     };
   };
 }
@@ -46,11 +47,11 @@ export interface PEIDiscipline {
   pei_id: string;
   discipline_id: string;
   needs_adaptation: boolean;
+  justification?: string;
   created_at: string;
   created_by: string | null;
   discipline?: {
     id: string;
     name: string;
-    code: string;
   };
 }

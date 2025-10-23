@@ -6,6 +6,7 @@ export interface Course {
   group_id: string | null;
   nivel: string | null;
   formacao: string | null;
+  turnos: string[] | null;
   active: boolean;
   coordenador_id: string | null;
   created_at: string;
@@ -20,29 +21,21 @@ export interface Course {
     email: string;
     identifier: string;
   } | null;
-  years?: CourseYear[];
+  periods?: CoursePeriod[];
 }
 
-export interface CourseYear {
+export interface CoursePeriod {
   id: string;
   course_id: string;
-  year: number;
-  active: boolean;
-  created_at: string;
-  updated_at: string;
-  semesters?: CourseSemester[];
-}
-
-export interface CourseSemester {
-  id: string;
-  course_year_id: string;
-  semester: number;
-  turno?: string[] | null;
+  period_number: number;
+  period_type: 'year' | 'period';
   active: boolean;
   created_at: string;
   updated_at: string;
   disciplines?: Discipline[];
 }
+
+// CourseSemester removed - disciplines now link directly to periods
 
 export interface Discipline {
   id: string;
@@ -76,6 +69,7 @@ export interface CreateCourseParams {
   nivel: string | null;
   formacao: string | null;
   coordenador_id: string | null;
+  turnos: string[] | null;
   active?: boolean;
 }
 
@@ -86,18 +80,13 @@ export interface UpdateCourseParams {
   nivel: string | null;
   formacao: string | null;
   coordenador_id: string | null;
+  turnos: string[] | null;
   active?: boolean;
 }
 
-export interface CreateYearParams {
+export interface CreatePeriodParams {
   course_id: string;
-  year: number;
-  active?: boolean;
-}
-
-export interface CreateSemesterParams {
-  course_year_id: string;
-  semester: number;
-  turno?: string[] | null;
+  period_number: number;
+  period_type: 'year' | 'period';
   active?: boolean;
 }

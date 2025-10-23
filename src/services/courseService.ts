@@ -1,7 +1,18 @@
 import { supabase } from '@/integrations/supabase/client';
-import { Course, CreateCourseParams, UpdateCourseParams, CreateYearParams, CreateSemesterParams, CourseYear, CourseSemester } from '@/types/courseTypes';
+import { Course, CreateCourseParams, UpdateCourseParams, CreatePeriodParams, CoursePeriod } from '@/types/courseTypes';
 
-// Buscar todos os cursos com seus anos e semestres
+export const getPeriodType = (nivel: string | null, formacao: string | null): 'year' | 'period' => {
+  if (nivel === 'Técnico' && formacao === 'Técnico Integrado') {
+    return 'year';
+  }
+  return 'period';
+};
+
+export const getMaxPeriods = (periodType: 'year' | 'period'): number => {
+  return periodType === 'year' ? 4 : 10;
+};
+
+// Buscar todos os cursos com seus períodos e disciplinas
 export const fetchCoursesData = async () => {
   try {
     const { data: courses, error } = await supabase
@@ -10,25 +21,22 @@ export const fetchCoursesData = async () => {
         *,
         group:groups(id, name),
         coordenador:users!courses_coordenador_id_fkey(id, name, email, identifier),
-        years:course_years(
+        periods:course_periods(
           *,
-          semesters:course_semesters(
-            *,
-            disciplines:course_disciplines(
-              turno,
-              discipline:disciplines(
+          disciplines:course_disciplines(
+            turno,
+            discipline:disciplines(
+              id,
+              name,
+              description,
+              active,
+              group_id,
+              teachers:user_disciplines(
                 id,
-                name,
-                description,
+                user_id,
+                role,
                 active,
-                group_id,
-                teachers:user_disciplines(
-                  id,
-                  user_id,
-                  role,
-                  active,
-                  user:users(id, name, identifier)
-                )
+                user:users(id, name, identifier)
               )
             )
           )
@@ -44,6 +52,7 @@ export const fetchCoursesData = async () => {
       group_id: item.group_id,
       nivel: item.nivel || null,
       formacao: item.formacao || null,
+      turnos: item.turnos || null,
       coordenador_id: item.coordenador_id || null,
       active: item.active ?? true,
       created_at: item.created_at,
@@ -59,15 +68,12 @@ export const fetchCoursesData = async () => {
             identifier: item.coordenador.identifier
           }
         : null,
-      years: item.years?.map((year: any) => ({
-        ...year,
-        semesters: year.semesters?.map((semester: any) => ({
-          ...semester,
-          disciplines: semester.disciplines?.map((cd: any) => ({
-            ...cd.discipline,
-            turno: cd.turno,
-            teachers: cd.discipline.teachers || []
-          })) || []
+      periods: item.periods?.map((period: any) => ({
+        ...period,
+        disciplines: period.disciplines?.map((cd: any) => ({
+          ...cd.discipline,
+          turno: cd.turno,
+          teachers: cd.discipline.teachers || []
         })) || []
       })) || []
     })) || [];
