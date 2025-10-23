@@ -36,21 +36,13 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
           .single();
 
         if (peiData?.course_period_id) {
-          let query = supabase
+          const { data: courseDisciplines, error } = await supabase
             .from('course_disciplines')
             .select(`
               id,
-              turno,
               discipline:disciplines(id, name)
             `)
             .eq('course_period_id', peiData.course_period_id);
-          
-          // Filtrar pelo turno se especificado
-          if (peiData.turno) {
-            query = query.eq('turno', peiData.turno);
-          }
-
-          const { data: courseDisciplines, error } = await query;
 
           if (error) throw error;
           setDisciplines(courseDisciplines || []);
