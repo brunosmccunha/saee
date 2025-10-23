@@ -14,6 +14,7 @@ interface ImprovedTreeViewProps {
   onAddYear?: () => void;
   onAddSemester?: (yearId: string) => void;
   onAddDiscipline?: (semesterId: string, turno?: string) => void;
+  onAddTeacher?: (disciplineId: string) => void;
   onToggleYearStatus?: (id: string, active: boolean) => void;
   onToggleSemesterStatus?: (id: string, active: boolean) => void;
   onToggleDisciplineStatus?: (id: string, active: boolean) => void;
@@ -30,6 +31,7 @@ export const ImprovedTreeView: React.FC<ImprovedTreeViewProps> = ({
   onAddYear,
   onAddSemester,
   onAddDiscipline,
+  onAddTeacher,
   onToggleYearStatus,
   onToggleSemesterStatus,
   onToggleDisciplineStatus,
@@ -366,6 +368,17 @@ export const ImprovedTreeView: React.FC<ImprovedTreeViewProps> = ({
 
                                         {/* Ações */}
                                         <div className="flex gap-1">
+                                          {onAddTeacher && (
+                                            <Button
+                                              size="sm"
+                                              variant="ghost"
+                                              onClick={() => onAddTeacher(discipline.id)}
+                                              className="h-6 w-6 p-0"
+                                              title="Adicionar docente"
+                                            >
+                                              <Plus className="h-3 w-3" />
+                                            </Button>
+                                          )}
                                           {onEditDiscipline && (
                                             <Button
                                               size="sm"

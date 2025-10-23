@@ -10,6 +10,9 @@ import { ImprovedTreeView } from '@/components/courses/hierarchy/ImprovedTreeVie
 import { QuickAddYear } from '@/components/courses/hierarchy/QuickAddYear';
 import { QuickAddSemester } from '@/components/courses/hierarchy/QuickAddSemester';
 import { QuickAddDiscipline } from '@/components/courses/hierarchy/QuickAddDiscipline';
+import { QuickAddTeacher } from '@/components/courses/hierarchy/QuickAddTeacher';
+import { EditSidePanel } from '@/components/courses/hierarchy/EditSidePanel';
+import { FolderTree } from 'lucide-react';
 import { useCourses, Course } from '@/hooks/useCourses';
 import { usePermissionGroups } from '@/hooks/usePermissionGroups';
 import { useUserGroup } from '@/context/UserGroupContext';
@@ -36,7 +39,6 @@ const Courses: React.FC = () => {
   const { userGroupId, isGlobalAdmin } = useUserGroup();
   const [showCourseForm, setShowCourseForm] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const [showHierarchyViewer, setShowHierarchyViewer] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [nivelFilter, setNivelFilter] = useState('all');
@@ -50,6 +52,12 @@ const Courses: React.FC = () => {
   const [showAddDiscipline, setShowAddDiscipline] = useState(false);
   const [addSemesterYearId, setAddSemesterYearId] = useState<string>('');
   const [addDisciplineSemesterId, setAddDisciplineSemesterId] = useState<string>('');
+  
+  // Estados para adicionar docente e editar
+  const [showAddTeacher, setShowAddTeacher] = useState(false);
+  const [addTeacherDisciplineId, setAddTeacherDisciplineId] = useState<string>('');
+  const [editingNode, setEditingNode] = useState<any>(null);
+  const [editType, setEditType] = useState<'year'|'semester'|'discipline'|null>(null);
 
   const filteredCourses = useMemo(() => {
     return courses.filter(course => {
@@ -71,9 +79,8 @@ const Courses: React.FC = () => {
     setShowCourseForm(true);
   };
 
-  const handleManageHierarchy = (course: Course) => {
+  const handleSelectCourse = (course: Course) => {
     setSelectedCourse(course);
-    setShowHierarchyViewer(true);
   };
 
   const handleEditCourse = (course: Course) => {
@@ -243,31 +250,149 @@ const Courses: React.FC = () => {
     return year?.semesters?.map(s => ({ id: s.id, semester: s.semester })) || [];
   };
 
+  // Handlers para edição via painel lateral
+  const handleEditYear = (year: CourseYear) => {
+    setEditType('year');
+    setEditingNode(year);
+  };
+
+  const handleEditSemester = (semester: CourseSemester) => {
+    setEditType('semester');
+    setEditingNode(semester);
+  };
+
+  const handleEditDiscipline = (discipline: Discipline, semesterId: string) => {
+    setEditType('discipline');
+    setEditingNode({ discipline, semesterId });
+  };
+
+  const handleSaveEdit = async (data: any) => {
+    try {
+      if (editType === 'year') {
+        await supabase.from('course_years')
+          .update({ year: data.year, active: data.active })
+          .eq('id', data.id);
+      } else if (editType === 'semester') {
+        await supabase.from('course_semesters')
+          .update({ turno: data.turno, active: data.active })
+          .eq('id', data.id);
+      } else if (editType === 'discipline') {
+        await supabase.from('disciplines')
+          .update({ 
+            name: data.name, 
+            code: data.code,
+            description: data.description,
+            active: data.active 
+          })
+          .eq('id', data.discipline.id);
+      }
+      
+      toast({
+        title: "Atualizado com sucesso"
+      });
+      
+      window.location.reload();
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao atualizar",
+        description: error instanceof Error ? error.message : "Erro desconhecido"
+      });
+    }
+  };
+
+  // Handler para adicionar docente
+  const handleAddTeacherClick = (disciplineId: string) => {
+    setAddTeacherDisciplineId(disciplineId);
+    setShowAddTeacher(true);
+  };
+
+  const handleAddTeacherSubmit = async (teacherId: string, role: string) => {
+    const { error } = await supabase
+      .from('user_disciplines')
+      .insert({
+        user_id: teacherId,
+        discipline_id: addTeacherDisciplineId,
+        role: role,
+        group_id: selectedCourse?.group_id || null,
+        active: true
+      });
+    
+    if (error) throw error;
+    
+    toast({
+      title: "Docente adicionado com sucesso"
+    });
+    
+    window.location.reload();
+  };
+
   return (
     <MainLayout>
       <div className="space-y-4 sm:space-y-6">
         <CoursesHeader onAddClick={handleAddCourse} />
 
-        <Card className="p-4 sm:p-6">
-          <CoursesFilters
-            searchTerm={searchTerm}
-            onSearchChange={setSearchTerm}
-            nivelFilter={nivelFilter}
-            onNivelFilterChange={setNivelFilter}
-            formacaoFilter={formacaoFilter}
-            onFormacaoFilterChange={setFormacaoFilter}
-            statusFilter={statusFilter}
-            onStatusFilterChange={setStatusFilter}
-          />
-          <CoursesTable
-            courses={filteredCourses}
-            loading={loading}
-            onManageHierarchy={handleManageHierarchy}
-            onEdit={handleEditCourse}
-            onDelete={handleDeleteCourse}
-            onToggleStatus={handleToggleStatus}
-          />
-        </Card>
+        <div className="grid grid-cols-1 lg:grid-cols-[45%_55%] gap-4">
+          {/* Coluna Esquerda: Lista de Cursos */}
+          <Card className="p-4 sm:p-6">
+            <CoursesFilters
+              searchTerm={searchTerm}
+              onSearchChange={setSearchTerm}
+              nivelFilter={nivelFilter}
+              onNivelFilterChange={setNivelFilter}
+              formacaoFilter={formacaoFilter}
+              onFormacaoFilterChange={setFormacaoFilter}
+              statusFilter={statusFilter}
+              onStatusFilterChange={setStatusFilter}
+            />
+            <CoursesTable
+              courses={filteredCourses}
+              loading={loading}
+              selectedCourseId={selectedCourse?.id}
+              onSelectCourse={handleSelectCourse}
+              onEdit={handleEditCourse}
+              onDelete={handleDeleteCourse}
+              onToggleStatus={handleToggleStatus}
+            />
+          </Card>
+          
+          {/* Coluna Direita: TreeView Permanente */}
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                {selectedCourse 
+                  ? `Estrutura: ${selectedCourse.name}`
+                  : 'Estrutura do Curso'
+                }
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {selectedCourse ? (
+                <ImprovedTreeView
+                  course={selectedCourse}
+                  onEditYear={handleEditYear}
+                  onEditSemester={handleEditSemester}
+                  onEditDiscipline={handleEditDiscipline}
+                  onAddYear={handleAddYearClick}
+                  onAddSemester={handleAddSemesterClick}
+                  onAddDiscipline={handleAddDisciplineClick}
+                  onAddTeacher={handleAddTeacherClick}
+                  onToggleYearStatus={handleToggleYearStatus}
+                  onToggleSemesterStatus={handleToggleSemesterStatus}
+                  onToggleDisciplineStatus={handleToggleDisciplineStatus}
+                  onRemoveYear={removeYear}
+                  onRemoveSemester={removeSemester}
+                  onRemoveDiscipline={handleRemoveDisciplineFromSemester}
+                />
+              ) : (
+                <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
+                  <FolderTree className="h-12 w-12 mb-4 opacity-20" />
+                  <p>Selecione um curso para ver sua estrutura</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
 
         <CourseForm
           open={showCourseForm}
@@ -276,28 +401,6 @@ const Courses: React.FC = () => {
           course={selectedCourse}
           groups={groups}
         />
-
-        {showHierarchyViewer && selectedCourse && (
-          <Card className="mt-4">
-            <CardHeader>
-              <CardTitle>Estrutura de {selectedCourse.name}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ImprovedTreeView
-                course={selectedCourse}
-                onAddYear={handleAddYearClick}
-                onAddSemester={handleAddSemesterClick}
-                onAddDiscipline={handleAddDisciplineClick}
-                onToggleYearStatus={handleToggleYearStatus}
-                onToggleSemesterStatus={handleToggleSemesterStatus}
-                onToggleDisciplineStatus={handleToggleDisciplineStatus}
-                onRemoveYear={removeYear}
-                onRemoveSemester={removeSemester}
-                onRemoveDiscipline={handleRemoveDisciplineFromSemester}
-              />
-            </CardContent>
-          </Card>
-        )}
 
         <QuickAddYear
           isOpen={showAddYear}
@@ -321,6 +424,22 @@ const Courses: React.FC = () => {
           onAdd={handleAddDisciplineSubmit}
           semesterId={addDisciplineSemesterId}
           groupId={selectedCourse?.group_id || null}
+        />
+
+        <QuickAddTeacher
+          isOpen={showAddTeacher}
+          onClose={() => setShowAddTeacher(false)}
+          onAdd={handleAddTeacherSubmit}
+          disciplineId={addTeacherDisciplineId}
+          groupId={selectedCourse?.group_id || null}
+        />
+
+        <EditSidePanel
+          isOpen={!!editingNode}
+          onClose={() => setEditingNode(null)}
+          editType={editType}
+          editData={editingNode}
+          onSave={handleSaveEdit}
         />
 
         <DeleteCourseDialog

@@ -9,13 +9,15 @@ import {
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Pencil, Trash, FolderTree, Power, PowerOff } from 'lucide-react';
+import { Pencil, Trash, Power, PowerOff } from 'lucide-react';
 import { Course } from '@/types/courseTypes';
+import { cn } from '@/lib/utils';
 
 interface CoursesTableProps {
   courses: Course[];
   loading: boolean;
-  onManageHierarchy: (course: Course) => void;
+  selectedCourseId?: string;
+  onSelectCourse?: (course: Course) => void;
   onEdit: (course: Course) => void;
   onDelete: (course: Course) => void;
   onToggleStatus: (course: Course) => void;
@@ -23,8 +25,9 @@ interface CoursesTableProps {
 
 const CoursesTable: React.FC<CoursesTableProps> = ({ 
   courses, 
-  loading, 
-  onManageHierarchy,
+  loading,
+  selectedCourseId,
+  onSelectCourse,
   onEdit, 
   onDelete,
   onToggleStatus
@@ -46,7 +49,14 @@ const CoursesTable: React.FC<CoursesTableProps> = ({
         <TableBody>
           {courses.length > 0 ? (
             courses.map(course => (
-              <TableRow key={course.id}>
+              <TableRow 
+                key={course.id}
+                onClick={() => onSelectCourse?.(course)}
+                className={cn(
+                  "cursor-pointer transition-colors hover:bg-accent",
+                  selectedCourseId === course.id && "bg-accent/50 border-l-4 border-primary"
+                )}
+              >
                 <TableCell className="font-medium">{course.name}</TableCell>
                 <TableCell>
                   {course.nivel ? <Badge variant="outline">{course.nivel}</Badge> : '-'}
@@ -68,15 +78,7 @@ const CoursesTable: React.FC<CoursesTableProps> = ({
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-2">
-                    <Button 
-                      variant="outline" 
-                      size="icon"
-                      onClick={() => onManageHierarchy(course)}
-                      title="Gerenciar estrutura"
-                    >
-                      <FolderTree className="h-4 w-4" />
-                    </Button>
-                    <Button 
+                    <Button
                       variant="outline" 
                       size="icon"
                       onClick={() => onEdit(course)}
@@ -106,7 +108,7 @@ const CoursesTable: React.FC<CoursesTableProps> = ({
             ))
           ) : (
             <TableRow>
-              <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+              <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                 {loading ? 'Carregando cursos...' : 'Nenhum curso encontrado.'}
               </TableCell>
             </TableRow>
