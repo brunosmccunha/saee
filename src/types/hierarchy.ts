@@ -1,4 +1,4 @@
-export type NodeType = 'year' | 'semester' | 'shift' | 'discipline' | 'teacher';
+export type NodeType = 'period' | 'shift' | 'discipline' | 'teacher';
 
 export interface HierarchyAction {
   type: 'edit' | 'delete' | 'toggle' | 'add' | 'manage';
@@ -25,12 +25,10 @@ export interface HierarchyNode {
 }
 
 export interface CourseStats {
-  totalYears: number;
-  totalSemesters: number;
+  totalPeriods: number;
   totalDisciplines: number;
   totalTeachers: number;
-  activeYears: number;
-  activeSemesters: number;
+  activePeriods: number;
   activeDisciplines: number;
   activeTeachers: number;
   disciplinesWithoutTeachers: number;

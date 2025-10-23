@@ -16,10 +16,8 @@ export const TreeNode: React.FC<TreeNodeProps> = ({ node, level = 0, onNodeClick
 
   const getIcon = () => {
     switch (node.type) {
-      case 'year':
-        return <FolderTree className="h-4 w-4 text-blue-600" />;
-      case 'semester':
-        return <Calendar className="h-4 w-4 text-green-600" />;
+      case 'period':
+        return <Calendar className="h-4 w-4 text-blue-600" />;
       case 'shift':
         const shift = node.metadata.shift;
         if (shift === 'Matutino') return <Sun className="h-4 w-4 text-yellow-600" />;
@@ -36,9 +34,7 @@ export const TreeNode: React.FC<TreeNodeProps> = ({ node, level = 0, onNodeClick
 
   const getCountLabel = () => {
     switch (node.type) {
-      case 'year':
-        return 'semestres';
-      case 'semester':
+      case 'period':
         return 'disciplinas';
       case 'shift':
         return 'disciplinas';

@@ -11,8 +11,8 @@ interface CourseStatsCardsProps {
 export const CourseStatsCards: React.FC<CourseStatsCardsProps> = ({ stats, loading }) => {
   if (loading) {
     return (
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        {[1, 2, 3, 4].map((i) => (
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {[1, 2, 3].map((i) => (
           <Card key={i}>
             <CardContent className="p-4">
               <div className="animate-pulse">
@@ -28,18 +28,11 @@ export const CourseStatsCards: React.FC<CourseStatsCardsProps> = ({ stats, loadi
 
   const cards = [
     {
-      icon: FolderTree,
-      label: 'Anos',
-      total: stats.totalYears,
-      active: stats.activeYears,
-      color: 'text-blue-600',
-    },
-    {
       icon: Calendar,
-      label: 'Semestres',
-      total: stats.totalSemesters,
-      active: stats.activeSemesters,
-      color: 'text-green-600',
+      label: 'Períodos',
+      total: stats.totalPeriods,
+      active: stats.activePeriods,
+      color: 'text-blue-600',
     },
     {
       icon: BookOpen,
@@ -59,7 +52,7 @@ export const CourseStatsCards: React.FC<CourseStatsCardsProps> = ({ stats, loadi
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {cards.map((card) => (
           <Card key={card.label}>
             <CardContent className="p-4">
