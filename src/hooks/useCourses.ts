@@ -346,6 +346,52 @@ export const useCourses = () => {
     }
   };
 
+  const canDeleteYear = async (yearId: string): Promise<boolean> => {
+    try {
+      const { data, error } = await supabase
+        .from('course_semesters')
+        .select('id')
+        .eq('course_year_id', yearId);
+      
+      if (error) throw error;
+      return !data || data.length === 0;
+    } catch (error) {
+      console.error('Error checking if year can be deleted:', error);
+      return false;
+    }
+  };
+
+  const canDeleteSemester = async (semesterId: string): Promise<boolean> => {
+    try {
+      const { data, error } = await supabase
+        .from('course_disciplines')
+        .select('id')
+        .eq('course_semester_id', semesterId);
+      
+      if (error) throw error;
+      return !data || data.length === 0;
+    } catch (error) {
+      console.error('Error checking if semester can be deleted:', error);
+      return false;
+    }
+  };
+
+  const canDeleteDiscipline = async (disciplineId: string): Promise<boolean> => {
+    try {
+      const { data, error } = await supabase
+        .from('user_disciplines')
+        .select('id')
+        .eq('discipline_id', disciplineId)
+        .eq('active', true);
+      
+      if (error) throw error;
+      return !data || data.length === 0;
+    } catch (error) {
+      console.error('Error checking if discipline can be deleted:', error);
+      return false;
+    }
+  };
+
   useEffect(() => {
     fetchCourses();
   }, []);
@@ -363,6 +409,9 @@ export const useCourses = () => {
     removeYear,
     removeSemester,
     toggleYearStatus,
-    toggleSemesterStatus
+    toggleSemesterStatus,
+    canDeleteYear,
+    canDeleteSemester,
+    canDeleteDiscipline,
   };
 };

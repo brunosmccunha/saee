@@ -6,6 +6,9 @@ import CoursesTable from '@/components/courses/CoursesTable';
 import CoursesFilters from '@/components/courses/CoursesFilters';
 import CourseForm from '@/components/courses/CourseForm';
 import DeleteCourseDialog from '@/components/courses/DeleteCourseDialog';
+import DeleteYearDialog from '@/components/courses/DeleteYearDialog';
+import DeleteSemesterDialog from '@/components/courses/DeleteSemesterDialog';
+import DeleteDisciplineDialog from '@/components/courses/DeleteDisciplineDialog';
 import { ImprovedTreeView } from '@/components/courses/hierarchy/ImprovedTreeView';
 import { QuickAddYear } from '@/components/courses/hierarchy/QuickAddYear';
 import { QuickAddSemester } from '@/components/courses/hierarchy/QuickAddSemester';
@@ -33,13 +36,24 @@ const Courses: React.FC = () => {
     addYear,
     addSemester,
     removeYear,
-    removeSemester
+    removeSemester,
+    toggleYearStatus,
+    toggleSemesterStatus,
+    canDeleteYear,
+    canDeleteSemester,
+    canDeleteDiscipline,
   } = useCourses();
   const { groups } = usePermissionGroups();
   const { userGroupId, isGlobalAdmin } = useUserGroup();
   const [showCourseForm, setShowCourseForm] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [showDeleteYear, setShowDeleteYear] = useState(false);
+  const [showDeleteSemester, setShowDeleteSemester] = useState(false);
+  const [showDeleteDiscipline, setShowDeleteDiscipline] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
+  const [deleteYearData, setDeleteYearData] = useState<{id: string, year: number, canDelete: boolean} | null>(null);
+  const [deleteSemesterData, setDeleteSemesterData] = useState<{id: string, semester: number, canDelete: boolean} | null>(null);
+  const [deleteDisciplineData, setDeleteDisciplineData] = useState<{id: string, name: string, canDelete: boolean} | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [nivelFilter, setNivelFilter] = useState('all');
   const [formacaoFilter, setFormacaoFilter] = useState('all');
@@ -123,24 +137,119 @@ const Courses: React.FC = () => {
     if (error) throw error;
   };
 
-  const handleRemoveDiscipline = async (id: string): Promise<boolean> => {
-    // Verificar se tem docentes antes de remover
-    const { data: teachers } = await supabase
-      .from('user_disciplines')
-      .select('id')
-      .eq('discipline_id', id);
+  const handleRemoveYearClick = async (yearId: string) => {
+    const year = selectedCourse?.years?.find(y => y.id === yearId);
+    if (!year) return;
     
-    if (teachers && teachers.length > 0) {
-      throw new Error('Não é possível remover disciplina com docentes cadastrados');
+    const canDelete = await canDeleteYear(yearId);
+    setDeleteYearData({ id: yearId, year: year.year, canDelete });
+    setShowDeleteYear(true);
+  };
+
+  const handleRemoveSemesterClick = async (semesterId: string) => {
+    let semester: CourseSemester | undefined;
+    selectedCourse?.years?.forEach(y => {
+      const found = y.semesters?.find(s => s.id === semesterId);
+      if (found) semester = found;
+    });
+    
+    if (!semester) return;
+    
+    const canDelete = await canDeleteSemester(semesterId);
+    setDeleteSemesterData({ id: semesterId, semester: semester.semester, canDelete });
+    setShowDeleteSemester(true);
+  };
+
+  const handleRemoveDisciplineClick = async (disciplineId: string, semesterId: string) => {
+    let discipline: Discipline | undefined;
+    selectedCourse?.years?.forEach(y => {
+      y.semesters?.forEach(s => {
+        const found = s.disciplines?.find(d => d.id === disciplineId);
+        if (found) discipline = found;
+      });
+    });
+    
+    if (!discipline) return;
+    
+    const canDelete = await canDeleteDiscipline(disciplineId);
+    setDeleteDisciplineData({ 
+      id: `${disciplineId}_${semesterId}`, 
+      name: discipline.name, 
+      canDelete 
+    });
+    setShowDeleteDiscipline(true);
+  };
+
+  const handleConfirmDeleteYear = async () => {
+    if (!deleteYearData) return;
+    
+    if (deleteYearData.canDelete) {
+      await removeYear(deleteYearData.id);
+    } else {
+      await toggleYearStatus(deleteYearData.id, false);
+      toast({
+        title: "Ano desativado",
+        description: "O ano foi desativado pois possui semestres cadastrados"
+      });
     }
     
-    const { error } = await supabase
-      .from('course_disciplines')
-      .delete()
-      .eq('id', id);
+    setShowDeleteYear(false);
+    setDeleteYearData(null);
+    window.location.reload();
+  };
+
+  const handleConfirmDeleteSemester = async () => {
+    if (!deleteSemesterData) return;
     
-    if (error) throw error;
-    return true;
+    if (deleteSemesterData.canDelete) {
+      await removeSemester(deleteSemesterData.id);
+    } else {
+      await toggleSemesterStatus(deleteSemesterData.id, false);
+      toast({
+        title: "Semestre desativado",
+        description: "O semestre foi desativado pois possui disciplinas cadastradas"
+      });
+    }
+    
+    setShowDeleteSemester(false);
+    setDeleteSemesterData(null);
+    window.location.reload();
+  };
+
+  const handleConfirmDeleteDiscipline = async () => {
+    if (!deleteDisciplineData) return;
+    
+    const [disciplineId, semesterId] = deleteDisciplineData.id.split('_');
+    
+    if (deleteDisciplineData.canDelete) {
+      const { error } = await supabase
+        .from('course_disciplines')
+        .delete()
+        .eq('discipline_id', disciplineId)
+        .eq('course_semester_id', semesterId);
+      
+      if (error) {
+        toast({
+          variant: "destructive",
+          title: "Erro ao remover disciplina",
+          description: error.message
+        });
+      } else {
+        toast({
+          title: "Disciplina removida com sucesso"
+        });
+      }
+    } else {
+      await handleToggleDisciplineStatus(disciplineId, false);
+      toast({
+        title: "Disciplina desativada",
+        description: "A disciplina foi desativada pois possui docentes cadastrados"
+      });
+    }
+    
+    setShowDeleteDiscipline(false);
+    setDeleteDisciplineData(null);
+    window.location.reload();
   };
 
   const handleRemoveTeacher = async (teacherId: string): Promise<boolean> => {
@@ -216,25 +325,6 @@ const Courses: React.FC = () => {
     }
   };
 
-  const handleRemoveDisciplineFromSemester = async (disciplineId: string, semesterId: string) => {
-    const { error } = await supabase
-      .from('course_disciplines')
-      .delete()
-      .eq('discipline_id', disciplineId)
-      .eq('course_semester_id', semesterId);
-    
-    if (error) {
-      toast({
-        variant: "destructive",
-        title: "Erro ao remover disciplina",
-        description: error.message
-      });
-    } else {
-      toast({
-        title: "Disciplina removida com sucesso"
-      });
-    }
-  };
 
   const getExistingYears = () => {
     return selectedCourse?.years?.map(y => y.year) || [];
@@ -389,9 +479,9 @@ const Courses: React.FC = () => {
                   onToggleYearStatus={handleToggleYearStatus}
                   onToggleSemesterStatus={handleToggleSemesterStatus}
                   onToggleDisciplineStatus={handleToggleDisciplineStatus}
-                  onRemoveYear={removeYear}
-                  onRemoveSemester={removeSemester}
-                  onRemoveDiscipline={handleRemoveDisciplineFromSemester}
+                  onRemoveYear={handleRemoveYearClick}
+                  onRemoveSemester={handleRemoveSemesterClick}
+                  onRemoveDiscipline={handleRemoveDisciplineClick}
                 />
               ) : (
                 <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
@@ -456,6 +546,27 @@ const Courses: React.FC = () => {
           onOpenChange={setShowDeleteDialog}
           onDelete={handleConfirmDelete}
           course={selectedCourse}
+        />
+
+        <DeleteYearDialog
+          open={showDeleteYear}
+          onOpenChange={setShowDeleteYear}
+          onDelete={handleConfirmDeleteYear}
+          yearData={deleteYearData}
+        />
+
+        <DeleteSemesterDialog
+          open={showDeleteSemester}
+          onOpenChange={setShowDeleteSemester}
+          onDelete={handleConfirmDeleteSemester}
+          semesterData={deleteSemesterData}
+        />
+
+        <DeleteDisciplineDialog
+          open={showDeleteDiscipline}
+          onOpenChange={setShowDeleteDiscipline}
+          onDelete={handleConfirmDeleteDiscipline}
+          disciplineData={deleteDisciplineData}
         />
       </div>
     </MainLayout>
