@@ -4,13 +4,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { CourseYear, CourseSemester, Discipline } from '@/types/courseTypes';
+import { CourseYear, CourseSemester, Discipline, DisciplineTeacher } from '@/types/courseTypes';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 interface EditSidePanelProps {
   isOpen: boolean;
   onClose: () => void;
-  editType: 'year' | 'semester' | 'discipline' | null;
-  editData: CourseYear | CourseSemester | { discipline: Discipline; semesterId: string } | null;
+  editType: 'year' | 'semester' | 'discipline' | 'teacher' | null;
+  editData: CourseYear | CourseSemester | { discipline: Discipline; semesterId: string } | { teacher: DisciplineTeacher; disciplineId: string } | null;
   onSave: (data: any) => void;
 }
 
@@ -44,6 +45,12 @@ export const EditSidePanel: React.FC<EditSidePanelProps> = ({
           code: disc.code,
           description: disc.description || '',
           active: disc.active 
+        });
+      } else if (editType === 'teacher') {
+        const teacher = (editData as any).teacher;
+        setFormData({ 
+          role: teacher.role,
+          active: teacher.active 
         });
       }
     }
@@ -162,6 +169,35 @@ export const EditSidePanel: React.FC<EditSidePanelProps> = ({
           </div>
         );
 
+      case 'teacher':
+        return (
+          <div className="space-y-4">
+            <div>
+              <Label>Papel</Label>
+              <Select
+                value={formData.role || 'titular'}
+                onValueChange={(value) => setFormData({ ...formData, role: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione o papel" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="titular">Titular</SelectItem>
+                  <SelectItem value="substituto">Substituto</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="teacher-active"
+                checked={formData.active}
+                onCheckedChange={(checked) => setFormData({ ...formData, active: checked })}
+              />
+              <Label htmlFor="teacher-active">Ativo</Label>
+            </div>
+          </div>
+        );
+
       default:
         return null;
     }
@@ -177,6 +213,8 @@ export const EditSidePanel: React.FC<EditSidePanelProps> = ({
         return `Editar ${(editData as CourseSemester).semester}º Semestre`;
       case 'discipline':
         return `Editar ${(editData as any).discipline.name}`;
+      case 'teacher':
+        return `Editar Docente`;
       default:
         return 'Editar';
     }

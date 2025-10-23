@@ -61,6 +61,7 @@ export interface DisciplineTeacher {
   user_id: string;
   discipline_id: string;
   role: string;
+  active: boolean;
   user?: {
     id: string;
     name: string;

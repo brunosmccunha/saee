@@ -9,6 +9,7 @@ import DeleteCourseDialog from '@/components/courses/DeleteCourseDialog';
 import DeleteYearDialog from '@/components/courses/DeleteYearDialog';
 import DeleteSemesterDialog from '@/components/courses/DeleteSemesterDialog';
 import DeleteDisciplineDialog from '@/components/courses/DeleteDisciplineDialog';
+import { DeleteTeacherDialog } from '@/components/courses/DeleteTeacherDialog';
 import { ImprovedTreeView } from '@/components/courses/hierarchy/ImprovedTreeView';
 import { QuickAddYear } from '@/components/courses/hierarchy/QuickAddYear';
 import { QuickAddSemester } from '@/components/courses/hierarchy/QuickAddSemester';
@@ -29,6 +30,7 @@ const Courses: React.FC = () => {
   const { 
     courses, 
     loading, 
+    fetchCourses,
     createCourse, 
     updateCourse, 
     toggleCourseStatus,
@@ -71,7 +73,15 @@ const Courses: React.FC = () => {
   const [showAddTeacher, setShowAddTeacher] = useState(false);
   const [addTeacherDisciplineId, setAddTeacherDisciplineId] = useState<string>('');
   const [editingNode, setEditingNode] = useState<any>(null);
-  const [editType, setEditType] = useState<'year'|'semester'|'discipline'|null>(null);
+  const [editType, setEditType] = useState<'year'|'semester'|'discipline'|'teacher'|null>(null);
+  const [showDeleteTeacher, setShowDeleteTeacher] = useState(false);
+  const [deleteTeacherData, setDeleteTeacherData] = useState<{
+    id: string;
+    name: string;
+    role: string;
+    disciplineId: string;
+    canDelete: boolean;
+  } | null>(null);
 
   // Sincronizar selectedCourse quando courses for atualizado
   useEffect(() => {
@@ -205,7 +215,7 @@ const Courses: React.FC = () => {
     
     setShowDeleteYear(false);
     setDeleteYearData(null);
-    window.location.reload();
+    await fetchCourses();
   };
 
   const handleConfirmDeleteSemester = async () => {
@@ -223,7 +233,7 @@ const Courses: React.FC = () => {
     
     setShowDeleteSemester(false);
     setDeleteSemesterData(null);
-    window.location.reload();
+    await fetchCourses();
   };
 
   const handleConfirmDeleteDiscipline = async () => {
@@ -259,7 +269,7 @@ const Courses: React.FC = () => {
     
     setShowDeleteDiscipline(false);
     setDeleteDisciplineData(null);
-    window.location.reload();
+    await fetchCourses();
   };
 
   const handleRemoveTeacher = async (teacherId: string): Promise<boolean> => {
@@ -305,6 +315,9 @@ const Courses: React.FC = () => {
       });
     
     if (error) throw error;
+    
+    // Atualizar lista de cursos
+    await fetchCourses();
   };
 
   const handleToggleYearStatus = async (id: string, active: boolean) => {
@@ -385,13 +398,21 @@ const Courses: React.FC = () => {
             active: data.active 
           })
           .eq('id', data.discipline.id);
+      } else if (editType === 'teacher') {
+        await supabase.from('user_disciplines')
+          .update({ 
+            role: data.role,
+            active: data.active 
+          })
+          .eq('id', data.teacher.id);
       }
       
       toast({
         title: "Atualizado com sucesso"
       });
       
-      window.location.reload();
+      await fetchCourses();
+      setEditingNode(null);
     } catch (error) {
       toast({
         variant: "destructive",
@@ -433,7 +454,143 @@ const Courses: React.FC = () => {
       title: "Docente adicionado com sucesso"
     });
     
-    window.location.reload();
+    // Atualizar lista de cursos
+    await fetchCourses();
+  };
+
+  // Função para verificar se docente pode ser excluído
+  const canDeleteTeacher = async (userId: string): Promise<boolean> => {
+    // Verificar se tem PEAs
+    const { data: peas } = await supabase
+      .from('peas')
+      .select('id')
+      .eq('teacher_id', userId);
+    
+    if (peas && peas.length > 0) return false;
+    
+    // Verificar se tem RAIs
+    const { data: rais } = await supabase
+      .from('rais')
+      .select('id')
+      .eq('created_by', userId);
+    
+    if (rais && rais.length > 0) return false;
+    
+    return true;
+  };
+
+  // Handler para remover docente
+  const handleRemoveTeacherClick = async (teacherId: string, disciplineId: string) => {
+    try {
+      // Buscar dados do docente
+      const { data: teacherData } = await supabase
+        .from('user_disciplines')
+        .select(`
+          id,
+          role,
+          user_id,
+          user:users(id, name)
+        `)
+        .eq('id', teacherId)
+        .single();
+      
+      if (!teacherData || !teacherData.user) return;
+      
+      // Verificar se pode deletar
+      const canDelete = await canDeleteTeacher(teacherData.user_id);
+      
+      // Abrir dialog
+      setDeleteTeacherData({
+        id: teacherId,
+        name: teacherData.user.name,
+        role: teacherData.role,
+        disciplineId,
+        canDelete
+      });
+      setShowDeleteTeacher(true);
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao verificar docente",
+        description: error instanceof Error ? error.message : "Erro desconhecido"
+      });
+    }
+  };
+
+  // Handler para confirmar exclusão/desativação de docente
+  const handleConfirmDeleteTeacher = async () => {
+    if (!deleteTeacherData) return;
+    
+    try {
+      if (deleteTeacherData.canDelete) {
+        // Excluir
+        const { error } = await supabase
+          .from('user_disciplines')
+          .delete()
+          .eq('id', deleteTeacherData.id);
+        
+        if (error) throw error;
+        
+        toast({
+          title: "Docente removido",
+          description: `${deleteTeacherData.name} foi removido da disciplina.`
+        });
+      } else {
+        // Desativar
+        const { error } = await supabase
+          .from('user_disciplines')
+          .update({ active: false })
+          .eq('id', deleteTeacherData.id);
+        
+        if (error) throw error;
+        
+        toast({
+          title: "Docente desativado",
+          description: `${deleteTeacherData.name} foi desativado pois possui dados vinculados.`
+        });
+      }
+      
+      await fetchCourses();
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Erro",
+        description: error instanceof Error ? error.message : "Erro ao processar ação"
+      });
+    } finally {
+      setShowDeleteTeacher(false);
+      setDeleteTeacherData(null);
+    }
+  };
+
+  // Handler para toggle status de docente
+  const handleToggleTeacherStatus = async (teacherId: string, disciplineId: string, active: boolean) => {
+    try {
+      const { error } = await supabase
+        .from('user_disciplines')
+        .update({ active })
+        .eq('id', teacherId);
+      
+      if (error) throw error;
+      
+      toast({
+        title: active ? "Docente ativado" : "Docente desativado"
+      });
+      
+      await fetchCourses();
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao atualizar status",
+        description: error instanceof Error ? error.message : "Erro desconhecido"
+      });
+    }
+  };
+
+  // Handler para editar docente
+  const handleEditTeacher = (teacher: any, disciplineId: string) => {
+    setEditType('teacher');
+    setEditingNode({ teacher, disciplineId });
   };
 
   return (
@@ -492,6 +649,9 @@ const Courses: React.FC = () => {
                   onRemoveYear={handleRemoveYearClick}
                   onRemoveSemester={handleRemoveSemesterClick}
                   onRemoveDiscipline={handleRemoveDisciplineClick}
+                  onToggleTeacherStatus={handleToggleTeacherStatus}
+                  onRemoveTeacher={handleRemoveTeacherClick}
+                  onEditTeacher={handleEditTeacher}
                 />
               ) : (
                 <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
@@ -577,6 +737,13 @@ const Courses: React.FC = () => {
           onOpenChange={setShowDeleteDiscipline}
           onDelete={handleConfirmDeleteDiscipline}
           disciplineData={deleteDisciplineData}
+        />
+
+        <DeleteTeacherDialog
+          open={showDeleteTeacher}
+          onOpenChange={setShowDeleteTeacher}
+          onDelete={handleConfirmDeleteTeacher}
+          teacherData={deleteTeacherData}
         />
       </div>
     </MainLayout>

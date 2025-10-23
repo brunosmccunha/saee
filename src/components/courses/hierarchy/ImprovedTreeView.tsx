@@ -21,6 +21,9 @@ interface ImprovedTreeViewProps {
   onRemoveYear?: (id: string) => void;
   onRemoveSemester?: (id: string) => void;
   onRemoveDiscipline?: (disciplineId: string, semesterId: string) => void;
+  onToggleTeacherStatus?: (teacherId: string, disciplineId: string, active: boolean) => void;
+  onRemoveTeacher?: (teacherId: string, disciplineId: string) => void;
+  onEditTeacher?: (teacher: DisciplineTeacher, disciplineId: string) => void;
 }
 
 export const ImprovedTreeView: React.FC<ImprovedTreeViewProps> = ({
@@ -38,6 +41,9 @@ export const ImprovedTreeView: React.FC<ImprovedTreeViewProps> = ({
   onRemoveYear,
   onRemoveSemester,
   onRemoveDiscipline,
+  onToggleTeacherStatus,
+  onRemoveTeacher,
+  onEditTeacher,
 }) => {
   const [expandedYears, setExpandedYears] = useState<Set<string>>(new Set());
   const [expandedSemesters, setExpandedSemesters] = useState<Set<string>>(new Set());
