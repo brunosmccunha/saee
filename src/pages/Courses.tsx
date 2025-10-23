@@ -684,8 +684,7 @@ const Courses: React.FC = () => {
         disciplineName={hierarchyData?.periods
           ?.flatMap((p: any) => p.disciplines || [])
           .find((d: any) => d.discipline.id === selectedDisciplineId)?.discipline.name || ''}
-        currentTurno={selectedTurno || selectedCourse?.turnos?.[0] || ''}
-        otherTurnos={selectedCourse?.turnos?.filter(t => t !== (selectedTurno || selectedCourse?.turnos?.[0])) || []}
+        courseTurnos={selectedCourse?.turnos || []}
       />
     </MainLayout>
   );

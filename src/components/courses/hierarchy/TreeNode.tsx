@@ -37,7 +37,7 @@ export const TreeNode: React.FC<TreeNodeProps> = ({ node, level = 0, onNodeClick
       case 'period':
         return 'disciplinas';
       case 'shift':
-        return 'disciplinas';
+        return 'docentes';
       case 'discipline':
         return 'docentes';
       default:

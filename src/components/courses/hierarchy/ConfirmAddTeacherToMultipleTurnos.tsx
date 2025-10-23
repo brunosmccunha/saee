@@ -10,8 +10,7 @@ interface ConfirmAddTeacherProps {
   onConfirm: (selectedTurnos: string[]) => void;
   teacherName: string;
   disciplineName: string;
-  currentTurno: string;
-  otherTurnos: string[];
+  courseTurnos: string[];
 }
 
 export const ConfirmAddTeacherToMultipleTurnos: React.FC<ConfirmAddTeacherProps> = ({
@@ -20,10 +19,12 @@ export const ConfirmAddTeacherToMultipleTurnos: React.FC<ConfirmAddTeacherProps>
   onConfirm,
   teacherName,
   disciplineName,
-  currentTurno,
-  otherTurnos,
+  courseTurnos,
 }) => {
   const [selectedTurnos, setSelectedTurnos] = useState<string[]>([]);
+  
+  const currentTurno = courseTurnos[0] || '';
+  const otherTurnos = courseTurnos.slice(1);
 
   const toggleTurno = (turno: string) => {
     setSelectedTurnos(prev => 
