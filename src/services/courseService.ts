@@ -12,7 +12,25 @@ export const fetchCoursesData = async () => {
         coordenador:users!courses_coordenador_id_fkey(id, name, email, identifier),
         years:course_years(
           *,
-          semesters:course_semesters(*)
+          semesters:course_semesters(
+            *,
+            disciplines:course_disciplines(
+              discipline:disciplines(
+                id,
+                name,
+                code,
+                description,
+                active,
+                group_id,
+                teachers:user_disciplines(
+                  id,
+                  user_id,
+                  role,
+                  user:users(id, name, email)
+                )
+              )
+            )
+          )
         )
       `)
       .order('created_at', { ascending: false });
@@ -40,7 +58,16 @@ export const fetchCoursesData = async () => {
             identifier: item.coordenador.identifier
           }
         : null,
-      years: item.years || []
+      years: item.years?.map((year: any) => ({
+        ...year,
+        semesters: year.semesters?.map((semester: any) => ({
+          ...semester,
+          disciplines: semester.disciplines?.map((cd: any) => ({
+            ...cd.discipline,
+            teachers: cd.discipline.teachers || []
+          })) || []
+        })) || []
+      })) || []
     })) || [];
     
     return { courses: formattedCourses, error: null };
