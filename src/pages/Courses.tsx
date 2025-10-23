@@ -74,7 +74,7 @@ const Courses: React.FC = () => {
 
   // Estados para confirmação de múltiplos turnos
   const [showConfirmMultipleTurnos, setShowConfirmMultipleTurnos] = useState(false);
-  const [pendingTeacher, setPendingTeacher] = useState<{ teacherId: string; role: string } | null>(null);
+  const [pendingTeacher, setPendingTeacher] = useState<{ teacherId: string; role: string; disciplineId: string } | null>(null);
 
   const { getFullCourseHierarchy, getCourseStats } = useCourseDisciplines();
 
@@ -371,23 +371,34 @@ const Courses: React.FC = () => {
     if (!selectedDisciplineId || !selectedCourse) return;
     
     const courseTurnos = selectedCourse.turnos || [];
+    const currentDisciplineId = selectedDisciplineId; // Capturar o valor atual
     
     // Se o curso tem múltiplos turnos, perguntar ao usuário
     if (courseTurnos.length > 1) {
-      setPendingTeacher({ teacherId, role });
+      setPendingTeacher({ teacherId, role, disciplineId: currentDisciplineId });
       setShowConfirmMultipleTurnos(true);
     } else {
       // Se tem apenas um turno ou nenhum, adicionar diretamente
-      await addTeacherToTurnos(courseTurnos.length > 0 ? [courseTurnos[0]] : [selectedTurno || ''], teacherId, role);
+      await addTeacherToTurnos(
+        courseTurnos.length > 0 ? [courseTurnos[0]] : [selectedTurno || ''], 
+        teacherId, 
+        role,
+        currentDisciplineId
+      );
     }
   };
 
-  const addTeacherToTurnos = async (turnos: string[], teacherId: string, role: string) => {
+  const addTeacherToTurnos = async (
+    turnos: string[], 
+    teacherId: string, 
+    role: string,
+    disciplineId: string
+  ) => {
     try {
       // Inserir um registro para cada turno selecionado
       const inserts = turnos.map(turno => ({
         user_id: teacherId,
-        discipline_id: selectedDisciplineId,
+        discipline_id: disciplineId,
         role,
         turno,
         group_id: selectedCourse?.group_id
@@ -661,7 +672,12 @@ const Courses: React.FC = () => {
         }}
         onConfirm={(selectedTurnos) => {
           if (pendingTeacher) {
-            addTeacherToTurnos(selectedTurnos, pendingTeacher.teacherId, pendingTeacher.role);
+            addTeacherToTurnos(
+              selectedTurnos, 
+              pendingTeacher.teacherId, 
+              pendingTeacher.role,
+              pendingTeacher.disciplineId
+            );
           }
         }}
         teacherName={users.find(u => u.id === pendingTeacher?.teacherId)?.name || ''}
