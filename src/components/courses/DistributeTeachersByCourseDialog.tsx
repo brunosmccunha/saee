@@ -477,16 +477,16 @@ export const DistributeTeachersByCourseDialog: React.FC<Props> = ({
                             )}
                             
                             <Select
-                              value={assignment.teacherId || ''}
+                              value={assignment.teacherId || 'NONE'}
                               onValueChange={(value) =>
-                                handleTeacherChange(assignment.disciplineId, value || null)
+                                handleTeacherChange(assignment.disciplineId, value === 'NONE' ? null : value)
                               }
                             >
                               <SelectTrigger>
                                 <SelectValue placeholder="-- Não selecionar --" />
                               </SelectTrigger>
                               <SelectContent>
-                                <SelectItem value="">-- Não selecionar --</SelectItem>
+                                <SelectItem value="NONE">-- Não selecionar --</SelectItem>
                                 {teachers.map(teacher => (
                                   <SelectItem key={teacher.id} value={teacher.id}>
                                     {teacher.name} - {teacher.identifier}
