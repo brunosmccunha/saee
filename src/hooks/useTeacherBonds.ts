@@ -1,5 +1,27 @@
 import { supabase } from "@/integrations/supabase/client";
-import { TeacherBondsData, TeacherBond } from "@/components/courses/TeacherBondsDialog";
+
+export interface TeacherBond {
+  discipline: string;
+  turno: string | null;
+  role: string;
+  userDisciplineId: string;
+  courseContext: {
+    courseName: string;
+    nivel: string | null;
+    formacao: string | null;
+    periodNumber: number;
+    periodType: 'year' | 'period';
+  } | null;
+}
+
+export interface TeacherBondsData {
+  teacherId: string;
+  teacherName: string;
+  bonds: TeacherBond[];
+  hasPEAs: boolean;
+  hasRAIs: boolean;
+  canDelete: boolean;
+}
 
 export const fetchTeacherBonds = async (userDisciplineId: string): Promise<TeacherBondsData | null> => {
   try {
@@ -33,7 +55,23 @@ export const fetchTeacherBonds = async (userDisciplineId: string): Promise<Teach
         id,
         turno,
         role,
-        discipline:disciplines!user_disciplines_discipline_id_fkey(name)
+        discipline_id,
+        disciplines!inner(
+          name,
+          course_disciplines!inner(
+            course_period_id,
+            course_periods!inner(
+              period_number,
+              period_type,
+              course_id,
+              courses!inner(
+                name,
+                nivel,
+                formacao
+              )
+            )
+          )
+        )
       `)
       .eq('user_id', userId)
       .eq('active', true);
@@ -43,12 +81,26 @@ export const fetchTeacherBonds = async (userDisciplineId: string): Promise<Teach
       return null;
     }
 
-    const bonds: TeacherBond[] = (allBonds || []).map(bond => ({
-      discipline: (bond.discipline as any)?.name || 'Disciplina',
-      turno: bond.turno,
-      role: bond.role,
-      userDisciplineId: bond.id,
-    }));
+    const bonds: TeacherBond[] = (allBonds || []).map(bond => {
+      const discipline = bond.disciplines;
+      const courseDiscipline = discipline?.course_disciplines?.[0];
+      const coursePeriod = courseDiscipline?.course_periods;
+      const course = coursePeriod?.courses;
+
+      return {
+        discipline: discipline?.name || 'Disciplina',
+        turno: bond.turno,
+        role: bond.role,
+        userDisciplineId: bond.id,
+        courseContext: course ? {
+          courseName: course.name,
+          nivel: course.nivel,
+          formacao: course.formacao,
+          periodNumber: coursePeriod.period_number,
+          periodType: coursePeriod.period_type as 'year' | 'period'
+        } : null
+      };
+    });
 
     // 3. Verificar PEAs vinculados
     const { count: peasCount, error: peasError } = await supabase

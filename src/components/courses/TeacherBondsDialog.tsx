@@ -20,6 +20,13 @@ export interface TeacherBond {
   turno: string | null;
   role: string;
   userDisciplineId: string;
+  courseContext: {
+    courseName: string;
+    nivel: string | null;
+    formacao: string | null;
+    periodNumber: number;
+    periodType: 'year' | 'period';
+  } | null;
 }
 
 export interface TeacherBondsData {
@@ -114,15 +121,32 @@ export const TeacherBondsDialog: React.FC<TeacherBondsDialogProps> = ({
                 {bonds.map((bond) => (
                   <div
                     key={bond.userDisciplineId}
-                    className="flex items-center gap-3 p-3 bg-muted rounded-lg"
+                    className="flex items-start gap-3 p-3 bg-muted rounded-lg"
                   >
                     <Checkbox
                       checked={selectedBonds.includes(bond.userDisciplineId)}
                       onCheckedChange={() => toggleBond(bond.userDisciplineId)}
+                      className="mt-1"
                     />
-                    <div className="flex-1">
+                    <div className="flex-1 space-y-2">
                       <p className="font-medium">{bond.discipline}</p>
-                      <div className="flex gap-2 mt-1">
+                      
+                      {bond.courseContext && (
+                        <div className="text-sm text-muted-foreground space-y-1">
+                          <p>
+                            <strong>Curso:</strong> {bond.courseContext.courseName}
+                            {bond.courseContext.nivel && ` - ${bond.courseContext.nivel}`}
+                            {bond.courseContext.formacao && ` - ${bond.courseContext.formacao}`}
+                          </p>
+                          <p>
+                            <strong>Período:</strong> {bond.courseContext.periodNumber}º {
+                              bond.courseContext.periodType === 'year' ? 'Ano' : 'Período'
+                            }
+                          </p>
+                        </div>
+                      )}
+                      
+                      <div className="flex gap-2 flex-wrap">
                         {bond.turno && (
                           <Badge variant="outline" className="text-xs">
                             {bond.turno}

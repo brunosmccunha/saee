@@ -21,6 +21,8 @@ import DeleteDisciplineDialog from '@/components/courses/DeleteDisciplineDialog'
 import { TeacherBondsDialog, TeacherBondsData } from '@/components/courses/TeacherBondsDialog';
 import { fetchTeacherBonds } from '@/hooks/useTeacherBonds';
 import { ConfirmAddTeacherToMultipleTurnos } from '@/components/courses/hierarchy/ConfirmAddTeacherToMultipleTurnos';
+import { MassTeacherAssignmentDialog } from '@/components/courses/MassTeacherAssignmentDialog';
+import { DistributeTeachersByCourseDialog } from '@/components/courses/DistributeTeachersByCourseDialog';
 import { useUsers } from '@/hooks/useUsers';
 import { HierarchyNode, CourseStats } from '@/types/hierarchy';
 import { supabase } from '@/integrations/supabase/client';
@@ -74,6 +76,8 @@ const Courses: React.FC = () => {
   const [teacherToDelete, setTeacherToDelete] = useState<any>(null);
   const [teacherBondsData, setTeacherBondsData] = useState<TeacherBondsData | null>(null);
   const [originBondId, setOriginBondId] = useState<string | null>(null);
+  const [showMassAssignment, setShowMassAssignment] = useState(false);
+  const [showDistributeTeachers, setShowDistributeTeachers] = useState(false);
 
   // Estados para confirmação de múltiplos turnos
   const [showConfirmMultipleTurnos, setShowConfirmMultipleTurnos] = useState(false);
@@ -583,7 +587,27 @@ const Courses: React.FC = () => {
   return (
     <MainLayout>
       <div className="space-y-6">
+      <div className="space-y-4">
         <CoursesHeader onAddClick={handleAddCourse} />
+        
+        <div className="flex gap-2 flex-wrap">
+          <Button 
+            onClick={() => setShowMassAssignment(true)}
+            variant="secondary"
+            size="sm"
+          >
+            Adicionar Docente em Massa
+          </Button>
+
+          <Button 
+            onClick={() => setShowDistributeTeachers(true)}
+            variant="secondary"
+            size="sm"
+          >
+            Distribuir Docentes no Curso
+          </Button>
+        </div>
+      </div>
         
         <Card className="p-6">
           <CoursesFilters
@@ -762,6 +786,28 @@ const Courses: React.FC = () => {
           .find((d: any) => d.discipline.id === selectedDisciplineId)?.discipline.name || ''}
         courseTurnos={availableTurnos}
         currentTurno={selectedTurno || ''}
+      />
+
+      <MassTeacherAssignmentDialog
+        open={showMassAssignment}
+        onOpenChange={setShowMassAssignment}
+        groupId={userGroupId}
+        onSuccess={() => {
+          if (selectedCourse) {
+            loadCourseHierarchy(selectedCourse.id);
+          }
+        }}
+      />
+
+      <DistributeTeachersByCourseDialog
+        open={showDistributeTeachers}
+        onOpenChange={setShowDistributeTeachers}
+        groupId={userGroupId}
+        onSuccess={() => {
+          if (selectedCourse) {
+            loadCourseHierarchy(selectedCourse.id);
+          }
+        }}
       />
     </MainLayout>
   );
