@@ -44,7 +44,7 @@ export const useDashboardStats = () => {
             id,
             discipline:disciplines!inner(id, active),
             course_period:course_periods!inner(id, active)
-          `, { count: 'exact', head: true })
+          `)
           .eq('discipline.active', true)
           .eq('course_period.active', true)
       ]);

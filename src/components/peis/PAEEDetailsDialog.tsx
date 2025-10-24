@@ -61,7 +61,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
           id,
           period_number,
           period_type,
-          course:courses!course_periods_course_id_fkey(id, name, turnos)
+          course:courses(id, name, turnos)
         `)
         .eq('active', true)
         .order('period_number');
