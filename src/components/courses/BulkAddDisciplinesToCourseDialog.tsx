@@ -15,6 +15,7 @@ interface Course {
   name: string;
   nivel: string | null;
   formacao: string | null;
+  group_id: string | null;
 }
 
 interface Period {
@@ -70,20 +71,25 @@ export const BulkAddDisciplinesToCourseDialog: React.FC<Props> = ({
   }, [open]);
 
   const fetchCourses = async () => {
-    let query = supabase
+    const { data: allCourses, error } = await supabase
       .from('courses')
-      .select('id, name, nivel, formacao')
+      .select('id, name, nivel, formacao, group_id')
       .eq('active', true)
       .order('name');
     
-    if (groupId) {
-      query = query.eq('group_id', groupId);
+    if (error) {
+      console.error('Erro ao buscar cursos:', error);
+      return;
     }
+
+    // Filtrar cursos:
+    // - Se groupId for null (admin global) → mostrar TODOS
+    // - Se groupId existir → mostrar cursos do grupo + cursos sem grupo
+    const filteredCourses = groupId 
+      ? (allCourses || []).filter(c => c.group_id === groupId || c.group_id === null)
+      : (allCourses || []);
     
-    const { data, error } = await query;
-    if (!error && data) {
-      setCourses(data);
-    }
+    setCourses(filteredCourses);
   };
 
   // Buscar períodos quando curso é selecionado

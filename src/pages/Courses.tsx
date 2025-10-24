@@ -28,7 +28,7 @@ import { useUsers } from '@/hooks/useUsers';
 import { HierarchyNode, CourseStats } from '@/types/hierarchy';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { ListPlus } from 'lucide-react';
+import { Plus, Trash2, Edit, Eye, ChevronDown, ChevronRight, ArrowLeft, UserPlus, Users, ListPlus } from 'lucide-react';
 
 const Courses: React.FC = () => {
   const { 
@@ -593,32 +593,37 @@ const Courses: React.FC = () => {
       <div className="space-y-4">
         <CoursesHeader onAddClick={handleAddCourse} />
         
-        <div className="flex gap-2 flex-wrap">
-          <Button 
-            onClick={() => setShowMassAssignment(true)}
-            variant="secondary"
-            size="sm"
-          >
-            Adicionar Docente em Disciplinas
-          </Button>
+              <div className="flex gap-3 flex-wrap">
+                <Button 
+                  onClick={() => setShowMassAssignment(true)}
+                  variant="outline"
+                  size="default"
+                  className="border-2 border-primary text-primary hover:bg-primary hover:text-primary-foreground font-semibold"
+                >
+                  <UserPlus className="h-4 w-4 mr-2" />
+                  Adicionar Docente em Disciplinas
+                </Button>
 
-          <Button 
-            onClick={() => setShowDistributeTeachers(true)}
-            variant="secondary"
-            size="sm"
-          >
-            Distribuir Docentes no Curso
-          </Button>
+                <Button 
+                  onClick={() => setShowDistributeTeachers(true)}
+                  variant="outline"
+                  size="default"
+                  className="border-2 border-accent text-accent-foreground hover:bg-accent hover:text-accent-foreground font-semibold"
+                >
+                  <Users className="h-4 w-4 mr-2" />
+                  Distribuir Docentes no Curso
+                </Button>
 
-          <Button 
-            onClick={() => setShowBulkAddDisciplines(true)}
-            variant="secondary"
-            size="sm"
-          >
-            <ListPlus className="h-4 w-4 mr-2" />
-            Adicionar Disciplinas em Massa
-          </Button>
-        </div>
+                <Button 
+                  onClick={() => setShowBulkAddDisciplines(true)}
+                  variant="outline"
+                  size="default"
+                  className="border-2 border-secondary text-secondary-foreground hover:bg-secondary hover:text-secondary-foreground font-semibold"
+                >
+                  <ListPlus className="h-4 w-4 mr-2" />
+                  Adicionar Disciplinas em Massa
+                </Button>
+              </div>
       </div>
         
         <Card className="p-6">
