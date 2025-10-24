@@ -1,8 +1,9 @@
-
 import React from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { FileText, Users, CheckSquare, Book, Clock } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { FileText, Users, Book, GraduationCap, BookOpen } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useDashboardStats } from '@/hooks/useDashboardStats';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface DashboardCardProps {
   title: string;
@@ -40,46 +41,57 @@ const DashboardCard: React.FC<DashboardCardProps> = ({
 };
 
 const DashboardCards: React.FC = () => {
-  // Dados simulados
+  const { totalPaees, totalPeis, totalUsers, totalCourses, totalDisciplines, loading } = useDashboardStats();
+
+  if (loading) {
+    return (
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        {[1, 2, 3, 4, 5].map(i => (
+          <Skeleton key={i} className="h-32 w-full" />
+        ))}
+      </div>
+    );
+  }
+
   const cardData = [
     {
-      title: "Total de PEIs",
-      count: 24,
-      description: "PEIs cadastrados no sistema",
+      title: "PAEEs Cadastrados",
+      count: totalPaees,
+      description: "Planos de AEE cadastrados",
       icon: <FileText className="h-4 w-4 text-white" />,
       linkTo: "/peis",
       color: "bg-brasil-green"
     },
     {
-      title: "Usuários",
-      count: 132,
-      description: "Usuários cadastrados",
-      icon: <Users className="h-4 w-4 text-white" />,
-      linkTo: "/usuarios",
+      title: "PEIs Elaborados",
+      count: totalPeis,
+      description: "Planos Educacionais criados",
+      icon: <GraduationCap className="h-4 w-4 text-white" />,
+      linkTo: "/peis",
       color: "bg-blue-500"
     },
     {
-      title: "Demandas Abertas",
-      count: 8,
-      description: "Demandas pendentes",
-      icon: <CheckSquare className="h-4 w-4 text-white" />,
-      linkTo: "/demandas",
-      color: "bg-amber-500"
-    },
-    {
-      title: "Cursos",
-      count: 15,
-      description: "Cursos cadastrados",
-      icon: <Book className="h-4 w-4 text-white" />,
-      linkTo: "/cursos",
+      title: "Usuários",
+      count: totalUsers,
+      description: "Usuários cadastrados no sistema",
+      icon: <Users className="h-4 w-4 text-white" />,
+      linkTo: "/usuarios",
       color: "bg-purple-500"
     },
     {
-      title: "Atualizações Recentes",
-      count: 42,
-      description: "Nos últimos 30 dias",
-      icon: <Clock className="h-4 w-4 text-white" />,
-      linkTo: "/relatorios",
+      title: "Cursos Ativos",
+      count: totalCourses,
+      description: "Cursos disponíveis",
+      icon: <Book className="h-4 w-4 text-white" />,
+      linkTo: "/cursos",
+      color: "bg-amber-500"
+    },
+    {
+      title: "Disciplinas Ativas",
+      count: totalDisciplines,
+      description: "Disciplinas cadastradas",
+      icon: <BookOpen className="h-4 w-4 text-white" />,
+      linkTo: "/cursos",
       color: "bg-rose-500"
     }
   ];

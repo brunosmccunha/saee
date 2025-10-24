@@ -9,11 +9,13 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Check, ChevronsUpDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 
 interface Teacher {
   id: string;
   name: string;
   identifier: string;
+  default_role?: 'titular' | 'substituto';
 }
 
 interface QuickAddTeacherProps {
@@ -35,7 +37,6 @@ export const QuickAddTeacher: React.FC<QuickAddTeacherProps> = ({
 }) => {
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [selectedTeacherId, setSelectedTeacherId] = useState<string>('');
-  const [role, setRole] = useState<string>('titular');
   const [open, setOpen] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -46,7 +47,6 @@ export const QuickAddTeacher: React.FC<QuickAddTeacherProps> = ({
       fetchTeachers();
     } else {
       setSelectedTeacherId('');
-      setRole('titular');
       setOpen(false);
       setTeachers([]);
     }
@@ -86,6 +86,7 @@ export const QuickAddTeacher: React.FC<QuickAddTeacherProps> = ({
           id,
           name,
           identifier,
+          default_role,
           user_profiles!inner(
             profile_id,
             profiles!inner(
@@ -112,7 +113,8 @@ export const QuickAddTeacher: React.FC<QuickAddTeacherProps> = ({
         .map(t => ({
           id: t.id,
           name: t.name,
-          identifier: t.identifier
+          identifier: t.identifier,
+          default_role: (t as any).default_role
         }));
         
       setTeachers(availableTeachers);
@@ -140,14 +142,18 @@ export const QuickAddTeacher: React.FC<QuickAddTeacherProps> = ({
 
     setIsAdding(true);
     try {
-      await onAdd(selectedTeacherId, role);
       const selectedTeacher = teachers.find(t => t.id === selectedTeacherId);
+      const roleToUse = selectedTeacher?.default_role || 'titular';
+      
+      await onAdd(selectedTeacherId, roleToUse);
+      
       toast({
         title: "Docente adicionado",
-        description: `${selectedTeacher?.name} adicionado como ${role}!`
+        description: `${selectedTeacher?.name} adicionado como ${roleToUse === 'titular' ? 'Titular' : 'Substituto'}!`
       });
+      
       setSelectedTeacherId('');
-      setRole('titular');
+      setOpen(false);
       onClose();
     } catch (error) {
       toast({
@@ -225,18 +231,14 @@ export const QuickAddTeacher: React.FC<QuickAddTeacherProps> = ({
             </Popover>
           </div>
 
-          <div className="space-y-2">
-            <Label>Papel</Label>
-            <Select value={role} onValueChange={setRole}>
-              <SelectTrigger>
-                <SelectValue placeholder="Selecione o papel" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="titular">Titular</SelectItem>
-                <SelectItem value="substituto">Substituto</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          {selectedTeacherId && selectedTeacher && (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground p-3 bg-muted rounded-md">
+              <Badge variant={selectedTeacher.default_role === 'titular' ? 'default' : 'secondary'}>
+                {selectedTeacher.default_role === 'titular' ? 'Titular' : 'Substituto'}
+              </Badge>
+              <span>Este docente será adicionado com seu papel padrão</span>
+            </div>
+          )}
         </div>
 
         <DialogFooter>

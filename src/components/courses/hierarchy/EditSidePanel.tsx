@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { CoursePeriod, Discipline, DisciplineTeacher } from '@/types/courseTypes';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
 
 interface EditSidePanelProps {
   isOpen: boolean;
@@ -113,18 +113,14 @@ export const EditSidePanel: React.FC<EditSidePanelProps> = ({
           <div className="space-y-4">
             <div>
               <Label>Papel</Label>
-              <Select
-                value={formData.role || 'titular'}
-                onValueChange={(value) => setFormData({ ...formData, role: value })}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecione o papel" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="titular">Titular</SelectItem>
-                  <SelectItem value="substituto">Substituto</SelectItem>
-                </SelectContent>
-              </Select>
+              <div className="flex items-center gap-2 p-2 border rounded-md bg-muted">
+                <Badge variant={formData.role === 'titular' ? 'default' : 'secondary'}>
+                  {formData.role === 'titular' ? 'Titular' : 'Substituto'}
+                </Badge>
+                <span className="text-sm text-muted-foreground">
+                  (Definido no cadastro do docente)
+                </span>
+              </div>
             </div>
             <div className="flex items-center space-x-2">
               <Checkbox
