@@ -809,6 +809,7 @@ const Courses: React.FC = () => {
         open={showMassAssignment}
         onOpenChange={setShowMassAssignment}
         groupId={userGroupId}
+        isGlobalAdmin={isGlobalAdmin}
         onSuccess={() => {
           if (selectedCourse) {
             loadCourseHierarchy(selectedCourse.id);
@@ -820,6 +821,7 @@ const Courses: React.FC = () => {
         open={showDistributeTeachers}
         onOpenChange={setShowDistributeTeachers}
         groupId={userGroupId}
+        isGlobalAdmin={isGlobalAdmin}
         onSuccess={() => {
           if (selectedCourse) {
             loadCourseHierarchy(selectedCourse.id);
@@ -831,6 +833,7 @@ const Courses: React.FC = () => {
         open={showBulkAddDisciplines}
         onOpenChange={setShowBulkAddDisciplines}
         groupId={userGroupId}
+        isGlobalAdmin={isGlobalAdmin}
         onSuccess={() => {
           if (selectedCourse) {
             loadCourseHierarchy(selectedCourse.id);

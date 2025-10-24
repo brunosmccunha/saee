@@ -34,6 +34,7 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   groupId: string | null;
+  isGlobalAdmin: boolean;
   onSuccess?: () => void;
 }
 
@@ -41,6 +42,7 @@ export const BulkAddDisciplinesToCourseDialog: React.FC<Props> = ({
   open,
   onOpenChange,
   groupId,
+  isGlobalAdmin,
   onSuccess
 }) => {
   const { toast } = useToast();
@@ -82,12 +84,14 @@ export const BulkAddDisciplinesToCourseDialog: React.FC<Props> = ({
       return;
     }
 
-    // Filtrar cursos:
-    // - Se groupId for null (admin global) → mostrar TODOS
-    // - Se groupId existir → mostrar cursos do grupo + cursos sem grupo
-    const filteredCourses = groupId 
-      ? (allCourses || []).filter(c => c.group_id === groupId || c.group_id === null)
-      : (allCourses || []);
+    // LÓGICA OPÇÃO 3:
+    // - Admin Global → TODOS os cursos
+    // - Admin de Campus → cursos do campus + sem grupo
+    const filteredCourses = isGlobalAdmin
+      ? (allCourses || [])
+      : (allCourses || []).filter(c => 
+          c.group_id === groupId || c.group_id === null
+        );
     
     setCourses(filteredCourses);
   };
