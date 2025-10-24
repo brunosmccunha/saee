@@ -23,10 +23,12 @@ import { fetchTeacherBonds } from '@/hooks/useTeacherBonds';
 import { ConfirmAddTeacherToMultipleTurnos } from '@/components/courses/hierarchy/ConfirmAddTeacherToMultipleTurnos';
 import { MassTeacherAssignmentDialog } from '@/components/courses/MassTeacherAssignmentDialog';
 import { DistributeTeachersByCourseDialog } from '@/components/courses/DistributeTeachersByCourseDialog';
+import { BulkAddDisciplinesToCourseDialog } from '@/components/courses/BulkAddDisciplinesToCourseDialog';
 import { useUsers } from '@/hooks/useUsers';
 import { HierarchyNode, CourseStats } from '@/types/hierarchy';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { ListPlus } from 'lucide-react';
 
 const Courses: React.FC = () => {
   const { 
@@ -78,6 +80,7 @@ const Courses: React.FC = () => {
   const [originBondId, setOriginBondId] = useState<string | null>(null);
   const [showMassAssignment, setShowMassAssignment] = useState(false);
   const [showDistributeTeachers, setShowDistributeTeachers] = useState(false);
+  const [showBulkAddDisciplines, setShowBulkAddDisciplines] = useState(false);
 
   // Estados para confirmação de múltiplos turnos
   const [showConfirmMultipleTurnos, setShowConfirmMultipleTurnos] = useState(false);
@@ -596,7 +599,7 @@ const Courses: React.FC = () => {
             variant="secondary"
             size="sm"
           >
-            Adicionar Docente em Massa
+            Adicionar Docente em Disciplinas
           </Button>
 
           <Button 
@@ -605,6 +608,15 @@ const Courses: React.FC = () => {
             size="sm"
           >
             Distribuir Docentes no Curso
+          </Button>
+
+          <Button 
+            onClick={() => setShowBulkAddDisciplines(true)}
+            variant="secondary"
+            size="sm"
+          >
+            <ListPlus className="h-4 w-4 mr-2" />
+            Adicionar Disciplinas em Massa
           </Button>
         </div>
       </div>
@@ -802,6 +814,17 @@ const Courses: React.FC = () => {
       <DistributeTeachersByCourseDialog
         open={showDistributeTeachers}
         onOpenChange={setShowDistributeTeachers}
+        groupId={userGroupId}
+        onSuccess={() => {
+          if (selectedCourse) {
+            loadCourseHierarchy(selectedCourse.id);
+          }
+        }}
+      />
+
+      <BulkAddDisciplinesToCourseDialog
+        open={showBulkAddDisciplines}
+        onOpenChange={setShowBulkAddDisciplines}
         groupId={userGroupId}
         onSuccess={() => {
           if (selectedCourse) {

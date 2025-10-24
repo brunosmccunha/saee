@@ -173,18 +173,21 @@ export const MassTeacherAssignmentDialog: React.FC<Props> = ({
       return;
     }
 
+    // Buscar disciplinas onde o docente já está ATIVO (não filtrar por active no banco)
     const { data: existingBonds } = await supabase
       .from('user_disciplines')
-      .select('discipline_id')
-      .eq('user_id', selectedTeacher)
-      .eq('active', true);
+      .select('discipline_id, active')
+      .eq('user_id', selectedTeacher);
 
-    const existingDisciplineIds = new Set(
-      (existingBonds || []).map(b => b.discipline_id)
+    // Filtrar apenas disciplinas onde docente NÃO está ativo
+    const activeDisciplineIds = new Set(
+      (existingBonds || [])
+        .filter(b => b.active)
+        .map(b => b.discipline_id)
     );
 
     const disciplinesList = (courseDisciplines || [])
-      .filter(cd => !existingDisciplineIds.has(cd.discipline_id))
+      .filter(cd => !activeDisciplineIds.has(cd.discipline_id))
       .map(cd => ({
         id: cd.disciplines.id,
         name: cd.disciplines.name
@@ -288,41 +291,64 @@ export const MassTeacherAssignmentDialog: React.FC<Props> = ({
         )
       );
 
+      // Verificar vínculos existentes (ativos E inativos)
       const { data: existing } = await supabase
         .from('user_disciplines')
-        .select('discipline_id, turno')
-        .eq('user_id', selectedTeacher)
-        .eq('active', true);
+        .select('id, discipline_id, turno, active')
+        .eq('user_id', selectedTeacher);
 
-      const existingKeys = new Set(
-        (existing || []).map(e => `${e.discipline_id}-${e.turno}`)
+      const existingMap = new Map(
+        (existing || []).map(e => [`${e.discipline_id}-${e.turno}`, e])
       );
 
-      const toInsert = allInserts.filter(
-        insert => !existingKeys.has(`${insert.discipline_id}-${insert.turno}`)
-      );
+      const toInsert = [];
+      const toReactivate = [];
+      const alreadyActive = [];
 
-      if (toInsert.length === 0) {
-        toast({
-          variant: "destructive",
-          title: "Nenhum vínculo novo",
-          description: "Todos os vínculos selecionados já existem."
-        });
-        setSaving(false);
-        return;
+      for (const insert of allInserts) {
+        const key = `${insert.discipline_id}-${insert.turno}`;
+        const existingBond = existingMap.get(key);
+
+        if (!existingBond) {
+          // Não existe - inserir novo
+          toInsert.push(insert);
+        } else if (!existingBond.active) {
+          // Existe mas está inativo - reativar
+          toReactivate.push(existingBond.id);
+        } else {
+          // Existe e está ativo - ignorar
+          alreadyActive.push(key);
+        }
       }
 
-      const { error } = await supabase
-        .from('user_disciplines')
-        .insert(toInsert);
+      // Executar inserções
+      if (toInsert.length > 0) {
+        const { error: insertError } = await supabase
+          .from('user_disciplines')
+          .insert(toInsert);
+        
+        if (insertError) throw insertError;
+      }
 
-      if (error) throw error;
+      // Executar reativações
+      if (toReactivate.length > 0) {
+        const { error: updateError } = await supabase
+          .from('user_disciplines')
+          .update({ active: true, role: globalRole })
+          .in('id', toReactivate);
+        
+        if (updateError) throw updateError;
+      }
 
-      const skipped = allInserts.length - toInsert.length;
+      // Mensagem de sucesso
+      const messages = [];
+      if (toInsert.length > 0) messages.push(`${toInsert.length} novo(s) vínculo(s) criado(s)`);
+      if (toReactivate.length > 0) messages.push(`${toReactivate.length} vínculo(s) reativado(s)`);
+      if (alreadyActive.length > 0) messages.push(`${alreadyActive.length} já ativo(s)`);
 
       toast({
-        title: "Vínculos criados com sucesso!",
-        description: `${toInsert.length} vínculo(s) criado(s)${skipped > 0 ? `, ${skipped} duplicata(s) ignorada(s)` : ''}.`
+        title: "Vínculos processados com sucesso!",
+        description: messages.join(', ')
       });
 
       onSuccess?.();
@@ -330,7 +356,7 @@ export const MassTeacherAssignmentDialog: React.FC<Props> = ({
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Erro ao criar vínculos",
+        title: "Erro ao processar vínculos",
         description: error.message
       });
     } finally {
