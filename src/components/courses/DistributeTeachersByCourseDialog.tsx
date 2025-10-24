@@ -8,7 +8,9 @@ import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Info } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { Info, ChevronDown, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
@@ -37,7 +39,8 @@ interface Teacher {
 interface DisciplineAssignment {
   disciplineId: string;
   disciplineName: string;
-  teacherId: string | null;
+  turno: string;
+  teacherIds: string[];
   existingTeachers: Array<{
     name: string;
     role: string;
@@ -66,7 +69,7 @@ export const DistributeTeachersByCourseDialog: React.FC<Props> = ({
   const [periods, setPeriods] = useState<Period[]>([]);
   const [selectedPeriod, setSelectedPeriod] = useState<string>('');
   const [availableTurnos, setAvailableTurnos] = useState<string[]>([]);
-  const [selectedTurno, setSelectedTurno] = useState<string>('');
+  const [selectedTurnos, setSelectedTurnos] = useState<string[]>([]);
 
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [assignments, setAssignments] = useState<DisciplineAssignment[]>([]);
@@ -95,9 +98,6 @@ export const DistributeTeachersByCourseDialog: React.FC<Props> = ({
       return;
     }
 
-    // LÓGICA OPÇÃO 3:
-    // - Admin Global → TODOS os cursos
-    // - Admin de Campus → cursos do campus + sem grupo
     const filteredCourses = isGlobalAdmin
       ? (allCourses || [])
       : (allCourses || []).filter(c => 
@@ -126,7 +126,7 @@ export const DistributeTeachersByCourseDialog: React.FC<Props> = ({
       setPeriods([]);
       setSelectedPeriod('');
       setAvailableTurnos([]);
-      setSelectedTurno('');
+      setSelectedTurnos([]);
     }
   }, [selectedCourse]);
 
@@ -149,13 +149,13 @@ export const DistributeTeachersByCourseDialog: React.FC<Props> = ({
   };
 
   useEffect(() => {
-    if (selectedPeriod && selectedTurno) {
+    if (selectedPeriod && selectedTurnos.length > 0) {
       fetchDisciplines();
     } else {
       setAssignments([]);
       setSelectedAssignments(new Set());
     }
-  }, [selectedPeriod, selectedTurno]);
+  }, [selectedPeriod, selectedTurnos]);
 
   const fetchDisciplines = async () => {
     const { data: courseDisciplines, error: cdError } = await supabase
@@ -183,74 +183,87 @@ export const DistributeTeachersByCourseDialog: React.FC<Props> = ({
         user:users!user_disciplines_user_id_fkey(id, name)
       `)
       .in('discipline_id', disciplineIds)
-      .eq('turno', selectedTurno)
+      .in('turno', selectedTurnos)
       .eq('active', true);
 
-    const assignmentsList: DisciplineAssignment[] = (courseDisciplines || []).map(cd => {
-      const existingForDiscipline = (existingBonds || [])
-        .filter(b => b.discipline_id === cd.discipline_id)
-        .map(b => ({
-          name: (b.user as any)?.name || 'Docente',
-          role: b.role
-        }));
+    const assignmentsList: DisciplineAssignment[] = [];
+    
+    for (const cd of courseDisciplines || []) {
+      for (const turno of selectedTurnos) {
+        const existingForDisciplineTurno = (existingBonds || [])
+          .filter(b => b.discipline_id === cd.discipline_id && b.turno === turno)
+          .map(b => ({
+            name: (b.user as any)?.name || 'Docente',
+            role: b.role
+          }));
 
-      return {
-        disciplineId: cd.disciplines.id,
-        disciplineName: cd.disciplines.name,
-        teacherId: null,
-        existingTeachers: existingForDiscipline
-      };
-    });
+        assignmentsList.push({
+          disciplineId: cd.disciplines.id,
+          disciplineName: cd.disciplines.name,
+          turno,
+          teacherIds: [],
+          existingTeachers: existingForDisciplineTurno
+        });
+      }
+    }
 
     setAssignments(assignmentsList);
   };
 
-  const handleTeacherChange = (disciplineId: string, teacherId: string | null) => {
+  const handleTeachersChange = (disciplineId: string, turno: string, teacherIds: string[]) => {
     setAssignments(prev =>
       prev.map(a =>
-        a.disciplineId === disciplineId
-          ? { ...a, teacherId }
+        a.disciplineId === disciplineId && a.turno === turno
+          ? { ...a, teacherIds }
           : a
       )
     );
 
-    if (teacherId) {
-      setSelectedAssignments(prev => new Set(prev).add(disciplineId));
+    const key = `${disciplineId}-${turno}`;
+    if (teacherIds.length > 0) {
+      setSelectedAssignments(prev => new Set(prev).add(key));
     } else {
       setSelectedAssignments(prev => {
         const newSet = new Set(prev);
-        newSet.delete(disciplineId);
+        newSet.delete(key);
         return newSet;
       });
     }
   };
 
-  const handleCheckboxChange = (disciplineId: string, checked: boolean) => {
+  const handleCheckboxChange = (disciplineId: string, turno: string, checked: boolean) => {
+    const key = `${disciplineId}-${turno}`;
     if (checked) {
-      setSelectedAssignments(prev => new Set(prev).add(disciplineId));
+      setSelectedAssignments(prev => new Set(prev).add(key));
     } else {
       setSelectedAssignments(prev => {
         const newSet = new Set(prev);
-        newSet.delete(disciplineId);
+        newSet.delete(key);
         return newSet;
       });
     }
   };
 
   const handleSave = async () => {
-    const toInsert = assignments
-      .filter(a => selectedAssignments.has(a.disciplineId) && a.teacherId)
-      .map(a => {
-        const teacher = teachers.find(t => t.id === a.teacherId);
-        return {
-          user_id: a.teacherId!,
-          discipline_id: a.disciplineId,
-          turno: selectedTurno,
-          role: teacher?.default_role || 'titular',
-          group_id: groupId,
-          active: true
-        };
-      });
+    const toInsert = [];
+    
+    for (const assignment of assignments) {
+      const key = `${assignment.disciplineId}-${assignment.turno}`;
+      
+      if (selectedAssignments.has(key) && assignment.teacherIds.length > 0) {
+        for (const teacherId of assignment.teacherIds) {
+          const teacher = teachers.find(t => t.id === teacherId);
+          toInsert.push({
+            user_id: teacherId,
+            discipline_id: assignment.disciplineId,
+            turno: assignment.turno,
+            role: teacher?.default_role || 'titular',
+            group_id: groupId,
+            active: true
+          });
+        }
+      }
+    }
 
     if (toInsert.length === 0) {
       toast({
@@ -318,28 +331,47 @@ export const DistributeTeachersByCourseDialog: React.FC<Props> = ({
   const resetForm = () => {
     setSelectedCourse('');
     setSelectedPeriod('');
-    setSelectedTurno('');
+    setSelectedTurnos([]);
     setAssignments([]);
     setSelectedAssignments(new Set());
   };
 
   const getSelectedCount = () => {
-    return assignments.filter(a => selectedAssignments.has(a.disciplineId) && a.teacherId).length;
+    let count = 0;
+    for (const assignment of assignments) {
+      const key = `${assignment.disciplineId}-${assignment.turno}`;
+      if (selectedAssignments.has(key) && assignment.teacherIds.length > 0) {
+        count += assignment.teacherIds.length;
+      }
+    }
+    return count;
   };
 
   const getTeacherSummary = () => {
-    const summary = new Map<string, number>();
+    const summary = new Map<string, { count: number; turnos: Set<string> }>();
     
-    assignments
-      .filter(a => selectedAssignments.has(a.disciplineId) && a.teacherId)
-      .forEach(a => {
-        const teacher = teachers.find(t => t.id === a.teacherId);
-        if (teacher) {
-          summary.set(teacher.name, (summary.get(teacher.name) || 0) + 1);
+    for (const assignment of assignments) {
+      const key = `${assignment.disciplineId}-${assignment.turno}`;
+      if (selectedAssignments.has(key) && assignment.teacherIds.length > 0) {
+        for (const teacherId of assignment.teacherIds) {
+          const teacher = teachers.find(t => t.id === teacherId);
+          if (teacher) {
+            if (!summary.has(teacher.name)) {
+              summary.set(teacher.name, { count: 0, turnos: new Set() });
+            }
+            const data = summary.get(teacher.name)!;
+            data.count++;
+            data.turnos.add(assignment.turno);
+          }
         }
-      });
+      }
+    }
 
-    return Array.from(summary.entries());
+    return Array.from(summary.entries()).map(([name, data]) => ({
+      name,
+      count: data.count,
+      turnos: Array.from(data.turnos).join(', ')
+    }));
   };
 
   return (
@@ -390,87 +422,87 @@ export const DistributeTeachersByCourseDialog: React.FC<Props> = ({
             )}
 
             {selectedPeriod && availableTurnos.length > 0 && (
-              <div>
-                <Label>Turno *</Label>
-                <Select value={selectedTurno} onValueChange={setSelectedTurno}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecione o turno" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {availableTurnos.map(turno => (
-                      <SelectItem key={turno} value={turno}>
-                        {turno}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              <div className="space-y-2">
+                <Label>Turnos * (pode selecionar múltiplos)</Label>
+                <div className="flex flex-wrap gap-3">
+                  {availableTurnos.map(turno => (
+                    <label key={turno} className="flex items-center gap-2 cursor-pointer">
+                      <Checkbox
+                        checked={selectedTurnos.includes(turno)}
+                        onCheckedChange={(checked) => {
+                          if (checked) {
+                            setSelectedTurnos(prev => [...prev, turno]);
+                          } else {
+                            setSelectedTurnos(prev => prev.filter(t => t !== turno));
+                          }
+                        }}
+                      />
+                      <span>{turno}</span>
+                    </label>
+                  ))}
+                </div>
               </div>
             )}
           </div>
 
-          {selectedTurno && assignments.length > 0 && (
+          {selectedTurnos.length > 0 && assignments.length > 0 && (
             <>
               <Separator />
 
               <div className="space-y-4">
                 <h3 className="font-semibold">
-                  2. Distribuir Docentes ({assignments.length} disciplinas disponíveis)
+                  2. Distribuir Docentes ({assignments.length} disciplinas × turnos disponíveis)
                 </h3>
 
                 <ScrollArea className="h-96 border rounded-md p-3">
                   <div className="space-y-3">
-                    {assignments.map(assignment => (
-                      <div key={assignment.disciplineId} className="border rounded-lg p-3">
-                        <div className="flex items-start gap-3">
-                          <Checkbox
-                            checked={selectedAssignments.has(assignment.disciplineId)}
-                            onCheckedChange={(checked) =>
-                              handleCheckboxChange(assignment.disciplineId, checked as boolean)
-                            }
-                            disabled={!assignment.teacherId}
-                            className="mt-1"
-                          />
-                          
-                          <div className="flex-1 space-y-2">
-                            <p className="font-medium">{assignment.disciplineName}</p>
-                            
-                            {assignment.existingTeachers.length > 0 && (
-                              <Alert className="py-2">
-                                <Info className="h-4 w-4" />
-                                <AlertDescription className="text-xs">
-                                  <strong>Já tem:</strong>{' '}
-                                  {assignment.existingTeachers.map((et, idx) => (
-                                    <span key={idx}>
-                                      {et.name} ({et.role === 'titular' ? 'Titular' : 'Substituto'})
-                                      {idx < assignment.existingTeachers.length - 1 ? ', ' : ''}
-                                    </span>
-                                  ))}
-                                </AlertDescription>
-                              </Alert>
-                            )}
-                            
-                            <Select
-                              value={assignment.teacherId || 'NONE'}
-                              onValueChange={(value) =>
-                                handleTeacherChange(assignment.disciplineId, value === 'NONE' ? null : value)
+                    {assignments.map(assignment => {
+                      const key = `${assignment.disciplineId}-${assignment.turno}`;
+                      return (
+                        <div key={key} className="border rounded-lg p-3">
+                          <div className="flex items-start gap-3">
+                            <Checkbox
+                              checked={selectedAssignments.has(key)}
+                              onCheckedChange={(checked) =>
+                                handleCheckboxChange(assignment.disciplineId, assignment.turno, checked as boolean)
                               }
-                            >
-                              <SelectTrigger>
-                                <SelectValue placeholder="-- Não selecionar --" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="NONE">-- Não selecionar --</SelectItem>
-                                {teachers.map(teacher => (
-                                  <SelectItem key={teacher.id} value={teacher.id}>
-                                    {teacher.name} - {teacher.identifier}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
+                              disabled={assignment.teacherIds.length === 0}
+                              className="mt-1"
+                            />
+                            
+                            <div className="flex-1 space-y-2">
+                              <div className="flex items-center gap-2">
+                                <p className="font-medium">{assignment.disciplineName}</p>
+                                <Badge variant="outline">{assignment.turno}</Badge>
+                              </div>
+                              
+                              {assignment.existingTeachers.length > 0 && (
+                                <Alert className="py-2">
+                                  <Info className="h-4 w-4" />
+                                  <AlertDescription className="text-xs">
+                                    <strong>Já tem:</strong>{' '}
+                                    {assignment.existingTeachers.map((et, idx) => (
+                                      <span key={idx}>
+                                        {et.name} ({et.role === 'titular' ? 'Titular' : 'Substituto'})
+                                        {idx < assignment.existingTeachers.length - 1 ? ', ' : ''}
+                                      </span>
+                                    ))}
+                                  </AlertDescription>
+                                </Alert>
+                              )}
+                              
+                              <TeacherMultiSelect
+                                teachers={teachers}
+                                selectedTeacherIds={assignment.teacherIds}
+                                onSelectionChange={(ids) =>
+                                  handleTeachersChange(assignment.disciplineId, assignment.turno, ids)
+                                }
+                              />
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </ScrollArea>
               </div>
@@ -479,18 +511,21 @@ export const DistributeTeachersByCourseDialog: React.FC<Props> = ({
                 <>
                   <Separator />
                   <div className="space-y-2">
-                    <h3 className="font-semibold">📊 Resumo</h3>
-                    {getTeacherSummary().map(([name, count]) => {
+                    <h3 className="font-semibold">📊 Resumo da Distribuição</h3>
+                    <p className="text-sm">
+                      <strong>Turnos:</strong> {selectedTurnos.join(', ')}
+                    </p>
+                    <p className="text-sm">
+                      <strong>Total de vínculos:</strong> {getSelectedCount()}
+                    </p>
+                    {getTeacherSummary().map(({ name, count, turnos }) => {
                       const teacher = teachers.find(t => t.name === name);
                       return (
                         <p key={name} className="text-sm">
-                          • {name}: {count} disciplina(s) ({teacher?.default_role === 'titular' ? 'Titular' : 'Substituto'})
+                          • {name}: {count} disciplina(s) em {turnos} ({teacher?.default_role === 'titular' ? 'Titular' : 'Substituto'})
                         </p>
                       );
                     })}
-                    <p className="text-sm font-medium">
-                      Total: {getSelectedCount()} vínculo(s)
-                    </p>
                   </div>
                 </>
               )}
@@ -511,5 +546,102 @@ export const DistributeTeachersByCourseDialog: React.FC<Props> = ({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+};
+
+interface TeacherMultiSelectProps {
+  teachers: Teacher[];
+  selectedTeacherIds: string[];
+  onSelectionChange: (ids: string[]) => void;
+}
+
+const TeacherMultiSelect: React.FC<TeacherMultiSelectProps> = ({
+  teachers,
+  selectedTeacherIds,
+  onSelectionChange
+}) => {
+  const [open, setOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const toggleTeacher = (teacherId: string, checked: boolean | string) => {
+    if (checked) {
+      onSelectionChange([...selectedTeacherIds, teacherId]);
+    } else {
+      onSelectionChange(selectedTeacherIds.filter(id => id !== teacherId));
+    }
+  };
+
+  const removeTeacher = (teacherId: string) => {
+    onSelectionChange(selectedTeacherIds.filter(id => id !== teacherId));
+  };
+
+  const filteredTeachers = teachers.filter(t => 
+    t.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    t.identifier.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  return (
+    <div className="space-y-2">
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button variant="outline" className="w-full justify-between">
+            {selectedTeacherIds.length > 0 
+              ? `${selectedTeacherIds.length} docente(s) selecionado(s)` 
+              : "Selecionar docentes"}
+            <ChevronDown className="ml-2 h-4 w-4" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-80 p-0" align="start">
+          <Command>
+            <CommandInput 
+              placeholder="Buscar por nome ou matrícula..." 
+              value={searchTerm}
+              onValueChange={setSearchTerm}
+            />
+            <CommandList>
+              <CommandEmpty>Nenhum docente encontrado</CommandEmpty>
+              <CommandGroup>
+                {filteredTeachers.map(teacher => (
+                  <CommandItem 
+                    key={teacher.id} 
+                    onSelect={() => {}}
+                    className="flex items-center gap-2"
+                  >
+                    <Checkbox
+                      checked={selectedTeacherIds.includes(teacher.id)}
+                      onCheckedChange={(checked) => toggleTeacher(teacher.id, checked)}
+                      onClick={(e) => e.stopPropagation()}
+                    />
+                    <span className="flex-1">
+                      {teacher.name} - {teacher.identifier}
+                    </span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
+
+      {selectedTeacherIds.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {selectedTeacherIds.map(teacherId => {
+            const teacher = teachers.find(t => t.id === teacherId);
+            if (!teacher) return null;
+            return (
+              <Badge key={teacherId} variant="secondary" className="gap-1">
+                {teacher.name}
+                <button 
+                  onClick={() => removeTeacher(teacherId)} 
+                  className="ml-1 hover:bg-secondary-foreground/20 rounded-full"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </Badge>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 };
