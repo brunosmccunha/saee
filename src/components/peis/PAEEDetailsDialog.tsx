@@ -113,7 +113,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
         .from('peis')
         .insert({
           paee_id: paeeId,
-          course_semester_id: courseSemesterId,
+          course_period_id: courseSemesterId,
           turno: selectedTurno,
           status: 'Em elaboração'
         })

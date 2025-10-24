@@ -595,6 +595,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "peis_course_period_id_fkey"
+            columns: ["course_period_id"]
+            isOneToOne: false
+            referencedRelation: "course_periods"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "peis_created_by_fkey"
             columns: ["created_by"]
             isOneToOne: false
