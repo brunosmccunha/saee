@@ -34,7 +34,7 @@ export const DeletePeriodDialog: React.FC<DeletePeriodDialogProps> = ({
           <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
           <AlertDialogDescription>
             Tem certeza que deseja excluir o {periodNumber}º {label}? 
-            Esta ação não pode ser desfeita e todas as disciplinas associadas também serão removidas.
+            Esta ação removerá permanentemente este registro e todas as disciplinas associadas.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
