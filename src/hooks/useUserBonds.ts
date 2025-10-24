@@ -15,7 +15,15 @@ export const useUserBonds = (userId: string | null) => {
     try {
       const { data, error } = await supabase
         .from('user_bonds')
-        .select('*')
+        .select(`
+          *,
+          course_period:course_periods(
+            id,
+            period_number,
+            period_type,
+            course:courses(id, name, turnos)
+          )
+        `)
         .eq('user_id', userId)
         .order('active', { ascending: false })
         .order('created_at', { ascending: false });
@@ -34,7 +42,7 @@ export const useUserBonds = (userId: string | null) => {
           return {
             ...bond,
             is_in_use: isInUse || false
-          };
+          } as UserBond;
         })
       );
 
@@ -52,7 +60,13 @@ export const useUserBonds = (userId: string | null) => {
   };
 
 
-  const addBond = async (type: string, identifier: string) => {
+  const addBond = async (
+    type: string, 
+    identifier: string, 
+    coursePeriodId?: string, 
+    turno?: string, 
+    schoolYear?: number
+  ) => {
     if (!userId) return false;
 
     try {
@@ -62,7 +76,10 @@ export const useUserBonds = (userId: string | null) => {
           user_id: userId,
           type,
           identifier,
-          active: true
+          active: true,
+          course_period_id: coursePeriodId,
+          turno,
+          school_year: schoolYear
         });
 
       if (error) throw error;
@@ -85,13 +102,23 @@ export const useUserBonds = (userId: string | null) => {
     }
   };
 
-  const updateBond = async (bondId: string, type: string, identifier: string) => {
+  const updateBond = async (
+    bondId: string, 
+    type: string, 
+    identifier: string,
+    coursePeriodId?: string,
+    turno?: string,
+    schoolYear?: number
+  ) => {
     try {
       const { error } = await supabase
         .from('user_bonds')
         .update({ 
           type, 
-          identifier, 
+          identifier,
+          course_period_id: coursePeriodId,
+          turno,
+          school_year: schoolYear,
           updated_at: new Date().toISOString() 
         })
         .eq('id', bondId);

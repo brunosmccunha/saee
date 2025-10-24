@@ -38,10 +38,9 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
   const [modules, setModules] = useState<any>({});
   const [showPEIForm, setShowPEIForm] = useState(false);
   const [creatingPEI, setCreatingPEI] = useState(false);
-  const [courseSemesterId, setCourseSemesterId] = useState<string>('');
-  const [selectedTurno, setSelectedTurno] = useState<string>('');
-  const [availableSemesters, setAvailableSemesters] = useState<any[]>([]);
-  const [availableTurnos, setAvailableTurnos] = useState<string[]>([]);
+  const [selectedBondId, setSelectedBondId] = useState<string>('');
+  const [schoolSemester, setSchoolSemester] = useState<string>('');
+  const [studentBonds, setStudentBonds] = useState<any[]>([]);
   const [deletingPEIId, setDeletingPEIId] = useState<string | null>(null);
   const { peis, loading: peisLoading, fetchPEIs, deletePEI } = usePEIs(open ? paeeId : undefined);
   const { toast } = useToast();
@@ -49,54 +48,48 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
   useEffect(() => {
     if (open && paeeId) {
       fetchData();
-      fetchCoursePeriods();
     }
   }, [paeeId, open]);
 
-  const fetchCoursePeriods = async () => {
+  const fetchStudentBonds = async (studentId: string) => {
     try {
       const { data, error } = await supabase
-        .from('course_periods')
+        .from('user_bonds')
         .select(`
-          id,
-          period_number,
-          period_type,
-          course:courses(id, name, turnos)
+          *,
+          course_period:course_periods(
+            id,
+            period_number,
+            period_type,
+            course:courses(id, name)
+          )
         `)
-        .eq('active', true)
-        .order('period_number');
+        .eq('user_id', studentId)
+        .eq('type', 'Estudante')
+        .eq('active', true);
       
-      if (!error) {
-        setAvailableSemesters(data || []);
+      if (!error && data) {
+        setStudentBonds(data);
       }
     } catch (error) {
-      console.error('Error fetching course periods:', error);
-    }
-  };
-
-  const handlePeriodChange = (periodId: string) => {
-    setCourseSemesterId(periodId);
-    const selected = availableSemesters.find(s => s.id === periodId);
-    if (selected?.course?.turnos) {
-      setAvailableTurnos(selected.course.turnos);
-      setSelectedTurno('');
+      console.error('Error fetching student bonds:', error);
     }
   };
 
   const handleCreatePEI = async () => {
-    if (!courseSemesterId) {
+    if (!selectedBondId) {
       toast({
         title: "Erro",
-        description: "Selecione um curso/semestre para criar o PEI",
+        description: "Selecione a matrícula do estudante",
         variant: "destructive"
       });
       return;
     }
 
-    if (!selectedTurno) {
+    if (!schoolSemester) {
       toast({
         title: "Erro",
-        description: "Selecione um turno para o PEI",
+        description: "Informe o semestre letivo (ex: 2025.1)",
         variant: "destructive"
       });
       return;
@@ -105,12 +98,19 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
     try {
       setCreatingPEI(true);
       
+      // Buscar dados do vínculo selecionado
+      const bond = studentBonds.find(b => b.id === selectedBondId);
+      if (!bond) throw new Error('Vínculo não encontrado');
+      
       const { data, error } = await supabase
         .from('peis')
         .insert({
           paee_id: paeeId,
-          course_period_id: courseSemesterId,
-          turno: selectedTurno,
+          bond_id: selectedBondId,
+          course_period_id: bond.course_period_id,
+          turno: bond.turno,
+          school_year: bond.school_year,
+          school_semester: schoolSemester,
           status: 'Em elaboração'
         })
         .select()
@@ -124,8 +124,8 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
       });
       
       setShowPEIForm(false);
-      setCourseSemesterId('');
-      setSelectedTurno('');
+      setSelectedBondId('');
+      setSchoolSemester('');
       fetchPEIs();
       
       // Navegar para módulos do PEI
@@ -174,6 +174,11 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
 
       if (paeeError) throw paeeError;
       setPaeeData(paee);
+
+      // Fetch student bonds
+      if (paee?.student_id) {
+        fetchStudentBonds(paee.student_id);
+      }
 
       // Fetch modules
       const { data: modulesData, error: modulesError } = await supabase
@@ -1414,43 +1419,34 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
             {showPEIForm && (
               <div className="p-4 border rounded-lg bg-muted/30 space-y-4">
                 <div className="space-y-2">
-                  <Label>Selecione o Curso/Período *</Label>
-                  <Select value={courseSemesterId} onValueChange={handlePeriodChange}>
+                  <Label>Selecione a Matrícula do Estudante *</Label>
+                  <Select value={selectedBondId} onValueChange={setSelectedBondId}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Escolha o curso e período" />
+                      <SelectValue placeholder="Escolha a matrícula" />
                     </SelectTrigger>
                     <SelectContent>
-                      {availableSemesters.map((period) => (
-                        <SelectItem key={period.id} value={period.id}>
-                          {period.course?.name} - {period.period_number}º {period.period_type === 'year' ? 'Ano' : 'Período'}
+                      {studentBonds.map((bond) => (
+                        <SelectItem key={bond.id} value={bond.id}>
+                          Matrícula: {bond.identifier} - {bond.course_period?.course?.name} - {bond.course_period?.period_number}º {bond.course_period?.period_type === 'year' ? 'Ano' : 'Período'} - {bond.turno}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
                 
-                {availableTurnos.length > 0 && (
-                  <div className="space-y-2">
-                    <Label>Selecione o Turno *</Label>
-                    <Select value={selectedTurno} onValueChange={setSelectedTurno}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Escolha o turno" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {availableTurnos.map((turno) => (
-                          <SelectItem key={turno} value={turno}>
-                            {turno}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
+                <div className="space-y-2">
+                  <Label>Semestre Letivo *</Label>
+                  <Input
+                    value={schoolSemester}
+                    onChange={(e) => setSchoolSemester(e.target.value)}
+                    placeholder="Ex: 2025.1, 2025.2"
+                  />
+                </div>
                 
                 <div className="flex gap-2">
                   <Button 
                     onClick={handleCreatePEI}
-                    disabled={creatingPEI || !courseSemesterId || !selectedTurno}
+                    disabled={creatingPEI || !selectedBondId || !schoolSemester}
                     size="sm"
                   >
                     {creatingPEI ? (
@@ -1465,9 +1461,8 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
                   <Button 
                     onClick={() => {
                       setShowPEIForm(false);
-                      setCourseSemesterId('');
-                      setSelectedTurno('');
-                      setAvailableTurnos([]);
+                      setSelectedBondId('');
+                      setSchoolSemester('');
                     }}
                     variant="outline"
                     size="sm"

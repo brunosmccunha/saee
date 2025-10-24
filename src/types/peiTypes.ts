@@ -10,6 +10,7 @@ export interface PEI {
   created_at: string;
   updated_at: string;
   created_by: string | null;
+  bond_id?: string;
   // Relacionamentos
   paee?: {
     id: string;
@@ -28,6 +29,13 @@ export interface PEI {
       id: string;
       name: string;
     };
+  };
+  user_bond?: {
+    id: string;
+    identifier: string;
+    course_period_id: string;
+    turno: string;
+    school_year: number;
   };
 }
 

@@ -30,16 +30,29 @@ export const UserBondsManager: React.FC<UserBondsManagerProps> = ({ userId }) =>
   const [bondToDelete, setBondToDelete] = useState<string | null>(null);
   const [bondToEdit, setBondToEdit] = useState<UserBond | null>(null);
 
-  const handleAddBond = async (type: string, identifier: string) => {
+  const handleAddBond = async (
+    type: string, 
+    identifier: string, 
+    coursePeriodId?: string, 
+    turno?: string, 
+    schoolYear?: number
+  ) => {
     setIsSubmitting(true);
-    const success = await addBond(type, identifier);
+    const success = await addBond(type, identifier, coursePeriodId, turno, schoolYear);
     setIsSubmitting(false);
     return success;
   };
 
-  const handleUpdateBond = async (bondId: string, type: string, identifier: string) => {
+  const handleUpdateBond = async (
+    bondId: string, 
+    type: string, 
+    identifier: string,
+    coursePeriodId?: string,
+    turno?: string,
+    schoolYear?: number
+  ) => {
     setIsSubmitting(true);
-    const success = await updateBond(bondId, type, identifier);
+    const success = await updateBond(bondId, type, identifier, coursePeriodId, turno, schoolYear);
     setIsSubmitting(false);
     return success;
   };
@@ -133,9 +146,18 @@ export const UserBondsManager: React.FC<UserBondsManagerProps> = ({ userId }) =>
                       </Badge>
                     )}
                   </div>
-                  <span className="text-sm text-muted-foreground">
-                    {bond.identifier}
-                  </span>
+                  <div className="text-sm text-muted-foreground">
+                    <div>Matrícula: {bond.identifier}</div>
+                    {bond.type === 'Estudante' && bond.course_period && (
+                      <div className="mt-1">
+                        <span className="font-medium">{bond.course_period.course?.name}</span>
+                        {' - '}
+                        {bond.course_period.period_number}º {bond.course_period.period_type === 'year' ? 'Ano' : 'Período'}
+                        {bond.turno && ` - ${bond.turno}`}
+                        {bond.school_year && ` (Ingresso: ${bond.school_year})`}
+                      </div>
+                    )}
+                  </div>
                 </div>
                 
                 <div className="flex items-center gap-2">

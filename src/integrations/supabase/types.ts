@@ -541,6 +541,7 @@ export type Database = {
       }
       peis: {
         Row: {
+          bond_id: string | null
           coordinator_id: string | null
           course_period_id: string | null
           created_at: string
@@ -554,6 +555,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          bond_id?: string | null
           coordinator_id?: string | null
           course_period_id?: string | null
           created_at?: string
@@ -567,6 +569,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          bond_id?: string | null
           coordinator_id?: string | null
           course_period_id?: string | null
           created_at?: string
@@ -585,6 +588,13 @@ export type Database = {
             columns: ["course_period_id"]
             isOneToOne: false
             referencedRelation: "course_periods"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peis_bond_id_fkey"
+            columns: ["bond_id"]
+            isOneToOne: false
+            referencedRelation: "user_bonds"
             referencedColumns: ["id"]
           },
           {
@@ -774,32 +784,48 @@ export type Database = {
       user_bonds: {
         Row: {
           active: boolean
+          course_period_id: string | null
           created_at: string
           id: string
           identifier: string
+          school_year: number | null
+          turno: string | null
           type: string
           updated_at: string
           user_id: string
         }
         Insert: {
           active?: boolean
+          course_period_id?: string | null
           created_at?: string
           id?: string
           identifier: string
+          school_year?: number | null
+          turno?: string | null
           type: string
           updated_at?: string
           user_id: string
         }
         Update: {
           active?: boolean
+          course_period_id?: string | null
           created_at?: string
           id?: string
           identifier?: string
+          school_year?: number | null
+          turno?: string | null
           type?: string
           updated_at?: string
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "user_bonds_course_period_id_fkey"
+            columns: ["course_period_id"]
+            isOneToOne: false
+            referencedRelation: "course_periods"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "user_bonds_user_id_fkey"
             columns: ["user_id"]
