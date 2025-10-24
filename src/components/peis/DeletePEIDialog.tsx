@@ -39,21 +39,19 @@ export const DeletePEIDialog = ({
     
     setLoading(true);
     try {
-      const { data, error } = await supabase.rpc('pei_has_dependencies', {
+      const result: any = await supabase.rpc('pei_has_dependencies', {
         pei_uuid: pei.id
-      }) as { data: any; error: any };
+      });
 
-      if (error) throw error;
-
-      const moduleCount = data.module_count || 0;
-      const disciplineCount = data.discipline_count || 0;
-
+      if (result.error) throw result.error;
+      
+      const data = result.data;
       setHasDependencies(data.has_dependencies);
 
       if (data.has_dependencies) {
         const messages: string[] = [];
-        if (moduleCount > 0) messages.push(`${moduleCount} módulo(s)`);
-        if (disciplineCount > 0) messages.push(`${disciplineCount} disciplina(s)`);
+        if (data.module_count > 0) messages.push(`${data.module_count} módulo(s)`);
+        if (data.discipline_count > 0) messages.push(`${data.discipline_count} disciplina(s)`);
         
         setDependencyMessage(`Este PEI possui ${messages.join(' e ')} cadastrado(s). Remova essas dependências antes de excluir o PEI.`);
       }

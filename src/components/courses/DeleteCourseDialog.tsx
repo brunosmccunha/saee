@@ -39,12 +39,12 @@ const DeleteCourseDialog = ({
     
     setLoading(true);
     try {
-      const { data, error } = await supabase.rpc('course_has_dependencies', {
+      const result: any = await supabase.rpc('course_has_dependencies', {
         course_uuid: course.id
-      }) as { data: boolean; error: any };
+      });
 
-      if (error) throw error;
-      setHasDependencies(data);
+      if (result.error) throw result.error;
+      setHasDependencies(result.data as boolean);
     } catch (error) {
       console.error('Erro ao verificar dependências:', error);
       setHasDependencies(false);

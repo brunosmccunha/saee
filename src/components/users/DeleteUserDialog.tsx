@@ -39,25 +39,21 @@ export const DeleteUserDialog = ({
     
     setLoading(true);
     try {
-      const { data, error } = await supabase.rpc('user_has_dependencies', {
+      const result: any = await supabase.rpc('user_has_dependencies', {
         user_uuid: userId
-      }) as { data: any; error: any };
+      });
 
-      if (error) throw error;
-
-      const paeeCount = data.paee_count || 0;
-      const peiCount = data.pei_count || 0;
-      const disciplineCount = data.discipline_count || 0;
-      const bondCount = data.bond_count || 0;
-
+      if (result.error) throw result.error;
+      
+      const data = result.data;
       setHasDependencies(data.has_dependencies);
 
       if (data.has_dependencies) {
         const messages: string[] = [];
-        if (paeeCount > 0) messages.push(`${paeeCount} PAEE(s)`);
-        if (peiCount > 0) messages.push(`${peiCount} PEI(s)`);
-        if (disciplineCount > 0) messages.push(`${disciplineCount} disciplina(s)`);
-        if (bondCount > 0) messages.push(`${bondCount} vínculo(s)`);
+        if (data.paee_count > 0) messages.push(`${data.paee_count} PAEE(s)`);
+        if (data.pei_count > 0) messages.push(`${data.pei_count} PEI(s)`);
+        if (data.discipline_count > 0) messages.push(`${data.discipline_count} disciplina(s)`);
+        if (data.bond_count > 0) messages.push(`${data.bond_count} vínculo(s)`);
         
         setDependencyMessage(`Este usuário possui ${messages.join(', ')} cadastrado(s). Remova essas dependências antes de excluir o usuário.`);
       }
