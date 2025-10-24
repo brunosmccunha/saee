@@ -1,7 +1,7 @@
 export interface PEI {
   id: string;
   paee_id: string;
-  course_period_id: string | null;
+  course_period_id: string;
   school_year: number;
   school_semester: string;
   turno: string;
@@ -13,7 +13,7 @@ export interface PEI {
   // Relacionamentos
   paee?: {
     id: string;
-    student_id: string;
+    student_id?: string;
     student?: {
       id: string;
       name: string;
@@ -23,11 +23,10 @@ export interface PEI {
   course_period?: {
     id: string;
     period_number: number;
-    period_type: string;
+    period_type: 'year' | 'period';
     course?: {
       id: string;
       name: string;
-      turnos?: string[];
     };
   };
 }

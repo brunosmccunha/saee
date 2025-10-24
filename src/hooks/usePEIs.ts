@@ -57,7 +57,7 @@ export const usePEIs = (paeeId?: string) => {
               identifier: bondsMap.get(pei.paee.student_id) || '-'
             }
           }
-        }));
+        })) as PEI[];
 
         setPeis(enrichedData);
       } else {
