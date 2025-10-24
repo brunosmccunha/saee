@@ -41,7 +41,7 @@ const DeleteCourseDialog = ({
     try {
       const { data, error } = await supabase.rpc('course_has_dependencies', {
         course_uuid: course.id
-      });
+      }) as { data: boolean; error: any };
 
       if (error) throw error;
       setHasDependencies(data);

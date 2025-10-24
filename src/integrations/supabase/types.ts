@@ -958,12 +958,20 @@ export type Database = {
         Returns: boolean
       }
       check_password_strength: { Args: { password: string }; Returns: boolean }
+      course_has_dependencies: {
+        Args: { course_uuid: string }
+        Returns: boolean
+      }
       course_has_disciplines: {
         Args: { course_uuid: string }
         Returns: boolean
       }
       course_has_paees: { Args: { course_uuid: string }; Returns: boolean }
       course_has_years: { Args: { course_uuid: string }; Returns: boolean }
+      discipline_has_course_dependencies: {
+        Args: { discipline_uuid: string }
+        Returns: boolean
+      }
       discipline_has_teachers: {
         Args: { discipline_uuid: string }
         Returns: boolean
@@ -976,10 +984,12 @@ export type Database = {
         Returns: boolean
       }
       is_system_admin: { Args: { user_email: string }; Returns: boolean }
+      pei_has_dependencies: { Args: { pei_uuid: string }; Returns: Json }
       period_has_disciplines: {
         Args: { period_uuid: string }
         Returns: boolean
       }
+      user_has_dependencies: { Args: { user_uuid: string }; Returns: Json }
       user_is_student_in_course: {
         Args: { p_course_id: string; p_user_id: string }
         Returns: boolean

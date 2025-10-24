@@ -30,40 +30,30 @@ export const DeletePEIDialog = ({
 
   useEffect(() => {
     if (isOpen && pei?.id) {
-      void checkDependencies();
+      checkDependencies();
     }
   }, [isOpen, pei?.id]);
 
-  const checkDependencies = async (): Promise<void> => {
+  const checkDependencies = async () => {
     if (!pei?.id) return;
     
     setLoading(true);
     try {
-      const peiId: string = pei.id;
-      
-      const moduleResult: any = await supabase
-        .from('pei_modules')
-        .select('*', { count: 'exact', head: true })
-        .eq('pei_id', peiId);
-      
-      const disciplineResult: any = await supabase
-        .from('pei_disciplines')
-        .select('*', { count: 'exact', head: true })
-        .eq('pei_id', peiId);
+      const { data, error } = await supabase.rpc('pei_has_dependencies', {
+        pei_uuid: pei.id
+      }) as { data: any; error: any };
 
-      const moduleCount = moduleResult.count;
-      const disciplineCount = disciplineResult.count;
+      if (error) throw error;
 
-      const moduleTotal = moduleCount || 0;
-      const disciplineTotal = disciplineCount || 0;
+      const moduleCount = data.module_count || 0;
+      const disciplineCount = data.discipline_count || 0;
 
-      const hasData = moduleTotal > 0 || disciplineTotal > 0;
-      setHasDependencies(hasData);
+      setHasDependencies(data.has_dependencies);
 
-      if (hasData) {
+      if (data.has_dependencies) {
         const messages: string[] = [];
-        if (moduleTotal > 0) messages.push(`${moduleTotal} módulo(s)`);
-        if (disciplineTotal > 0) messages.push(`${disciplineTotal} disciplina(s)`);
+        if (moduleCount > 0) messages.push(`${moduleCount} módulo(s)`);
+        if (disciplineCount > 0) messages.push(`${disciplineCount} disciplina(s)`);
         
         setDependencyMessage(`Este PEI possui ${messages.join(' e ')} cadastrado(s). Remova essas dependências antes de excluir o PEI.`);
       }
@@ -75,7 +65,7 @@ export const DeletePEIDialog = ({
     }
   };
 
-  const getMessage = (): string => {
+  const getMessage = () => {
     if (hasDependencies) {
       return dependencyMessage;
     }

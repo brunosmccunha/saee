@@ -30,32 +30,21 @@ export const DeleteDisciplineDialog = ({
 
   useEffect(() => {
     if (isOpen && discipline?.id) {
-      void checkDependencies();
+      checkDependencies();
     }
   }, [isOpen, discipline?.id]);
 
-  const checkDependencies = async (): Promise<void> => {
+  const checkDependencies = async () => {
     if (!discipline?.id) return;
     
     setLoading(true);
     try {
-      const disciplineId: string = discipline.id;
-      
-      const coursesResult: any = await supabase
-        .from('course_disciplines')
-        .select('*', { count: 'exact', head: true })
-        .eq('discipline_id', disciplineId);
-      
-      const teachersResult: any = await supabase
-        .from('user_disciplines')
-        .select('*', { count: 'exact', head: true })
-        .eq('discipline_id', disciplineId);
-      
-      const coursesCount = coursesResult.count;
-      const teachersCount = teachersResult.count;
+      const { data, error } = await supabase.rpc('discipline_has_course_dependencies', {
+        discipline_uuid: discipline.id
+      }) as { data: boolean; error: any };
 
-      const hasData = (coursesCount || 0) > 0 || (teachersCount || 0) > 0;
-      setHasDependencies(hasData);
+      if (error) throw error;
+      setHasDependencies(data);
     } catch (error) {
       console.error('Erro ao verificar dependências:', error);
       setHasDependencies(false);
@@ -64,15 +53,11 @@ export const DeleteDisciplineDialog = ({
     }
   };
 
-  const getMessage = (): string => {
+  const getMessage = () => {
     if (hasDependencies) {
       return `A disciplina "${discipline?.name}" está vinculada a cursos ou possui docentes cadastrados. Ela será desativada e não aparecerá mais nas listagens, mas os dados serão preservados.`;
     }
     return `Tem certeza que deseja excluir a disciplina "${discipline?.name}" permanentemente? Esta ação não pode ser desfeita.`;
-  };
-
-  const getActionLabel = (): string => {
-    return hasDependencies ? 'Desativar' : 'Excluir';
   };
 
   return (
@@ -91,7 +76,7 @@ export const DeleteDisciplineDialog = ({
             disabled={loading || hasDependencies === null}
             className="bg-destructive hover:bg-destructive/90"
           >
-            {getActionLabel()}
+            {hasDependencies ? 'Desativar' : 'Excluir'}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
