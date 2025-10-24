@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { 
   AlertDialog,
   AlertDialogAction,
@@ -9,7 +10,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Course } from '@/types/courseTypes';
-import { useCourseDependencies } from '@/hooks/useCourseDependencies';
+import { supabase } from '@/integrations/supabase/client';
 
 interface DeleteCourseDialogProps {
   open: boolean;
@@ -24,7 +25,33 @@ const DeleteCourseDialog = ({
   onDelete, 
   course 
 }: DeleteCourseDialogProps) => {
-  const { hasDependencies, loading } = useCourseDependencies(course?.id, open);
+  const [hasDependencies, setHasDependencies] = useState<boolean | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (open && course?.id) {
+      checkDependencies();
+    }
+  }, [open, course?.id]);
+
+  const checkDependencies = async () => {
+    if (!course?.id) return;
+    
+    setLoading(true);
+    try {
+      const { data, error } = await supabase.rpc('course_has_dependencies', {
+        course_uuid: course.id
+      });
+
+      if (error) throw error;
+      setHasDependencies(data);
+    } catch (error) {
+      console.error('Erro ao verificar dependências:', error);
+      setHasDependencies(false);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const getMessage = () => {
     if (hasDependencies) {
