@@ -11,19 +11,14 @@ interface EditBondDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   bond: UserBond | null;
-  onSave: (bondId: string, type: string, identifier: string, coursePeriodId?: string, turno?: string, schoolYear?: number) => Promise<boolean>;
+  onSave: (bondId: string, type: string, identifier: string, courseId?: string, turno?: string) => Promise<boolean>;
   isSubmitting: boolean;
 }
 
-interface CoursePeriod {
+interface Course {
   id: string;
-  period_number: number;
-  period_type: 'year' | 'period';
-  course: {
-    id: string;
-    name: string;
-    turnos?: string[];
-  };
+  name: string;
+  turnos?: string[];
 }
 
 export const EditBondDialog: React.FC<EditBondDialogProps> = ({
@@ -35,10 +30,9 @@ export const EditBondDialog: React.FC<EditBondDialogProps> = ({
 }) => {
   const [type, setType] = useState('');
   const [identifier, setIdentifier] = useState('');
-  const [coursePeriodId, setCoursePeriodId] = useState('');
+  const [courseId, setCourseId] = useState('');
   const [turno, setTurno] = useState('');
-  const [schoolYear, setSchoolYear] = useState<number>(new Date().getFullYear());
-  const [coursePeriods, setCoursePeriods] = useState<CoursePeriod[]>([]);
+  const [courses, setCourses] = useState<Course[]>([]);
   const [availableTurnos, setAvailableTurnos] = useState<string[]>([]);
   const [loadingCourses, setLoadingCourses] = useState(false);
 
@@ -46,43 +40,37 @@ export const EditBondDialog: React.FC<EditBondDialogProps> = ({
     if (bond) {
       setType(bond.type);
       setIdentifier(bond.identifier);
-      setCoursePeriodId(bond.course_period_id || '');
+      setCourseId(bond.course_id || '');
       setTurno(bond.turno || '');
-      setSchoolYear(bond.school_year || new Date().getFullYear());
     }
   }, [bond]);
 
   useEffect(() => {
     if (type === 'Estudante') {
-      fetchCoursePeriods();
+      fetchCourses();
     }
   }, [type]);
 
   useEffect(() => {
-    if (coursePeriodId) {
-      const selected = coursePeriods.find(cp => cp.id === coursePeriodId);
-      setAvailableTurnos(selected?.course?.turnos || []);
+    if (courseId) {
+      const selected = courses.find(c => c.id === courseId);
+      setAvailableTurnos(selected?.turnos || []);
     }
-  }, [coursePeriodId, coursePeriods]);
+  }, [courseId, courses]);
 
-  const fetchCoursePeriods = async () => {
+  const fetchCourses = async () => {
     setLoadingCourses(true);
     try {
       const { data, error } = await supabase
-        .from('course_periods')
-        .select(`
-          id,
-          period_number,
-          period_type,
-          course:courses!inner(id, name, turnos)
-        `)
+        .from('courses')
+        .select('id, name, turnos')
         .eq('active', true)
-        .order('period_number');
+        .order('name');
 
       if (error) throw error;
-      setCoursePeriods((data || []) as CoursePeriod[]);
+      setCourses(data || []);
     } catch (error) {
-      console.error('Error fetching course periods:', error);
+      console.error('Error fetching courses:', error);
     } finally {
       setLoadingCourses(false);
     }
@@ -91,7 +79,7 @@ export const EditBondDialog: React.FC<EditBondDialogProps> = ({
   const handleSubmit = async () => {
     if (!bond || !type || !identifier) return;
     
-    if (type === 'Estudante' && (!coursePeriodId || !turno || !schoolYear)) {
+    if (type === 'Estudante' && (!courseId || !turno)) {
       return;
     }
     
@@ -99,9 +87,8 @@ export const EditBondDialog: React.FC<EditBondDialogProps> = ({
       bond.id, 
       type, 
       identifier,
-      type === 'Estudante' ? coursePeriodId : undefined,
-      type === 'Estudante' ? turno : undefined,
-      type === 'Estudante' ? schoolYear : undefined
+      type === 'Estudante' ? courseId : undefined,
+      type === 'Estudante' ? turno : undefined
     );
     
     if (success) {
@@ -110,16 +97,10 @@ export const EditBondDialog: React.FC<EditBondDialogProps> = ({
   };
 
   const getIdentifierLabel = () => {
-    switch (type) {
-      case 'Docente':
-        return 'Matrícula SIAPE';
-      case 'Estudante':
-        return 'Matrícula';
-      case 'Responsável':
-        return 'CPF';
-      default:
-        return 'Identificador';
+    if (type === 'Estudante' || type === 'Docente' || type === 'Técnico Administrativo em Educação') {
+      return 'Matrícula';
     }
+    return 'CPF';
   };
 
   if (!bond) return null;
@@ -140,8 +121,10 @@ export const EditBondDialog: React.FC<EditBondDialogProps> = ({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="Docente">Docente</SelectItem>
+                <SelectItem value="Técnico Administrativo em Educação">Técnico Administrativo em Educação</SelectItem>
                 <SelectItem value="Estudante">Estudante</SelectItem>
                 <SelectItem value="Responsável">Responsável</SelectItem>
+                <SelectItem value="Colaborador externo">Colaborador externo</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -152,29 +135,29 @@ export const EditBondDialog: React.FC<EditBondDialogProps> = ({
               id="edit-bond-identifier"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
-              placeholder={`Digite o ${getIdentifierLabel().toLowerCase()}`}
+              placeholder={`Digite ${getIdentifierLabel().toLowerCase()}`}
             />
           </div>
 
           {type === 'Estudante' && (
             <>
               <div className="space-y-2">
-                <Label>Curso/Período</Label>
-                <Select value={coursePeriodId} onValueChange={setCoursePeriodId} disabled={loadingCourses}>
+                <Label>Curso</Label>
+                <Select value={courseId} onValueChange={setCourseId} disabled={loadingCourses}>
                   <SelectTrigger>
-                    <SelectValue placeholder={loadingCourses ? "Carregando..." : "Selecione o curso e período"} />
+                    <SelectValue placeholder={loadingCourses ? "Carregando..." : "Selecione o curso"} />
                   </SelectTrigger>
                   <SelectContent>
-                    {coursePeriods.map((cp) => (
-                      <SelectItem key={cp.id} value={cp.id}>
-                        {cp.course.name} - {cp.period_number}º {cp.period_type === 'year' ? 'Ano' : 'Período'}
+                    {courses.map((course) => (
+                      <SelectItem key={course.id} value={course.id}>
+                        {course.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
 
-              {coursePeriodId && availableTurnos.length > 0 && (
+              {courseId && availableTurnos.length > 0 && (
                 <div className="space-y-2">
                   <Label>Turno</Label>
                   <Select value={turno} onValueChange={setTurno}>
@@ -191,19 +174,6 @@ export const EditBondDialog: React.FC<EditBondDialogProps> = ({
                   </Select>
                 </div>
               )}
-
-              <div className="space-y-2">
-                <Label htmlFor="edit-schoolYear">Ano de Ingresso</Label>
-                <Input
-                  id="edit-schoolYear"
-                  type="number"
-                  value={schoolYear}
-                  onChange={(e) => setSchoolYear(parseInt(e.target.value))}
-                  placeholder="Ex: 2025"
-                  min={2000}
-                  max={2100}
-                />
-              </div>
             </>
           )}
         </div>
@@ -218,7 +188,7 @@ export const EditBondDialog: React.FC<EditBondDialogProps> = ({
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={isSubmitting || !type || !identifier || (type === 'Estudante' && (!coursePeriodId || !turno || !schoolYear))}
+            disabled={isSubmitting || !type || !identifier || (type === 'Estudante' && (!courseId || !turno))}
           >
             {isSubmitting ? 'Salvando...' : 'Salvar'}
           </Button>

@@ -33,12 +33,11 @@ export const UserBondsManager: React.FC<UserBondsManagerProps> = ({ userId }) =>
   const handleAddBond = async (
     type: string, 
     identifier: string, 
-    coursePeriodId?: string, 
-    turno?: string, 
-    schoolYear?: number
+    courseId?: string, 
+    turno?: string
   ) => {
     setIsSubmitting(true);
-    const success = await addBond(type, identifier, coursePeriodId, turno, schoolYear);
+    const success = await addBond(type, identifier, courseId, turno);
     setIsSubmitting(false);
     return success;
   };
@@ -47,12 +46,11 @@ export const UserBondsManager: React.FC<UserBondsManagerProps> = ({ userId }) =>
     bondId: string, 
     type: string, 
     identifier: string,
-    coursePeriodId?: string,
-    turno?: string,
-    schoolYear?: number
+    courseId?: string,
+    turno?: string
   ) => {
     setIsSubmitting(true);
-    const success = await updateBond(bondId, type, identifier, coursePeriodId, turno, schoolYear);
+    const success = await updateBond(bondId, type, identifier, courseId, turno);
     setIsSubmitting(false);
     return success;
   };
@@ -148,13 +146,10 @@ export const UserBondsManager: React.FC<UserBondsManagerProps> = ({ userId }) =>
                   </div>
                   <div className="text-sm text-muted-foreground">
                     <div>Matrícula: {bond.identifier}</div>
-                    {bond.type === 'Estudante' && bond.course_period && (
+                    {bond.type === 'Estudante' && bond.course && (
                       <div className="mt-1">
-                        <span className="font-medium">{bond.course_period.course?.name}</span>
-                        {' - '}
-                        {bond.course_period.period_number}º {bond.course_period.period_type === 'year' ? 'Ano' : 'Período'}
+                        <span className="font-medium">{bond.course.name}</span>
                         {bond.turno && ` - ${bond.turno}`}
-                        {bond.school_year && ` (Ingresso: ${bond.school_year})`}
                       </div>
                     )}
                   </div>

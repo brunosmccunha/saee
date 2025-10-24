@@ -784,11 +784,10 @@ export type Database = {
       user_bonds: {
         Row: {
           active: boolean
-          course_period_id: string | null
+          course_id: string | null
           created_at: string
           id: string
           identifier: string
-          school_year: number | null
           turno: string | null
           type: string
           updated_at: string
@@ -796,11 +795,10 @@ export type Database = {
         }
         Insert: {
           active?: boolean
-          course_period_id?: string | null
+          course_id?: string | null
           created_at?: string
           id?: string
           identifier: string
-          school_year?: number | null
           turno?: string | null
           type: string
           updated_at?: string
@@ -808,11 +806,10 @@ export type Database = {
         }
         Update: {
           active?: boolean
-          course_period_id?: string | null
+          course_id?: string | null
           created_at?: string
           id?: string
           identifier?: string
-          school_year?: number | null
           turno?: string | null
           type?: string
           updated_at?: string
@@ -820,10 +817,10 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "user_bonds_course_period_id_fkey"
-            columns: ["course_period_id"]
+            foreignKeyName: "user_bonds_course_id_fkey"
+            columns: ["course_id"]
             isOneToOne: false
-            referencedRelation: "course_periods"
+            referencedRelation: "courses"
             referencedColumns: ["id"]
           },
           {

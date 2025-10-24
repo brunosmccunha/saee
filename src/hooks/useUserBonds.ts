@@ -17,12 +17,7 @@ export const useUserBonds = (userId: string | null) => {
         .from('user_bonds')
         .select(`
           *,
-          course_period:course_periods(
-            id,
-            period_number,
-            period_type,
-            course:courses(id, name, turnos)
-          )
+          course:courses(id, name, turnos)
         `)
         .eq('user_id', userId)
         .order('active', { ascending: false })
@@ -63,9 +58,8 @@ export const useUserBonds = (userId: string | null) => {
   const addBond = async (
     type: string, 
     identifier: string, 
-    coursePeriodId?: string, 
-    turno?: string, 
-    schoolYear?: number
+    courseId?: string, 
+    turno?: string
   ) => {
     if (!userId) return false;
 
@@ -77,9 +71,8 @@ export const useUserBonds = (userId: string | null) => {
           type,
           identifier,
           active: true,
-          course_period_id: coursePeriodId,
-          turno,
-          school_year: schoolYear
+          course_id: courseId,
+          turno
         });
 
       if (error) throw error;
@@ -106,9 +99,8 @@ export const useUserBonds = (userId: string | null) => {
     bondId: string, 
     type: string, 
     identifier: string,
-    coursePeriodId?: string,
-    turno?: string,
-    schoolYear?: number
+    courseId?: string,
+    turno?: string
   ) => {
     try {
       const { error } = await supabase
@@ -116,9 +108,8 @@ export const useUserBonds = (userId: string | null) => {
         .update({ 
           type, 
           identifier,
-          course_period_id: coursePeriodId,
+          course_id: courseId,
           turno,
-          school_year: schoolYear,
           updated_at: new Date().toISOString() 
         })
         .eq('id', bondId);
