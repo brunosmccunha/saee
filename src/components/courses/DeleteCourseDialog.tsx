@@ -1,4 +1,3 @@
-import { useState, useEffect } from 'react';
 import { 
   AlertDialog,
   AlertDialogAction,
@@ -10,7 +9,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Course } from '@/types/courseTypes';
-import { supabase } from '@/integrations/supabase/client';
+import { useCourseDependencies } from '@/hooks/useCourseDependencies';
 
 interface DeleteCourseDialogProps {
   open: boolean;
@@ -25,39 +24,7 @@ const DeleteCourseDialog = ({
   onDelete, 
   course 
 }: DeleteCourseDialogProps) => {
-  const [hasDependencies, setHasDependencies] = useState<boolean | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (open && course?.id) {
-      checkDependencies();
-    }
-  }, [open, course?.id]);
-
-  const checkDependencies = async () => {
-    if (!course?.id) return;
-    
-    setLoading(true);
-    try {
-      const periodsResult: any = await supabase
-        .from('course_periods')
-        .select('*', { count: 'exact', head: true })
-        .eq('course_id', course.id);
-      
-      const disciplinesResult: any = await supabase
-        .from('course_disciplines')
-        .select('*', { count: 'exact', head: true })
-        .eq('course_id', course.id);
-
-      const hasData = (periodsResult.count || 0) > 0 || (disciplinesResult.count || 0) > 0;
-      setHasDependencies(hasData);
-    } catch (error) {
-      console.error('Erro ao verificar dependências:', error);
-      setHasDependencies(false);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { hasDependencies, loading } = useCourseDependencies(course?.id, open);
 
   const getMessage = () => {
     if (hasDependencies) {
