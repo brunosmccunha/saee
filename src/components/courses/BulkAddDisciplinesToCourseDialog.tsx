@@ -287,7 +287,7 @@ export const BulkAddDisciplinesToCourseDialog: React.FC<Props> = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Adicionar Disciplinas em Massa ao Curso</DialogTitle>
+          <DialogTitle>Adicionar Disciplinas em Curso</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-6 py-4">

@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -22,6 +22,8 @@ import { ResponsibleSelector } from './ResponsibleSelector';
 import { MinorStudentSelector } from './MinorStudentSelector';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { InfoIcon } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { supabase } from '@/integrations/supabase/client';
 
 interface NewUserFormProps {
   open: boolean;
@@ -35,6 +37,7 @@ interface NewUserFormProps {
     birth_date?: string;
     responsible_id?: string;
     supervised_students?: string[];
+    default_role?: 'titular' | 'substituto';
   }) => Promise<boolean>;
   isSubmitting: boolean;
 }
@@ -55,8 +58,33 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
     birth_date: '',
     responsible_id: '',
     supervised_students: [] as string[],
+    default_role: 'titular' as 'titular' | 'substituto',
   });
+  const [docenteCount, setDocenteCount] = useState<number>(0);
+  const [isFirstDocente, setIsFirstDocente] = useState(false);
   const isMobile = useIsMobile();
+
+  // Verificar se é o primeiro docente
+  useEffect(() => {
+    if (formData.type === 'Docente' && open) {
+      fetchDocenteCount();
+    }
+  }, [formData.type, open]);
+
+  const fetchDocenteCount = async () => {
+    const { count } = await supabase
+      .from('users')
+      .select('id', { count: 'exact', head: true })
+      .eq('type', 'Docente');
+    
+    setDocenteCount(count || 0);
+    setIsFirstDocente(count === 0);
+    
+    // Se é o primeiro docente, forçar titular
+    if (count === 0) {
+      setFormData(prev => ({ ...prev, default_role: 'titular' }));
+    }
+  };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -85,6 +113,7 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
   const isMinor = formData.birth_date ? calculateAge(formData.birth_date) < 18 : false;
   const isStudent = formData.type === 'Estudante';
   const isResponsible = formData.type === 'Responsável';
+  const isDocente = formData.type === 'Docente';
 
   const handleSubmit = async () => {
     if (formData.password !== formData.confirmPassword) {
@@ -99,7 +128,8 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
       password: formData.password,
       birth_date: formData.birth_date || undefined,
       responsible_id: formData.responsible_id || undefined,
-      supervised_students: formData.supervised_students.length > 0 ? formData.supervised_students : undefined
+      supervised_students: formData.supervised_students.length > 0 ? formData.supervised_students : undefined,
+      default_role: formData.type === 'Docente' ? formData.default_role : undefined
     });
     
     if (success) {
@@ -113,6 +143,7 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
         birth_date: '',
         responsible_id: '',
         supervised_students: [],
+        default_role: 'titular',
       });
       onOpenChange(false);
     }
@@ -169,6 +200,50 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
               </SelectContent>
             </Select>
           </div>
+
+          {isDocente && (
+            <div className="space-y-2">
+              <Label className={isMobile ? 'text-sm' : ''}>
+                Papel do Docente *
+                {isFirstDocente && (
+                  <Badge variant="outline" className="ml-2">Primeiro docente - Titular</Badge>
+                )}
+              </Label>
+              {isFirstDocente ? (
+                <Alert>
+                  <InfoIcon className="h-4 w-4" />
+                  <AlertDescription className="text-sm">
+                    Como este é o primeiro docente cadastrado, ele será automaticamente definido como <strong>Titular</strong>.
+                  </AlertDescription>
+                </Alert>
+              ) : (
+                <div className="flex gap-4">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="default_role"
+                      value="titular"
+                      checked={formData.default_role === 'titular'}
+                      onChange={() => setFormData(prev => ({ ...prev, default_role: 'titular' }))}
+                      className="cursor-pointer"
+                    />
+                    <span className="text-sm">Titular</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="default_role"
+                      value="substituto"
+                      checked={formData.default_role === 'substituto'}
+                      onChange={() => setFormData(prev => ({ ...prev, default_role: 'substituto' }))}
+                      className="cursor-pointer"
+                    />
+                    <span className="text-sm">Substituto</span>
+                  </label>
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="space-y-2">
             <Label htmlFor="identifier" className={isMobile ? 'text-sm' : ''}>

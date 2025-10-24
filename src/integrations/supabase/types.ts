@@ -897,6 +897,7 @@ export type Database = {
         Row: {
           birth_date: string | null
           created_at: string
+          default_role: string | null
           email: string
           id: string
           identifier: string
@@ -908,6 +909,7 @@ export type Database = {
         Insert: {
           birth_date?: string | null
           created_at?: string
+          default_role?: string | null
           email: string
           id?: string
           identifier: string
@@ -919,6 +921,7 @@ export type Database = {
         Update: {
           birth_date?: string | null
           created_at?: string
+          default_role?: string | null
           email?: string
           id?: string
           identifier?: string

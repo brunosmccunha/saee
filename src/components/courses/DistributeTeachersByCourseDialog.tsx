@@ -31,6 +31,7 @@ interface Teacher {
   id: string;
   name: string;
   identifier: string;
+  default_role: 'titular' | 'substituto';
 }
 
 interface DisciplineAssignment {
@@ -66,8 +67,6 @@ export const DistributeTeachersByCourseDialog: React.FC<Props> = ({
   const [selectedPeriod, setSelectedPeriod] = useState<string>('');
   const [availableTurnos, setAvailableTurnos] = useState<string[]>([]);
   const [selectedTurno, setSelectedTurno] = useState<string>('');
-
-  const [globalRole, setGlobalRole] = useState<'titular' | 'substituto'>('titular');
 
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [assignments, setAssignments] = useState<DisciplineAssignment[]>([]);
@@ -111,12 +110,12 @@ export const DistributeTeachersByCourseDialog: React.FC<Props> = ({
   const fetchTeachers = async () => {
     const { data, error } = await supabase
       .from('users')
-      .select('id, name, identifier')
+      .select('id, name, identifier, default_role')
       .eq('type', 'Docente')
       .order('name');
     
     if (!error && data) {
-      setTeachers(data);
+      setTeachers(data as Teacher[]);
     }
   };
 
@@ -241,14 +240,17 @@ export const DistributeTeachersByCourseDialog: React.FC<Props> = ({
   const handleSave = async () => {
     const toInsert = assignments
       .filter(a => selectedAssignments.has(a.disciplineId) && a.teacherId)
-      .map(a => ({
-        user_id: a.teacherId!,
-        discipline_id: a.disciplineId,
-        turno: selectedTurno,
-        role: globalRole,
-        group_id: groupId,
-        active: true
-      }));
+      .map(a => {
+        const teacher = teachers.find(t => t.id === a.teacherId);
+        return {
+          user_id: a.teacherId!,
+          discipline_id: a.disciplineId,
+          turno: selectedTurno,
+          role: teacher?.default_role || 'titular',
+          group_id: groupId,
+          active: true
+        };
+      });
 
     if (toInsert.length === 0) {
       toast({
@@ -317,7 +319,6 @@ export const DistributeTeachersByCourseDialog: React.FC<Props> = ({
     setSelectedCourse('');
     setSelectedPeriod('');
     setSelectedTurno('');
-    setGlobalRole('titular');
     setAssignments([]);
     setSelectedAssignments(new Set());
   };
@@ -411,34 +412,6 @@ export const DistributeTeachersByCourseDialog: React.FC<Props> = ({
             <>
               <Separator />
 
-              <div>
-                <Label>📌 Papel Global dos Docentes Selecionados *</Label>
-                <div className="flex gap-4 mt-2">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      value="titular"
-                      checked={globalRole === 'titular'}
-                      onChange={(e) => setGlobalRole(e.target.value as 'titular' | 'substituto')}
-                      className="cursor-pointer"
-                    />
-                    Titular
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      value="substituto"
-                      checked={globalRole === 'substituto'}
-                      onChange={(e) => setGlobalRole(e.target.value as 'titular' | 'substituto')}
-                      className="cursor-pointer"
-                    />
-                    Substituto
-                  </label>
-                </div>
-              </div>
-
-              <Separator />
-
               <div className="space-y-4">
                 <h3 className="font-semibold">
                   2. Distribuir Docentes ({assignments.length} disciplinas disponíveis)
@@ -507,11 +480,14 @@ export const DistributeTeachersByCourseDialog: React.FC<Props> = ({
                   <Separator />
                   <div className="space-y-2">
                     <h3 className="font-semibold">📊 Resumo</h3>
-                    {getTeacherSummary().map(([name, count]) => (
-                      <p key={name} className="text-sm">
-                        • {name}: {count} disciplina(s) ({globalRole === 'titular' ? 'Titular' : 'Substituto'})
-                      </p>
-                    ))}
+                    {getTeacherSummary().map(([name, count]) => {
+                      const teacher = teachers.find(t => t.name === name);
+                      return (
+                        <p key={name} className="text-sm">
+                          • {name}: {count} disciplina(s) ({teacher?.default_role === 'titular' ? 'Titular' : 'Substituto'})
+                        </p>
+                      );
+                    })}
                     <p className="text-sm font-medium">
                       Total: {getSelectedCount()} vínculo(s)
                     </p>

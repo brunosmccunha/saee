@@ -25,6 +25,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { InfoIcon } from 'lucide-react';
 import { UserBondsManager } from './UserBondsManager';
 import { Separator } from '@/components/ui/separator';
+import { supabase } from '@/integrations/supabase/client';
 
 interface EditUserDialogProps {
   open: boolean;
@@ -49,6 +50,7 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
     birth_date: '',
     responsible_id: '',
     supervised_students: [] as string[],
+    default_role: 'titular' as 'titular' | 'substituto',
   });
   const isMobile = useIsMobile();
 
@@ -62,6 +64,7 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
         birth_date: user.birth_date || '',
         responsible_id: user.responsible_id || '',
         supervised_students: [],
+        default_role: user.default_role || 'titular',
       });
     }
   }, [user]);
@@ -94,6 +97,7 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
   const isMinor = formData.birth_date ? calculateAge(formData.birth_date) < 18 : false;
   const isStudent = formData.type === 'Estudante';
   const isResponsible = formData.type === 'Responsável';
+  const isDocente = formData.type === 'Docente';
 
   const handleSubmit = async () => {
     if (!user) return;
@@ -106,6 +110,7 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
       identifier: formData.identifier,
       birth_date: formData.birth_date && formData.birth_date.trim() !== '' ? formData.birth_date : null,
       responsible_id: formData.responsible_id && formData.responsible_id.trim() !== '' ? formData.responsible_id : null,
+      default_role: formData.type === 'Docente' ? formData.default_role : undefined,
     });
     
     if (success) {
@@ -161,6 +166,36 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
               </SelectContent>
             </Select>
           </div>
+
+          {isDocente && (
+            <div className="space-y-2">
+              <Label className={isMobile ? 'text-sm' : ''}>Papel do Docente *</Label>
+              <div className="flex gap-4">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="default_role"
+                    value="titular"
+                    checked={formData.default_role === 'titular'}
+                    onChange={() => setFormData(prev => ({ ...prev, default_role: 'titular' }))}
+                    className="cursor-pointer"
+                  />
+                  <span className="text-sm">Titular</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="default_role"
+                    value="substituto"
+                    checked={formData.default_role === 'substituto'}
+                    onChange={() => setFormData(prev => ({ ...prev, default_role: 'substituto' }))}
+                    className="cursor-pointer"
+                  />
+                  <span className="text-sm">Substituto</span>
+                </label>
+              </div>
+            </div>
+          )}
 
           <div className="space-y-2">
             <Label htmlFor="identifier" className={isMobile ? 'text-sm' : ''}>

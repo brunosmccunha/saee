@@ -13,6 +13,7 @@ export interface User {
   birth_date: string | null;
   responsible_id: string | null;
   created_at: string;
+  default_role?: 'titular' | 'substituto';
 }
 
 export const useUsers = () => {
@@ -31,7 +32,7 @@ export const useUsers = () => {
 
       if (error) throw error;
       
-      setUsers(data || []);
+      setUsers((data || []) as User[]);
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -53,6 +54,7 @@ export const useUsers = () => {
     birth_date?: string;
     responsible_id?: string;
     supervised_students?: string[];
+    default_role?: 'titular' | 'substituto';
   }) => {
     try {
       // Verificar se o usuário já existe
@@ -109,7 +111,8 @@ export const useUsers = () => {
           email: userData.email,
           password_hash: hashedPassword,
           birth_date: userData.birth_date && userData.birth_date.trim() !== '' ? userData.birth_date : null,
-          responsible_id: userData.responsible_id && userData.responsible_id.trim() !== '' ? userData.responsible_id : null
+          responsible_id: userData.responsible_id && userData.responsible_id.trim() !== '' ? userData.responsible_id : null,
+          default_role: userData.type === 'Docente' ? (userData.default_role || 'titular') : null
         }])
         .select()
         .single();

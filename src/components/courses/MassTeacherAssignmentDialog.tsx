@@ -11,11 +11,13 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Trash2, Plus, AlertCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { Input } from '@/components/ui/input';
 
 interface Teacher {
   id: string;
   name: string;
   identifier: string;
+  default_role: 'titular' | 'substituto';
 }
 
 interface Course {
@@ -65,8 +67,8 @@ export const MassTeacherAssignmentDialog: React.FC<Props> = ({
   const { toast } = useToast();
   
   const [teachers, setTeachers] = useState<Teacher[]>([]);
-  const [selectedTeacher, setSelectedTeacher] = useState<string>('');
-  const [globalRole, setGlobalRole] = useState<'titular' | 'substituto'>('titular');
+  const [selectedTeachers, setSelectedTeachers] = useState<string[]>([]);
+  const [searchTerm, setSearchTerm] = useState('');
   
   const [courses, setCourses] = useState<Course[]>([]);
   const [selectedCourse, setSelectedCourse] = useState<string>('');
@@ -92,20 +94,20 @@ export const MassTeacherAssignmentDialog: React.FC<Props> = ({
   const fetchTeachers = async () => {
     const { data, error } = await supabase
       .from('users')
-      .select('id, name, identifier')
+      .select('id, name, identifier, default_role')
       .eq('type', 'Docente')
       .order('name');
     
     if (!error && data) {
-      setTeachers(data);
+      setTeachers(data as Teacher[]);
     }
   };
 
   useEffect(() => {
-    if (selectedTeacher && open) {
+    if (selectedTeachers.length > 0 && open) {
       fetchCourses();
     }
-  }, [selectedTeacher, open]);
+  }, [selectedTeachers, open]);
 
   const fetchCourses = async () => {
     const { data: allCourses, error } = await supabase
@@ -159,13 +161,13 @@ export const MassTeacherAssignmentDialog: React.FC<Props> = ({
   };
 
   useEffect(() => {
-    if (selectedPeriod && selectedTeacher) {
+    if (selectedPeriod && selectedTeachers.length > 0) {
       fetchDisciplines();
     } else {
       setDisciplines([]);
       setSelectedDisciplines([]);
     }
-  }, [selectedPeriod, selectedTeacher]);
+  }, [selectedPeriod, selectedTeachers]);
 
   const fetchDisciplines = async () => {
     const { data: courseDisciplines, error: cdError } = await supabase
@@ -182,27 +184,10 @@ export const MassTeacherAssignmentDialog: React.FC<Props> = ({
       return;
     }
 
-    // Buscar disciplinas onde o docente já está ATIVO (não filtrar por active no banco)
-    const { data: existingBonds } = await supabase
-      .from('user_disciplines')
-      .select('discipline_id, active')
-      .eq('user_id', selectedTeacher);
-
-    // Filtrar apenas disciplinas onde docente NÃO está ativo
-    const activeDisciplineIds = new Set(
-      (existingBonds || [])
-        .filter(b => b.active)
-        .map(b => b.discipline_id)
-    );
-
-    const disciplinesList = (courseDisciplines || [])
-      .filter(cd => !activeDisciplineIds.has(cd.discipline_id))
-      .map(cd => ({
-        id: cd.disciplines.id,
-        name: cd.disciplines.name
-      }));
-
-    setDisciplines(disciplinesList);
+    setDisciplines((courseDisciplines || []).map(cd => ({
+      id: cd.disciplines.id,
+      name: cd.disciplines.name
+    })));
   };
 
   const handleAddContext = () => {
@@ -247,67 +232,76 @@ export const MassTeacherAssignmentDialog: React.FC<Props> = ({
   };
 
   useEffect(() => {
-    if (contexts.length > 0 && selectedTeacher) {
+    if (contexts.length > 0 && selectedTeachers.length > 0) {
       checkDuplicates();
     }
-  }, [contexts, selectedTeacher]);
+  }, [contexts, selectedTeachers]);
 
   const checkDuplicates = async () => {
     const allCombinations = contexts.flatMap(ctx =>
       ctx.disciplines.flatMap(disc =>
-        ctx.turnos.map(turno => ({
-          discipline_id: disc.id,
-          turno
-        }))
+        ctx.turnos.flatMap(turno =>
+          selectedTeachers.map(teacherId => ({
+            teacher_id: teacherId,
+            discipline_id: disc.id,
+            turno
+          }))
+        )
       )
     );
 
     const { data, error } = await supabase
       .from('user_disciplines')
-      .select('discipline_id, turno')
-      .eq('user_id', selectedTeacher)
+      .select('user_id, discipline_id, turno')
+      .in('user_id', selectedTeachers)
       .eq('active', true);
 
     if (!error && data) {
       const duplicateKeys = allCombinations
         .filter(combo =>
           data.some(existing =>
+            existing.user_id === combo.teacher_id &&
             existing.discipline_id === combo.discipline_id &&
             existing.turno === combo.turno
           )
         )
-        .map(combo => `${combo.discipline_id}-${combo.turno}`);
+        .map(combo => `${combo.teacher_id}-${combo.discipline_id}-${combo.turno}`);
       
       setDuplicates(duplicateKeys);
     }
   };
 
   const handleSave = async () => {
-    if (!selectedTeacher || contexts.length === 0) return;
+    if (selectedTeachers.length === 0 || contexts.length === 0) return;
 
     setSaving(true);
     try {
       const allInserts = contexts.flatMap(ctx =>
         ctx.disciplines.flatMap(disc =>
-          ctx.turnos.map(turno => ({
-            user_id: selectedTeacher,
-            discipline_id: disc.id,
-            turno,
-            role: globalRole,
-            group_id: groupId,
-            active: true
-          }))
+          ctx.turnos.flatMap(turno =>
+            selectedTeachers.map(teacherId => {
+              const teacher = teachers.find(t => t.id === teacherId);
+              return {
+                user_id: teacherId,
+                discipline_id: disc.id,
+                turno,
+                role: teacher?.default_role || 'titular',
+                group_id: groupId,
+                active: true
+              };
+            })
+          )
         )
       );
 
       // Verificar vínculos existentes (ativos E inativos)
       const { data: existing } = await supabase
         .from('user_disciplines')
-        .select('id, discipline_id, turno, active')
-        .eq('user_id', selectedTeacher);
+        .select('id, user_id, discipline_id, turno, active')
+        .in('user_id', selectedTeachers);
 
       const existingMap = new Map(
-        (existing || []).map(e => [`${e.discipline_id}-${e.turno}`, e])
+        (existing || []).map(e => [`${e.user_id}-${e.discipline_id}-${e.turno}`, e])
       );
 
       const toInsert = [];
@@ -315,7 +309,7 @@ export const MassTeacherAssignmentDialog: React.FC<Props> = ({
       const alreadyActive = [];
 
       for (const insert of allInserts) {
-        const key = `${insert.discipline_id}-${insert.turno}`;
+        const key = `${insert.user_id}-${insert.discipline_id}-${insert.turno}`;
         const existingBond = existingMap.get(key);
 
         if (!existingBond) {
@@ -341,12 +335,16 @@ export const MassTeacherAssignmentDialog: React.FC<Props> = ({
 
       // Executar reativações
       if (toReactivate.length > 0) {
-        const { error: updateError } = await supabase
-          .from('user_disciplines')
-          .update({ active: true, role: globalRole })
-          .in('id', toReactivate);
+        const reactivateUpdates = toReactivate.map(async (id) => {
+          const bond = (existing || []).find(e => e.id === id);
+          const teacher = teachers.find(t => t.id === bond?.user_id);
+          return supabase
+            .from('user_disciplines')
+            .update({ active: true, role: teacher?.default_role || 'titular' })
+            .eq('id', id);
+        });
         
-        if (updateError) throw updateError;
+        await Promise.all(reactivateUpdates);
       }
 
       // Mensagem de sucesso
@@ -374,8 +372,8 @@ export const MassTeacherAssignmentDialog: React.FC<Props> = ({
   };
 
   const resetForm = () => {
-    setSelectedTeacher('');
-    setGlobalRole('titular');
+    setSelectedTeachers([]);
+    setSearchTerm('');
     setContexts([]);
     setSelectedCourse('');
     setSelectedPeriod('');
@@ -400,51 +398,52 @@ export const MassTeacherAssignmentDialog: React.FC<Props> = ({
         <div className="space-y-6 py-4">
           <div className="space-y-4">
             <div>
-              <Label>Selecionar Docente *</Label>
-              <Select value={selectedTeacher} onValueChange={setSelectedTeacher}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Escolha um docente" />
-                </SelectTrigger>
-                <SelectContent>
-                  {teachers.map(teacher => (
-                    <SelectItem key={teacher.id} value={teacher.id}>
-                      {teacher.name} - {teacher.identifier}
-                    </SelectItem>
+              <Label>Buscar e Selecionar Docentes *</Label>
+              <Input
+                placeholder="Buscar por nome ou matrícula..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="mb-2"
+              />
+              
+              <ScrollArea className="h-48 border rounded-md p-2">
+                {teachers
+                  .filter(t =>
+                    t.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    t.identifier.includes(searchTerm)
+                  )
+                  .map(teacher => (
+                    <label key={teacher.id} className="flex items-center gap-2 p-2 hover:bg-muted rounded cursor-pointer">
+                      <Checkbox
+                        checked={selectedTeachers.includes(teacher.id)}
+                        onCheckedChange={(checked) => {
+                          if (checked) {
+                            setSelectedTeachers([...selectedTeachers, teacher.id]);
+                          } else {
+                            setSelectedTeachers(selectedTeachers.filter(id => id !== teacher.id));
+                          }
+                        }}
+                      />
+                      <div className="flex-1">
+                        <p className="font-medium text-sm">{teacher.name}</p>
+                        <p className="text-xs text-muted-foreground">{teacher.identifier}</p>
+                      </div>
+                      <Badge variant={teacher.default_role === 'titular' ? 'default' : 'secondary'}>
+                        {teacher.default_role === 'titular' ? 'Titular' : 'Substituto'}
+                      </Badge>
+                    </label>
                   ))}
-                </SelectContent>
-              </Select>
+              </ScrollArea>
+              
+              {selectedTeachers.length > 0 && (
+                <p className="text-sm text-muted-foreground mt-2">
+                  {selectedTeachers.length} docente(s) selecionado(s)
+                </p>
+              )}
             </div>
-
-            {selectedTeacher && (
-              <div>
-                <Label>Papel Global do Docente *</Label>
-                <div className="flex gap-4 mt-2">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      value="titular"
-                      checked={globalRole === 'titular'}
-                      onChange={(e) => setGlobalRole(e.target.value as 'titular' | 'substituto')}
-                      className="cursor-pointer"
-                    />
-                    Titular
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      value="substituto"
-                      checked={globalRole === 'substituto'}
-                      onChange={(e) => setGlobalRole(e.target.value as 'titular' | 'substituto')}
-                      className="cursor-pointer"
-                    />
-                    Substituto
-                  </label>
-                </div>
-              </div>
-            )}
           </div>
 
-          {selectedTeacher && (
+          {selectedTeachers.length > 0 && (
             <>
               <Separator />
               
@@ -626,9 +625,9 @@ export const MassTeacherAssignmentDialog: React.FC<Props> = ({
           </Button>
           <Button 
             onClick={handleSave}
-            disabled={!selectedTeacher || contexts.length === 0 || saving}
+            disabled={selectedTeachers.length === 0 || contexts.length === 0 || saving}
           >
-            {saving ? 'Salvando...' : `Salvar ${getTotalBonds()} Vínculo(s)`}
+            {saving ? 'Salvando...' : `Salvar ${getTotalBonds() * selectedTeachers.length} Vínculo(s)`}
           </Button>
         </DialogFooter>
       </DialogContent>

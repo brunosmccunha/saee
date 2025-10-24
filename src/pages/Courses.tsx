@@ -621,7 +621,7 @@ const Courses: React.FC = () => {
                   className="border-2 border-secondary text-secondary-foreground hover:bg-secondary hover:text-secondary-foreground font-semibold"
                 >
                   <ListPlus className="h-4 w-4 mr-2" />
-                  Adicionar Disciplinas em Massa
+                  Adicionar Disciplinas em Curso
                 </Button>
               </div>
       </div>
