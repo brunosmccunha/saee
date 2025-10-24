@@ -49,40 +49,36 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
   useEffect(() => {
     if (open && paeeId) {
       fetchData();
-      fetchCourseSemesters();
+      fetchCoursePeriods();
     }
   }, [paeeId, open]);
 
-  const fetchCourseSemesters = async () => {
+  const fetchCoursePeriods = async () => {
     try {
       const { data, error } = await supabase
-        .from('course_semesters')
+        .from('course_periods')
         .select(`
           id,
-          semester,
-          turno,
-          course_year:course_years(
-            id,
-            year,
-            course:courses(id, name)
-          )
+          period_number,
+          period_type,
+          course:courses!course_periods_course_id_fkey(id, name, turnos)
         `)
         .eq('active', true)
-        .order('semester');
+        .order('period_number');
       
       if (!error) {
         setAvailableSemesters(data || []);
       }
     } catch (error) {
-      console.error('Error fetching course semesters:', error);
+      console.error('Error fetching course periods:', error);
     }
   };
 
-  const handleSemesterChange = (semesterId: string) => {
-    setCourseSemesterId(semesterId);
-    const selected = availableSemesters.find(s => s.id === semesterId);
-    if (selected?.turno) {
-      setAvailableTurnos(selected.turno);
+  const handlePeriodChange = (periodId: string) => {
+    setCourseSemesterId(periodId);
+    const selected = availableSemesters.find(s => s.id === periodId);
+    if (selected?.course?.turnos) {
+      setAvailableTurnos(selected.course.turnos);
       setSelectedTurno('');
     }
   };
@@ -226,7 +222,10 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
 
   const formatDate = (date: string) => {
     if (!date) return "Não informado";
-    return new Date(date).toLocaleDateString('pt-BR');
+    // Separa a data e cria objeto com valores locais para evitar mudança de fuso horário
+    const [year, month, day] = date.split('T')[0].split('-');
+    const localDate = new Date(Number(year), Number(month) - 1, Number(day));
+    return localDate.toLocaleDateString('pt-BR');
   };
 
   const formatArray = (arr: any) => {
@@ -1415,15 +1414,15 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
             {showPEIForm && (
               <div className="p-4 border rounded-lg bg-muted/30 space-y-4">
                 <div className="space-y-2">
-                  <Label>Selecione o Curso/Semestre *</Label>
-                  <Select value={courseSemesterId} onValueChange={handleSemesterChange}>
+                  <Label>Selecione o Curso/Período *</Label>
+                  <Select value={courseSemesterId} onValueChange={handlePeriodChange}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Escolha o curso e semestre" />
+                      <SelectValue placeholder="Escolha o curso e período" />
                     </SelectTrigger>
                     <SelectContent>
-                      {availableSemesters.map((sem) => (
-                        <SelectItem key={sem.id} value={sem.id}>
-                          {sem.course_year?.course?.name} - {sem.course_year?.year}º ano - {sem.semester}º semestre
+                      {availableSemesters.map((period) => (
+                        <SelectItem key={period.id} value={period.id}>
+                          {period.course?.name} - {period.period_number}º {period.period_type === 'year' ? 'Ano' : 'Período'}
                         </SelectItem>
                       ))}
                     </SelectContent>

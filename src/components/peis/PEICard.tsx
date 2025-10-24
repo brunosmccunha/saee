@@ -37,10 +37,10 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
     }
   };
 
-  const courseName = pei.course_semester?.course_year?.course?.name || 'Curso não definido';
-  const year = pei.course_semester?.course_year?.year || '-';
-  const semester = pei.course_semester?.semester || '-';
-  const turno = pei.turno || pei.course_semester?.turno?.join(', ') || '-';
+  const courseName = pei.course_period?.course?.name || 'Curso não definido';
+  const periodNumber = pei.course_period?.period_number || '-';
+  const periodType = pei.course_period?.period_type === 'year' ? 'Ano' : 'Período';
+  const turno = pei.turno || '-';
 
   return (
     <Card className="hover:shadow-md transition-shadow">
@@ -53,7 +53,7 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
             </CardTitle>
             <div className="flex flex-wrap gap-2 mt-2">
               <Badge variant="outline" className="text-xs">
-                {year}º Ano - {semester}º Semestre
+                {periodNumber}º {periodType}
               </Badge>
               <Badge variant="outline" className="text-xs">
                 Turno: {turno}
