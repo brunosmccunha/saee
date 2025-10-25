@@ -22,7 +22,9 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
       turno: '',
       profissionais_responsaveis: '',
       participacao_sala: '',
+      participacao_sala_outros: '',
       interacao_estudantes: [],
+      interacao_estudantes_outros: '',
       caracteristicas_estudante: []
     }
   });
@@ -66,12 +68,52 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
   const caracteristicas = [
     'Demonstra interesse pelas atividades',
     'Realiza as atividades',
+    'Acusa fadiga após quaisquer atividades',
     'Segue instruções',
+    'Apresenta prontidão na aprendizagem',
+    'Maneja bem o material de aula',
+    'Usa Tecnologia Assistiva',
+    'Pronúncia palavras com dificuldade',
     'Manifesta timidez',
+    'Partilha seus objetos com boa vontade',
+    'É cortês com as pessoas',
     'É aceito pelos(as) colegas',
+    'Revela segurança e equilíbrio',
+    'Pede ajuda quando necessita',
+    'Demonstra agressividade',
+    'Aceita mudança na rotina',
+    'Conclui as atividades no tempo previsto',
+    'É pontual',
     'Demonstra boa memória',
+    'Aprende com rapidez e facilidade',
+    'Gosta de ideias novas',
+    'Tem vocabulário extenso para sua idade',
+    'Diz coisas com graça e humor',
+    'É impaciente',
+    'É bom(a) desenhista',
+    'Preocupa-se com o sentimento dos outros',
+    'Gosta de adivinhações e problemas',
+    'Sempre pergunta: - Por que...?',
+    'Diz as verdades sem inibições',
+    'Quer aprofundar-se nos assuntos',
+    'É original em suas perguntas e respostas',
+    'Tem facilidade para mostrar o que sente',
+    'Costuma ter ideias diferentes e aproveitáveis',
+    'Faz perguntas provocativas',
+    'Gosta de ler',
+    'Fala facilmente com os outros',
+    'Defende suas ideias com pronta e lógica argumentação',
+    'Gosta de recitar, escrever poesias e estórias',
+    'Gosta de fazer coleções',
     'É criativo(a)',
-    'Tem senso crítico'
+    'Tem senso crítico',
+    'Aceita e propõe desafios',
+    'Como aluno(a) é as vezes muito agitado(a)',
+    'Revolta-se com controle excessivo',
+    'Prefere atividades novas às rotineiras',
+    'Tem habilidades artísticas acima da média',
+    'É persistente e gosta do que faz',
+    'Com frequência apresenta ideias e soluções'
   ];
 
   return (
@@ -95,6 +137,58 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
               <CardContent className="pt-6 space-y-4">
                 <FormField
                   control={form.control}
+                  name="turma"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Turma</FormLabel>
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="turno"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Turno</FormLabel>
+                      <FormControl>
+                        <RadioGroup onValueChange={field.onChange} value={field.value}>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="matutino" id="turno_matutino" />
+                            <FormLabel htmlFor="turno_matutino" className="font-normal">Matutino</FormLabel>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="vespertino" id="turno_vespertino" />
+                            <FormLabel htmlFor="turno_vespertino" className="font-normal">Vespertino</FormLabel>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="noturno" id="turno_noturno" />
+                            <FormLabel htmlFor="turno_noturno" className="font-normal">Noturno</FormLabel>
+                          </div>
+                        </RadioGroup>
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="profissionais_responsaveis"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Profissionais Responsáveis</FormLabel>
+                      <FormControl>
+                        <Textarea {...field} rows={3} />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
                   name="participacao_sala"
                   render={({ field }) => (
                     <FormItem className="space-y-3">
@@ -112,6 +206,70 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
                     </FormItem>
                   )}
                 />
+
+                {form.watch('participacao_sala') === 'Outros' && (
+                  <FormField
+                    control={form.control}
+                    name="participacao_sala_outros"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Especifique outros</FormLabel>
+                        <FormControl>
+                          <Input {...field} />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                )}
+
+                <FormField
+                  control={form.control}
+                  name="interacao_estudantes"
+                  render={() => (
+                    <FormItem>
+                      <FormLabel>Interação com estudantes</FormLabel>
+                      <div className="space-y-2 mt-4">
+                        {interacaoOpcoes.map((item) => (
+                          <FormField
+                            key={item}
+                            control={form.control}
+                            name="interacao_estudantes"
+                            render={({ field }) => (
+                              <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                                <FormControl>
+                                  <Checkbox
+                                    checked={field.value?.includes(item)}
+                                    onCheckedChange={(checked) => {
+                                      return checked
+                                        ? field.onChange([...field.value, item])
+                                        : field.onChange(field.value?.filter((value: string) => value !== item))
+                                    }}
+                                  />
+                                </FormControl>
+                                <FormLabel className="font-normal">{item}</FormLabel>
+                              </FormItem>
+                            )}
+                          />
+                        ))}
+                      </div>
+                    </FormItem>
+                  )}
+                />
+
+                {form.watch('interacao_estudantes')?.includes('O(a) estudante está sempre acompanhado do profissional de apoio') && (
+                  <FormField
+                    control={form.control}
+                    name="interacao_estudantes_outros"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Observações adicionais</FormLabel>
+                        <FormControl>
+                          <Input {...field} />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                )}
               </CardContent>
             </Card>
           </TabsContent>
