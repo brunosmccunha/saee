@@ -187,6 +187,11 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
                             <span className="text-xs text-muted-foreground">
                               Prof: {discipline.pea.teacher.name}
                             </span>
+                            {discipline.pea.status === 'Finalizado' && !rais.find(r => r.pea_id === discipline.pea.id) && (
+                              <Badge className="bg-yellow-500/10 text-yellow-700 border-yellow-500/20 text-xs">
+                                RAI Pendente
+                              </Badge>
+                            )}
                           </div>
                         ) : (
                           <p className="text-xs text-muted-foreground mt-1">

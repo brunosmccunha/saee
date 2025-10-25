@@ -4,6 +4,7 @@ import DashboardCards from '@/components/dashboard/DashboardCards';
 import RecentActivity from '@/components/dashboard/RecentActivity';
 import MainLayout from '@/components/layout/MainLayout';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { DeadlineAlertsCard } from '@/components/dashboard/DeadlineAlertsCard';
 
 const Dashboard: React.FC = () => {
   const isMobile = useIsMobile();
@@ -20,7 +21,8 @@ const Dashboard: React.FC = () => {
         
         <DashboardCards />
 
-        <div className="space-y-4 sm:space-y-6">
+        <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
+          <DeadlineAlertsCard />
           <RecentActivity />
         </div>
       </div>

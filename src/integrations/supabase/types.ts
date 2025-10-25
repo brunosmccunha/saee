@@ -444,6 +444,58 @@ export type Database = {
           },
         ]
       }
+      pea_rai_comments: {
+        Row: {
+          comment: string
+          created_at: string | null
+          id: string
+          pea_id: string | null
+          rai_id: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          comment: string
+          created_at?: string | null
+          id?: string
+          pea_id?: string | null
+          rai_id?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          comment?: string
+          created_at?: string | null
+          id?: string
+          pea_id?: string | null
+          rai_id?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pea_rai_comments_pea_id_fkey"
+            columns: ["pea_id"]
+            isOneToOne: false
+            referencedRelation: "peas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pea_rai_comments_rai_id_fkey"
+            columns: ["rai_id"]
+            isOneToOne: false
+            referencedRelation: "rais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pea_rai_comments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       peas: {
         Row: {
           created_at: string

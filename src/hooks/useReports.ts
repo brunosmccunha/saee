@@ -1,0 +1,198 @@
+import { useState, useCallback } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+
+export const useReports = () => {
+  const [loading, setLoading] = useState(false);
+  const { toast } = useToast();
+
+  const fetchStudentCompleteReport = useCallback(async (paeeId: string) => {
+    try {
+      setLoading(true);
+      
+      // Buscar PAEE
+      const { data: paeeData, error: paeeError } = await supabase
+        .from('paees')
+        .select(`
+          *,
+          student:users!paees_student_id_fkey(id, name, identifier)
+        `)
+        .eq('id', paeeId)
+        .single();
+      
+      if (paeeError) throw paeeError;
+
+      // Buscar PEIs do PAEE
+      const { data: peisData, error: peisError } = await supabase
+        .from('peis')
+        .select(`
+          *,
+          course_period:course_periods(
+            period_number,
+            period_type,
+            course:courses(name)
+          )
+        `)
+        .eq('paee_id', paeeId)
+        .order('created_at', { ascending: false });
+      
+      if (peisError) throw peisError;
+
+      // Para cada PEI, buscar disciplinas, PEAs e RAIs
+      const enrichedPeis = await Promise.all(
+        (peisData || []).map(async (pei) => {
+          const { data: disciplines } = await supabase
+            .from('pei_disciplines')
+            .select(`
+              *,
+              discipline:disciplines(id, name),
+              pea:peas(
+                *,
+                teacher:users!peas_teacher_id_fkey(id, name),
+                rai:rais(*)
+              )
+            `)
+            .eq('pei_id', pei.id);
+          
+          return {
+            ...pei,
+            disciplines: disciplines || []
+          };
+        })
+      );
+
+      return {
+        paee: paeeData,
+        peis: enrichedPeis
+      };
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao gerar relatório",
+        description: error.message
+      });
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, [toast]);
+
+  const fetchCourseReport = useCallback(async (courseId: string) => {
+    try {
+      setLoading(true);
+      
+      const { data: courseData, error: courseError } = await supabase
+        .from('courses')
+        .select(`
+          *,
+          course_periods(
+            *,
+            peis:peis(
+              *,
+              paee:paees(
+                student:users!paees_student_id_fkey(id, name, identifier)
+              )
+            )
+          )
+        `)
+        .eq('id', courseId)
+        .single();
+      
+      if (courseError) throw courseError;
+      return courseData;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao gerar relatório",
+        description: error.message
+      });
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, [toast]);
+
+  const fetchDeadlinesReport = useCallback(async () => {
+    try {
+      setLoading(true);
+      
+      const { data, error } = await supabase
+        .from('deadline_alerts')
+        .select(`
+          *,
+          responsavel:users!deadline_alerts_responsavel_id_fkey(id, name, identifier)
+        `)
+        .order('prazo_vencimento', { ascending: true });
+      
+      if (error) throw error;
+      return data;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao gerar relatório",
+        description: error.message
+      });
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, [toast]);
+
+  const fetchTeachersReport = useCallback(async () => {
+    try {
+      setLoading(true);
+      
+      // Buscar todos os docentes com seus PEAs
+      const { data: teachers, error } = await supabase
+        .from('users')
+        .select(`
+          id,
+          name,
+          identifier,
+          email,
+          peas:peas(
+            id,
+            status,
+            created_at,
+            pei_discipline:pei_disciplines(
+              discipline:disciplines(name)
+            )
+          )
+        `)
+        .eq('type', 'Docente');
+      
+      if (error) throw error;
+
+      // Calcular estatísticas por docente
+      const stats = (teachers || []).map(teacher => {
+        const peas = teacher.peas || [];
+        return {
+          ...teacher,
+          totalPeas: peas.length,
+          peasFinalizados: peas.filter(p => p.status === 'Finalizado').length,
+          peasEmElaboracao: peas.filter(p => p.status === 'Em elaboração').length,
+          peasEmRevisao: peas.filter(p => p.status === 'Em revisão').length
+        };
+      });
+
+      return stats;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao gerar relatório",
+        description: error.message
+      });
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, [toast]);
+
+  return {
+    loading,
+    fetchStudentCompleteReport,
+    fetchCourseReport,
+    fetchDeadlinesReport,
+    fetchTeachersReport
+  };
+};

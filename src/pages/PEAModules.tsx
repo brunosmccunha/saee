@@ -15,6 +15,8 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { StudentInfoHeader } from '@/components/peis/modules/StudentInfoHeader';
 import { StickyModuleHeader } from '@/components/peis/modules/StickyModuleHeader';
+import { CommentsSection } from '@/components/peis/modules/CommentsSection';
+import { useRAIs } from '@/hooks/useRAIs';
 
 const PEAModules: React.FC = () => {
   const { pea_id } = useParams<{ pea_id: string }>();
@@ -22,6 +24,7 @@ const PEAModules: React.FC = () => {
   const { module, loading, saveModule } = usePEAModule(pea_id!);
   const isMobile = useIsMobile();
   const { toast } = useToast();
+  const { createRAI } = useRAIs();
   const [formData, setFormData] = useState(module?.module_data || {});
   const [peiId, setPeiId] = useState<string | null>(null);
   const [paeeId, setPaeeId] = useState<string | null>(null);
@@ -94,10 +97,41 @@ const PEAModules: React.FC = () => {
   const handleSave = async (completed: boolean = false) => {
     const result = await saveModule(formData, completed);
     if (result) {
+      if (completed && pea_id) {
+        // Verificar se já existe RAI para este PEA
+        const { data: existingRai } = await supabase
+          .from('rais')
+          .select('id')
+          .eq('pea_id', pea_id)
+          .maybeSingle();
+        
+        if (!existingRai) {
+          // Criar RAI automaticamente
+          const newRai = await createRAI(pea_id);
+          if (newRai) {
+            toast({
+              title: "PEA concluído e RAI criado",
+              description: "Você será redirecionado para preencher o RAI."
+            });
+            navigate(`/rai-modules/${newRai.id}`);
+            return;
+          }
+        } else {
+          // RAI já existe, navegar para ele
+          toast({
+            title: "PEA concluído com sucesso",
+            description: "RAI já existe. Redirecionando..."
+          });
+          navigate(`/rai-modules/${existingRai.id}`);
+          return;
+        }
+      }
+      
       toast({
         title: completed ? "PEA concluído com sucesso" : "Dados salvos",
         description: completed ? "O PEA foi marcado como concluído." : "Suas alterações foram salvas automaticamente."
       });
+      
       if (completed && paeeId) {
         navigate(`/paee-peis/${paeeId}`);
       }
@@ -182,6 +216,8 @@ const PEAModules: React.FC = () => {
               />
             </CardContent>
           </Card>
+
+          {pea_id && <CommentsSection type="pea" id={pea_id} />}
 
           <div className="flex justify-between">
             <Button

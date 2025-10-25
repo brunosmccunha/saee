@@ -105,12 +105,21 @@ export const useRAIs = () => {
         .eq('email', userData.user?.email)
         .single();
 
+      // Buscar periodicidade do PEA para herdar
+      const { data: peaData } = await supabase
+        .from('peas')
+        .select('periodicidade_avaliacao, dias_aviso_antecipado')
+        .eq('id', peaId)
+        .maybeSingle();
+
       const { data, error } = await supabase
         .from('rais')
         .insert({
           pea_id: peaId,
           created_by: userRecord?.id,
-          status: 'Em elaboração'
+          status: 'Em elaboração',
+          periodicidade_avaliacao: peaData?.periodicidade_avaliacao,
+          dias_aviso_antecipado: peaData?.dias_aviso_antecipado || 7
         })
         .select()
         .single();
