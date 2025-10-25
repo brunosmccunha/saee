@@ -22,7 +22,13 @@ export const useAdministracaoGeralAdmin = () => {
         user_email: user.email
       });
 
-      if (error) throw error;
+      console.log('🔍 [DEBUG] Verificando admin da Administração Geral');
+      console.log('📧 Email:', user.email);
+      console.log('✅ É admin?', data);
+      if (error) {
+        console.error('❌ Erro ao verificar admin:', error);
+        throw error;
+      }
       setIsAdmin(data || false);
     } catch (error) {
       console.error('Erro ao verificar admin:', error);
