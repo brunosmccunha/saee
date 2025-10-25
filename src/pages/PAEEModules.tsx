@@ -19,6 +19,7 @@ import { Module4Form } from '@/components/peis/modules/paee/Module4Form';
 import { Module5Form } from '@/components/peis/modules/paee/Module5Form';
 import { Module6Form } from '@/components/peis/modules/paee/Module6Form';
 import { supabase } from '@/integrations/supabase/client';
+import { StickyModuleHeader } from '@/components/peis/modules/StickyModuleHeader';
 
 const getModuleTitle = (moduleNumber: number): string => {
   const titles: { [key: number]: string } = {
@@ -243,6 +244,12 @@ const PAEEModules: React.FC = () => {
 
   return (
     <MainLayout>
+      <StickyModuleHeader 
+        moduleNumber={currentModule}
+        moduleTitle={getModuleTitle(currentModule)}
+        saving={saving}
+        type="PAEE"
+      />
       <div className="flex gap-6">
         {!isMobile && (
           <div className="w-72 shrink-0">

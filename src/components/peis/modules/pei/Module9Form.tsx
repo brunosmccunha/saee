@@ -44,7 +44,6 @@ export const Module9Form: React.FC<Module9FormProps> = ({ data, onSave }) => {
   }, [form.watch, onSave]);
 
   const equipesDocente = [
-    'Professor(a) do ensino fundamental',
     'Professor(a) do ensino médio ou médio integrado',
     'Professor(a) da Educação de Jovens e Adultos (EJA)',
     'Professor(a) que ministra aulas no Ensino Superior',

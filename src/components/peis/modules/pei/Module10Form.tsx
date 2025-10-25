@@ -19,8 +19,6 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
   const form = useForm({
     defaultValues: data || {
       turma: '',
-      turno: '',
-      profissionais_responsaveis: '',
       participacao_sala: '',
       participacao_sala_outros: '',
       interacao_estudantes: [],
@@ -142,46 +140,7 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
                     <FormItem>
                       <FormLabel>Turma</FormLabel>
                       <FormControl>
-                        <Input {...field} />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="turno"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Turno</FormLabel>
-                      <FormControl>
-                        <RadioGroup onValueChange={field.onChange} value={field.value}>
-                          <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="matutino" id="turno_matutino" />
-                            <FormLabel htmlFor="turno_matutino" className="font-normal">Matutino</FormLabel>
-                          </div>
-                          <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="vespertino" id="turno_vespertino" />
-                            <FormLabel htmlFor="turno_vespertino" className="font-normal">Vespertino</FormLabel>
-                          </div>
-                          <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="noturno" id="turno_noturno" />
-                            <FormLabel htmlFor="turno_noturno" className="font-normal">Noturno</FormLabel>
-                          </div>
-                        </RadioGroup>
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="profissionais_responsaveis"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Profissionais Responsáveis</FormLabel>
-                      <FormControl>
-                        <Textarea {...field} rows={3} />
+                        <Input {...field} placeholder="Ex: 3º Ano A" />
                       </FormControl>
                     </FormItem>
                   )}

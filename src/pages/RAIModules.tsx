@@ -14,6 +14,7 @@ import { Module1Form } from '@/components/peis/modules/rai/Module1Form';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { StudentInfoHeader } from '@/components/peis/modules/StudentInfoHeader';
+import { StickyModuleHeader } from '@/components/peis/modules/StickyModuleHeader';
 
 const RAIModules: React.FC = () => {
   const { rai_id } = useParams<{ rai_id: string }>();
@@ -133,6 +134,12 @@ const RAIModules: React.FC = () => {
 
   return (
     <MainLayout>
+      <StickyModuleHeader 
+        moduleNumber={1}
+        moduleTitle="Relatório de avaliação"
+        saving={false}
+        type="RAI"
+      />
       <div className="flex gap-6">
         {!isMobile && (
           <div className="w-72 shrink-0">

@@ -14,6 +14,7 @@ import { Module1Form } from '@/components/peis/modules/pea/Module1Form';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { StudentInfoHeader } from '@/components/peis/modules/StudentInfoHeader';
+import { StickyModuleHeader } from '@/components/peis/modules/StickyModuleHeader';
 
 const PEAModules: React.FC = () => {
   const { pea_id } = useParams<{ pea_id: string }>();
@@ -125,6 +126,12 @@ const PEAModules: React.FC = () => {
 
   return (
     <MainLayout>
+      <StickyModuleHeader 
+        moduleNumber={1}
+        moduleTitle="Plano de ensino adaptado"
+        saving={false}
+        type="PEA"
+      />
       <div className="flex gap-6">
         {!isMobile && (
           <div className="w-72 shrink-0">
