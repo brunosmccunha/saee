@@ -92,6 +92,15 @@ const Courses: React.FC = () => {
   const filteredCourses = useMemo(() => {
     return courses.filter(course => {
       const matchesGroup = isGlobalAdmin || !userGroupId || course.group_id === userGroupId || course.group_id === null;
+      
+      console.log('🔍 [Courses] Filtro de Grupo:', {
+        courseName: course.name,
+        isGlobalAdmin,
+        userGroupId,
+        courseGroupId: course.group_id,
+        matchesGroup
+      });
+      
       const matchesSearch = course.name.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesNivel = nivelFilter === 'all' || course.nivel === nivelFilter;
       const matchesFormacao = formacaoFilter === 'all' || course.formacao === formacaoFilter;

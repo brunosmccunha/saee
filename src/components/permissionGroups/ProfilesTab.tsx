@@ -74,20 +74,38 @@ const ProfilesTab: React.FC<ProfilesTabProps> = ({
     return isAdmin;
   };
 
+  const selectableProfiles = profiles.filter(p => 
+    isAdmin ? true : !p.is_system_profile
+  );
+
   return (
     <>
       <div className="mb-4 flex justify-between items-center">
         <h3 className="text-lg font-medium">Perfis</h3>
         <div className="flex gap-2">
-          {isMultiSelectMode && selectedProfileIds.length > 0 && (
-            <Button
-              onClick={handleDeleteMultiple}
-              variant="destructive"
-              size="sm"
-            >
-              <Trash className="mr-2 h-4 w-4" />
-              Excluir Selecionados ({selectedProfileIds.length})
-            </Button>
+          {isMultiSelectMode && (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  const allSelectableIds = selectableProfiles.map(p => p.id);
+                  setSelectedProfileIds(allSelectableIds);
+                }}
+              >
+                Selecionar Todos
+              </Button>
+              {selectedProfileIds.length > 0 && (
+                <Button
+                  onClick={handleDeleteMultiple}
+                  variant="destructive"
+                  size="sm"
+                >
+                  <Trash className="mr-2 h-4 w-4" />
+                  Excluir Selecionados ({selectedProfileIds.length})
+                </Button>
+              )}
+            </>
           )}
           <Button
             onClick={() => {

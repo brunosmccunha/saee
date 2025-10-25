@@ -84,7 +84,16 @@ export const UserGroupProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           .eq('id', profile.group_id)
           .single();
 
-        const isSystemAdmin = isAdminProfile && groupData?.name === 'Administrador Global';
+        const isSystemAdmin = isAdminProfile && 
+          (groupData?.name === 'Administrador Global' || groupData?.name === 'Administração Geral');
+
+        console.log('🔍 [UserGroupContext] Debug:', {
+          userEmail: user.email,
+          userGroupId: profile.group_id,
+          groupName: groupData?.name,
+          isAdmin: isAdminProfile,
+          isGlobalAdmin: isSystemAdmin
+        });
 
         setUserGroupId(profile.group_id);
         setIsAdmin(isAdminProfile); // Admin of any group

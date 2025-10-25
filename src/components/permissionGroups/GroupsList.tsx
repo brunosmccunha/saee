@@ -63,6 +63,7 @@ const GroupsList: React.FC<GroupsListProps> = ({
   };
 
   const canDeleteSelected = selectedGroupIds.length > 0;
+  const selectableGroups = groups.filter(g => g.name !== 'Administração Geral');
 
   return (
     <Card className="lg:col-span-4">
@@ -97,15 +98,27 @@ const GroupsList: React.FC<GroupsListProps> = ({
             </Button>
             
             {isMultiSelectMode && (
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={handleDeleteSelected}
-                disabled={!canDeleteSelected}
-              >
-                <Trash className="mr-2 h-4 w-4" />
-                Excluir Selecionados ({selectedGroupIds.length})
-              </Button>
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const allSelectableIds = selectableGroups.map(g => g.id);
+                    setSelectedGroupIds(allSelectableIds);
+                  }}
+                >
+                  Selecionar Todos
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={handleDeleteSelected}
+                  disabled={!canDeleteSelected}
+                >
+                  <Trash className="mr-2 h-4 w-4" />
+                  Excluir Selecionados ({selectedGroupIds.length})
+                </Button>
+              </>
             )}
           </div>
         )}
@@ -117,6 +130,7 @@ const GroupsList: React.FC<GroupsListProps> = ({
                 <Checkbox
                   checked={selectedGroupIds.includes(group.id)}
                   onCheckedChange={() => handleToggleGroupSelection(group.id)}
+                  disabled={group.name === 'Administração Geral'}
                 />
               )}
               
@@ -137,7 +151,7 @@ const GroupsList: React.FC<GroupsListProps> = ({
                 </div>
               </Button>
               
-              {!isMultiSelectMode && (
+              {!isMultiSelectMode && group.name !== 'Administração Geral' && (
                 <>
                   <Button 
                     variant="outline" 
