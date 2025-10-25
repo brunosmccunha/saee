@@ -91,6 +91,7 @@ const PEIModulesPage: React.FC = () => {
         return <Module7Form 
           data={moduleData} 
           onSave={(data) => saveModule(currentModule, data)}
+          peiId={pei_id!}
         />;
       case 8:
         return <Module8Form 

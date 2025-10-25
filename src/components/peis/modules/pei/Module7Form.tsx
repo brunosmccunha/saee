@@ -7,13 +7,15 @@ import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { InfoIcon } from 'lucide-react';
+import { FileUploadSection } from '@/components/peis/modules/FileUploadSection';
 
 interface Module7FormProps {
   data: any;
   onSave: (data: any) => void;
+  peiId: string;
 }
 
-export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave }) => {
+export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave, peiId }) => {
   const form = useForm({
     defaultValues: data || {
       estrategias_universalistas: [],
@@ -21,7 +23,9 @@ export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave }) => {
       condicoes_acessibilidade: [],
       condicoes_acessibilidade_outro: '',
       testes_avaliativos_docente: '',
-      testes_avaliativos_aee: ''
+      testes_avaliativos_docente_anexos: [],
+      testes_avaliativos_aee: '',
+      testes_avaliativos_aee_anexos: []
     }
   });
 
@@ -258,6 +262,42 @@ export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave }) => {
                       {...field} 
                       placeholder="Descreva os testes avaliativos aplicados pelo docente de educação especial (AEE)..."
                       rows={8}
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="testes_avaliativos_docente_anexos"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <FileUploadSection
+                      label="Anexar documentos (Corpo Docente)"
+                      description="Anexe testes avaliativos, provas, trabalhos ou documentos relacionados."
+                      existingFiles={field.value || []}
+                      onFilesChange={field.onChange}
+                      peiId={peiId}
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="testes_avaliativos_aee_anexos"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <FileUploadSection
+                      label="Anexar documentos (AEE)"
+                      description="Anexe testes avaliativos, provas, trabalhos ou documentos relacionados."
+                      existingFiles={field.value || []}
+                      onFilesChange={field.onChange}
+                      peiId={peiId}
                     />
                   </FormControl>
                 </FormItem>
