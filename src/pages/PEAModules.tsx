@@ -12,6 +12,8 @@ import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Menu } from 'lucide-react';
 import { Module1Form } from '@/components/peis/modules/pea/Module1Form';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
+import { StudentInfoHeader } from '@/components/peis/modules/StudentInfoHeader';
 
 const PEAModules: React.FC = () => {
   const { pea_id } = useParams<{ pea_id: string }>();
@@ -20,6 +22,65 @@ const PEAModules: React.FC = () => {
   const isMobile = useIsMobile();
   const { toast } = useToast();
   const [formData, setFormData] = useState(module?.module_data || {});
+  const [peiId, setPeiId] = useState<string | null>(null);
+  const [studentInfo, setStudentInfo] = useState<any>(null);
+
+  useEffect(() => {
+    const fetchPEIInfo = async () => {
+      if (!pea_id) return;
+
+      const { data: peaData } = await supabase
+        .from('peas')
+        .select('id, pei_discipline_id')
+        .eq('id', pea_id)
+        .single();
+
+      if (!peaData?.pei_discipline_id) return;
+
+      const { data: peiDisciplineData } = await supabase
+        .from('pei_disciplines')
+        .select('id, pei_id')
+        .eq('id', peaData.pei_discipline_id)
+        .single();
+
+      if (!peiDisciplineData?.pei_id) return;
+
+      const { data: peiData } = await supabase
+        .from('peis')
+        .select('id, turno, school_semester, paee_id, course_period_id')
+        .eq('id', peiDisciplineData.pei_id)
+        .single();
+
+      if (!peiData) return;
+
+      const { data: studentData } = await supabase
+        .from('paees')
+        .select('student:users!paees_student_id_fkey(id, name, identifier)')
+        .eq('id', peiData.paee_id)
+        .single();
+
+      const { data: coursePeriodData } = await supabase
+        .from('course_periods')
+        .select('period_number, period_type, course:courses(name)')
+        .eq('id', peiData.course_period_id)
+        .maybeSingle();
+
+      if (peiData) {
+        setPeiId(peiData.id);
+        setStudentInfo({
+          studentName: (studentData as any)?.student?.name || 'N/A',
+          studentIdentifier: (studentData as any)?.student?.identifier || 'N/A',
+          courseName: (coursePeriodData as any)?.course?.name || 'N/A',
+          periodNumber: coursePeriodData?.period_number,
+          periodType: coursePeriodData?.period_type as 'year' | 'period',
+          turno: peiData.turno,
+          schoolSemester: peiData.school_semester
+        });
+      }
+    };
+
+    fetchPEIInfo();
+  }, [pea_id]);
 
   useEffect(() => {
     if (module?.module_data) {
@@ -34,9 +95,17 @@ const PEAModules: React.FC = () => {
         title: completed ? "PEA concluído com sucesso" : "Dados salvos",
         description: completed ? "O PEA foi marcado como concluído." : "Suas alterações foram salvas automaticamente."
       });
-      if (completed) {
-        navigate(-1);
+      if (completed && peiId) {
+        navigate(`/peis/${peiId}`);
       }
+    }
+  };
+
+  const handleBack = () => {
+    if (peiId) {
+      navigate(`/peis/${peiId}`);
+    } else {
+      navigate(-1);
     }
   };
 
@@ -77,7 +146,7 @@ const PEAModules: React.FC = () => {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => navigate(-1)}
+              onClick={handleBack}
             >
               <ArrowLeft className="h-4 w-4" />
             </Button>
@@ -94,6 +163,8 @@ const PEAModules: React.FC = () => {
             </div>
           </div>
 
+          {studentInfo && <StudentInfoHeader {...studentInfo} />}
+
           <Card>
             <CardContent className="p-6">
               <Module1Form 
@@ -106,7 +177,7 @@ const PEAModules: React.FC = () => {
           <div className="flex justify-between">
             <Button
               variant="outline"
-              onClick={() => navigate(-1)}
+              onClick={handleBack}
             >
               <ArrowLeft className="mr-2 h-4 w-4" />
               Voltar

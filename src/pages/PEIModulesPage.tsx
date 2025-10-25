@@ -15,6 +15,8 @@ import { Module8Form } from '@/components/peis/modules/pei/Module8Form';
 import { Module9Form } from '@/components/peis/modules/pei/Module9Form';
 import { Module10Form } from '@/components/peis/modules/pei/Module10Form';
 import { Module11Form } from '@/components/peis/modules/pei/Module11Form';
+import { supabase } from '@/integrations/supabase/client';
+import { StudentInfoHeader } from '@/components/peis/modules/StudentInfoHeader';
 
 const getModuleTitle = (moduleNumber: number): string => {
   const titles: { [key: number]: string } = {
@@ -33,6 +35,47 @@ const PEIModulesPage: React.FC = () => {
   const [currentModule, setCurrentModule] = useState(7);
   const { modules, loading, saving, saveModule } = usePEIModules(pei_id!);
   const isMobile = useIsMobile();
+  const [studentInfo, setStudentInfo] = useState<any>(null);
+
+  useEffect(() => {
+    const fetchStudentInfo = async () => {
+      if (!pei_id) return;
+
+      const { data: peiData } = await supabase
+        .from('peis')
+        .select('id, turno, school_semester, paee_id, course_period_id')
+        .eq('id', pei_id)
+        .single();
+
+      if (!peiData) return;
+
+      const { data: studentData } = await supabase
+        .from('paees')
+        .select('student:users!paees_student_id_fkey(id, name, identifier)')
+        .eq('id', peiData.paee_id)
+        .single();
+
+      const { data: coursePeriodData } = await supabase
+        .from('course_periods')
+        .select('period_number, period_type, course:courses(name)')
+        .eq('id', peiData.course_period_id)
+        .maybeSingle();
+
+      if (peiData) {
+        setStudentInfo({
+          studentName: (studentData as any)?.student?.name || 'N/A',
+          studentIdentifier: (studentData as any)?.student?.identifier || 'N/A',
+          courseName: (coursePeriodData as any)?.course?.name || 'N/A',
+          periodNumber: coursePeriodData?.period_number,
+          periodType: coursePeriodData?.period_type as 'year' | 'period',
+          turno: peiData.turno,
+          schoolSemester: peiData.school_semester
+        });
+      }
+    };
+
+    fetchStudentInfo();
+  }, [pei_id]);
 
   // Scroll to top when module changes
   useEffect(() => {
@@ -123,6 +166,8 @@ const PEIModulesPage: React.FC = () => {
               <ModuleProgress modules={modules} totalModules={5} />
             </div>
           </div>
+
+          {studentInfo && <StudentInfoHeader {...studentInfo} />}
 
           <Card>
             <CardContent className="p-6">

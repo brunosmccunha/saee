@@ -18,7 +18,6 @@ interface Module10FormProps {
 export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
   const form = useForm({
     defaultValues: data || {
-      nome_estudante_completo: '',
       turma: '',
       turno: '',
       profissionais_responsaveis: '',
@@ -49,7 +48,8 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
     'Participa de algumas atividades e precisa de auxílio algumas vezes',
     'Participa de todas as atividades, mas sempre precisa de auxílio',
     'Participa de todas as atividades, mas algumas vezes precisa de auxílio',
-    'Participa de todas as atividades e não precisa de auxílio'
+    'Participa de todas as atividades e não precisa de auxílio',
+    'Outros'
   ];
 
   const interacaoOpcoes = [
@@ -93,19 +93,6 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
           <TabsContent value="participacao" className="space-y-4">
             <Card>
               <CardContent className="pt-6 space-y-4">
-                <FormField
-                  control={form.control}
-                  name="nome_estudante_completo"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Nome completo</FormLabel>
-                      <FormControl>
-                        <Input {...field} />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-
                 <FormField
                   control={form.control}
                   name="participacao_sala"

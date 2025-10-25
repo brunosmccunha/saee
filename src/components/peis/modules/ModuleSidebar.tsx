@@ -13,7 +13,7 @@ interface ModuleSidebarProps {
   currentModule: number;
   onModuleChange: (module: number) => void;
   modules: any;
-  type: 'paee' | 'pei' | 'pea';
+  type: 'paee' | 'pei' | 'pea' | 'rai';
   canAccessModule?: (moduleNumber: number) => boolean;
 }
 
@@ -41,7 +41,7 @@ export const ModuleSidebar: React.FC<ModuleSidebarProps> = ({
   type,
   canAccessModule
 }) => {
-  const modulesList = type === 'paee' ? paeeModules : type === 'pei' ? peiModules : [{ number: 1, title: 'Plano de ensino adaptado', completed: false }];
+  const modulesList = type === 'paee' ? paeeModules : type === 'pei' ? peiModules : type === 'pea' ? [{ number: 1, title: 'Plano de ensino adaptado', completed: false }] : [{ number: 1, title: 'Relatório de avaliação', completed: false }];
   
   const getCompletionStatus = (moduleNumber: number) => {
     if (type === 'paee') {
@@ -56,7 +56,7 @@ export const ModuleSidebar: React.FC<ModuleSidebarProps> = ({
   return (
     <div className="space-y-2">
       <div className="px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-        {type === 'paee' ? 'PAEE' : type === 'pei' ? 'PEI' : 'PEA'}
+        {type === 'paee' ? 'PAEE' : type === 'pei' ? 'PEI' : type === 'pea' ? 'PEA' : 'RAI'}
       </div>
       
       {modulesList.map((module) => {
