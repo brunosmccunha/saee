@@ -24,6 +24,7 @@ const PEAModules: React.FC = () => {
   const { toast } = useToast();
   const [formData, setFormData] = useState(module?.module_data || {});
   const [peiId, setPeiId] = useState<string | null>(null);
+  const [paeeId, setPaeeId] = useState<string | null>(null);
   const [studentInfo, setStudentInfo] = useState<any>(null);
 
   useEffect(() => {
@@ -68,6 +69,7 @@ const PEAModules: React.FC = () => {
 
       if (peiData) {
         setPeiId(peiData.id);
+        setPaeeId(peiData.paee_id);
         setStudentInfo({
           studentName: (studentData as any)?.student?.name || 'N/A',
           studentIdentifier: (studentData as any)?.student?.identifier || 'N/A',
@@ -96,15 +98,15 @@ const PEAModules: React.FC = () => {
         title: completed ? "PEA concluído com sucesso" : "Dados salvos",
         description: completed ? "O PEA foi marcado como concluído." : "Suas alterações foram salvas automaticamente."
       });
-      if (completed && peiId) {
-        navigate(`/peis/${peiId}`);
+      if (completed && paeeId) {
+        navigate(`/paee-peis/${paeeId}`);
       }
     }
   };
 
   const handleBack = () => {
-    if (peiId) {
-      navigate(`/peis/${peiId}`);
+    if (paeeId) {
+      navigate(`/paee-peis/${paeeId}`);
     } else {
       navigate(-1);
     }
