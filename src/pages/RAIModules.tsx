@@ -101,6 +101,42 @@ const RAIModules: React.FC = () => {
   }, [module]);
 
   const handleSave = async (completed: boolean = false) => {
+    // Se está tentando concluir, verificar o prazo
+    if (completed) {
+      const { data: raiData } = await supabase
+        .from('rais')
+        .select('prazo_conclusao, created_at')
+        .eq('id', rai_id)
+        .single();
+
+      if (raiData?.prazo_conclusao) {
+        const now = new Date();
+        const deadline = new Date(raiData.prazo_conclusao);
+        const createdAt = new Date(raiData.created_at);
+        const totalDays = Math.floor((deadline.getTime() - createdAt.getTime()) / (1000 * 60 * 60 * 24));
+        const elapsedDays = Math.floor((now.getTime() - createdAt.getTime()) / (1000 * 60 * 60 * 24));
+        const percentageElapsed = (elapsedDays / totalDays) * 100;
+
+        // Bloquear conclusão se menos de 80% do prazo passou
+        if (percentageElapsed < 80 && now < deadline) {
+          toast({
+            variant: "destructive",
+            title: "Conclusão antecipada não permitida",
+            description: `O RAI só pode ser concluído após ${Math.ceil(totalDays * 0.8)} dias da criação do PEA (atualmente ${elapsedDays} dias decorridos).`
+          });
+          return;
+        }
+
+        // Aviso se entre 80-100% do prazo
+        if (percentageElapsed >= 80 && percentageElapsed < 100) {
+          toast({
+            title: "Atenção",
+            description: `Você está concluindo o RAI antes do prazo ideal (${deadline.toLocaleDateString('pt-BR')}).`
+          });
+        }
+      }
+    }
+
     const result = await saveModule(formData, completed);
     if (result) {
       toast({
