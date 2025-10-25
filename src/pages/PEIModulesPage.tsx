@@ -64,6 +64,7 @@ const PEIModulesPage: React.FC = () => {
 
       if (peiData) {
         setStudentInfo({
+          paeeId: peiData.paee_id,
           studentName: (studentData as any)?.student?.name || 'N/A',
           studentIdentifier: (studentData as any)?.student?.identifier || 'N/A',
           courseName: (coursePeriodData as any)?.course?.name || 'N/A',
@@ -158,7 +159,7 @@ const PEIModulesPage: React.FC = () => {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => navigate(-1)}
+              onClick={() => navigate(`/paee-peis/${studentInfo?.paeeId}`)}
             >
               <ArrowLeft className="h-4 w-4" />
             </Button>
