@@ -4,6 +4,9 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormDescription } fr
 import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { InfoIcon } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Input } from '@/components/ui/input';
 
 interface Module1FormProps {
   data: any;
@@ -19,7 +22,9 @@ export const Module1Form: React.FC<Module1FormProps> = ({ data, onSave }) => {
       metodologia: '',
       avaliacao: '',
       bibliografia_basica: '',
-      bibliografia_complementar: ''
+      bibliografia_complementar: '',
+      periodicidade_avaliacao: '',
+      dias_aviso_antecipado: 7
     }
   });
 
@@ -181,6 +186,69 @@ export const Module1Form: React.FC<Module1FormProps> = ({ data, onSave }) => {
             </FormItem>
           )}
         />
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Prazo para Conclusão do PEA</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <FormField
+              control={form.control}
+              name="periodicidade_avaliacao"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Periodicidade de Avaliação</FormLabel>
+                  <FormControl>
+                    <RadioGroup onValueChange={field.onChange} value={field.value}>
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="mensal" id="pea_mensal" />
+                        <label htmlFor="pea_mensal">Mensal</label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="bimestral" id="pea_bimestral" />
+                        <label htmlFor="pea_bimestral">Bimestral</label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="trimestral" id="pea_trimestral" />
+                        <label htmlFor="pea_trimestral">Trimestral</label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="semestral" id="pea_semestral" />
+                        <label htmlFor="pea_semestral">Semestral</label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="anual" id="pea_anual" />
+                        <label htmlFor="pea_anual">Anual</label>
+                      </div>
+                    </RadioGroup>
+                  </FormControl>
+                  <FormDescription>
+                    A periodicidade não pode ser maior que a definida no PEI
+                  </FormDescription>
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="dias_aviso_antecipado"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Avisar com quantos dias de antecedência?</FormLabel>
+                  <FormControl>
+                    <Input 
+                      type="number" 
+                      min="1" 
+                      max="30" 
+                      {...field}
+                      onChange={(e) => field.onChange(parseInt(e.target.value))}
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+          </CardContent>
+        </Card>
       </div>
     </Form>
   );

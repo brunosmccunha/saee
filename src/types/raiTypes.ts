@@ -7,6 +7,9 @@ export interface RAI {
   created_at: string;
   updated_at: string;
   created_by: string | null;
+  periodicidade_avaliacao?: string;
+  prazo_conclusao?: string;
+  dias_aviso_antecipado?: number;
   // Relacionamentos
   pea?: PEA;
 }

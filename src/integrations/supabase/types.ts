@@ -180,6 +180,60 @@ export type Database = {
           },
         ]
       }
+      deadline_alerts: {
+        Row: {
+          atualizado_em: string | null
+          coordenador_id: string | null
+          criado_em: string | null
+          dias_ate_vencimento: number | null
+          id: string
+          prazo_vencimento: string
+          registro_id: string
+          responsavel_id: string | null
+          status: string
+          tipo: string
+        }
+        Insert: {
+          atualizado_em?: string | null
+          coordenador_id?: string | null
+          criado_em?: string | null
+          dias_ate_vencimento?: number | null
+          id?: string
+          prazo_vencimento: string
+          registro_id: string
+          responsavel_id?: string | null
+          status?: string
+          tipo: string
+        }
+        Update: {
+          atualizado_em?: string | null
+          coordenador_id?: string | null
+          criado_em?: string | null
+          dias_ate_vencimento?: number | null
+          id?: string
+          prazo_vencimento?: string
+          registro_id?: string
+          responsavel_id?: string | null
+          status?: string
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deadline_alerts_coordenador_id_fkey"
+            columns: ["coordenador_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deadline_alerts_responsavel_id_fkey"
+            columns: ["responsavel_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       disciplines: {
         Row: {
           active: boolean
@@ -394,8 +448,11 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
+          dias_aviso_antecipado: number | null
           id: string
           pei_discipline_id: string
+          periodicidade_avaliacao: string | null
+          prazo_conclusao: string | null
           status: string
           teacher_id: string
           updated_at: string
@@ -403,8 +460,11 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by?: string | null
+          dias_aviso_antecipado?: number | null
           id?: string
           pei_discipline_id: string
+          periodicidade_avaliacao?: string | null
+          prazo_conclusao?: string | null
           status?: string
           teacher_id: string
           updated_at?: string
@@ -412,8 +472,11 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string | null
+          dias_aviso_antecipado?: number | null
           id?: string
           pei_discipline_id?: string
+          periodicidade_avaliacao?: string | null
+          prazo_conclusao?: string | null
           status?: string
           teacher_id?: string
           updated_at?: string
@@ -549,8 +612,11 @@ export type Database = {
           course_period_id: string | null
           created_at: string
           created_by: string | null
+          dias_aviso_antecipado: number | null
           id: string
           paee_id: string
+          periodicidade_avaliacao: string | null
+          proxima_avaliacao_em: string | null
           school_semester: string
           school_year: number
           status: string
@@ -563,8 +629,11 @@ export type Database = {
           course_period_id?: string | null
           created_at?: string
           created_by?: string | null
+          dias_aviso_antecipado?: number | null
           id?: string
           paee_id: string
+          periodicidade_avaliacao?: string | null
+          proxima_avaliacao_em?: string | null
           school_semester?: string
           school_year?: number
           status?: string
@@ -577,8 +646,11 @@ export type Database = {
           course_period_id?: string | null
           created_at?: string
           created_by?: string | null
+          dias_aviso_antecipado?: number | null
           id?: string
           paee_id?: string
+          periodicidade_avaliacao?: string | null
+          proxima_avaliacao_em?: string | null
           school_semester?: string
           school_year?: number
           status?: string
@@ -749,24 +821,33 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
+          dias_aviso_antecipado: number | null
           id: string
           pea_id: string
+          periodicidade_avaliacao: string | null
+          prazo_conclusao: string | null
           status: string
           updated_at: string
         }
         Insert: {
           created_at?: string
           created_by?: string | null
+          dias_aviso_antecipado?: number | null
           id?: string
           pea_id: string
+          periodicidade_avaliacao?: string | null
+          prazo_conclusao?: string | null
           status?: string
           updated_at?: string
         }
         Update: {
           created_at?: string
           created_by?: string | null
+          dias_aviso_antecipado?: number | null
           id?: string
           pea_id?: string
+          periodicidade_avaliacao?: string | null
+          prazo_conclusao?: string | null
           status?: string
           updated_at?: string
         }
@@ -993,6 +1074,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      calcular_proxima_data: {
+        Args: { data_inicio: string; periodicidade: string }
+        Returns: string
+      }
       check_password_strength: { Args: { password: string }; Returns: boolean }
       course_has_dependencies: {
         Args: { course_uuid: string }
@@ -1036,6 +1121,10 @@ export type Database = {
       }
       user_is_teacher_in_course: {
         Args: { p_course_id: string; p_user_id: string }
+        Returns: boolean
+      }
+      validar_periodicidade_hierarquica: {
+        Args: { periodicidade_filho: string; periodicidade_pai: string }
         Returns: boolean
       }
     }

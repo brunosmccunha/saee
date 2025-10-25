@@ -89,7 +89,8 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
       servicos_extraclasse_outros: '',
       
       // Aba 10
-      periodicidade_avaliacao: ''
+      periodicidade_avaliacao: '',
+      dias_aviso_antecipado: 7
     }
   });
 
@@ -1614,6 +1615,32 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
                             <label htmlFor="period_anual">Anual</label>
                           </div>
                         </RadioGroup>
+                      </FormControl>
+                     </FormItem>
+                  )}
+                />
+
+                <Alert className="mt-4">
+                  <InfoIcon className="h-4 w-4" />
+                  <AlertDescription>
+                    Ao definir a periodicidade, será criado automaticamente um lembrete de avaliação. Você será notificado quando o prazo se aproximar.
+                  </AlertDescription>
+                </Alert>
+
+                <FormField
+                  control={form.control}
+                  name="dias_aviso_antecipado"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Avisar com quantos dias de antecedência?</FormLabel>
+                      <FormControl>
+                        <Input 
+                          type="number" 
+                          min="1" 
+                          max="30" 
+                          {...field}
+                          onChange={(e) => field.onChange(parseInt(e.target.value))}
+                        />
                       </FormControl>
                     </FormItem>
                   )}

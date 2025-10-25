@@ -17,6 +17,8 @@ import { Button } from '@/components/ui/button';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { MENU_PERMISSIONS } from '@/types/permissionGroups';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useDeadlineAlerts } from '@/hooks/useDeadlineAlerts';
+import { Badge } from '@/components/ui/badge';
 
 interface SidebarProps {
   collapsed?: boolean;
@@ -37,6 +39,8 @@ const navItems = [
 
 const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile = false }) => {
   const { hasPermission, loading } = useUserPermissions();
+  const { urgentes, vencidos } = useDeadlineAlerts();
+  const totalAlertas = urgentes + vencidos;
   
   // Filtrar itens do menu baseado nas permissões
   const visibleNavItems = navItems.filter(item => {
@@ -109,9 +113,12 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
                           : "text-gray-700 hover:bg-gray-100"
                       )}
                     >
-                      <item.icon size={20} />
-                      <span>{item.label}</span>
-                    </NavLink>
+                  <item.icon size={20} />
+                  <span>{item.label}</span>
+                  {item.href === '/demandas' && totalAlertas > 0 && (
+                    <Badge variant="destructive" className="ml-auto">{totalAlertas}</Badge>
+                  )}
+                </NavLink>
                   </li>
                 ))}
               </ul>
@@ -145,9 +152,12 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
                       : "text-gray-700 hover:bg-gray-100"
                   )}
                 >
-                  <item.icon size={20} />
-                  {!collapsed && <span>{item.label}</span>}
-                </NavLink>
+                <item.icon size={20} />
+                {!collapsed && <span>{item.label}</span>}
+                {!collapsed && item.href === '/demandas' && totalAlertas > 0 && (
+                  <Badge variant="destructive" className="ml-auto">{totalAlertas}</Badge>
+                )}
+              </NavLink>
               </li>
             ))}
           </ul>

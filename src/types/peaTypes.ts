@@ -6,6 +6,9 @@ export interface PEA {
   created_at: string;
   updated_at: string;
   created_by: string | null;
+  periodicidade_avaliacao?: string;
+  prazo_conclusao?: string;
+  dias_aviso_antecipado?: number;
   // Relacionamentos
   pei_discipline?: {
     id: string;
