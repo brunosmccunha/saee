@@ -21,6 +21,7 @@ export interface UseProfilesReturn {
   createProfile: (name: string, groupId: string, profileType: 'student' | 'staff') => Promise<Profile | null>;
   updateProfile: (id: string, name: string, groupId: string, profileType: 'student' | 'staff') => Promise<Profile | null>;
   deleteProfile: (id: string) => Promise<{ success: boolean, groupId: string | null }>;
+  deleteMultipleProfiles: (profileIds: string[]) => Promise<boolean>;
 }
 
 export interface UsePermissionsReturn {
@@ -34,5 +35,6 @@ export interface UseProfileUsersReturn {
   fetchProfileUsers: (profileId: string) => Promise<void>;
   addUserToProfile: (profileId: string, userId: string) => Promise<boolean>;
   removeUserFromProfile: (userProfileId: string) => Promise<boolean>;
+  removeMultipleUsers: (userProfileIds: string[]) => Promise<boolean>;
   findUserByIdentifier: (identifier: string) => Promise<any>;
 }

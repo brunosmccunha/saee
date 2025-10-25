@@ -254,6 +254,105 @@ export const useProfiles = (): UseProfilesReturn => {
     }
   };
 
+  // Delete multiple profiles
+  const deleteMultipleProfiles = async (profileIds: string[]) => {
+    try {
+      console.log('Excluindo múltiplos perfis:', profileIds);
+      
+      const isAdminGeralAdmin = await checkIsAdministracaoGeralAdmin();
+      let successCount = 0;
+      let blockedBySystem = 0;
+      let blockedByUsers = 0;
+      let groupId: string | null = null;
+      
+      for (const id of profileIds) {
+        // Get profile info
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('is_system_profile, name, group_id')
+          .eq('id', id)
+          .single();
+        
+        if (!groupId && profile?.group_id) {
+          groupId = profile.group_id;
+        }
+        
+        // Check system profile protection
+        if (profile?.is_system_profile && !isAdminGeralAdmin) {
+          blockedBySystem++;
+          continue;
+        }
+        
+        // Check if profile has users
+        const { data: users } = await supabase
+          .from('user_profiles')
+          .select('id')
+          .eq('profile_id', id);
+        
+        if (users && users.length > 0) {
+          blockedByUsers++;
+          continue;
+        }
+        
+        // Delete permissions first
+        await supabase
+          .from('permissions')
+          .delete()
+          .eq('profile_id', id);
+        
+        // Delete profile
+        const { error } = await supabase
+          .from('profiles')
+          .delete()
+          .eq('id', id);
+        
+        if (!error) {
+          successCount++;
+          if (selectedProfile?.id === id) {
+            setSelectedProfile(null);
+          }
+        }
+      }
+      
+      // Show results
+      if (successCount > 0) {
+        toast({
+          title: "Perfis excluídos",
+          description: `${successCount} perfil(is) excluído(s) com sucesso`,
+        });
+      }
+      
+      if (blockedBySystem > 0) {
+        toast({
+          variant: "destructive",
+          title: "Perfis protegidos",
+          description: `${blockedBySystem} perfil(is) de sistema não puderam ser excluídos. Apenas administradores da Administração Geral podem excluí-los.`,
+        });
+      }
+      
+      if (blockedByUsers > 0) {
+        toast({
+          variant: "destructive",
+          title: "Perfis com usuários",
+          description: `${blockedByUsers} perfil(is) possuem usuários associados. Remova os usuários antes de excluir.`,
+        });
+      }
+      
+      if (groupId) {
+        await fetchProfiles(groupId);
+      }
+      
+      return successCount > 0;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao excluir perfis",
+        description: error.message,
+      });
+      return false;
+    }
+  };
+
   return {
     profiles,
     selectedProfile,
@@ -262,6 +361,7 @@ export const useProfiles = (): UseProfilesReturn => {
     selectProfile,
     createProfile,
     updateProfile,
-    deleteProfile
+    deleteProfile,
+    deleteMultipleProfiles
   };
 };

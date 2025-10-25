@@ -3,9 +3,10 @@ import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Settings, Users, Trash } from 'lucide-react';
-import { Profile } from '@/types/permissionGroups';
+import { Checkbox } from '@/components/ui/checkbox';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Trash, Settings, Users, CheckSquare } from 'lucide-react';
+import { Profile } from '@/types/permissionGroups';
 import { useAdministracaoGeralAdmin } from '@/hooks/permissionGroups/useAdministracaoGeralAdmin';
 
 interface ProfilesTabProps {
@@ -16,6 +17,7 @@ interface ProfilesTabProps {
   onViewUsers?: (profile: Profile) => void;
   onConfigurePermissions: (profile: Profile) => void;
   onDeleteProfile: (profile: Profile) => void;
+  onDeleteMultipleProfiles?: (profileIds: string[]) => void;
 }
 
 const ProfilesTab: React.FC<ProfilesTabProps> = ({
@@ -25,16 +27,19 @@ const ProfilesTab: React.FC<ProfilesTabProps> = ({
   onSelectProfile,
   onViewUsers,
   onConfigurePermissions,
-  onDeleteProfile
+  onDeleteProfile,
+  onDeleteMultipleProfiles
 }) => {
   const [profileToDelete, setProfileToDelete] = useState<Profile | null>(null);
-  const { isAdmin: isAdministracaoGeralAdmin } = useAdministracaoGeralAdmin();
+  const [isMultiSelectMode, setIsMultiSelectMode] = useState(false);
+  const [selectedProfileIds, setSelectedProfileIds] = useState<string[]>([]);
+  const { isAdmin } = useAdministracaoGeralAdmin();
 
   const handleDeleteClick = (profile: Profile, e: React.MouseEvent) => {
     e.stopPropagation();
     
     // Se é perfil de sistema e usuário não é admin da Administração Geral, não permite
-    if (profile.is_system_profile && !isAdministracaoGeralAdmin) {
+    if (profile.is_system_profile && !isAdmin) {
       return;
     }
     
@@ -48,66 +53,149 @@ const ProfilesTab: React.FC<ProfilesTabProps> = ({
     }
   };
 
+  const toggleProfileSelection = (profileId: string) => {
+    setSelectedProfileIds(prev => 
+      prev.includes(profileId) 
+        ? prev.filter(id => id !== profileId)
+        : [...prev, profileId]
+    );
+  };
+
+  const handleDeleteMultiple = () => {
+    if (onDeleteMultipleProfiles && selectedProfileIds.length > 0) {
+      onDeleteMultipleProfiles(selectedProfileIds);
+      setSelectedProfileIds([]);
+      setIsMultiSelectMode(false);
+    }
+  };
+
+  const canSelectProfile = (profile: Profile) => {
+    if (!profile.is_system_profile) return true;
+    return isAdmin;
+  };
+
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
-        {profiles.map(profile => (
-          <Card key={profile.id} className={`cursor-pointer transition-colors ${selectedProfile?.id === profile.id ? 'border-brasil-green' : ''}`}>
-            <div className="p-4 sm:p-6">
-              <div className="flex items-start justify-between mb-3">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="text-sm sm:text-lg font-medium truncate">{profile.name}</h3>
-                    {profile.is_system_profile && (
-                      <Badge variant="secondary" className="text-xs">Sistema</Badge>
-                    )}
-                  </div>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="shrink-0 w-6 h-6 sm:w-8 sm:h-8 -mt-1"
-                  onClick={(e) => handleDeleteClick(profile, e)}
-                  title="Excluir perfil"
-                  disabled={profile.is_system_profile && !isAdministracaoGeralAdmin}
-                >
-                  <Trash className={`h-3 w-3 sm:h-4 sm:w-4 ${profile.is_system_profile && !isAdministracaoGeralAdmin ? 'text-muted-foreground' : 'text-destructive'}`} />
-                </Button>
-              </div>
-              <div className="space-y-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full text-xs sm:text-sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onViewUsers?.(profile);
-                    onSelectProfile(profile);
-                  }}
-                >
-                  <Users className="mr-1 sm:mr-2 h-3 w-3 sm:h-4 sm:w-4" />
-                  <span>Ver Usuários</span>
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full text-xs sm:text-sm"
-                  onClick={() => onConfigurePermissions(profile)}
-                >
-                  <Settings className="mr-1 sm:mr-2 h-3 w-3 sm:h-4 sm:w-4" />
-                  <span>Configurar Permissões</span>
-                </Button>
-              </div>
-            </div>
-          </Card>
-        ))}
+    <>
+      <div className="mb-4 flex justify-between items-center">
+        <h3 className="text-lg font-medium">Perfis</h3>
+        <div className="flex gap-2">
+          {isMultiSelectMode && selectedProfileIds.length > 0 && (
+            <Button
+              onClick={handleDeleteMultiple}
+              variant="destructive"
+              size="sm"
+            >
+              <Trash className="mr-2 h-4 w-4" />
+              Excluir Selecionados ({selectedProfileIds.length})
+            </Button>
+          )}
+          <Button
+            onClick={() => {
+              setIsMultiSelectMode(!isMultiSelectMode);
+              setSelectedProfileIds([]);
+            }}
+            variant={isMultiSelectMode ? "default" : "outline"}
+            size="sm"
+          >
+            <CheckSquare className="mr-2 h-4 w-4" />
+            {isMultiSelectMode ? "Cancelar Seleção" : "Selecionar Múltiplos"}
+          </Button>
+        </div>
       </div>
       
-      {profiles.length === 0 && !loading && (
-        <p className="text-center text-muted-foreground py-4 text-sm">
-          Nenhum perfil encontrado neste grupo
-        </p>
-      )}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
+        {profiles.length > 0 && !loading ? (
+          profiles.map((profile) => (
+            <Card
+              key={profile.id}
+              className={`p-4 transition-all ${
+                isMultiSelectMode ? '' : 'cursor-pointer'
+              } ${
+                selectedProfile?.id === profile.id && !isMultiSelectMode
+                  ? 'border-brasil-green bg-brasil-green/5'
+                  : 'hover:border-brasil-green/50'
+              } ${
+                selectedProfileIds.includes(profile.id)
+                  ? 'border-brasil-green bg-brasil-green/5'
+                  : ''
+              }`}
+              onClick={() => !isMultiSelectMode && onSelectProfile(profile)}
+            >
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    {isMultiSelectMode && (
+                      <Checkbox
+                        checked={selectedProfileIds.includes(profile.id)}
+                        onCheckedChange={() => toggleProfileSelection(profile.id)}
+                        disabled={!canSelectProfile(profile)}
+                        onClick={(e) => e.stopPropagation()}
+                      />
+                    )}
+                    <h3 className="font-medium text-base">{profile.name}</h3>
+                  </div>
+                  {profile.is_system_profile && (
+                    <Badge variant="secondary" className="text-xs">
+                      Sistema
+                    </Badge>
+                  )}
+                </div>
+                
+                {!isMultiSelectMode && (
+                  <div className="flex flex-col gap-2">
+                    <Button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onViewUsers?.(profile);
+                        onSelectProfile(profile);
+                      }}
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                    >
+                      <Users className="mr-2 h-4 w-4" />
+                      Ver Usuários
+                    </Button>
+                    
+                    <Button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onConfigurePermissions(profile);
+                      }}
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                    >
+                      <Settings className="mr-2 h-4 w-4" />
+                      Configurar Permissões
+                    </Button>
+                    
+                    <Button
+                      onClick={(e) => handleDeleteClick(profile, e)}
+                      variant="outline"
+                      size="sm"
+                      className="w-full text-destructive hover:bg-destructive hover:text-destructive-foreground"
+                      disabled={profile.is_system_profile && !isAdmin}
+                      title={profile.is_system_profile && !isAdmin ? "Apenas administradores da Administração Geral podem excluir perfis de sistema" : "Excluir perfil"}
+                    >
+                      <Trash className="mr-2 h-4 w-4" />
+                      Excluir
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </Card>
+          ))
+        ) : loading ? (
+          <p className="text-center text-muted-foreground py-6 text-sm col-span-full">
+            Carregando perfis...
+          </p>
+        ) : (
+          <p className="text-center text-muted-foreground py-6 text-sm col-span-full">
+            Nenhum perfil encontrado neste grupo
+          </p>
+        )}
+      </div>
 
       <AlertDialog open={!!profileToDelete} onOpenChange={(open) => !open && setProfileToDelete(null)}>
         <AlertDialogContent>
@@ -128,7 +216,7 @@ const ProfilesTab: React.FC<ProfilesTabProps> = ({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   );
 };
 

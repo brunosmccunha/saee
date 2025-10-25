@@ -34,7 +34,8 @@ const PermissionGroups: React.FC = () => {
     selectProfile,
     createProfile, 
     updateProfile, 
-    deleteProfile 
+    deleteProfile,
+    deleteMultipleProfiles
   } = useProfiles();
 
   const { savePermissions } = usePermissions();
@@ -43,6 +44,7 @@ const PermissionGroups: React.FC = () => {
     fetchProfileUsers, 
     addUserToProfile, 
     removeUserFromProfile,
+    removeMultipleUsers,
     findUserByIdentifier 
   } = useProfileUsers();
 
@@ -211,7 +213,9 @@ const PermissionGroups: React.FC = () => {
               onConfigurePermissions={handleConfigurePermissions}
               onAddUser={handleAddUser}
               onRemoveUser={handleRemoveUser}
+              onRemoveMultipleUsers={removeMultipleUsers}
               onDeleteProfile={handleDeleteProfile}
+              onDeleteMultipleProfiles={deleteMultipleProfiles}
             />
           </div>
         </div>

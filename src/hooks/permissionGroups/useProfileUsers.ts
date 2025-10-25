@@ -56,12 +56,51 @@ export const useProfileUsers = (): UseProfileUsersReturn => {
     return await findUser(identifier);
   };
 
+  // Remove multiple users from a profile
+  const removeMultipleUsers = async (userProfileIds: string[]) => {
+    try {
+      let profileId: string | null = null;
+      let successCount = 0;
+      
+      for (const userProfileId of userProfileIds) {
+        const result = await removeUser(userProfileId);
+        if (result.success) {
+          successCount++;
+          if (!profileId && result.profileId) {
+            profileId = result.profileId;
+          }
+        }
+      }
+      
+      if (successCount > 0) {
+        toast({
+          title: "Usuários removidos",
+          description: `${successCount} usuário(s) removido(s) com sucesso`,
+        });
+      }
+      
+      if (profileId) {
+        await fetchProfileUsers(profileId);
+      }
+      
+      return successCount > 0;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao remover usuários",
+        description: error.message,
+      });
+      return false;
+    }
+  };
+
   return {
     users,
     loading,
     fetchProfileUsers,
     addUserToProfile,
     removeUserFromProfile,
+    removeMultipleUsers,
     findUserByIdentifier
   };
 };

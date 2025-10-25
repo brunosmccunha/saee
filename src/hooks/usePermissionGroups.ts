@@ -24,7 +24,8 @@ export const usePermissionGroups = () => {
     fetchProfiles,
     selectProfile,
     createProfile,
-    deleteProfile
+    deleteProfile,
+    deleteMultipleProfiles
   } = useProfiles();
   
   const {
@@ -38,6 +39,7 @@ export const usePermissionGroups = () => {
     fetchProfileUsers,
     addUserToProfile,
     removeUserFromProfile,
+    removeMultipleUsers,
     findUserByIdentifier
   } = useProfileUsers();
 
@@ -96,8 +98,10 @@ export const usePermissionGroups = () => {
     savePermissions,
     addUserToProfile,
     removeUserFromProfile,
+    removeMultipleUsers,
     findUserByIdentifier,
     deleteGroup: handleDeleteGroup,
-    deleteProfile: handleDeleteProfile
+    deleteProfile: handleDeleteProfile,
+    deleteMultipleProfiles
   };
 };

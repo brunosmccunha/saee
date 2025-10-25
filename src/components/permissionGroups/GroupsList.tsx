@@ -143,14 +143,13 @@ const GroupsList: React.FC<GroupsListProps> = ({
                 </div>
               </Button>
               
-              {!isMultiSelectMode && (
+              {!isMultiSelectMode && !group.is_protected && (
                 <>
                   <Button 
                     variant="outline" 
                     size="sm"
                     className={`shrink-0 ${isMobile ? 'w-10 h-10 p-0' : 'w-11 h-11 p-0'}`}
                     onClick={() => onEditGroup(group)}
-                    disabled={group.is_protected}
                     title="Editar grupo"
                   >
                     <Edit className={`${isMobile ? 'h-3 w-3' : 'h-4 w-4'}`} />
@@ -160,10 +159,9 @@ const GroupsList: React.FC<GroupsListProps> = ({
                     size="sm"
                     className={`shrink-0 ${isMobile ? 'w-10 h-10 p-0' : 'w-11 h-11 p-0'}`}
                     onClick={() => handleDeleteClick(group)}
-                    disabled={group.is_protected}
                     title="Excluir grupo"
                   >
-                    <Trash className={`${isMobile ? 'h-3 w-3' : 'h-4 w-4'} ${group.is_protected ? 'text-muted-foreground' : 'text-destructive'}`} />
+                    <Trash className={`${isMobile ? 'h-3 w-3' : 'h-4 w-4'} text-destructive`} />
                   </Button>
                 </>
               )}

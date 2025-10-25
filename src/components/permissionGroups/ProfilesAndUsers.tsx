@@ -19,7 +19,9 @@ interface ProfilesAndUsersProps {
   onConfigurePermissions: (profile: Profile) => void;
   onAddUser: () => void;
   onRemoveUser: (userProfileId: string) => void;
+  onRemoveMultipleUsers?: (userProfileIds: string[]) => void;
   onDeleteProfile: (profile: Profile) => void;
+  onDeleteMultipleProfiles?: (profileIds: string[]) => void;
 }
 
 const ProfilesAndUsers: React.FC<ProfilesAndUsersProps> = ({
@@ -33,7 +35,9 @@ const ProfilesAndUsers: React.FC<ProfilesAndUsersProps> = ({
   onConfigurePermissions,
   onAddUser,
   onRemoveUser,
-  onDeleteProfile
+  onRemoveMultipleUsers,
+  onDeleteProfile,
+  onDeleteMultipleProfiles
 }) => {
   const [activeTab, setActiveTab] = React.useState<string>("profiles");
 
@@ -98,6 +102,7 @@ const ProfilesAndUsers: React.FC<ProfilesAndUsersProps> = ({
                 onViewUsers={handleViewUsers}
                 onConfigurePermissions={onConfigurePermissions}
                 onDeleteProfile={onDeleteProfile}
+                onDeleteMultipleProfiles={onDeleteMultipleProfiles}
               />
             </TabsContent>
             
@@ -108,6 +113,7 @@ const ProfilesAndUsers: React.FC<ProfilesAndUsersProps> = ({
                   selectedProfile={selectedProfile}
                   onAddUser={onAddUser}
                   onRemoveUser={onRemoveUser}
+                  onRemoveMultipleUsers={onRemoveMultipleUsers}
                 />
               </TabsContent>
             )}
