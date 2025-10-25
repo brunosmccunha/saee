@@ -175,8 +175,7 @@ const ProfilesTab: React.FC<ProfilesTabProps> = ({
                       variant="outline"
                       size="sm"
                       className="w-full text-destructive hover:bg-destructive hover:text-destructive-foreground"
-                      disabled={profile.is_system_profile && !isAdmin}
-                      title={profile.is_system_profile && !isAdmin ? "Apenas administradores da Administração Geral podem excluir perfis de sistema" : "Excluir perfil"}
+                      title={profile.is_system_profile ? "Perfil de sistema (requer autorização)" : "Excluir perfil"}
                     >
                       <Trash className="mr-2 h-4 w-4" />
                       Excluir

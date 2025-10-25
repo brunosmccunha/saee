@@ -36,7 +36,6 @@ const GroupsList: React.FC<GroupsListProps> = ({
   const isMobile = useIsMobile();
 
   const handleDeleteClick = (group: Group) => {
-    if (group.is_protected) return;
     setGroupToDelete(group);
   };
 
@@ -63,11 +62,7 @@ const GroupsList: React.FC<GroupsListProps> = ({
     }
   };
 
-  const canDeleteSelected = selectedGroupIds.length > 0 && 
-    selectedGroupIds.every(id => {
-      const group = groups.find(g => g.id === id);
-      return group && !group.is_protected;
-    });
+  const canDeleteSelected = selectedGroupIds.length > 0;
 
   return (
     <Card className="lg:col-span-4">
@@ -122,7 +117,6 @@ const GroupsList: React.FC<GroupsListProps> = ({
                 <Checkbox
                   checked={selectedGroupIds.includes(group.id)}
                   onCheckedChange={() => handleToggleGroupSelection(group.id)}
-                  disabled={group.is_protected}
                 />
               )}
               
@@ -143,7 +137,7 @@ const GroupsList: React.FC<GroupsListProps> = ({
                 </div>
               </Button>
               
-              {!isMultiSelectMode && !group.is_protected && (
+              {!isMultiSelectMode && (
                 <>
                   <Button 
                     variant="outline" 
@@ -159,7 +153,7 @@ const GroupsList: React.FC<GroupsListProps> = ({
                     size="sm"
                     className={`shrink-0 ${isMobile ? 'w-10 h-10 p-0' : 'w-11 h-11 p-0'}`}
                     onClick={() => handleDeleteClick(group)}
-                    title="Excluir grupo"
+                    title={group.is_protected ? "Grupo protegido (requer autorização)" : "Excluir grupo"}
                   >
                     <Trash className={`${isMobile ? 'h-3 w-3' : 'h-4 w-4'} text-destructive`} />
                   </Button>
