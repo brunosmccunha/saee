@@ -19,9 +19,11 @@ const PermissionGroups: React.FC = () => {
     groups, 
     loading: groupsLoading, 
     fetchGroups,
-    createGroup, 
+    createGroup,
+    createMultipleGroups,
     updateGroup, 
-    deleteGroup 
+    deleteGroup,
+    deleteMultipleGroups
   } = useGroups();
   
   const { 
@@ -87,6 +89,18 @@ const PermissionGroups: React.FC = () => {
   const handleDeleteGroup = async (group: Group) => {
     await deleteGroup(group.id);
     if (selectedGroup?.id === group.id) {
+      setSelectedGroup(null);
+    }
+  };
+
+  const handleSaveMultipleGroups = async (names: string[]): Promise<void> => {
+    await createMultipleGroups(names);
+    setShowGroupForm(false);
+  };
+
+  const handleDeleteMultipleGroups = async (groupIds: string[]) => {
+    await deleteMultipleGroups(groupIds);
+    if (selectedGroup && groupIds.includes(selectedGroup.id)) {
       setSelectedGroup(null);
     }
   };
@@ -179,6 +193,7 @@ const PermissionGroups: React.FC = () => {
               loading={groupsLoading}
               onSelectGroup={handleSelectGroup}
               onDeleteGroup={handleDeleteGroup}
+              onDeleteMultipleGroups={handleDeleteMultipleGroups}
               onAddGroup={handleAddGroup}
               onEditGroup={handleEditGroup}
             />
@@ -205,6 +220,7 @@ const PermissionGroups: React.FC = () => {
           open={showGroupForm}
           onOpenChange={setShowGroupForm}
           onSubmit={handleSaveGroup}
+          onSubmitMultiple={handleSaveMultipleGroups}
           group={editingGroup}
         />
 

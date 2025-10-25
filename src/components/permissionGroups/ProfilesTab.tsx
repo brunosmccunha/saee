@@ -2,9 +2,11 @@
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { Settings, Users, Trash } from 'lucide-react';
 import { Profile } from '@/types/permissionGroups';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { useAdministracaoGeralAdmin } from '@/hooks/permissionGroups/useAdministracaoGeralAdmin';
 
 interface ProfilesTabProps {
   profiles: Profile[];
@@ -26,9 +28,16 @@ const ProfilesTab: React.FC<ProfilesTabProps> = ({
   onDeleteProfile
 }) => {
   const [profileToDelete, setProfileToDelete] = useState<Profile | null>(null);
+  const { isAdmin: isAdministracaoGeralAdmin } = useAdministracaoGeralAdmin();
 
   const handleDeleteClick = (profile: Profile, e: React.MouseEvent) => {
     e.stopPropagation();
+    
+    // Se é perfil de sistema e usuário não é admin da Administração Geral, não permite
+    if (profile.is_system_profile && !isAdministracaoGeralAdmin) {
+      return;
+    }
+    
     setProfileToDelete(profile);
   };
 
@@ -46,15 +55,23 @@ const ProfilesTab: React.FC<ProfilesTabProps> = ({
           <Card key={profile.id} className={`cursor-pointer transition-colors ${selectedProfile?.id === profile.id ? 'border-brasil-green' : ''}`}>
             <div className="p-4 sm:p-6">
               <div className="flex items-start justify-between mb-3">
-                <h3 className="text-sm sm:text-lg font-medium truncate pr-2">{profile.name}</h3>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-sm sm:text-lg font-medium truncate">{profile.name}</h3>
+                    {profile.is_system_profile && (
+                      <Badge variant="secondary" className="text-xs">Sistema</Badge>
+                    )}
+                  </div>
+                </div>
                 <Button
                   variant="ghost"
                   size="icon"
                   className="shrink-0 w-6 h-6 sm:w-8 sm:h-8 -mt-1"
                   onClick={(e) => handleDeleteClick(profile, e)}
                   title="Excluir perfil"
+                  disabled={profile.is_system_profile && !isAdministracaoGeralAdmin}
                 >
-                  <Trash className="h-3 w-3 sm:h-4 sm:w-4 text-destructive" />
+                  <Trash className={`h-3 w-3 sm:h-4 sm:w-4 ${profile.is_system_profile && !isAdministracaoGeralAdmin ? 'text-muted-foreground' : 'text-destructive'}`} />
                 </Button>
               </div>
               <div className="space-y-2">

@@ -1,6 +1,7 @@
 
 import React from 'react';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Trash, UserPlus } from 'lucide-react';
 import { Profile, UserProfile } from '@/types/permissionGroups';
 
@@ -37,16 +38,32 @@ const UsersTab: React.FC<UsersTabProps> = ({
         {users.length > 0 ? (
           users.map(userProfile => (
             <div key={userProfile.id} className="p-3 sm:p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-              <div className="flex-1 min-w-0">
-                <p className="font-medium text-sm sm:text-base truncate">
-                  {userProfile.user?.name || "Usuário"}
-                </p>
-                <p className="text-xs sm:text-sm text-muted-foreground truncate">
-                  {userProfile.user?.email || "Sem email"}
-                </p>
-                {userProfile.user?.identifier && (
+              <div className="flex-1 min-w-0 space-y-2">
+                <div>
+                  <p className="font-medium text-sm sm:text-base truncate">
+                    {userProfile.user?.name || "Usuário"}
+                  </p>
+                  <p className="text-xs sm:text-sm text-muted-foreground truncate">
+                    {userProfile.user?.email || "Sem email"}
+                  </p>
+                </div>
+                
+                {/* Exibir vínculos de estudantes */}
+                {userProfile.user?.type === 'Estudante' && userProfile.studentBonds && userProfile.studentBonds.length > 0 && (
+                  <div className="flex flex-wrap gap-1">
+                    {userProfile.studentBonds.map((bond) => (
+                      <Badge key={bond.bondId} variant="outline" className="text-xs">
+                        {bond.identifier} - {bond.courseName} ({bond.turno})
+                        {!bond.active && ' - Inativo'}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+                
+                {/* Exibir matrícula/CPF para staff */}
+                {userProfile.user?.type && ['Docente', 'TAE', 'Colaborador Externo'].includes(userProfile.user.type) && userProfile.user?.identifier && (
                   <p className="text-xs text-muted-foreground">
-                    ID: {userProfile.user.identifier}
+                    {userProfile.user.type === 'Docente' || userProfile.user.type === 'TAE' ? 'Matrícula' : 'CPF'}: {userProfile.user.identifier}
                   </p>
                 )}
               </div>
