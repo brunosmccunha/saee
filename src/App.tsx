@@ -40,6 +40,7 @@ const App = () => (
       <Route path="/peis" element={<ProtectedRoute><PEIs /></ProtectedRoute>} />
       <Route path="/paees/:paee_id" element={<ProtectedRoute><PAEEModules /></ProtectedRoute>} />
       <Route path="/paees/:paee_id/peis" element={<ProtectedRoute><PAEEPEIs /></ProtectedRoute>} />
+      <Route path="/paee-peis/:paee_id" element={<ProtectedRoute><PAEEPEIs /></ProtectedRoute>} />
       <Route path="/peis/:pei_id" element={<ProtectedRoute><PEIModulesPage /></ProtectedRoute>} />
       <Route path="/pea-modules/:pea_id" element={<ProtectedRoute><PEAModules /></ProtectedRoute>} />
       <Route path="/rai-modules/:rai_id" element={<ProtectedRoute><RAIModules /></ProtectedRoute>} />

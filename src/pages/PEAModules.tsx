@@ -128,7 +128,7 @@ const PEAModules: React.FC = () => {
         
         // SEMPRE voltar para detalhes do PAEE após conclusão
         if (paeeId) {
-          navigate(`/paee-peis/${paeeId}`);
+          navigate(`/paees/${paeeId}/peis`);
         } else {
           console.error('❌ PAEE ID não encontrado');
           toast({
@@ -150,7 +150,7 @@ const PEAModules: React.FC = () => {
 
   const handleBack = () => {
     if (paeeId) {
-      navigate(`/paee-peis/${paeeId}`);
+      navigate(`/paees/${paeeId}/peis`);
     } else {
       navigate(-1);
     }

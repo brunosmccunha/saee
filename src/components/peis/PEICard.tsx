@@ -6,6 +6,7 @@ import { ChevronDown, ChevronRight, FileText, BookOpen, Plus, Eye, Pencil, Trash
 import { usePEIDisciplines } from '@/hooks/usePEIDisciplines';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { useRAIs } from '@/hooks/useRAIs';
 import {
   Collapsible,
   CollapsibleContent,
@@ -23,43 +24,7 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
   const [isOpen, setIsOpen] = useState(false);
   const { disciplines, loading } = usePEIDisciplines(isOpen ? pei.id : undefined);
   const navigate = useNavigate();
-  const [rais, setRais] = useState<any[]>([]);
-
-  useEffect(() => {
-    const fetchRAIs = async () => {
-      if (!isOpen || !pei.id) return;
-
-      const { data: peiDisciplines } = await supabase
-        .from('pei_disciplines')
-        .select('id')
-        .eq('pei_id', pei.id);
-
-      if (!peiDisciplines || peiDisciplines.length === 0) return;
-
-      const peiDisciplineIds = peiDisciplines.map(pd => pd.id);
-
-      const { data: peas } = await supabase
-        .from('peas')
-        .select('id, status')
-        .in('pei_discipline_id', peiDisciplineIds);
-
-      if (!peas || peas.length === 0) return;
-
-      const finishedPeas = peas.filter(p => p.status === 'Finalizado');
-      if (finishedPeas.length === 0) return;
-
-      const { data: raisData } = await supabase
-        .from('rais')
-        .select('*')
-        .in('pea_id', finishedPeas.map(p => p.id));
-
-      if (raisData) {
-        setRais(raisData);
-      }
-    };
-
-    fetchRAIs();
-  }, [isOpen, pei.id]);
+  const { rais } = useRAIs();
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -234,7 +199,7 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
                               <Eye className="h-3 w-3 mr-1" />
                               PEA
                             </Button>
-                            {discipline.pea.status === 'Finalizado' && rais.find(r => r.pea_id === discipline.pea.id) && (
+                            {rais.find(r => r.pea_id === discipline.pea.id) && (
                               <Button
                                 variant="outline"
                                 size="sm"
