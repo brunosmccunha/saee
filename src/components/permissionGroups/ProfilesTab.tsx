@@ -74,6 +74,7 @@ const ProfilesTab: React.FC<ProfilesTabProps> = ({
     return isAdmin;
   };
 
+  // Filtrar perfis selecionáveis
   const selectableProfiles = profiles.filter(p => 
     isAdmin ? true : !p.is_system_profile
   );

@@ -63,6 +63,8 @@ const GroupsList: React.FC<GroupsListProps> = ({
   };
 
   const canDeleteSelected = selectedGroupIds.length > 0;
+  
+  // Filtrar grupos selecionáveis (excluir "Administração Geral")
   const selectableGroups = groups.filter(g => g.name !== 'Administração Geral');
 
   return (
