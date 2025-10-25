@@ -1,0 +1,187 @@
+import React, { useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormDescription } from '@/components/ui/form';
+import { Textarea } from '@/components/ui/textarea';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { InfoIcon } from 'lucide-react';
+
+interface Module1FormProps {
+  data: any;
+  onSave: (data: any) => void;
+}
+
+export const Module1Form: React.FC<Module1FormProps> = ({ data, onSave }) => {
+  const form = useForm({
+    defaultValues: data || {
+      objetivo_geral: '',
+      objetivos_especificos: '',
+      conteudos_programaticos: '',
+      metodologia: '',
+      avaliacao: '',
+      bibliografia_basica: '',
+      bibliografia_complementar: ''
+    }
+  });
+
+  useEffect(() => {
+    if (data) {
+      Object.keys(data).forEach((key) => {
+        form.setValue(key as any, data[key]);
+      });
+    }
+  }, [data, form]);
+
+  useEffect(() => {
+    const subscription = form.watch((value) => {
+      onSave(value);
+    });
+    return () => subscription.unsubscribe();
+  }, [form.watch, onSave]);
+
+  return (
+    <Form {...form}>
+      <div className="space-y-6">
+        <Alert>
+          <InfoIcon className="h-4 w-4" />
+          <AlertDescription>
+            Preencha o plano de ensino adaptado da disciplina considerando as necessidades específicas do estudante.
+          </AlertDescription>
+        </Alert>
+
+        <FormField
+          control={form.control}
+          name="objetivo_geral"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Objetivo Geral</FormLabel>
+              <FormControl>
+                <Textarea 
+                  {...field} 
+                  placeholder="Descreva o objetivo geral da disciplina..."
+                  rows={3}
+                />
+              </FormControl>
+              <FormDescription>
+                Objetivo amplo que se pretende alcançar com a disciplina
+              </FormDescription>
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="objetivos_especificos"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Objetivos Específicos</FormLabel>
+              <FormControl>
+                <Textarea 
+                  {...field} 
+                  placeholder="Liste os objetivos específicos..."
+                  rows={4}
+                />
+              </FormControl>
+              <FormDescription>
+                Objetivos detalhados e mensuráveis
+              </FormDescription>
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="conteudos_programaticos"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Conteúdos Programáticos</FormLabel>
+              <FormControl>
+                <Textarea 
+                  {...field} 
+                  placeholder="Liste os conteúdos que serão abordados..."
+                  rows={5}
+                />
+              </FormControl>
+              <FormDescription>
+                Conteúdos adaptados às necessidades do estudante
+              </FormDescription>
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="metodologia"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Metodologia</FormLabel>
+              <FormControl>
+                <Textarea 
+                  {...field} 
+                  placeholder="Descreva as metodologias e estratégias de ensino..."
+                  rows={4}
+                />
+              </FormControl>
+              <FormDescription>
+                Métodos e recursos que serão utilizados
+              </FormDescription>
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="avaliacao"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Avaliação</FormLabel>
+              <FormControl>
+                <Textarea 
+                  {...field} 
+                  placeholder="Descreva os critérios e instrumentos de avaliação..."
+                  rows={4}
+                />
+              </FormControl>
+              <FormDescription>
+                Como o aprendizado será avaliado
+              </FormDescription>
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="bibliografia_basica"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Bibliografia Básica</FormLabel>
+              <FormControl>
+                <Textarea 
+                  {...field} 
+                  placeholder="Liste as referências bibliográficas básicas..."
+                  rows={3}
+                />
+              </FormControl>
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="bibliografia_complementar"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Bibliografia Complementar</FormLabel>
+              <FormControl>
+                <Textarea 
+                  {...field} 
+                  placeholder="Liste as referências bibliográficas complementares..."
+                  rows={3}
+                />
+              </FormControl>
+            </FormItem>
+          )}
+        />
+      </div>
+    </Form>
+  );
+};
