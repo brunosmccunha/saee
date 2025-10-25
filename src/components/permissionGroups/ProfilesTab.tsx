@@ -33,6 +33,7 @@ const ProfilesTab: React.FC<ProfilesTabProps> = ({
   const [profileToDelete, setProfileToDelete] = useState<Profile | null>(null);
   const [isMultiSelectMode, setIsMultiSelectMode] = useState(false);
   const [selectedProfileIds, setSelectedProfileIds] = useState<string[]>([]);
+  const [showMultiDeleteDialog, setShowMultiDeleteDialog] = useState(false);
   const { isAdmin } = useAdministracaoGeralAdmin();
 
   const handleDeleteClick = (profile: Profile, e: React.MouseEvent) => {
@@ -98,7 +99,7 @@ const ProfilesTab: React.FC<ProfilesTabProps> = ({
               </Button>
               {selectedProfileIds.length > 0 && (
                 <Button
-                  onClick={handleDeleteMultiple}
+                  onClick={() => setShowMultiDeleteDialog(true)}
                   variant="destructive"
                   size="sm"
                 >
@@ -230,6 +231,29 @@ const ProfilesTab: React.FC<ProfilesTabProps> = ({
               className="bg-destructive hover:bg-destructive/90"
             >
               Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={showMultiDeleteDialog} onOpenChange={setShowMultiDeleteDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar exclusão múltipla</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir {selectedProfileIds.length} {selectedProfileIds.length === 1 ? 'perfil' : 'perfis'}? Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={() => {
+                handleDeleteMultiple();
+                setShowMultiDeleteDialog(false);
+              }}
+              className="bg-destructive hover:bg-destructive/90"
+            >
+              Excluir {selectedProfileIds.length} {selectedProfileIds.length === 1 ? 'Perfil' : 'Perfis'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

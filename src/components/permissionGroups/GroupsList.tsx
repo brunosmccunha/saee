@@ -33,6 +33,7 @@ const GroupsList: React.FC<GroupsListProps> = ({
   const [groupToDelete, setGroupToDelete] = useState<Group | null>(null);
   const [isMultiSelectMode, setIsMultiSelectMode] = useState(false);
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([]);
+  const [showMultiDeleteDialog, setShowMultiDeleteDialog] = useState(false);
   const isMobile = useIsMobile();
 
   const handleDeleteClick = (group: Group) => {
@@ -114,7 +115,7 @@ const GroupsList: React.FC<GroupsListProps> = ({
                 <Button
                   variant="destructive"
                   size="sm"
-                  onClick={handleDeleteSelected}
+                  onClick={() => setShowMultiDeleteDialog(true)}
                   disabled={!canDeleteSelected}
                 >
                   <Trash className="mr-2 h-4 w-4" />
@@ -205,6 +206,29 @@ const GroupsList: React.FC<GroupsListProps> = ({
               className={`bg-destructive hover:bg-destructive/90 ${isMobile ? 'w-full' : ''}`}
             >
               Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={showMultiDeleteDialog} onOpenChange={setShowMultiDeleteDialog}>
+        <AlertDialogContent className={isMobile ? 'w-[90vw] max-w-[90vw]' : ''}>
+          <AlertDialogHeader>
+            <AlertDialogTitle className={isMobile ? 'text-base' : ''}>Confirmar exclusão múltipla</AlertDialogTitle>
+            <AlertDialogDescription className={isMobile ? 'text-sm' : ''}>
+              Tem certeza que deseja excluir {selectedGroupIds.length} {selectedGroupIds.length === 1 ? 'grupo' : 'grupos'}? Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className={isMobile ? 'flex-col space-y-2' : ''}>
+            <AlertDialogCancel className={isMobile ? 'w-full' : ''}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={() => {
+                handleDeleteSelected();
+                setShowMultiDeleteDialog(false);
+              }}
+              className={`bg-destructive hover:bg-destructive/90 ${isMobile ? 'w-full' : ''}`}
+            >
+              Excluir {selectedGroupIds.length} {selectedGroupIds.length === 1 ? 'Grupo' : 'Grupos'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
