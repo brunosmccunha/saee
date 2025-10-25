@@ -107,6 +107,11 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
               <Badge className={getStatusColor(pei.status)}>
                 {pei.status}
               </Badge>
+              {rais.length > 0 && rais.some(r => r.status !== 'Finalizado') && (
+                <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-200 text-xs">
+                  {rais.filter(r => r.status !== 'Finalizado').length} RAI(s) pendente(s)
+                </Badge>
+              )}
             </div>
           </div>
           <div className="flex gap-2">

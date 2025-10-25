@@ -21,13 +21,13 @@ export const useRAIs = () => {
           pei_discipline:pei_disciplines(
             id,
             discipline:disciplines(id, name),
-            pei:peis(
+              pei:peis(
               id,
               paee:paees(
                 student_id,
                 student:users!paees_student_id_fkey(id, name)
               ),
-              course_period:course_periods(
+              course_period:course_periods!peis_course_period_id_fkey(
                 period_number,
                 period_type,
                 course:courses(name)

@@ -34,35 +34,44 @@ const PEAModules: React.FC = () => {
     const fetchPEIInfo = async () => {
       if (!pea_id) return;
 
-      const { data: peaData } = await supabase
+      const { data: peaData, error: peaError } = await supabase
         .from('peas')
         .select('id, pei_discipline_id')
         .eq('id', pea_id)
-        .single();
+        .maybeSingle();
 
-      if (!peaData?.pei_discipline_id) return;
+      if (peaError || !peaData?.pei_discipline_id) {
+        console.error('Erro ao buscar PEA:', peaError);
+        return;
+      }
 
-      const { data: peiDisciplineData } = await supabase
+      const { data: peiDisciplineData, error: peiDisciplineError } = await supabase
         .from('pei_disciplines')
         .select('id, pei_id')
         .eq('id', peaData.pei_discipline_id)
-        .single();
+        .maybeSingle();
 
-      if (!peiDisciplineData?.pei_id) return;
+      if (peiDisciplineError || !peiDisciplineData?.pei_id) {
+        console.error('Erro ao buscar PEI Discipline:', peiDisciplineError);
+        return;
+      }
 
-      const { data: peiData } = await supabase
+      const { data: peiData, error: peiError } = await supabase
         .from('peis')
         .select('id, turno, school_semester, paee_id, course_period_id')
         .eq('id', peiDisciplineData.pei_id)
-        .single();
+        .maybeSingle();
 
-      if (!peiData) return;
+      if (peiError || !peiData) {
+        console.error('Erro ao buscar PEI:', peiError);
+        return;
+      }
 
       const { data: studentData } = await supabase
         .from('paees')
         .select('student:users!paees_student_id_fkey(id, name, identifier)')
         .eq('id', peiData.paee_id)
-        .single();
+        .maybeSingle();
 
       const { data: coursePeriodData } = await supabase
         .from('course_periods')
@@ -70,19 +79,20 @@ const PEAModules: React.FC = () => {
         .eq('id', peiData.course_period_id)
         .maybeSingle();
 
-      if (peiData) {
-        setPeiId(peiData.id);
-        setPaeeId(peiData.paee_id);
-        setStudentInfo({
-          studentName: (studentData as any)?.student?.name || 'N/A',
-          studentIdentifier: (studentData as any)?.student?.identifier || 'N/A',
-          courseName: (coursePeriodData as any)?.course?.name || 'N/A',
-          periodNumber: coursePeriodData?.period_number,
-          periodType: coursePeriodData?.period_type as 'year' | 'period',
-          turno: peiData.turno,
-          schoolSemester: peiData.school_semester
-        });
-      }
+      setPeiId(peiData.id);
+      setPaeeId(peiData.paee_id);
+      console.log('✅ PAEE ID capturado:', peiData.paee_id);
+      console.log('✅ PEI ID capturado:', peiData.id);
+      
+      setStudentInfo({
+        studentName: (studentData as any)?.student?.name || 'N/A',
+        studentIdentifier: (studentData as any)?.student?.identifier || 'N/A',
+        courseName: (coursePeriodData as any)?.course?.name || 'N/A',
+        periodNumber: coursePeriodData?.period_number,
+        periodType: coursePeriodData?.period_type as 'year' | 'period',
+        turno: peiData.turno,
+        schoolSemester: peiData.school_semester
+      });
     };
 
     fetchPEIInfo();
@@ -119,6 +129,14 @@ const PEAModules: React.FC = () => {
         // SEMPRE voltar para detalhes do PAEE após conclusão
         if (paeeId) {
           navigate(`/paee-peis/${paeeId}`);
+        } else {
+          console.error('❌ PAEE ID não encontrado');
+          toast({
+            title: "Erro de navegação",
+            description: "Não foi possível retornar aos detalhes do PAEE.",
+            variant: "destructive"
+          });
+          navigate(-1);
         }
         return;
       }
