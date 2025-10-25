@@ -60,7 +60,7 @@ const RAIModules: React.FC = () => {
         .from('peis')
         .select('id, turno, school_semester, paee_id, course_period_id')
         .eq('id', peiDisciplineData.pei_id)
-        .single();
+        .maybeSingle();
 
       if (!peiData) return;
 
@@ -68,7 +68,7 @@ const RAIModules: React.FC = () => {
         .from('paees')
         .select('student:users!paees_student_id_fkey(id, name, identifier)')
         .eq('id', peiData.paee_id)
-        .single();
+        .maybeSingle();
 
       const { data: coursePeriodData } = await supabase
         .from('course_periods')

@@ -106,35 +106,27 @@ const PEAModules: React.FC = () => {
           .maybeSingle();
         
         if (!existingRai) {
-          // Criar RAI automaticamente
+          // Criar RAI automaticamente (mas não navegar para ele)
           const newRai = await createRAI(pea_id);
           if (newRai) {
             toast({
-              title: "PEA concluído e RAI criado",
-              description: "Você será redirecionado para preencher o RAI."
+              title: "PEA concluído com sucesso",
+              description: "O RAI foi criado e estará disponível para preenchimento após o prazo definido."
             });
-            navigate(`/rai-modules/${newRai.id}`);
-            return;
           }
-        } else {
-          // RAI já existe, navegar para ele
-          toast({
-            title: "PEA concluído com sucesso",
-            description: "RAI já existe. Redirecionando..."
-          });
-          navigate(`/rai-modules/${existingRai.id}`);
-          return;
         }
+        
+        // SEMPRE voltar para detalhes do PAEE após conclusão
+        if (paeeId) {
+          navigate(`/paee-peis/${paeeId}`);
+        }
+        return;
       }
       
       toast({
         title: completed ? "PEA concluído com sucesso" : "Dados salvos",
         description: completed ? "O PEA foi marcado como concluído." : "Suas alterações foram salvas automaticamente."
       });
-      
-      if (completed && paeeId) {
-        navigate(`/paee-peis/${paeeId}`);
-      }
     }
   };
 

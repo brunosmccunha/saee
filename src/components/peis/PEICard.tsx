@@ -187,11 +187,29 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
                             <span className="text-xs text-muted-foreground">
                               Prof: {discipline.pea.teacher.name}
                             </span>
-                            {discipline.pea.status === 'Finalizado' && !rais.find(r => r.pea_id === discipline.pea.id) && (
-                              <Badge className="bg-yellow-500/10 text-yellow-700 border-yellow-500/20 text-xs">
-                                RAI Pendente
-                              </Badge>
-                            )}
+                            {discipline.pea.status === 'Finalizado' && (() => {
+                              const rai = rais.find(r => r.pea_id === discipline.pea.id);
+                              if (rai && rai.status !== 'Finalizado') {
+                                const prazoVencido = rai.prazo_conclusao && new Date(rai.prazo_conclusao) < new Date();
+                                return (
+                                  <Badge variant={prazoVencido ? "destructive" : "outline"} className={prazoVencido ? "text-xs" : "bg-yellow-50 text-yellow-700 border-yellow-200 text-xs"}>
+                                    {prazoVencido ? "RAI Atrasado" : "RAI Pendente"}
+                                  </Badge>
+                                );
+                              } else if (rai && rai.status === 'Finalizado') {
+                                return (
+                                  <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200 text-xs">
+                                    RAI Concluído
+                                  </Badge>
+                                );
+                              } else if (!rai) {
+                                return (
+                                  <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-200 text-xs">
+                                    RAI Pendente
+                                  </Badge>
+                                );
+                              }
+                            })()}
                           </div>
                         ) : (
                           <p className="text-xs text-muted-foreground mt-1">

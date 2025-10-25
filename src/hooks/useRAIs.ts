@@ -11,34 +11,32 @@ export const useRAIs = () => {
   const fetchRAIs = useCallback(async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
-        .from('rais')
-        .select(`
-          *,
-          pea:peas(
+    const { data, error } = await supabase
+      .from('rais')
+      .select(`
+        *,
+        pea:peas(
+          id,
+          teacher:users!peas_teacher_id_fkey(id, name, email),
+          pei_discipline:pei_disciplines(
             id,
-            teacher:users!peas_teacher_id_fkey(id, name, email),
-            pei_discipline:pei_disciplines(
+            discipline:disciplines(id, name),
+            pei:peis(
               id,
-              discipline:disciplines(id, name, code),
-              pei:peis(
-                id,
-                paee:paees(
-                  student_id,
-                  student:users!paees_student_id_fkey(id, name)
-                ),
-                course_semester:course_semesters(
-                  semester,
-                  course_year:course_years(
-                    year,
-                    course:courses(name)
-                  )
-                )
+              paee:paees(
+                student_id,
+                student:users!paees_student_id_fkey(id, name)
+              ),
+              course_period:course_periods(
+                period_number,
+                period_type,
+                course:courses(name)
               )
             )
           )
-        `)
-        .order('created_at', { ascending: false });
+        )
+      `)
+      .order('created_at', { ascending: false });
       
       if (error) throw error;
 
