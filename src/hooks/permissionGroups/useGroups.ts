@@ -169,8 +169,24 @@ export const useGroups = (): UseGroupsReturn => {
         throw fetchError;
       }
       
-      // Verificar se o grupo está protegido
-      if (group?.is_protected) {
+      // Verificar se usuário é admin da Administração Geral
+      const { data: { user } } = await supabase.auth.getUser();
+      const { data: isAdminGeral } = await supabase.rpc('is_administracao_geral_admin', {
+        user_email: user?.email || ''
+      });
+      
+      // Se o grupo é "Administração Geral", não pode ser excluído (nem mesmo por admins)
+      if (group?.name === 'Administração Geral') {
+        toast({
+          variant: "destructive",
+          title: "Grupo protegido",
+          description: `O grupo "Administração Geral" não pode ser excluído`,
+        });
+        return false;
+      }
+      
+      // Se o grupo está protegido E o usuário NÃO é admin da Administração Geral, bloquear
+      if (group?.is_protected && !isAdminGeral) {
         toast({
           variant: "destructive",
           title: "Grupo protegido",
@@ -229,6 +245,12 @@ export const useGroups = (): UseGroupsReturn => {
   // Delete multiple groups
   const deleteMultipleGroups = async (groupIds: string[]) => {
     try {
+      // Verificar se usuário é admin da Administração Geral
+      const { data: { user } } = await supabase.auth.getUser();
+      const { data: isAdminGeral } = await supabase.rpc('is_administracao_geral_admin', {
+        user_email: user?.email || ''
+      });
+      
       // Buscar informações dos grupos
       const { data: groups, error: fetchError } = await supabase
         .from('groups')
@@ -237,16 +259,42 @@ export const useGroups = (): UseGroupsReturn => {
       
       if (fetchError) throw fetchError;
       
-      // Separar grupos protegidos dos deletáveis
-      const protectedGroups = groups?.filter(g => g.is_protected) || [];
-      const deletableIds = groups?.filter(g => !g.is_protected).map(g => g.id) || [];
+      // Sempre bloquear exclusão do grupo "Administração Geral"
+      const adminGeralGroup = groups?.find(g => g.name === 'Administração Geral');
+      if (adminGeralGroup) {
+        toast({
+          variant: "destructive",
+          title: "Grupo protegido",
+          description: `O grupo "Administração Geral" não pode ser excluído`,
+        });
+      }
       
-      // Notificar sobre grupos protegidos
-      if (protectedGroups.length > 0) {
+      // Filtrar grupos deletáveis
+      const deletableIds = groups
+        ?.filter(g => {
+          // Nunca deletar "Administração Geral"
+          if (g.name === 'Administração Geral') return false;
+          
+          // Se é admin da Administração Geral, pode deletar qualquer outro grupo
+          if (isAdminGeral) return true;
+          
+          // Se não é admin, só pode deletar grupos não protegidos
+          return !g.is_protected;
+        })
+        .map(g => g.id) || [];
+      
+      // Grupos bloqueados (protegidos + não admin)
+      const blockedGroups = groups?.filter(g => 
+        g.name === 'Administração Geral' || 
+        (g.is_protected && !isAdminGeral)
+      ) || [];
+      
+      // Notificar sobre grupos bloqueados
+      if (blockedGroups.length > 0) {
         toast({
           variant: "destructive",
           title: "Grupos protegidos",
-          description: `${protectedGroups.length} grupo(s) não podem ser excluídos: ${protectedGroups.map(g => g.name).join(', ')}`,
+          description: `${blockedGroups.length} grupo(s) não podem ser excluídos: ${blockedGroups.map(g => g.name).join(', ')}`,
         });
       }
       
