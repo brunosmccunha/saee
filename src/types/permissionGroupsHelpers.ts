@@ -6,8 +6,10 @@ export interface UseGroupsReturn {
   loading: boolean;
   fetchGroups: () => Promise<void>;
   createGroup: (name: string) => Promise<Group | null>;
+  createMultipleGroups: (groupNames: string[]) => Promise<boolean>;
   updateGroup: (id: string, name: string) => Promise<Group | null>;
   deleteGroup: (id: string) => Promise<boolean>;
+  deleteMultipleGroups: (groupIds: string[]) => Promise<boolean>;
 }
 
 export interface UseProfilesReturn {

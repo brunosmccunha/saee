@@ -100,6 +100,27 @@ export const useProfiles = (): UseProfilesReturn => {
   const updateProfile = async (id: string, name: string, groupId: string, profileType: 'student' | 'staff') => {
     try {
       console.log('Atualizando perfil:', id, name, 'tipo:', profileType);
+      
+      // Get profile info
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('is_system_profile, name')
+        .eq('id', id)
+        .single();
+      
+      if (profile?.is_system_profile) {
+        const isAdminGeralAdmin = await checkIsAdministracaoGeralAdmin();
+        
+        if (!isAdminGeralAdmin) {
+          toast({
+            variant: "destructive",
+            title: "Perfil protegido",
+            description: `O perfil "${profile.name}" só pode ser editado por administradores da Administração Geral`,
+          });
+          return null;
+        }
+      }
+      
       const { data, error } = await supabase
         .from('profiles')
         .update({ name, profile_type: profileType, updated_at: new Date().toISOString() })
@@ -129,10 +150,42 @@ export const useProfiles = (): UseProfilesReturn => {
     }
   };
 
+  // Check if is admin from Administração Geral
+  const checkIsAdministracaoGeralAdmin = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user?.email) return false;
+    
+    const { data } = await supabase.rpc('is_administracao_geral_admin', {
+      user_email: user.email
+    });
+    
+    return data || false;
+  };
+
   // Delete a profile
   const deleteProfile = async (id: string) => {
     try {
       console.log('Excluindo perfil:', id);
+      
+      // Get profile info
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('is_system_profile, name, group_id')
+        .eq('id', id)
+        .single();
+      
+      if (profile?.is_system_profile) {
+        const isAdminGeralAdmin = await checkIsAdministracaoGeralAdmin();
+        
+        if (!isAdminGeralAdmin) {
+          toast({
+            variant: "destructive",
+            title: "Perfil protegido",
+            description: `O perfil "${profile.name}" só pode ser excluído por administradores da Administração Geral`,
+          });
+          return { success: false, groupId: null };
+        }
+      }
       
       // Check if profile has users
       const { data: users, error: checkError } = await supabase
@@ -154,19 +207,7 @@ export const useProfiles = (): UseProfilesReturn => {
         return { success: false, groupId: null };
       }
         
-      // Get group ID before deleting
-      const { data: profileData, error: profileError } = await supabase
-        .from('profiles')
-        .select('group_id')
-        .eq('id', id)
-        .single();
-        
-      if (profileError) {
-        console.error('Erro ao buscar informações do perfil:', profileError);
-        throw profileError;
-      }
-        
-      const groupId = profileData.group_id;
+      const groupId = profile?.group_id || null;
 
       // Delete permissions first
       const { error: permError } = await supabase
@@ -199,7 +240,9 @@ export const useProfiles = (): UseProfilesReturn => {
         setSelectedProfile(null);
       }
         
-      await fetchProfiles(groupId);
+      if (groupId) {
+        await fetchProfiles(groupId);
+      }
       return { success: true, groupId };
     } catch (error: any) {
       toast({

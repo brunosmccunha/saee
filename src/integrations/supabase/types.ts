@@ -222,18 +222,21 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          is_protected: boolean | null
           name: string
           updated_at: string
         }
         Insert: {
           created_at?: string
           id?: string
+          is_protected?: boolean | null
           name: string
           updated_at?: string
         }
         Update: {
           created_at?: string
           id?: string
+          is_protected?: boolean | null
           name?: string
           updated_at?: string
         }
@@ -661,6 +664,7 @@ export type Database = {
           created_at: string
           group_id: string
           id: string
+          is_system_profile: boolean | null
           name: string
           profile_type: Database["public"]["Enums"]["profile_type"]
           updated_at: string
@@ -669,6 +673,7 @@ export type Database = {
           created_at?: string
           group_id: string
           id?: string
+          is_system_profile?: boolean | null
           name: string
           profile_type?: Database["public"]["Enums"]["profile_type"]
           updated_at?: string
@@ -677,6 +682,7 @@ export type Database = {
           created_at?: string
           group_id?: string
           id?: string
+          is_system_profile?: boolean | null
           name?: string
           profile_type?: Database["public"]["Enums"]["profile_type"]
           updated_at?: string
@@ -1008,6 +1014,10 @@ export type Database = {
       }
       get_user_active_bond: { Args: { user_email: string }; Returns: string }
       get_user_group_id: { Args: { user_email: string }; Returns: string }
+      is_administracao_geral_admin: {
+        Args: { user_email: string }
+        Returns: boolean
+      }
       is_global_admin: { Args: { user_email: string }; Returns: boolean }
       is_group_admin: {
         Args: { target_group_id: string; user_email: string }

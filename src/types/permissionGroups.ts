@@ -35,6 +35,7 @@ export const MENU_PERMISSIONS: Record<string, PermissionType> = {
 export interface Group {
   id: string;
   name: string;
+  is_protected: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -44,6 +45,7 @@ export interface Profile {
   group_id: string;
   name: string;
   profile_type: 'student' | 'staff';
+  is_system_profile: boolean;
   created_at: string;
   updated_at: string;
   permissions?: Permission[];
@@ -57,6 +59,15 @@ export interface Permission {
   created_at: string;
 }
 
+export interface StudentBondInfo {
+  bondId: string;
+  identifier: string;
+  courseId: string;
+  courseName: string;
+  turno: string;
+  active: boolean;
+}
+
 export interface UserProfile {
   id: string;
   user_id: string;
@@ -67,5 +78,7 @@ export interface UserProfile {
     name: string;
     identifier: string;
     email: string;
+    type: string;
   };
+  studentBonds?: StudentBondInfo[];
 }
