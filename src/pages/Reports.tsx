@@ -262,116 +262,116 @@ const Reports: React.FC = () => {
               </Button>
             </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Selecionar Documento</CardTitle>
-            <CardDescription>
-              Escolha o tipo de documento e selecione qual deseja exportar
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="document-type">Tipo de Documento</Label>
-              <Select value={reportType} onValueChange={(value: any) => setReportType(value)}>
-                <SelectTrigger id="document-type">
-                  <SelectValue placeholder="Selecione o tipo" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="paees">PAEE - Plano de Atendimento Educacional Especializado</SelectItem>
-                  <SelectItem value="peis">PEI - Plano Educacional Individualizado</SelectItem>
-                  <SelectItem value="peas">PEA - Plano de Ensino Adaptado</SelectItem>
-                  <SelectItem value="rais">RAI - Relatório de Avaliação Individual</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="document-select">Selecionar Documento</Label>
-              <Select value={selectedId} onValueChange={setSelectedId}>
-                <SelectTrigger id="document-select">
-                  <SelectValue placeholder="Selecione um documento" />
-                </SelectTrigger>
-                <SelectContent>
-                  {getDocumentList().map((doc: any) => (
-                    <SelectItem key={doc.id} value={doc.id}>
-                      {getDocumentLabel(doc)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </CardContent>
-        </Card>
-
-        {documentData && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Pré-visualização do Documento</CardTitle>
-              <CardDescription>
-                Dados que serão incluídos na exportação
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div className="border rounded-md p-4">
-                  <h3 className="font-semibold mb-2">Informações Básicas</h3>
-                  <div className="space-y-1 text-sm">
-                    {reportType === 'paees' && (
-                      <>
-                        <p><strong>Estudante:</strong> {documentData.student?.name}</p>
-                        <p><strong>Identificador:</strong> {documentData.student?.identifier}</p>
-                        <p><strong>Status:</strong> {documentData.status}</p>
-                        <p><strong>Módulos preenchidos:</strong> {documentData.modules?.length || 0}</p>
-                      </>
-                    )}
-                    
-                    {reportType === 'peis' && (
-                      <>
-                        <p><strong>Estudante:</strong> {documentData.paee?.student?.name}</p>
-                        <p><strong>Curso:</strong> {documentData.course_period?.course?.name}</p>
-                        <p><strong>Período:</strong> {documentData.course_period?.period_number}º {documentData.course_period?.period_type === 'year' ? 'Ano' : 'Período'}</p>
-                        <p><strong>Ano Letivo:</strong> {documentData.school_year}</p>
-                        <p><strong>Status:</strong> {documentData.status}</p>
-                        <p><strong>Módulos preenchidos:</strong> {documentData.modules?.length || 0}</p>
-                        <p><strong>Disciplinas:</strong> {documentData.disciplines?.length || 0}</p>
-                      </>
-                    )}
-                    
-                    {reportType === 'peas' && (
-                      <>
-                        <p><strong>Disciplina:</strong> {documentData.pei_discipline?.discipline?.name}</p>
-                        <p><strong>Docente:</strong> {documentData.teacher?.name}</p>
-                        <p><strong>Estudante:</strong> {documentData.pei_discipline?.pei?.paee?.student?.name}</p>
-                        <p><strong>Status:</strong> {documentData.status}</p>
-                        <p><strong>Módulos preenchidos:</strong> {documentData.modules?.length || 0}</p>
-                      </>
-                    )}
-                    
-                    {reportType === 'rais' && (
-                      <>
-                        <p><strong>Disciplina:</strong> {documentData.pea?.pei_discipline?.discipline?.name}</p>
-                        <p><strong>Docente:</strong> {documentData.pea?.teacher?.name}</p>
-                        <p><strong>Estudante:</strong> {documentData.pea?.pei_discipline?.pei?.paee?.student?.name}</p>
-                        <p><strong>Status:</strong> {documentData.status}</p>
-                        <p><strong>Módulos preenchidos:</strong> {documentData.modules?.length || 0}</p>
-                      </>
-                    )}
-                  </div>
+            <Card>
+              <CardHeader>
+                <CardTitle>Selecionar Estudante</CardTitle>
+                <CardDescription>
+                  Escolha o tipo de documento do estudante que deseja exportar
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="document-type">Tipo de Documento</Label>
+                  <Select value={reportType} onValueChange={(value: any) => setReportType(value)}>
+                    <SelectTrigger id="document-type">
+                      <SelectValue placeholder="Selecione o tipo" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="paees">PAEE - Plano de Atendimento Educacional Especializado</SelectItem>
+                      <SelectItem value="peis">PEI - Plano Educacional Individualizado</SelectItem>
+                      <SelectItem value="peas">PEA - Plano de Ensino Adaptado</SelectItem>
+                      <SelectItem value="rais">RAI - Relatório de Avaliação Individual</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
-                
-                <div className="flex items-center justify-between p-4 bg-muted rounded-md">
-                  <div>
-                    <p className="font-medium">Pronto para exportar</p>
-                    <p className="text-sm text-muted-foreground">
-                      Clique no botão "Exportar para PDF" para gerar o documento
-                    </p>
-                  </div>
-                  <FileDown className="h-8 w-8 text-muted-foreground" />
+
+                <div className="space-y-2">
+                  <Label htmlFor="document-select">Selecionar Estudante</Label>
+                  <Select value={selectedId} onValueChange={setSelectedId}>
+                    <SelectTrigger id="document-select">
+                      <SelectValue placeholder="Selecione um estudante" />
+                </SelectTrigger>
+                    <SelectContent>
+                      {getDocumentList().map((doc: any) => (
+                        <SelectItem key={doc.id} value={doc.id}>
+                          {getDocumentLabel(doc)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-        )}
+              </CardContent>
+            </Card>
+
+            {documentData && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Pré-visualização do Documento</CardTitle>
+                  <CardDescription>
+                    Dados que serão incluídos na exportação
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    <div className="border rounded-md p-4">
+                      <h3 className="font-semibold mb-2">Informações Básicas</h3>
+                      <div className="space-y-1 text-sm">
+                        {reportType === 'paees' && (
+                          <>
+                            <p><strong>Estudante:</strong> {documentData.student?.name}</p>
+                            <p><strong>Identificador:</strong> {documentData.student?.identifier}</p>
+                            <p><strong>Status:</strong> {documentData.status}</p>
+                            <p><strong>Módulos preenchidos:</strong> {documentData.modules?.length || 0}</p>
+                          </>
+                        )}
+                        
+                        {reportType === 'peis' && (
+                          <>
+                            <p><strong>Estudante:</strong> {documentData.paee?.student?.name}</p>
+                            <p><strong>Curso:</strong> {documentData.course_period?.course?.name}</p>
+                            <p><strong>Período:</strong> {documentData.course_period?.period_number}º {documentData.course_period?.period_type === 'year' ? 'Ano' : 'Período'}</p>
+                            <p><strong>Ano Letivo:</strong> {documentData.school_year}</p>
+                            <p><strong>Status:</strong> {documentData.status}</p>
+                            <p><strong>Módulos preenchidos:</strong> {documentData.modules?.length || 0}</p>
+                            <p><strong>Disciplinas:</strong> {documentData.disciplines?.length || 0}</p>
+                          </>
+                        )}
+                        
+                        {reportType === 'peas' && (
+                          <>
+                            <p><strong>Disciplina:</strong> {documentData.pei_discipline?.discipline?.name}</p>
+                            <p><strong>Docente:</strong> {documentData.teacher?.name}</p>
+                            <p><strong>Estudante:</strong> {documentData.pei_discipline?.pei?.paee?.student?.name}</p>
+                            <p><strong>Status:</strong> {documentData.status}</p>
+                            <p><strong>Módulos preenchidos:</strong> {documentData.modules?.length || 0}</p>
+                          </>
+                        )}
+                        
+                        {reportType === 'rais' && (
+                          <>
+                            <p><strong>Disciplina:</strong> {documentData.pea?.pei_discipline?.discipline?.name}</p>
+                            <p><strong>Docente:</strong> {documentData.pea?.teacher?.name}</p>
+                            <p><strong>Estudante:</strong> {documentData.pea?.pei_discipline?.pei?.paee?.student?.name}</p>
+                            <p><strong>Status:</strong> {documentData.status}</p>
+                            <p><strong>Módulos preenchidos:</strong> {documentData.modules?.length || 0}</p>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center justify-between p-4 bg-muted rounded-md">
+                      <div>
+                        <p className="font-medium">Pronto para exportar</p>
+                        <p className="text-sm text-muted-foreground">
+                          Clique no botão "Exportar para PDF" para gerar o documento
+                        </p>
+                      </div>
+                      <FileDown className="h-8 w-8 text-muted-foreground" />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
           </TabsContent>
 
           <TabsContent value="stats" className="space-y-6">
