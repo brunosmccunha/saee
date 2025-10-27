@@ -56,6 +56,24 @@ export const usePEAModule = (peaId: string) => {
 
       if (error) throw error;
 
+      // Registrar no histórico de edições
+      const { error: historyError } = await supabase
+        .from('module_edit_history')
+        .insert({
+          module_type: 'pea',
+          module_id: data.id,
+          editor_id: userRecord?.id,
+          fields_edited: {
+            completed: completed,
+            fields_count: Object.keys(moduleData).length
+          }
+        });
+
+      if (historyError) {
+        console.warn('Erro ao registrar histórico:', historyError);
+        // Não bloquear o salvamento se histórico falhar
+      }
+
       toast({
         title: "Módulo salvo com sucesso"
       });

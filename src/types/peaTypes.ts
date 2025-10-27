@@ -63,3 +63,13 @@ export interface PEAModuleData {
   bibliografia_basica?: string;
   bibliografia_complementar?: string;
 }
+
+export interface ModuleEditHistory {
+  id: string;
+  module_type: 'pea' | 'rai';
+  module_id: string;
+  editor_id: string;
+  edited_at: string;
+  fields_edited: Record<string, any>;
+  created_at: string;
+}

@@ -332,6 +332,44 @@ export type Database = {
         }
         Relationships: []
       }
+      module_edit_history: {
+        Row: {
+          created_at: string | null
+          edited_at: string | null
+          editor_id: string
+          fields_edited: Json | null
+          id: string
+          module_id: string
+          module_type: string
+        }
+        Insert: {
+          created_at?: string | null
+          edited_at?: string | null
+          editor_id: string
+          fields_edited?: Json | null
+          id?: string
+          module_id: string
+          module_type: string
+        }
+        Update: {
+          created_at?: string | null
+          edited_at?: string | null
+          editor_id?: string
+          fields_edited?: Json | null
+          id?: string
+          module_id?: string
+          module_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "module_edit_history_editor_id_fkey"
+            columns: ["editor_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       paee_modules: {
         Row: {
           completed: boolean

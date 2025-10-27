@@ -56,6 +56,23 @@ export const useRAIModule = (raiId: string) => {
 
       if (error) throw error;
 
+      // Registrar no histórico de edições
+      const { error: historyError } = await supabase
+        .from('module_edit_history')
+        .insert({
+          module_type: 'rai',
+          module_id: data.id,
+          editor_id: userRecord?.id,
+          fields_edited: {
+            completed: completed,
+            fields_count: Object.keys(moduleData).length
+          }
+        });
+
+      if (historyError) {
+        console.warn('Erro ao registrar histórico:', historyError);
+      }
+
       toast({
         title: "Módulo salvo com sucesso"
       });

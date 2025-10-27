@@ -16,6 +16,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { StudentInfoHeader } from '@/components/peis/modules/StudentInfoHeader';
 import { StickyModuleHeader } from '@/components/peis/modules/StickyModuleHeader';
 import { CommentsSection } from '@/components/peis/modules/CommentsSection';
+import { ModuleContributors } from '@/components/peis/modules/ModuleContributors';
 import { useRAIs } from '@/hooks/useRAIs';
 
 const PEAModules: React.FC = () => {
@@ -217,6 +218,8 @@ const PEAModules: React.FC = () => {
           </div>
 
           {studentInfo && <StudentInfoHeader {...studentInfo} />}
+
+          <ModuleContributors moduleType="pea" moduleId={module?.id} />
 
           <Card>
             <CardContent className="p-6">

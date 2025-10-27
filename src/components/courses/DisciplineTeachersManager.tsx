@@ -3,7 +3,8 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Trash2, Power, PowerOff } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Plus, Trash2, Power, PowerOff, AlertCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -282,6 +283,28 @@ const DisciplineTeachersManager: React.FC<DisciplineTeachersManagerProps> = ({
 
   return (
     <div className="space-y-4">
+      {teachers.length === 0 && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Disciplina sem Docente</AlertTitle>
+          <AlertDescription>
+            Esta disciplina não possui docentes cadastrados. É obrigatório ter pelo menos 
+            1 docente (titular ou substituto) ativo para permitir a criação de PEAs e RAIs.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {teachers.filter(t => t.active).length === 0 && teachers.length > 0 && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Todos os Docentes Estão Inativos</AlertTitle>
+          <AlertDescription>
+            Esta disciplina possui docentes cadastrados, mas todos estão inativos. 
+            Ative pelo menos 1 docente para permitir a criação de PEAs e RAIs.
+          </AlertDescription>
+        </Alert>
+      )}
+
       <Card>
         <CardHeader>
           <CardTitle className="text-lg">Adicionar Docente - {disciplineName}</CardTitle>

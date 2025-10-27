@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { ChevronDown, ChevronRight, FileText, BookOpen, Plus, Eye, Pencil, Trash2, ClipboardCheck } from 'lucide-react';
 import { usePEIDisciplines } from '@/hooks/usePEIDisciplines';
 import { useNavigate } from 'react-router-dom';
@@ -189,7 +190,7 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
                       </div>
                       
                       <div className="flex gap-2">
-                        {discipline.pea && (
+                        {discipline.pea ? (
                           <>
                             <Button
                               variant="outline"
@@ -199,14 +200,29 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
                               <Eye className="h-3 w-3 mr-1" />
                               Ver PEA
                             </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => navigate(`/pea-modules/${discipline.pea.id}`)}
-                            >
-                              <Pencil className="h-3 w-3 mr-1" />
-                              Editar
-                            </Button>
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={!discipline.discipline.teachers?.some(t => t.active)}
+                                    onClick={() => navigate(`/pea-modules/${discipline.pea.id}`)}
+                                  >
+                                    <Pencil className="h-3 w-3 mr-1" />
+                                    Editar
+                                  </Button>
+                                </TooltipTrigger>
+                                {!discipline.discipline.teachers?.some(t => t.active) && (
+                                  <TooltipContent>
+                                    <p className="text-xs">
+                                      Disciplina sem docente ativo.<br />
+                                      Adicione um docente para editar.
+                                    </p>
+                                  </TooltipContent>
+                                )}
+                              </Tooltip>
+                            </TooltipProvider>
                             {rais.find(r => r.pea_id === discipline.pea.id) && (
                               <>
                                 <Button
@@ -220,20 +236,58 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
                                   <Eye className="h-3 w-3 mr-1" />
                                   Ver RAI
                                 </Button>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => {
-                                    const rai = rais.find(r => r.pea_id === discipline.pea.id);
-                                    if (rai) navigate(`/rai-modules/${rai.id}`);
-                                  }}
-                                >
-                                  <Pencil className="h-3 w-3 mr-1" />
-                                  Editar
-                                </Button>
+                                <TooltipProvider>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <Button
+                                        variant="outline"
+                                        size="sm"
+                                        disabled={!discipline.discipline.teachers?.some(t => t.active)}
+                                        onClick={() => {
+                                          const rai = rais.find(r => r.pea_id === discipline.pea.id);
+                                          if (rai) navigate(`/rai-modules/${rai.id}`);
+                                        }}
+                                      >
+                                        <Pencil className="h-3 w-3 mr-1" />
+                                        Editar
+                                      </Button>
+                                    </TooltipTrigger>
+                                    {!discipline.discipline.teachers?.some(t => t.active) && (
+                                      <TooltipContent>
+                                        <p className="text-xs">
+                                          Disciplina sem docente ativo.<br />
+                                          Adicione um docente para editar.
+                                        </p>
+                                      </TooltipContent>
+                                    )}
+                                  </Tooltip>
+                                </TooltipProvider>
                               </>
                             )}
                           </>
+                        ) : (
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={!discipline.discipline.teachers?.some(t => t.active)}
+                                >
+                                  <Plus className="h-3 w-3 mr-1" />
+                                  Criar PEA
+                                </Button>
+                              </TooltipTrigger>
+                              {!discipline.discipline.teachers?.some(t => t.active) && (
+                                <TooltipContent>
+                                  <p className="text-xs">
+                                    Disciplina sem docente ativo.<br />
+                                    Adicione um docente antes de criar o PEA.
+                                  </p>
+                                </TooltipContent>
+                              )}
+                            </Tooltip>
+                          </TooltipProvider>
                         )}
                       </div>
                     </div>

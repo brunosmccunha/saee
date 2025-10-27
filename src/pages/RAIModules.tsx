@@ -16,6 +16,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { StudentInfoHeader } from '@/components/peis/modules/StudentInfoHeader';
 import { StickyModuleHeader } from '@/components/peis/modules/StickyModuleHeader';
 import { CommentsSection } from '@/components/peis/modules/CommentsSection';
+import { ModuleContributors } from '@/components/peis/modules/ModuleContributors';
 
 const RAIModules: React.FC = () => {
   const { rai_id } = useParams<{ rai_id: string }>();
@@ -218,6 +219,8 @@ const RAIModules: React.FC = () => {
           </div>
 
           {studentInfo && <StudentInfoHeader {...studentInfo} />}
+
+          <ModuleContributors moduleType="rai" moduleId={module?.id} />
 
           <Card>
             <CardContent className="p-6">

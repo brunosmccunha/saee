@@ -11,6 +11,15 @@ export interface PEIDiscipline {
   discipline: {
     id: string;
     name: string;
+    teachers?: Array<{
+      id: string;
+      user_id: string;
+      active: boolean;
+      user: {
+        id: string;
+        name: string;
+      };
+    }>;
   };
   pea?: {
     id: string;
@@ -45,7 +54,16 @@ export const usePEIDisciplines = (peiId?: string) => {
           discipline_id,
           needs_adaptation,
           created_at,
-          discipline:disciplines(id, name)
+          discipline:disciplines(
+            id, 
+            name,
+            teachers:user_disciplines(
+              id,
+              user_id,
+              active,
+              user:users(id, name)
+            )
+          )
         `)
         .eq('pei_id', peiId)
         .order('created_at', { ascending: true });
