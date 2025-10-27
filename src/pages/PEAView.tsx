@@ -81,11 +81,7 @@ const PEAView: React.FC = () => {
   }, [pea_id]);
 
   const handleBack = () => {
-    if (paeeId) {
-      navigate(`/paees/${paeeId}/peis`);
-    } else {
-      navigate(-1);
-    }
+    navigate(-1);
   };
 
   if (loading) {

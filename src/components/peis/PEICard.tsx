@@ -83,18 +83,18 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
             <Button
               variant="outline"
               size="sm"
-              onClick={() => onEdit?.(pei.id)}
+              onClick={() => onViewModules?.(pei.id)}
             >
-              <Pencil className="h-4 w-4 mr-1" />
-              Editar
+              <Eye className="h-4 w-4 mr-1" />
+              Visualizar
             </Button>
             <Button
               variant="outline"
               size="sm"
-              onClick={() => onViewModules?.(pei.id)}
+              onClick={() => onEdit?.(pei.id)}
             >
-              <Eye className="h-4 w-4 mr-1" />
-              Módulos
+              <Pencil className="h-4 w-4 mr-1" />
+              Editar
             </Button>
             <Button
               variant="outline"
@@ -194,23 +194,44 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => navigate(`/pea-modules/${discipline.pea.id}`)}
+                              onClick={() => navigate(`/pea-view/${discipline.pea.id}`)}
                             >
                               <Eye className="h-3 w-3 mr-1" />
-                              PEA
+                              Ver PEA
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => navigate(`/pea-modules/${discipline.pea.id}`)}
+                            >
+                              <Pencil className="h-3 w-3 mr-1" />
+                              Editar
                             </Button>
                             {rais.find(r => r.pea_id === discipline.pea.id) && (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => {
-                                  const rai = rais.find(r => r.pea_id === discipline.pea.id);
-                                  if (rai) navigate(`/rai-modules/${rai.id}`);
-                                }}
-                              >
-                                <ClipboardCheck className="h-3 w-3 mr-1" />
-                                RAI
-                              </Button>
+                              <>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => {
+                                    const rai = rais.find(r => r.pea_id === discipline.pea.id);
+                                    if (rai) navigate(`/rai-view/${rai.id}`);
+                                  }}
+                                >
+                                  <Eye className="h-3 w-3 mr-1" />
+                                  Ver RAI
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => {
+                                    const rai = rais.find(r => r.pea_id === discipline.pea.id);
+                                    if (rai) navigate(`/rai-modules/${rai.id}`);
+                                  }}
+                                >
+                                  <Pencil className="h-3 w-3 mr-1" />
+                                  Editar
+                                </Button>
+                              </>
                             )}
                           </>
                         )}

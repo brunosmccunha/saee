@@ -90,11 +90,7 @@ const RAIView: React.FC = () => {
   }, [rai_id]);
 
   const handleBack = () => {
-    if (paeeId) {
-      navigate(`/paee-peis/${paeeId}`);
-    } else {
-      navigate(-1);
-    }
+    navigate(-1);
   };
 
   if (loading) {

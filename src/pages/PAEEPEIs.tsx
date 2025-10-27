@@ -4,7 +4,7 @@ import MainLayout from '@/components/layout/MainLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, BookOpen } from 'lucide-react';
+import { ArrowLeft, Eye, Pencil } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 
 const PAEEPEIs: React.FC = () => {
@@ -44,8 +44,12 @@ const PAEEPEIs: React.FC = () => {
         .from('peis')
         .select(`
           *,
-          discipline:disciplines(name),
-          teacher:users!peis_teacher_id_fkey(name)
+          course_period:course_periods(
+            period_number,
+            period_type,
+            course:courses(name)
+          ),
+          coordinator:users!peis_coordinator_id_fkey(name)
         `)
         .eq('paee_id', paee_id);
 
@@ -64,7 +68,7 @@ const PAEEPEIs: React.FC = () => {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => navigate('/peis')}
+            onClick={() => navigate(-1)}
           >
             <ArrowLeft className="h-4 w-4" />
           </Button>
@@ -82,10 +86,13 @@ const PAEEPEIs: React.FC = () => {
               <CardHeader>
                 <CardTitle className="text-lg flex items-start justify-between">
                   <div>
-                    <p>{pei.discipline?.name}</p>
+                    <p>{pei.course_period?.course?.name}</p>
+                    <p className="text-sm text-muted-foreground font-normal">
+                      {pei.course_period?.period_number}º {pei.course_period?.period_type === 'year' ? 'Ano' : 'Período'} · {pei.turno} · {pei.school_semester}
+                    </p>
                   </div>
                   <Badge variant={
-                    pei.status === 'Concluído' ? 'default' :
+                    pei.status === 'Finalizado' ? 'default' :
                     pei.status === 'Em elaboração' ? 'secondary' :
                     'outline'
                   }>
@@ -95,17 +102,27 @@ const PAEEPEIs: React.FC = () => {
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="text-sm">
-                  <p className="text-muted-foreground">Docente</p>
-                  <p className="font-medium">{pei.teacher?.name || 'Não atribuído'}</p>
+                  <p className="text-muted-foreground">Coordenador</p>
+                  <p className="font-medium">{pei.coordinator?.name || 'Não atribuído'}</p>
                 </div>
 
-                <Button
-                  className="w-full"
-                  onClick={() => navigate(`/peis/${pei.id}`)}
-                >
-                  <BookOpen className="mr-2 h-4 w-4" />
-                  Acessar Módulos
-                </Button>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    className="flex-1"
+                    onClick={() => navigate(`/pei-view/${pei.id}`)}
+                  >
+                    <Eye className="mr-2 h-4 w-4" />
+                    Visualizar
+                  </Button>
+                  <Button
+                    className="flex-1"
+                    onClick={() => navigate(`/pei-modules/${pei.id}`)}
+                  >
+                    <Pencil className="mr-2 h-4 w-4" />
+                    Editar
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           ))}
