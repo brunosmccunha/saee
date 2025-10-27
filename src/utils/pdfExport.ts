@@ -1,0 +1,485 @@
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+
+export const exportPAEEToPDF = async (paeeData: any) => {
+  const doc = new jsPDF();
+  
+  // Header
+  doc.setFontSize(18);
+  doc.setFont('helvetica', 'bold');
+  doc.text('PAEE - Plano de Atendimento Educacional Especializado', 14, 20);
+  
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  doc.text(`Data de geração: ${new Date().toLocaleDateString('pt-BR')}`, 14, 28);
+  
+  // Student info
+  doc.setFontSize(12);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Dados do Estudante', 14, 38);
+  
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  let yPos = 45;
+  
+  if (paeeData.student) {
+    doc.text(`Nome: ${paeeData.student.name}`, 14, yPos);
+    yPos += 6;
+    doc.text(`Identificador: ${paeeData.student.identifier}`, 14, yPos);
+    yPos += 6;
+  }
+  
+  doc.text(`Status: ${paeeData.status}`, 14, yPos);
+  yPos += 6;
+  doc.text(`Criado em: ${new Date(paeeData.created_at).toLocaleDateString('pt-BR')}`, 14, yPos);
+  yPos += 10;
+  
+  // Modules
+  if (paeeData.modules && paeeData.modules.length > 0) {
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Módulos Preenchidos', 14, yPos);
+    yPos += 8;
+    
+    paeeData.modules.forEach((module: any, index: number) => {
+      if (yPos > 270) {
+        doc.addPage();
+        yPos = 20;
+      }
+      
+      doc.setFontSize(11);
+      doc.setFont('helvetica', 'bold');
+      doc.text(`Módulo ${module.module_number}`, 14, yPos);
+      yPos += 6;
+      
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'normal');
+      
+      const moduleData = module.module_data || {};
+      Object.entries(moduleData).forEach(([key, value]) => {
+        if (yPos > 270) {
+          doc.addPage();
+          yPos = 20;
+        }
+        
+        const formattedKey = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+        const text = `${formattedKey}: ${Array.isArray(value) ? value.join(', ') : value}`;
+        const splitText = doc.splitTextToSize(text, 180);
+        doc.text(splitText, 14, yPos);
+        yPos += splitText.length * 5;
+      });
+      
+      yPos += 4;
+    });
+  }
+  
+  doc.save(`PAEE_${paeeData.student?.name || 'documento'}_${Date.now()}.pdf`);
+};
+
+export const exportPEIToPDF = async (peiData: any) => {
+  const doc = new jsPDF();
+  
+  // Header
+  doc.setFontSize(18);
+  doc.setFont('helvetica', 'bold');
+  doc.text('PEI - Plano Educacional Individualizado', 14, 20);
+  
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  doc.text(`Data de geração: ${new Date().toLocaleDateString('pt-BR')}`, 14, 28);
+  
+  let yPos = 38;
+  
+  // PEI info
+  doc.setFontSize(12);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Informações do PEI', 14, yPos);
+  yPos += 8;
+  
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  
+  if (peiData.paee?.student) {
+    doc.text(`Estudante: ${peiData.paee.student.name}`, 14, yPos);
+    yPos += 6;
+  }
+  
+  if (peiData.course_period?.course) {
+    doc.text(`Curso: ${peiData.course_period.course.name}`, 14, yPos);
+    yPos += 6;
+    doc.text(`Período: ${peiData.course_period.period_number}º ${peiData.course_period.period_type === 'year' ? 'Ano' : 'Período'}`, 14, yPos);
+    yPos += 6;
+  }
+  
+  doc.text(`Ano Letivo: ${peiData.school_year}`, 14, yPos);
+  yPos += 6;
+  doc.text(`Semestre: ${peiData.school_semester}`, 14, yPos);
+  yPos += 6;
+  doc.text(`Status: ${peiData.status}`, 14, yPos);
+  yPos += 10;
+  
+  // Modules
+  if (peiData.modules && peiData.modules.length > 0) {
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Módulos do PEI', 14, yPos);
+    yPos += 8;
+    
+    peiData.modules.forEach((module: any) => {
+      if (yPos > 270) {
+        doc.addPage();
+        yPos = 20;
+      }
+      
+      doc.setFontSize(11);
+      doc.setFont('helvetica', 'bold');
+      doc.text(`Módulo ${module.module_number}`, 14, yPos);
+      yPos += 6;
+      
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'normal');
+      
+      const moduleData = module.module_data || {};
+      Object.entries(moduleData).forEach(([key, value]) => {
+        if (yPos > 270) {
+          doc.addPage();
+          yPos = 20;
+        }
+        
+        const formattedKey = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+        const text = `${formattedKey}: ${Array.isArray(value) ? value.join(', ') : value}`;
+        const splitText = doc.splitTextToSize(text, 180);
+        doc.text(splitText, 14, yPos);
+        yPos += splitText.length * 5;
+      });
+      
+      yPos += 4;
+    });
+  }
+  
+  // Disciplines
+  if (peiData.disciplines && peiData.disciplines.length > 0) {
+    if (yPos > 240) {
+      doc.addPage();
+      yPos = 20;
+    }
+    
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Disciplinas', 14, yPos);
+    yPos += 8;
+    
+    const disciplineData = peiData.disciplines.map((d: any) => [
+      d.discipline?.name || 'N/A',
+      d.needs_adaptation ? 'Sim' : 'Não',
+      d.justification || '-'
+    ]);
+    
+    autoTable(doc, {
+      startY: yPos,
+      head: [['Disciplina', 'Necessita Adaptação', 'Justificativa']],
+      body: disciplineData,
+      styles: { fontSize: 9 },
+      headStyles: { fillColor: [15, 130, 69] }
+    });
+  }
+  
+  doc.save(`PEI_${peiData.paee?.student?.name || 'documento'}_${Date.now()}.pdf`);
+};
+
+export const exportPEAToPDF = async (peaData: any) => {
+  const doc = new jsPDF();
+  
+  // Header
+  doc.setFontSize(18);
+  doc.setFont('helvetica', 'bold');
+  doc.text('PEA - Plano de Ensino Adaptado', 14, 20);
+  
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  doc.text(`Data de geração: ${new Date().toLocaleDateString('pt-BR')}`, 14, 28);
+  
+  let yPos = 38;
+  
+  // PEA info
+  doc.setFontSize(12);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Informações do PEA', 14, yPos);
+  yPos += 8;
+  
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  
+  if (peaData.pei_discipline?.discipline) {
+    doc.text(`Disciplina: ${peaData.pei_discipline.discipline.name}`, 14, yPos);
+    yPos += 6;
+  }
+  
+  if (peaData.teacher) {
+    doc.text(`Docente: ${peaData.teacher.name}`, 14, yPos);
+    yPos += 6;
+  }
+  
+  if (peaData.pei_discipline?.pei?.paee?.student) {
+    doc.text(`Estudante: ${peaData.pei_discipline.pei.paee.student.name}`, 14, yPos);
+    yPos += 6;
+  }
+  
+  doc.text(`Status: ${peaData.status}`, 14, yPos);
+  yPos += 6;
+  
+  if (peaData.periodicidade_avaliacao) {
+    doc.text(`Periodicidade de Avaliação: ${peaData.periodicidade_avaliacao}`, 14, yPos);
+    yPos += 6;
+  }
+  
+  if (peaData.prazo_conclusao) {
+    doc.text(`Prazo de Conclusão: ${new Date(peaData.prazo_conclusao).toLocaleDateString('pt-BR')}`, 14, yPos);
+    yPos += 6;
+  }
+  
+  yPos += 6;
+  
+  // Modules
+  if (peaData.modules && peaData.modules.length > 0) {
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Conteúdo do PEA', 14, yPos);
+    yPos += 8;
+    
+    peaData.modules.forEach((module: any) => {
+      const moduleData = module.module_data || {};
+      
+      if (moduleData.objetivo_geral) {
+        if (yPos > 260) {
+          doc.addPage();
+          yPos = 20;
+        }
+        doc.setFontSize(11);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Objetivo Geral:', 14, yPos);
+        yPos += 6;
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'normal');
+        const text = doc.splitTextToSize(moduleData.objetivo_geral, 180);
+        doc.text(text, 14, yPos);
+        yPos += text.length * 5 + 4;
+      }
+      
+      if (moduleData.objetivos_especificos) {
+        if (yPos > 260) {
+          doc.addPage();
+          yPos = 20;
+        }
+        doc.setFontSize(11);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Objetivos Específicos:', 14, yPos);
+        yPos += 6;
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'normal');
+        const text = doc.splitTextToSize(moduleData.objetivos_especificos, 180);
+        doc.text(text, 14, yPos);
+        yPos += text.length * 5 + 4;
+      }
+      
+      if (moduleData.conteudos_programaticos) {
+        if (yPos > 260) {
+          doc.addPage();
+          yPos = 20;
+        }
+        doc.setFontSize(11);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Conteúdos Programáticos:', 14, yPos);
+        yPos += 6;
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'normal');
+        const text = doc.splitTextToSize(moduleData.conteudos_programaticos, 180);
+        doc.text(text, 14, yPos);
+        yPos += text.length * 5 + 4;
+      }
+      
+      if (moduleData.metodologia) {
+        if (yPos > 260) {
+          doc.addPage();
+          yPos = 20;
+        }
+        doc.setFontSize(11);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Metodologia:', 14, yPos);
+        yPos += 6;
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'normal');
+        const text = doc.splitTextToSize(moduleData.metodologia, 180);
+        doc.text(text, 14, yPos);
+        yPos += text.length * 5 + 4;
+      }
+      
+      if (moduleData.avaliacao) {
+        if (yPos > 260) {
+          doc.addPage();
+          yPos = 20;
+        }
+        doc.setFontSize(11);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Avaliação:', 14, yPos);
+        yPos += 6;
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'normal');
+        const text = doc.splitTextToSize(moduleData.avaliacao, 180);
+        doc.text(text, 14, yPos);
+        yPos += text.length * 5 + 4;
+      }
+    });
+  }
+  
+  doc.save(`PEA_${peaData.pei_discipline?.discipline?.name || 'documento'}_${Date.now()}.pdf`);
+};
+
+export const exportRAIToPDF = async (raiData: any) => {
+  const doc = new jsPDF();
+  
+  // Header
+  doc.setFontSize(18);
+  doc.setFont('helvetica', 'bold');
+  doc.text('RAI - Relatório de Avaliação Individual', 14, 20);
+  
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  doc.text(`Data de geração: ${new Date().toLocaleDateString('pt-BR')}`, 14, 28);
+  
+  let yPos = 38;
+  
+  // RAI info
+  doc.setFontSize(12);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Informações do RAI', 14, yPos);
+  yPos += 8;
+  
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  
+  if (raiData.pea?.pei_discipline?.discipline) {
+    doc.text(`Disciplina: ${raiData.pea.pei_discipline.discipline.name}`, 14, yPos);
+    yPos += 6;
+  }
+  
+  if (raiData.pea?.teacher) {
+    doc.text(`Docente: ${raiData.pea.teacher.name}`, 14, yPos);
+    yPos += 6;
+  }
+  
+  if (raiData.pea?.pei_discipline?.pei?.paee?.student) {
+    doc.text(`Estudante: ${raiData.pea.pei_discipline.pei.paee.student.name}`, 14, yPos);
+    yPos += 6;
+  }
+  
+  doc.text(`Status: ${raiData.status}`, 14, yPos);
+  yPos += 6;
+  
+  if (raiData.periodicidade_avaliacao) {
+    doc.text(`Periodicidade: ${raiData.periodicidade_avaliacao}`, 14, yPos);
+    yPos += 6;
+  }
+  
+  yPos += 6;
+  
+  // Modules
+  if (raiData.modules && raiData.modules.length > 0) {
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Avaliação', 14, yPos);
+    yPos += 8;
+    
+    raiData.modules.forEach((module: any) => {
+      const moduleData = module.module_data || {};
+      
+      if (moduleData.relacionamento) {
+        if (yPos > 260) {
+          doc.addPage();
+          yPos = 20;
+        }
+        doc.setFontSize(11);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Relacionamento:', 14, yPos);
+        yPos += 6;
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'normal');
+        const text = Array.isArray(moduleData.relacionamento) 
+          ? moduleData.relacionamento.join(', ') 
+          : moduleData.relacionamento;
+        const splitText = doc.splitTextToSize(text, 180);
+        doc.text(splitText, 14, yPos);
+        yPos += splitText.length * 5 + 4;
+      }
+      
+      if (moduleData.habilidades_cognitivas) {
+        if (yPos > 260) {
+          doc.addPage();
+          yPos = 20;
+        }
+        doc.setFontSize(11);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Habilidades Cognitivas:', 14, yPos);
+        yPos += 6;
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'normal');
+        const text = Array.isArray(moduleData.habilidades_cognitivas) 
+          ? moduleData.habilidades_cognitivas.join(', ') 
+          : moduleData.habilidades_cognitivas;
+        const splitText = doc.splitTextToSize(text, 180);
+        doc.text(splitText, 14, yPos);
+        yPos += splitText.length * 5 + 4;
+      }
+      
+      if (moduleData.avancos_gerais) {
+        if (yPos > 260) {
+          doc.addPage();
+          yPos = 20;
+        }
+        doc.setFontSize(11);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Avanços Gerais:', 14, yPos);
+        yPos += 6;
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'normal');
+        const text = doc.splitTextToSize(moduleData.avancos_gerais, 180);
+        doc.text(text, 14, yPos);
+        yPos += text.length * 5 + 4;
+      }
+      
+      if (moduleData.dificuldades_aprendizagem) {
+        if (yPos > 260) {
+          doc.addPage();
+          yPos = 20;
+        }
+        doc.setFontSize(11);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Dificuldades de Aprendizagem:', 14, yPos);
+        yPos += 6;
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'normal');
+        const text = doc.splitTextToSize(moduleData.dificuldades_aprendizagem, 180);
+        doc.text(text, 14, yPos);
+        yPos += text.length * 5 + 4;
+      }
+      
+      if (moduleData.parecer) {
+        if (yPos > 260) {
+          doc.addPage();
+          yPos = 20;
+        }
+        doc.setFontSize(11);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Parecer:', 14, yPos);
+        yPos += 6;
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'normal');
+        const text = doc.splitTextToSize(moduleData.parecer, 180);
+        doc.text(text, 14, yPos);
+        yPos += text.length * 5 + 4;
+      }
+    });
+  }
+  
+  doc.save(`RAI_${raiData.pea?.pei_discipline?.discipline?.name || 'documento'}_${Date.now()}.pdf`);
+};
