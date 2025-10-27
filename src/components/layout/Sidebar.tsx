@@ -11,6 +11,7 @@ import {
   BellRing,
   Settings,
   ShieldCheck,
+  HelpCircle,
   X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -34,6 +35,7 @@ const navItems = [
   { href: '/cursos', label: 'Cursos', icon: BookOpen },
   { href: '/relatorios', label: 'Relatórios', icon: FileText },
   { href: '/demandas', label: 'Demandas', icon: BellRing },
+  { href: '/ajuda', label: 'Ajuda', icon: HelpCircle },
   { href: '/configuracoes', label: 'Configurações', icon: Settings }
 ];
 

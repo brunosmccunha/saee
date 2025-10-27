@@ -25,6 +25,7 @@ import Reports from "./pages/Reports";
 import Demands from "./pages/Demands";
 import Settings from "./pages/Settings";
 import Profile from "./pages/Profile";
+import Help from "./pages/Help";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 
 
@@ -56,6 +57,7 @@ const App = () => (
       <Route path="/modulos-pei" element={<ProtectedRoute><PEIModules /></ProtectedRoute>} />
       <Route path="/relatorios" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
       <Route path="/demandas" element={<ProtectedRoute><Demands /></ProtectedRoute>} />
+      <Route path="/ajuda" element={<ProtectedRoute><Help /></ProtectedRoute>} />
       <Route path="/configuracoes" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
       <Route path="/perfil" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
       
