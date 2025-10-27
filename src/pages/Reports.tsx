@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { FileDown, Download, BarChart3, History } from 'lucide-react';
+import { StudentDocumentSelector } from '@/components/reports/StudentDocumentSelector';
 import { useToast } from '@/hooks/use-toast';
 import { usePAEEs } from '@/hooks/usePAEEs';
 import { usePEIs } from '@/hooks/usePEIs';
@@ -287,18 +288,13 @@ const Reports: React.FC = () => {
 
                 <div className="space-y-2">
                   <Label htmlFor="document-select">Selecionar Estudante</Label>
-                  <Select value={selectedId} onValueChange={setSelectedId}>
-                    <SelectTrigger id="document-select">
-                      <SelectValue placeholder="Selecione um estudante" />
-                </SelectTrigger>
-                    <SelectContent>
-                      {getDocumentList().map((doc: any) => (
-                        <SelectItem key={doc.id} value={doc.id}>
-                          {getDocumentLabel(doc)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <StudentDocumentSelector
+                    documents={getDocumentList()}
+                    reportType={reportType}
+                    selectedId={selectedId}
+                    onSelect={setSelectedId}
+                    getDocumentLabel={getDocumentLabel}
+                  />
                 </div>
               </CardContent>
             </Card>
