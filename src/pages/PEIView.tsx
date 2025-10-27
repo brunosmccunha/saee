@@ -1,0 +1,178 @@
+import React, { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import MainLayout from '@/components/layout/MainLayout';
+import { ModuleSidebar } from '@/components/peis/modules/ModuleSidebar';
+import { ModuleProgress } from '@/components/peis/modules/ModuleProgress';
+import { usePEIModules } from '@/hooks/usePEIModules';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { ArrowLeft, Pencil, Loader2 } from 'lucide-react';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { Module7Form } from '@/components/peis/modules/pei/Module7Form';
+import { Module8Form } from '@/components/peis/modules/pei/Module8Form';
+import { Module9Form } from '@/components/peis/modules/pei/Module9Form';
+import { Module10Form } from '@/components/peis/modules/pei/Module10Form';
+import { Module11Form } from '@/components/peis/modules/pei/Module11Form';
+import { supabase } from '@/integrations/supabase/client';
+import { StudentInfoHeader } from '@/components/peis/modules/StudentInfoHeader';
+import { StickyModuleHeader } from '@/components/peis/modules/StickyModuleHeader';
+import { ReadOnlyFormWrapper } from '@/components/forms/ReadOnlyFormWrapper';
+import { Badge } from '@/components/ui/badge';
+
+const getModuleTitle = (moduleNumber: number): string => {
+  const titles: { [key: number]: string } = {
+    7: 'Etapas para elaboração do PEI',
+    8: 'Componentes curriculares',
+    9: 'Equipe para elaboração',
+    10: 'Caracterização do estudante',
+    11: 'Plano de Ação'
+  };
+  return titles[moduleNumber] || '';
+};
+
+const PEIView: React.FC = () => {
+  const { pei_id } = useParams<{ pei_id: string }>();
+  const navigate = useNavigate();
+  const [currentModule, setCurrentModule] = useState(7);
+  const { modules, loading } = usePEIModules(pei_id!);
+  const isMobile = useIsMobile();
+  const [studentInfo, setStudentInfo] = useState<any>(null);
+
+  useEffect(() => {
+    const fetchStudentInfo = async () => {
+      if (!pei_id) return;
+
+      const { data: peiData } = await supabase
+        .from('peis')
+        .select('id, turno, school_semester, paee_id, course_period_id')
+        .eq('id', pei_id)
+        .single();
+
+      if (!peiData) return;
+
+      const { data: studentData } = await supabase
+        .from('paees')
+        .select('student:users!paees_student_id_fkey(id, name, identifier)')
+        .eq('id', peiData.paee_id)
+        .single();
+
+      const { data: coursePeriodData } = await supabase
+        .from('course_periods')
+        .select('period_number, period_type, course:courses(name)')
+        .eq('id', peiData.course_period_id)
+        .maybeSingle();
+
+      if (peiData) {
+        setStudentInfo({
+          paeeId: peiData.paee_id,
+          studentName: (studentData as any)?.student?.name || 'N/A',
+          studentIdentifier: (studentData as any)?.student?.identifier || 'N/A',
+          courseName: (coursePeriodData as any)?.course?.name || 'N/A',
+          periodNumber: coursePeriodData?.period_number,
+          periodType: coursePeriodData?.period_type as 'year' | 'period',
+          turno: peiData.turno,
+          schoolSemester: peiData.school_semester
+        });
+      }
+    };
+
+    fetchStudentInfo();
+  }, [pei_id]);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [currentModule]);
+
+  const renderModuleContent = () => {
+    const moduleData = modules.find(m => m.module_number === currentModule)?.module_data || {};
+    
+    switch (currentModule) {
+      case 7:
+        return <Module7Form data={moduleData} onSave={() => {}} peiId={pei_id!} />;
+      case 8:
+        return <Module8Form data={moduleData} onSave={() => {}} peiId={pei_id!} />;
+      case 9:
+        return <Module9Form data={moduleData} onSave={() => {}} />;
+      case 10:
+        return <Module10Form data={moduleData} onSave={() => {}} />;
+      case 11:
+        return <Module11Form data={moduleData} onSave={() => {}} />;
+      default:
+        return <div>Módulo não encontrado</div>;
+    }
+  };
+
+  if (loading) {
+    return (
+      <MainLayout>
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+      </MainLayout>
+    );
+  }
+
+  return (
+    <MainLayout>
+      <StickyModuleHeader 
+        moduleNumber={currentModule}
+        moduleTitle={getModuleTitle(currentModule)}
+        saving={false}
+        type="PEI"
+      />
+      <div className="flex gap-6">
+        {!isMobile && (
+          <div className="w-72 shrink-0">
+            <Card>
+              <CardContent className="p-4">
+                <ModuleSidebar
+                  currentModule={currentModule}
+                  onModuleChange={setCurrentModule}
+                  modules={modules}
+                  type="pei"
+                />
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        <div className="flex-1 space-y-4">
+          <div className="flex items-center gap-4">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => navigate(`/paee-peis/${studentInfo?.paeeId}`)}
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+            <div className="flex-1">
+              <div className="flex items-center gap-3">
+                <h1 className="text-2xl font-bold">
+                  Módulo {currentModule}: {getModuleTitle(currentModule)}
+                </h1>
+                <Badge variant="secondary">Visualização</Badge>
+              </div>
+              <p className="text-sm text-muted-foreground">PEI · Modo somente leitura</p>
+            </div>
+            <Button onClick={() => navigate(`/pei-modules/${pei_id}`)}>
+              <Pencil className="h-4 w-4 mr-2" />
+              Editar PEI
+            </Button>
+          </div>
+
+          {studentInfo && <StudentInfoHeader {...studentInfo} />}
+
+          <Card>
+            <CardContent className="p-6">
+              <ReadOnlyFormWrapper isReadOnly={true}>
+                {renderModuleContent()}
+              </ReadOnlyFormWrapper>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </MainLayout>
+  );
+};
+
+export default PEIView;

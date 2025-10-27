@@ -113,7 +113,8 @@ export const Module3Form: React.FC<Module3FormProps> = ({ data, onSave, paeeId }
               id,
               name,
               birth_date,
-              email
+              email,
+              responsible_id
             )
           `)
           .eq('id', paeeId)
@@ -126,6 +127,24 @@ export const Module3Form: React.FC<Module3FormProps> = ({ data, onSave, paeeId }
         if (student?.name) form.setValue('nome_completo', student.name);
         if (student?.birth_date) form.setValue('data_nascimento', student.birth_date);
         if (student?.email) form.setValue('email', student.email);
+
+        // Buscar e pré-preencher dados do responsável se existir
+        if (student?.responsible_id) {
+          const { data: responsibleData } = await supabase
+            .from('users')
+            .select('name, identifier, email, birth_date')
+            .eq('id', student.responsible_id)
+            .maybeSingle();
+
+          if (responsibleData) {
+            form.setValue('nome_responsavel', responsibleData.name || '');
+            form.setValue('cpf_responsavel', responsibleData.identifier || '');
+            form.setValue('email_responsavel', responsibleData.email || '');
+            if (responsibleData.birth_date) {
+              form.setValue('data_nascimento_responsavel', responsibleData.birth_date);
+            }
+          }
+        }
       } catch (error) {
         console.error('Erro ao carregar dados do estudante:', error);
       }

@@ -80,7 +80,7 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
         if (minor && student?.responsible_id) {
           const { data: responsibleData } = await supabase
             .from('users')
-            .select('id, name, identifier')
+            .select('id, name, identifier, email, birth_date')
             .eq('id', student.responsible_id)
             .single();
 
@@ -142,10 +142,12 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
           if (minor && student?.responsible) {
             setAuthorizerName(student.responsible.name);
             form.setValue('nome_autorizador', student.responsible.name);
+            form.setValue('cpf_autorizador', formatCPF(student.responsible.identifier || ''));
             form.setValue('grau_parentesco', 'Responsável');
           } else if (!minor) {
             setAuthorizerName(student?.name || '');
             form.setValue('nome_autorizador', student?.name || '');
+            form.setValue('cpf_autorizador', formatCPF(student?.identifier || ''));
             form.setValue('grau_parentesco', 'Próprio estudante');
           }
         }

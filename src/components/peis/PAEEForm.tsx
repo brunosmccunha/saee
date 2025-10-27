@@ -26,8 +26,10 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { useNavigate } from 'react-router-dom';
-import { Check, ChevronsUpDown } from 'lucide-react';
+import { Check, ChevronsUpDown, AlertCircle, UserCheck, UserX } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 
 interface PAEEFormProps {
   open: boolean;
@@ -43,6 +45,10 @@ interface Student {
   id: string;
   name: string;
   identifier: string;
+  birth_date?: string;
+  responsible_id?: string;
+  canCreatePAEE?: boolean;
+  blockReason?: string;
 }
 
 
@@ -95,6 +101,18 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
     }
   };
 
+  const calculateAge = (birthDate: string | undefined) => {
+    if (!birthDate) return 18;
+    const today = new Date();
+    const birth = new Date(birthDate);
+    let age = today.getFullYear() - birth.getFullYear();
+    const monthDiff = today.getMonth() - birth.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+      age--;
+    }
+    return age;
+  };
+
   const loadStudents = async (groupId: string) => {
     setLoadingStudents(true);
     try {
@@ -105,7 +123,7 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
           user_id,
           identifier,
           user:users!user_bonds_user_id_fkey(
-            id, name
+            id, name, birth_date, responsible_id
           )
         `)
         .eq('type', 'Estudante')
@@ -114,11 +132,23 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
       if (error) throw error;
 
       const studentsData = data
-        ?.map(ub => ({
-          id: ub.user?.id || '',
-          name: ub.user?.name || '',
-          identifier: ub.identifier // Usar o identifier do vínculo de estudante
-        }))
+        ?.map(ub => {
+          const age = calculateAge(ub.user?.birth_date);
+          const isMinor = age < 18;
+          const hasResponsible = !!ub.user?.responsible_id;
+          
+          return {
+            id: ub.user?.id || '',
+            name: ub.user?.name || '',
+            identifier: ub.identifier,
+            birth_date: ub.user?.birth_date,
+            responsible_id: ub.user?.responsible_id,
+            canCreatePAEE: !isMinor || hasResponsible,
+            blockReason: isMinor && !hasResponsible 
+              ? 'Estudante menor de idade sem responsável cadastrado' 
+              : undefined
+          };
+        })
         .filter(student => student.id) || [];
 
       setStudents(studentsData as Student[]);
@@ -143,6 +173,17 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
         variant: "destructive",
         title: "Campos obrigatórios",
         description: "Por favor, preencha todos os campos.",
+      });
+      return;
+    }
+
+    // Validar se o estudante pode ter PAEE criado
+    const student = students.find(s => s.id === selectedStudent);
+    if (student && !student.canCreatePAEE) {
+      toast({
+        variant: "destructive",
+        title: "Não é possível criar PAEE",
+        description: student.blockReason,
       });
       return;
     }
@@ -293,23 +334,47 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
                           student.identifier.toLowerCase().includes(searchValue.toLowerCase())
                         )
                         .map((student) => (
-                          <CommandItem
-                            key={student.id}
-                            value={student.id}
-                            onSelect={() => {
-                              setSelectedStudent(student.id);
-                              setOpenStudentCombobox(false);
-                              setSearchValue('');
-                            }}
-                          >
-                            <Check
-                              className={cn(
-                                "mr-2 h-4 w-4",
-                                selectedStudent === student.id ? "opacity-100" : "opacity-0"
+                          <TooltipProvider key={student.id}>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <CommandItem
+                                  value={student.id}
+                                  onSelect={() => {
+                                    if (student.canCreatePAEE) {
+                                      setSelectedStudent(student.id);
+                                      setOpenStudentCombobox(false);
+                                      setSearchValue('');
+                                    }
+                                  }}
+                                  disabled={!student.canCreatePAEE}
+                                  className={cn(
+                                    !student.canCreatePAEE && "opacity-50 cursor-not-allowed"
+                                  )}
+                                >
+                                  {student.canCreatePAEE ? (
+                                    <UserCheck className="mr-2 h-4 w-4 text-green-600" />
+                                  ) : (
+                                    <UserX className="mr-2 h-4 w-4 text-destructive" />
+                                  )}
+                                  <Check
+                                    className={cn(
+                                      "mr-2 h-4 w-4",
+                                      selectedStudent === student.id ? "opacity-100" : "opacity-0"
+                                    )}
+                                  />
+                                  {student.name} - {student.identifier}
+                                </CommandItem>
+                              </TooltipTrigger>
+                              {!student.canCreatePAEE && (
+                                <TooltipContent>
+                                  <p className="text-sm">{student.blockReason}</p>
+                                  <p className="text-xs text-muted-foreground mt-1">
+                                    Cadastre um responsável na página de Usuários
+                                  </p>
+                                </TooltipContent>
                               )}
-                            />
-                            {student.name} - {student.identifier}
-                          </CommandItem>
+                            </Tooltip>
+                          </TooltipProvider>
                         ))}
                     </CommandGroup>
                   </CommandList>
