@@ -150,7 +150,7 @@ export const useReports = () => {
           name,
           identifier,
           email,
-          peas:peas(
+          peas:peas!peas_teacher_id_fkey(
             id,
             status,
             created_at,

@@ -21,10 +21,7 @@ import { usePEAs } from '@/hooks/usePEAs';
 import { useRAIs } from '@/hooks/useRAIs';
 import { supabase } from '@/integrations/supabase/client';
 import { exportPAEEToPDF, exportPEIToPDF, exportPEAToPDF, exportRAIToPDF } from '@/utils/pdfExport';
-import { StudentCompleteReport } from '@/components/reports/StudentCompleteReport';
-import { CourseReport } from '@/components/reports/CourseReport';
-import { DeadlinesReport } from '@/components/reports/DeadlinesReport';
-import { TeachersReport } from '@/components/reports/TeachersReport';
+import { StatisticsOverview } from '@/components/reports/StatisticsOverview';
 import { AuditLogViewer } from '@/components/audit/AuditLogViewer';
 
 const Reports: React.FC = () => {
@@ -371,12 +368,7 @@ const Reports: React.FC = () => {
           </TabsContent>
 
           <TabsContent value="stats" className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <StudentCompleteReport />
-              <CourseReport />
-              <DeadlinesReport />
-              <TeachersReport />
-            </div>
+            <StatisticsOverview />
           </TabsContent>
 
           <TabsContent value="audit">
