@@ -11,16 +11,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { 
-  Table, 
-  TableBody, 
-  TableCell, 
-  TableHead, 
-  TableHeader, 
-  TableRow 
-} from '@/components/ui/table';
 import { Label } from '@/components/ui/label';
-import { FileDown, Download } from 'lucide-react';
+import { FileDown, Download, BarChart3, History } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { usePAEEs } from '@/hooks/usePAEEs';
 import { usePEIs } from '@/hooks/usePEIs';
@@ -28,6 +20,11 @@ import { usePEAs } from '@/hooks/usePEAs';
 import { useRAIs } from '@/hooks/useRAIs';
 import { supabase } from '@/integrations/supabase/client';
 import { exportPAEEToPDF, exportPEIToPDF, exportPEAToPDF, exportRAIToPDF } from '@/utils/pdfExport';
+import { StudentCompleteReport } from '@/components/reports/StudentCompleteReport';
+import { CourseReport } from '@/components/reports/CourseReport';
+import { DeadlinesReport } from '@/components/reports/DeadlinesReport';
+import { TeachersReport } from '@/components/reports/TeachersReport';
+import { AuditLogViewer } from '@/components/audit/AuditLogViewer';
 
 const Reports: React.FC = () => {
   const [reportType, setReportType] = useState<'paees' | 'peis' | 'peas' | 'rais'>('paees');
@@ -231,21 +228,39 @@ const Reports: React.FC = () => {
   return (
     <MainLayout>
       <div className="space-y-6">
-        <div className="flex justify-between items-center">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">Relatórios e Exportações</h1>
-            <p className="text-muted-foreground">
-              Exporte documentos PAEE, PEI, PEA e RAI para PDF com todos os campos preenchidos.
-            </p>
-          </div>
-          <Button
-            onClick={handleExportPDF}
-            disabled={!documentData || loading}
-          >
-            <Download className="mr-2 h-4 w-4" />
-            Exportar para PDF
-          </Button>
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Relatórios</h1>
+          <p className="text-muted-foreground">
+            Exporte documentos, visualize estatísticas e acesse o histórico de auditoria
+          </p>
         </div>
+
+        <Tabs defaultValue="export" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="export">
+              <FileDown className="h-4 w-4 mr-2" />
+              Exportar Documentos
+            </TabsTrigger>
+            <TabsTrigger value="stats">
+              <BarChart3 className="h-4 w-4 mr-2" />
+              Relatórios Estatísticos
+            </TabsTrigger>
+            <TabsTrigger value="audit">
+              <History className="h-4 w-4 mr-2" />
+              Auditoria
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="export" className="space-y-6">
+            <div className="flex justify-end">
+              <Button
+                onClick={handleExportPDF}
+                disabled={!documentData || loading}
+              >
+                <Download className="mr-2 h-4 w-4" />
+                Exportar para PDF
+              </Button>
+            </div>
 
         <Card>
           <CardHeader>
@@ -357,6 +372,21 @@ const Reports: React.FC = () => {
             </CardContent>
           </Card>
         )}
+          </TabsContent>
+
+          <TabsContent value="stats" className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <StudentCompleteReport />
+              <CourseReport />
+              <DeadlinesReport />
+              <TeachersReport />
+            </div>
+          </TabsContent>
+
+          <TabsContent value="audit">
+            <AuditLogViewer />
+          </TabsContent>
+        </Tabs>
       </div>
     </MainLayout>
   );
