@@ -6,7 +6,8 @@ import { ModuleProgress } from '@/components/peis/modules/ModuleProgress';
 import { usePEIModules } from '@/hooks/usePEIModules';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Pencil, Loader2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Pencil, Loader2, Menu } from 'lucide-react';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Module7Form } from '@/components/peis/modules/pei/Module7Form';
 import { Module8Form } from '@/components/peis/modules/pei/Module8Form';
@@ -169,8 +170,49 @@ const PEIView: React.FC = () => {
               </ReadOnlyFormWrapper>
             </CardContent>
           </Card>
+
+          <div className="flex justify-between">
+            <Button
+              variant="outline"
+              onClick={() => setCurrentModule(Math.max(7, currentModule - 1))}
+              disabled={currentModule === 7}
+            >
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Módulo Anterior
+            </Button>
+
+            <Button
+              onClick={() => setCurrentModule(Math.min(11, currentModule + 1))}
+              disabled={currentModule === 11}
+            >
+              Próximo Módulo
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </Button>
+          </div>
         </div>
       </div>
+
+      {isMobile && (
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button
+              variant="outline"
+              size="icon"
+              className="fixed bottom-4 right-4 z-50"
+            >
+              <Menu className="h-4 w-4" />
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="left">
+            <ModuleSidebar
+              currentModule={currentModule}
+              onModuleChange={setCurrentModule}
+              modules={modules}
+              type="pei"
+            />
+          </SheetContent>
+        </Sheet>
+      )}
     </MainLayout>
   );
 };
