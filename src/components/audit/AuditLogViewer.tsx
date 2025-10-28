@@ -6,16 +6,23 @@ import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { History, Filter, RefreshCw } from 'lucide-react';
-import { useAuditLogs } from '@/hooks/useAuditLogs';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { History, Filter, RefreshCw, Copy, Check } from 'lucide-react';
+import { useAuditLogs, type AuditLog } from '@/hooks/useAuditLogs';
+import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
 export function AuditLogViewer() {
   const { logs, loading, fetchLogs } = useAuditLogs();
+  const { toast } = useToast();
   const [tableName, setTableName] = useState<string>('');
   const [action, setAction] = useState<string>('');
   const [userEmail, setUserEmail] = useState<string>('');
+  const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [copiedField, setCopiedField] = useState<'old' | 'new' | null>(null);
 
   const handleFilter = () => {
     fetchLogs({
@@ -58,6 +65,21 @@ export function AuditLogViewer() {
       'rai_modules': 'Módulos RAI'
     };
     return labels[tableName] || tableName;
+  };
+
+  const handleViewJson = (log: AuditLog) => {
+    setSelectedLog(log);
+    setIsDialogOpen(true);
+  };
+
+  const handleCopyJson = (data: any, field: 'old' | 'new') => {
+    navigator.clipboard.writeText(JSON.stringify(data, null, 2));
+    setCopiedField(field);
+    toast({
+      title: "JSON copiado",
+      description: "Os dados foram copiados para a área de transferência"
+    });
+    setTimeout(() => setCopiedField(null), 2000);
   };
 
   return (
@@ -156,10 +178,7 @@ export function AuditLogViewer() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => {
-                              console.log('Old data:', log.old_data);
-                              console.log('New data:', log.new_data);
-                            }}
+                            onClick={() => handleViewJson(log)}
                           >
                             Ver JSON
                           </Button>
@@ -173,6 +192,87 @@ export function AuditLogViewer() {
           </ScrollArea>
         </CardContent>
       </Card>
+
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[80vh]">
+          <DialogHeader>
+            <DialogTitle>
+              Detalhes da Auditoria - {selectedLog && getTableLabel(selectedLog.table_name)}
+            </DialogTitle>
+            <DialogDescription>
+              {selectedLog && (
+                <>
+                  {selectedLog.action === 'INSERT' ? 'Criação' : 
+                   selectedLog.action === 'UPDATE' ? 'Atualização' : 'Exclusão'} · {' '}
+                  {format(new Date(selectedLog.created_at), "dd/MM/yyyy 'às' HH:mm:ss", { locale: ptBR })} · {' '}
+                  {selectedLog.user_email || 'Sistema'}
+                </>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+
+          <Tabs defaultValue="new" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="new">Dados Novos</TabsTrigger>
+              <TabsTrigger value="old">Dados Anteriores</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="new" className="space-y-2">
+              <div className="flex justify-end">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => selectedLog?.new_data && handleCopyJson(selectedLog.new_data, 'new')}
+                  disabled={!selectedLog?.new_data}
+                >
+                  {copiedField === 'new' ? (
+                    <><Check className="h-4 w-4 mr-2" /> Copiado</>
+                  ) : (
+                    <><Copy className="h-4 w-4 mr-2" /> Copiar JSON</>
+                  )}
+                </Button>
+              </div>
+              <ScrollArea className="h-[400px] w-full rounded-md border">
+                <pre className="p-4 text-sm">
+                  {selectedLog?.new_data 
+                    ? JSON.stringify(selectedLog.new_data, null, 2)
+                    : 'Nenhum dado novo disponível'}
+                </pre>
+              </ScrollArea>
+            </TabsContent>
+
+            <TabsContent value="old" className="space-y-2">
+              <div className="flex justify-end">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => selectedLog?.old_data && handleCopyJson(selectedLog.old_data, 'old')}
+                  disabled={!selectedLog?.old_data}
+                >
+                  {copiedField === 'old' ? (
+                    <><Check className="h-4 w-4 mr-2" /> Copiado</>
+                  ) : (
+                    <><Copy className="h-4 w-4 mr-2" /> Copiar JSON</>
+                  )}
+                </Button>
+              </div>
+              <ScrollArea className="h-[400px] w-full rounded-md border">
+                <pre className="p-4 text-sm">
+                  {selectedLog?.old_data 
+                    ? JSON.stringify(selectedLog.old_data, null, 2)
+                    : 'Nenhum dado anterior disponível (registro foi criado)'}
+                </pre>
+              </ScrollArea>
+            </TabsContent>
+          </Tabs>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
+              Fechar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
