@@ -39,10 +39,8 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
   const [showPEIForm, setShowPEIForm] = useState(false);
   const [creatingPEI, setCreatingPEI] = useState(false);
   const [selectedBondId, setSelectedBondId] = useState<string>('');
-  const [coursePeriodId, setCoursePeriodId] = useState<string>('');
   const [schoolSemester, setSchoolSemester] = useState<string>('');
   const [studentBonds, setStudentBonds] = useState<any[]>([]);
-  const [coursePeriods, setCoursePeriods] = useState<any[]>([]);
   const [deletingPEIId, setDeletingPEIId] = useState<string | null>(null);
   const { peis, loading: peisLoading, fetchPEIs, deletePEI } = usePEIs(open ? paeeId : undefined);
   const { toast } = useToast();
@@ -73,37 +71,12 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
     }
   };
 
-  const fetchCoursePeriods = async (courseId: string) => {
-    try {
-      const { data, error } = await supabase
-        .from('course_periods')
-        .select('id, period_number, period_type')
-        .eq('course_id', courseId)
-        .eq('active', true)
-        .order('period_number');
-      
-      if (!error && data) {
-        setCoursePeriods(data);
-      }
-    } catch (error) {
-      console.error('Error fetching course periods:', error);
-    }
-  };
 
   const handleCreatePEI = async () => {
     if (!selectedBondId) {
       toast({
         title: "Erro",
         description: "Selecione a matrícula do estudante",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    if (!coursePeriodId) {
-      toast({
-        title: "Erro",
-        description: "Selecione o período/ano atual do estudante",
         variant: "destructive"
       });
       return;
@@ -157,7 +130,6 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
       
       setShowPEIForm(false);
       setSelectedBondId('');
-      setCoursePeriodId('');
       setSchoolSemester('');
       fetchPEIs();
       
@@ -1455,14 +1427,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
                   <Label>Selecione a Matrícula do Estudante *</Label>
                   <Select 
                     value={selectedBondId} 
-                    onValueChange={(value) => {
-                      setSelectedBondId(value);
-                      const bond = studentBonds.find(b => b.id === value);
-                      if (bond?.course?.id) {
-                        fetchCoursePeriods(bond.course.id);
-                      }
-                      setCoursePeriodId('');
-                    }}
+                    onValueChange={setSelectedBondId}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Escolha a matrícula" />
@@ -1477,24 +1442,6 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
                   </Select>
                 </div>
 
-                {selectedBondId && (
-                  <div className="space-y-2">
-                    <Label>Período/Ano Atual do Estudante *</Label>
-                    <Select value={coursePeriodId} onValueChange={setCoursePeriodId}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selecione o período/ano atual" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {coursePeriods.map((period) => (
-                          <SelectItem key={period.id} value={period.id}>
-                            {period.period_number}º {period.period_type === 'year' ? 'Ano' : 'Período'}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
-                
                 <div className="space-y-2">
                   <Label>Semestre Letivo *</Label>
                   <Input
@@ -1507,7 +1454,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
                 <div className="flex gap-2">
                   <Button 
                     onClick={handleCreatePEI}
-                    disabled={creatingPEI || !selectedBondId || !coursePeriodId || !schoolSemester}
+                    disabled={creatingPEI || !selectedBondId || !schoolSemester}
                     size="sm"
                   >
                     {creatingPEI ? (
@@ -1523,7 +1470,6 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
                     onClick={() => {
                       setShowPEIForm(false);
                       setSelectedBondId('');
-                      setCoursePeriodId('');
                       setSchoolSemester('');
                     }}
                     variant="outline"
