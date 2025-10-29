@@ -24,6 +24,7 @@ import { MinorStudentSelector } from './MinorStudentSelector';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { InfoIcon } from 'lucide-react';
 import { UserBondsManager } from './UserBondsManager';
+import { parseISO } from 'date-fns';
 import { Separator } from '@/components/ui/separator';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -85,7 +86,7 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
   const calculateAge = (birthDate: string) => {
     if (!birthDate) return 18;
     const today = new Date();
-    const birth = new Date(birthDate);
+    const birth = parseISO(birthDate);
     let age = today.getFullYear() - birth.getFullYear();
     const monthDiff = today.getMonth() - birth.getMonth();
     if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {

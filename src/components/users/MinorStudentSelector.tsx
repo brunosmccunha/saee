@@ -5,6 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
 import { Search } from 'lucide-react';
+import { parseISO } from 'date-fns';
 
 interface MinorStudentSelectorProps {
   value: string[];
@@ -41,7 +42,7 @@ export const MinorStudentSelector: React.FC<MinorStudentSelectorProps> = ({
         const minors = data
           .map(student => {
             if (!student.birth_date) return null;
-            const birth = new Date(student.birth_date);
+            const birth = parseISO(student.birth_date);
             let age = today.getFullYear() - birth.getFullYear();
             const monthDiff = today.getMonth() - birth.getMonth();
             if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {

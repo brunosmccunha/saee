@@ -9,13 +9,14 @@ import {
 import { Button } from '@/components/ui/button';
 import { User, useUsers } from '@/hooks/useUsers';
 import { UserDisciplinesView } from './UserDisciplinesView';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { pt } from 'date-fns/locale';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { AlertCircle, UserPlus, Users, Unlink } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import { supabase } from '@/integrations/supabase/client';
 
 interface UserDetailsDialogProps {
   open: boolean;
@@ -40,7 +41,7 @@ export const UserDetailsDialog: React.FC<UserDetailsDialogProps> = ({
 
     // Calcular idade
     if (user.birth_date) {
-      const birthDate = new Date(user.birth_date);
+      const birthDate = parseISO(user.birth_date);
       const today = new Date();
       let calculatedAge = today.getFullYear() - birthDate.getFullYear();
       const monthDiff = today.getMonth() - birthDate.getMonth();
@@ -82,9 +83,39 @@ export const UserDetailsDialog: React.FC<UserDetailsDialogProps> = ({
 
   const formatDate = (dateString: string) => {
     try {
-      return format(new Date(dateString), 'dd/MM/yyyy HH:mm', { locale: pt });
+      return format(parseISO(dateString), 'dd/MM/yyyy HH:mm', { locale: pt });
     } catch (e) {
       return dateString;
+    }
+  };
+
+  // Renderizar seção específica por tipo de usuário
+  const renderUserSpecificSection = () => {
+    switch (user.type) {
+      case 'Docente':
+        return (
+          <div className="space-y-3">
+            <h4 className="font-semibold text-lg border-b pb-2">
+              Disciplinas Atribuídas
+            </h4>
+            <UserDisciplinesView user={user} isEditable={false} />
+          </div>
+        );
+      
+      case 'Estudante':
+        return <StudentInfoSection user={user} />;
+      
+      case 'Coordenador':
+        return <CoordinatorInfoSection user={user} />;
+      
+      case 'Administrador':
+        return <AdminInfoSection />;
+      
+      case 'Técnico Administrativo em Educação':
+        return <TAEInfoSection user={user} />;
+      
+      default:
+        return null;
     }
   };
 
@@ -144,7 +175,7 @@ export const UserDetailsDialog: React.FC<UserDetailsDialogProps> = ({
                   <div className="bg-gray-50 p-3 rounded-lg">
                     <span className="block text-sm font-medium text-gray-600 mb-1">Data de Nascimento</span>
                     <span className={`${isMobile ? 'text-sm' : 'text-base'} text-gray-900`}>
-                      {format(new Date(user.birth_date), 'dd/MM/yyyy', { locale: pt })}
+                      {format(parseISO(user.birth_date), 'dd/MM/yyyy', { locale: pt })}
                     </span>
                   </div>
                 )}
@@ -156,10 +187,7 @@ export const UserDetailsDialog: React.FC<UserDetailsDialogProps> = ({
             </div>
 
             <div className="space-y-3">
-              <UserDisciplinesView 
-                user={user} 
-                isEditable={false}
-              />
+              {renderUserSpecificSection()}
             </div>
           </div>
 
@@ -226,5 +254,176 @@ export const UserDetailsDialog: React.FC<UserDetailsDialogProps> = ({
         </div>
       </DialogContent>
     </Dialog>
+  );
+};
+
+// Componentes de seção específica por tipo de usuário
+const StudentInfoSection = ({ user }: { user: User }) => {
+  const [bonds, setBonds] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchStudentBonds = async () => {
+      const { data } = await supabase
+        .from('user_bonds')
+        .select(`
+          *,
+          course:courses(name, nivel, formacao)
+        `)
+        .eq('user_id', user.id)
+        .order('active', { ascending: false });
+      
+      setBonds(data || []);
+      setLoading(false);
+    };
+    
+    fetchStudentBonds();
+  }, [user.id]);
+
+  if (loading) {
+    return <p className="text-sm text-muted-foreground">Carregando vínculos...</p>;
+  }
+
+  return (
+    <div className="space-y-3">
+      <h4 className="font-semibold text-lg border-b pb-2">
+        Informações Acadêmicas
+      </h4>
+      {bonds.length > 0 ? (
+        <div className="space-y-2">
+          {bonds.map(bond => (
+            <Card key={bond.id} className="p-3 bg-muted/50">
+              <div className="space-y-1 text-sm">
+                <p><span className="font-medium">Curso:</span> {bond.course?.name}</p>
+                <p><span className="font-medium">Matrícula:</span> {bond.identifier}</p>
+                {bond.turno && <p><span className="font-medium">Turno:</span> {bond.turno}</p>}
+                <Badge variant={bond.active ? "default" : "secondary"} className="mt-1">
+                  {bond.active ? "Ativo" : "Inativo"}
+                </Badge>
+              </div>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          Nenhum vínculo acadêmico encontrado.
+        </p>
+      )}
+    </div>
+  );
+};
+
+const CoordinatorInfoSection = ({ user }: { user: User }) => {
+  const [courses, setCourses] = useState<Array<{id: string; name: string; nivel: string; formacao: string}>>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchCoordinatedCourses = async () => {
+      try {
+        const { data }: any = await (supabase as any)
+          .from('courses')
+          .select('id, name, nivel, formacao')
+          .eq('coordinator_id', user.id);
+        
+        setCourses(data || []);
+      } catch (error) {
+        console.error('Error fetching courses:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    fetchCoordinatedCourses();
+  }, [user.id]);
+
+  if (loading) {
+    return <p className="text-sm text-muted-foreground">Carregando cursos...</p>;
+  }
+
+  return (
+    <div className="space-y-3">
+      <h4 className="font-semibold text-lg border-b pb-2">
+        Cursos Coordenados
+      </h4>
+      {courses.length > 0 ? (
+        <div className="space-y-2">
+          {courses.map(course => (
+            <Card key={course.id} className="p-3 bg-muted/50">
+              <p className="font-medium">{course.name}</p>
+              <p className="text-sm text-muted-foreground">
+                {course.nivel} - {course.formacao}
+              </p>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          Nenhum curso sob coordenação.
+        </p>
+      )}
+    </div>
+  );
+};
+
+const AdminInfoSection = () => {
+  return (
+    <div className="space-y-3">
+      <h4 className="font-semibold text-lg border-b pb-2">
+        Permissões e Perfis
+      </h4>
+      <Alert className="bg-purple-50 dark:bg-purple-950/20 border-purple-200">
+        <AlertDescription className="text-purple-800 dark:text-purple-200">
+          👤 Este usuário possui privilégios administrativos.
+        </AlertDescription>
+      </Alert>
+    </div>
+  );
+};
+
+const TAEInfoSection = ({ user }: { user: User }) => {
+  const [bonds, setBonds] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchTAEBonds = async () => {
+      const { data } = await supabase
+        .from('user_bonds')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('active', { ascending: false });
+      
+      setBonds(data || []);
+      setLoading(false);
+    };
+    
+    fetchTAEBonds();
+  }, [user.id]);
+
+  if (loading) {
+    return <p className="text-sm text-muted-foreground">Carregando vínculos...</p>;
+  }
+
+  return (
+    <div className="space-y-3">
+      <h4 className="font-semibold text-lg border-b pb-2">
+        Vínculo Funcional
+      </h4>
+      {bonds.length > 0 ? (
+        <div className="space-y-2">
+          {bonds.map(bond => (
+            <Card key={bond.id} className="p-3 bg-muted/50">
+              <p className="text-sm"><span className="font-medium">Matrícula SIAPE:</span> {bond.identifier}</p>
+              <Badge variant={bond.active ? "default" : "secondary"} className="mt-1">
+                {bond.active ? "Ativo" : "Inativo"}
+              </Badge>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          Nenhum vínculo funcional encontrado.
+        </p>
+      )}
+    </div>
   );
 };

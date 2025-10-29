@@ -123,12 +123,14 @@ export const UserDisciplinesView: React.FC<UserDisciplinesViewProps> = ({
     return roleColors[role] || 'bg-gray-100 text-gray-800';
   };
 
-  if (userAssignments.length === 0 && !isEditable) {
-    return (
-      <p className="text-muted-foreground text-sm">
-        Nenhuma disciplina atribuída.
-      </p>
-    );
+  if (userAssignments.length === 0) {
+    if (!isEditable) {
+      return (
+        <p className="text-sm text-muted-foreground">
+          Nenhuma disciplina atribuída no momento.
+        </p>
+      );
+    }
   }
 
   return (
