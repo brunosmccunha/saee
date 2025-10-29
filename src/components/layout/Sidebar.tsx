@@ -81,7 +81,7 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
         {/* Mobile overlay */}
         {!collapsed && (
           <div 
-            className="fixed inset-0 bg-black bg-opacity-50 z-40 md:hidden"
+            className="fixed inset-0 bg-black/50 z-[45] md:hidden"
             onClick={onToggle}
           />
         )}
@@ -89,7 +89,7 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
         {/* Mobile sidebar */}
         <aside 
           className={cn(
-            "h-screen fixed left-0 top-0 bottom-0 flex flex-col bg-white border-r shadow-lg transition-transform duration-300 z-50 w-64 md:hidden",
+            "h-screen fixed left-0 top-0 bottom-0 flex flex-col bg-background border-r shadow-lg transition-transform duration-300 z-50 w-64 md:hidden",
             collapsed ? "-translate-x-full" : "translate-x-0"
           )}
         >

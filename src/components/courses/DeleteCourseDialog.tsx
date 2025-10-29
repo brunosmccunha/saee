@@ -62,19 +62,21 @@ const DeleteCourseDialog = ({
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
+      <AlertDialogContent className="w-[95vw] sm:max-w-lg">
         <AlertDialogHeader>
-          <AlertDialogTitle>{hasDependencies ? 'Desativar Curso' : 'Excluir Curso'}</AlertDialogTitle>
-          <AlertDialogDescription>
+          <AlertDialogTitle className="text-base sm:text-lg">
+            {hasDependencies ? 'Desativar Curso' : 'Excluir Curso'}
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-sm">
             {loading ? 'Verificando dependências...' : getMessage()}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+        <AlertDialogFooter className="flex-col sm:flex-row gap-2">
+          <AlertDialogCancel className="w-full sm:w-auto">Cancelar</AlertDialogCancel>
           <AlertDialogAction 
             onClick={onDelete}
             disabled={loading || hasDependencies === null}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            className="w-full sm:w-auto bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
             {hasDependencies ? 'Desativar' : 'Excluir'}
           </AlertDialogAction>

@@ -66,7 +66,7 @@ export const EditDisciplineDialog: React.FC<EditDisciplineDialogProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={`${isMobile ? 'w-[95vw] max-w-[95vw] max-h-[90vh]' : 'sm:max-w-md'}`}>
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className={isMobile ? 'text-base' : 'text-lg'}>Editar Disciplina</DialogTitle>
         </DialogHeader>
