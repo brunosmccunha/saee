@@ -1,15 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Input } from '@/components/ui/input';
+import { Search } from 'lucide-react';
 
 interface MinorStudentSelectorProps {
   value: string[];
@@ -24,6 +19,7 @@ export const MinorStudentSelector: React.FC<MinorStudentSelectorProps> = ({
 }) => {
   const [minorStudents, setMinorStudents] = useState<Array<{ id: string; name: string; identifier: string; age: number }>>([]);
   const [loading, setLoading] = useState(true);
+  const [studentSearch, setStudentSearch] = useState('');
 
   useEffect(() => {
     fetchMinorStudents();
@@ -79,12 +75,31 @@ export const MinorStudentSelector: React.FC<MinorStudentSelectorProps> = ({
     return <p className="text-sm text-muted-foreground">Nenhum estudante menor de 18 anos cadastrado.</p>;
   }
 
+  const filteredStudents = minorStudents.filter(student =>
+    student.name.toLowerCase().includes(studentSearch.toLowerCase()) ||
+    student.identifier.toLowerCase().includes(studentSearch.toLowerCase())
+  );
+
   return (
     <div className="space-y-2">
       <Label className={className}>Estudantes Supervisionados (opcional)</Label>
+      <div className="space-y-2">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Buscar por nome ou matrícula..."
+            value={studentSearch}
+            onChange={(e) => setStudentSearch(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {filteredStudents.length} de {minorStudents.length} estudante(s)
+        </p>
+      </div>
       <ScrollArea className="h-[200px] w-full rounded-md border p-4">
         <div className="space-y-3">
-          {minorStudents.map((student) => (
+          {filteredStudents.map((student) => (
             <div key={student.id} className="flex items-center space-x-2">
               <Checkbox
                 id={student.id}

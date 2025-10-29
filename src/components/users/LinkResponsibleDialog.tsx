@@ -15,8 +15,9 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { ResponsibleSelector } from './ResponsibleSelector';
 import { useUsers } from '@/hooks/useUsers';
 import { User } from '@/hooks/useUsers';
-import { AlertCircle, Users } from 'lucide-react';
+import { AlertCircle, Users, Search } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Input } from '@/components/ui/input';
 
 interface LinkResponsibleDialogProps {
   open: boolean;
@@ -33,6 +34,7 @@ export const LinkResponsibleDialog: React.FC<LinkResponsibleDialogProps> = ({
   const [selectedResponsible, setSelectedResponsible] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [hasResponsibles, setHasResponsibles] = useState(true);
+  const [studentSearch, setStudentSearch] = useState('');
 
   useEffect(() => {
     if (open) {
@@ -125,11 +127,33 @@ export const LinkResponsibleDialog: React.FC<LinkResponsibleDialogProps> = ({
             <>
               <div>
                 <Label className="text-base font-semibold mb-2 block">
-                  Estudantes sem Responsável ({minorStudents.length})
+                  Estudantes sem Responsável
                 </Label>
-                <ScrollArea className="h-[200px] border rounded-md p-4">
+                <div className="space-y-2">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      placeholder="Buscar por nome ou matrícula..."
+                      value={studentSearch}
+                      onChange={(e) => setStudentSearch(e.target.value)}
+                      className="pl-9"
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {minorStudents.filter(student => 
+                      student.name.toLowerCase().includes(studentSearch.toLowerCase()) ||
+                      student.identifier.toLowerCase().includes(studentSearch.toLowerCase())
+                    ).length} de {minorStudents.length} estudante(s)
+                  </p>
+                </div>
+                <ScrollArea className="h-[200px] border rounded-md p-4 mt-2">
                   <div className="space-y-2">
-                    {minorStudents.map((student) => (
+                    {minorStudents
+                      .filter(student => 
+                        student.name.toLowerCase().includes(studentSearch.toLowerCase()) ||
+                        student.identifier.toLowerCase().includes(studentSearch.toLowerCase())
+                      )
+                      .map((student) => (
                       <div
                         key={student.id}
                         className="flex items-center space-x-3 p-2 hover:bg-accent rounded"
