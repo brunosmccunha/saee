@@ -370,6 +370,60 @@ export type Database = {
           },
         ]
       }
+      paee_authorization_history: {
+        Row: {
+          authorization_date: string
+          authorized: boolean
+          authorized_by: string
+          authorizer_age_at_time: number
+          authorizer_type: string
+          authorizer_was_minor: boolean
+          created_at: string | null
+          id: string
+          notes: string | null
+          paee_id: string
+        }
+        Insert: {
+          authorization_date?: string
+          authorized: boolean
+          authorized_by: string
+          authorizer_age_at_time: number
+          authorizer_type: string
+          authorizer_was_minor: boolean
+          created_at?: string | null
+          id?: string
+          notes?: string | null
+          paee_id: string
+        }
+        Update: {
+          authorization_date?: string
+          authorized?: boolean
+          authorized_by?: string
+          authorizer_age_at_time?: number
+          authorizer_type?: string
+          authorizer_was_minor?: boolean
+          created_at?: string | null
+          id?: string
+          notes?: string | null
+          paee_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "paee_authorization_history_authorized_by_fkey"
+            columns: ["authorized_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paee_authorization_history_paee_id_fkey"
+            columns: ["paee_id"]
+            isOneToOne: false
+            referencedRelation: "paees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       paee_modules: {
         Row: {
           completed: boolean
@@ -420,28 +474,37 @@ export type Database = {
       }
       paees: {
         Row: {
+          authorization_status: string | null
           created_at: string
           created_by: string | null
           group_id: string
           id: string
+          last_authorization_change: string | null
+          requires_reauthorization: boolean | null
           status: string
           student_id: string
           updated_at: string
         }
         Insert: {
+          authorization_status?: string | null
           created_at?: string
           created_by?: string | null
           group_id: string
           id?: string
+          last_authorization_change?: string | null
+          requires_reauthorization?: boolean | null
           status?: string
           student_id: string
           updated_at?: string
         }
         Update: {
+          authorization_status?: string | null
           created_at?: string
           created_by?: string | null
           group_id?: string
           id?: string
+          last_authorization_change?: string | null
+          requires_reauthorization?: boolean | null
           status?: string
           student_id?: string
           updated_at?: string
