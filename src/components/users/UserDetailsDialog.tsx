@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -7,11 +7,15 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { User } from '@/hooks/useUsers';
+import { User, useUsers } from '@/hooks/useUsers';
 import { UserDisciplinesView } from './UserDisciplinesView';
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { AlertCircle, UserPlus, Users, Unlink } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
 
 interface UserDetailsDialogProps {
   open: boolean;
@@ -25,6 +29,54 @@ export const UserDetailsDialog: React.FC<UserDetailsDialogProps> = ({
   user
 }) => {
   const isMobile = useIsMobile();
+  const { getStudentsByResponsible, unlinkResponsible, users } = useUsers();
+  const [supervisedStudents, setSupervisedStudents] = useState<User[]>([]);
+  const [responsible, setResponsible] = useState<User | null>(null);
+  const [age, setAge] = useState<number | null>(null);
+  const [isMinor, setIsMinor] = useState(false);
+
+  useEffect(() => {
+    if (!user || !open) return;
+
+    // Calcular idade
+    if (user.birth_date) {
+      const birthDate = new Date(user.birth_date);
+      const today = new Date();
+      let calculatedAge = today.getFullYear() - birthDate.getFullYear();
+      const monthDiff = today.getMonth() - birthDate.getMonth();
+      
+      if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+        calculatedAge--;
+      }
+      
+      setAge(calculatedAge);
+      setIsMinor(calculatedAge < 18);
+    }
+
+    // Se for responsável, buscar estudantes supervisionados
+    if (user.type === 'Responsável') {
+      loadSupervisedStudents();
+    }
+
+    // Se for estudante com responsável, buscar dados do responsável
+    if (user.responsible_id) {
+      const resp = users.find(u => u.id === user.responsible_id);
+      setResponsible(resp || null);
+    }
+  }, [user, open]);
+
+  const loadSupervisedStudents = async () => {
+    if (!user) return;
+    const students = await getStudentsByResponsible(user.id);
+    setSupervisedStudents(students);
+  };
+
+  const handleUnlink = async (studentId: string) => {
+    const success = await unlinkResponsible(studentId);
+    if (success) {
+      loadSupervisedStudents();
+    }
+  };
 
   if (!user) return null;
 
@@ -44,6 +96,20 @@ export const UserDetailsDialog: React.FC<UserDetailsDialogProps> = ({
         </DialogHeader>
         
         <div className={`space-y-4 overflow-y-auto ${isMobile ? 'flex-1' : ''}`}>
+          {/* Alert para estudante menor sem responsável */}
+          {user.type === 'Estudante' && isMinor && !user.responsible_id && (
+            <Alert className="border-amber-500 bg-amber-50 dark:bg-amber-950/20">
+              <AlertCircle className="h-4 w-4 text-amber-600" />
+              <AlertDescription className="text-amber-800 dark:text-amber-200">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <strong>Atenção:</strong> Este estudante é menor de 18 anos e não possui responsável vinculado.
+                  </div>
+                </div>
+              </AlertDescription>
+            </Alert>
+          )}
+
           {/* Informações Básicas */}
           <div className={`grid ${isMobile ? 'grid-cols-1' : 'grid-cols-2'} gap-4`}>
             <div className="space-y-3">
@@ -61,12 +127,27 @@ export const UserDetailsDialog: React.FC<UserDetailsDialogProps> = ({
                 </div>
                 <div className="bg-gray-50 p-3 rounded-lg">
                   <span className="block text-sm font-medium text-gray-600 mb-1">Tipo</span>
-                  <span className={`${isMobile ? 'text-sm' : 'text-base'} text-gray-900`}>{user.type}</span>
+                  <div className="flex items-center gap-2">
+                    <span className={`${isMobile ? 'text-sm' : 'text-base'} text-gray-900`}>{user.type}</span>
+                    {age !== null && user.type === 'Estudante' && (
+                      <Badge variant={isMinor ? "secondary" : "default"} className="text-xs">
+                        {age} anos
+                      </Badge>
+                    )}
+                  </div>
                 </div>
                 <div className="bg-gray-50 p-3 rounded-lg">
                   <span className="block text-sm font-medium text-gray-600 mb-1">Identificador</span>
                   <span className={`${isMobile ? 'text-sm' : 'text-base'} text-gray-900`}>{user.identifier}</span>
                 </div>
+                {user.birth_date && (
+                  <div className="bg-gray-50 p-3 rounded-lg">
+                    <span className="block text-sm font-medium text-gray-600 mb-1">Data de Nascimento</span>
+                    <span className={`${isMobile ? 'text-sm' : 'text-base'} text-gray-900`}>
+                      {format(new Date(user.birth_date), 'dd/MM/yyyy', { locale: pt })}
+                    </span>
+                  </div>
+                )}
                 <div className="bg-gray-50 p-3 rounded-lg">
                   <span className="block text-sm font-medium text-gray-600 mb-1">Cadastrado em</span>
                   <span className={`${isMobile ? 'text-sm' : 'text-base'} text-gray-900`}>{formatDate(user.created_at)}</span>
@@ -81,6 +162,57 @@ export const UserDetailsDialog: React.FC<UserDetailsDialogProps> = ({
               />
             </div>
           </div>
+
+          {/* Informações de Responsável */}
+          {responsible && (
+            <Card className="p-4 bg-blue-50 dark:bg-blue-950/20 border-blue-200">
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <Users className="h-4 w-4 text-blue-600" />
+                  <h4 className="font-semibold text-blue-900 dark:text-blue-100">Responsável</h4>
+                </div>
+                <div className="space-y-1 text-sm">
+                  <p><strong>Nome:</strong> {responsible.name}</p>
+                  <p><strong>Identificador:</strong> {responsible.identifier}</p>
+                  <p><strong>Email:</strong> {responsible.email}</p>
+                </div>
+              </div>
+            </Card>
+          )}
+
+          {/* Lista de Estudantes Supervisionados */}
+          {user.type === 'Responsável' && supervisedStudents.length > 0 && (
+            <Card className="p-4">
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <Users className="h-4 w-4" />
+                  <h4 className="font-semibold">Estudantes Supervisionados ({supervisedStudents.length})</h4>
+                </div>
+                <div className="space-y-2">
+                  {supervisedStudents.map((student) => (
+                    <div
+                      key={student.id}
+                      className="flex items-center justify-between p-3 bg-muted rounded-lg"
+                    >
+                      <div>
+                        <p className="font-medium">{student.name}</p>
+                        <p className="text-sm text-muted-foreground">
+                          Matrícula: {student.identifier}
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => handleUnlink(student.id)}
+                      >
+                        <Unlink className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </Card>
+          )}
         </div>
 
         <div className={`flex justify-end pt-4 border-t ${isMobile ? 'mt-auto' : ''}`}>

@@ -12,6 +12,12 @@ import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { validateCPF } from '@/components/users/userUtils';
+import { useAuthorizationHistory } from '@/hooks/useAuthorizationHistory';
+import { AuthorizationTimeline } from './AuthorizationTimeline';
+import { ReauthorizationAlert } from './ReauthorizationAlert';
+import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
 
 interface Module2FormProps {
   data: any;
@@ -21,12 +27,19 @@ interface Module2FormProps {
 
 export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }) => {
   const [studentData, setStudentData] = useState<any>(null);
-  const [isMinor, setIsMinor] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [authorizerName, setAuthorizerName] = useState('');
-  const [viewMode, setViewMode] = useState(false);
   const { toast } = useToast();
   const navigate = useNavigate();
+  
+  const {
+    history,
+    requiresReauth,
+    currentAge,
+    studentBirthDate,
+    loading: historyLoading,
+    checkMajorityTransition,
+    addAuthorization,
+  } = useAuthorizationHistory(paeeId);
   
   const form = useForm({
     defaultValues: data || {
@@ -35,7 +48,8 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
       cpf_autorizador: '',
       grau_parentesco: '',
       data_autorizacao: '',
-      assinatura: ''
+      assinatura: '',
+      notes: ''
     }
   });
 
@@ -72,12 +86,10 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
 
         const student = paeeData.student as any;
         const age = calculateAge(student?.birth_date);
-        const minor = age < 18;
-
-        setIsMinor(minor);
+        const isMinor = age < 18;
 
         // Se for menor e tiver responsável, buscar os dados do responsável
-        if (minor && student?.responsible_id) {
+        if (isMinor && student?.responsible_id) {
           const { data: responsibleData } = await supabase
             .from('users')
             .select('id, name, identifier, email, birth_date')
@@ -91,454 +103,472 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
 
         setStudentData(student);
 
-        // Verificar se já está completo no banco de dados
-        const { data: moduleData } = await supabase
-          .from('paee_modules')
-          .select('completed')
-          .eq('paee_id', paeeId)
-          .eq('module_number', 2)
-          .maybeSingle();
-
-        // Se já foi autorizado, marcar como concluído automaticamente
-        if (data?.autoriza_avaliacao === 'sim' && data?.assinatura) {
-          console.log('Módulo 2 - Autorização detectada:', {
-            autoriza: data.autoriza_avaliacao,
-            assinatura: !!data.assinatura,
-          });
-          
-          setViewMode(true);
-          
-          // Garantir que está marcado como completed no banco
-          console.log('Módulo 2 - Status no banco:', {
-            completed: moduleData?.completed,
-          });
-          
-          if (moduleData && !moduleData.completed) {
-            console.log('Módulo 2 - Marcando como completo...');
-            const { error: updateError } = await supabase
-              .from('paee_modules')
-              .update({ completed: true })
-              .eq('paee_id', paeeId)
-              .eq('module_number', 2);
-            
-            if (updateError) {
-              console.error('Erro ao marcar módulo 2 como completo:', updateError);
-            } else {
-              console.log('Módulo 2 - Marcado como completo com sucesso');
-            }
-          }
-        } else if (moduleData?.completed) {
-          setViewMode(true);
-        }
-
-        // Preencher formulário com dados salvos
+        // Preencher formulário com dados existentes
         if (data) {
-          Object.keys(data).forEach((key) => {
-            form.setValue(key as any, data[key]);
+          const responsibleName = student?.responsible?.name || '';
+          form.reset({
+            ...data,
+            nome_autorizador: data.nome_autorizador || responsibleName
           });
         }
-        
-        // SEMPRE preencher autorizador se estiver vazio
-        if (!data?.nome_autorizador || data.nome_autorizador === '') {
-          if (minor && student?.responsible) {
-            setAuthorizerName(student.responsible.name);
-            form.setValue('nome_autorizador', student.responsible.name);
-            form.setValue('cpf_autorizador', formatCPF(student.responsible.identifier || ''));
-            form.setValue('grau_parentesco', 'Responsável legal');
-          } else if (!minor) {
-            setAuthorizerName(student?.name || '');
-            form.setValue('nome_autorizador', student?.name || '');
-            form.setValue('cpf_autorizador', formatCPF(student?.identifier || ''));
-            form.setValue('grau_parentesco', 'Próprio estudante (maior de idade)');
-          }
-        } else {
-          setAuthorizerName(data.nome_autorizador || '');
-        }
-
-        setLoading(false);
       } catch (error: any) {
         toast({
           variant: "destructive",
-          title: "Erro ao carregar dados do estudante",
-          description: error.message
+          title: "Erro ao carregar dados",
+          description: error.message,
         });
+      } finally {
         setLoading(false);
       }
     };
 
-    if (paeeId) {
-      fetchStudentData();
-    }
+    fetchStudentData();
   }, [paeeId]);
 
+  // Auto-save form changes
   useEffect(() => {
     const subscription = form.watch((value) => {
-      // Não sobrescrever o completed se já estiver confirmado
-      const shouldKeepCompleted = data?.completed === true || viewMode;
-      onSave(value, shouldKeepCompleted ? true : false);
+      onSave(value);
     });
     return () => subscription.unsubscribe();
-  }, [form.watch, onSave, data?.completed, viewMode]);
+  }, [form.watch]);
 
-  const formatCPF = (value: string) => {
-    return value
-      .replace(/\D/g, '')
-      .replace(/(\d{3})(\d)/, '$1.$2')
-      .replace(/(\d{3})(\d)/, '$1.$2')
-      .replace(/(\d{3})(\d{1,2})/, '$1-$2')
-      .replace(/(-\d{2})\d+?$/, '$1');
+  const formatCPF = (cpf: string): string => {
+    const cleaned = cpf.replace(/\D/g, '');
+    const match = cleaned.match(/^(\d{3})(\d{3})(\d{3})(\d{2})$/);
+    if (match) {
+      return `${match[1]}.${match[2]}.${match[3]}-${match[4]}`;
+    }
+    return cpf;
   };
 
-  const autorizaAvaliacao = form.watch('autoriza_avaliacao');
+  const handleConfirmAuthorization = async () => {
+    const formValues = form.getValues();
+    
+    // Validações
+    if (!formValues.autoriza_avaliacao || formValues.autoriza_avaliacao !== 'sim') {
+      toast({
+        variant: "destructive",
+        title: "Erro",
+        description: "É necessário autorizar a avaliação",
+      });
+      return;
+    }
 
-  if (loading) {
+    if (!formValues.nome_autorizador?.trim()) {
+      toast({
+        variant: "destructive",
+        title: "Erro",
+        description: "Nome do autorizador é obrigatório",
+      });
+      return;
+    }
+
+    if (!formValues.cpf_autorizador || !validateCPF(formValues.cpf_autorizador)) {
+      toast({
+        variant: "destructive",
+        title: "Erro",
+        description: "CPF inválido",
+      });
+      return;
+    }
+
+    if (!formValues.assinatura?.trim()) {
+      toast({
+        variant: "destructive",
+        title: "Erro",
+        description: "Assinatura digital é obrigatória",
+      });
+      return;
+    }
+
+    // Verificar similaridade da assinatura
+    const nameLower = formValues.nome_autorizador.toLowerCase().trim();
+    const signatureLower = formValues.assinatura.toLowerCase().trim();
+    const similarity = nameLower.includes(signatureLower) || signatureLower.includes(nameLower);
+    
+    if (!similarity && nameLower !== signatureLower) {
+      toast({
+        variant: "destructive",
+        title: "Assinatura inválida",
+        description: "A assinatura deve ser similar ao nome do autorizador",
+      });
+      return;
+    }
+
+    const isMinor = currentAge !== null && currentAge < 18;
+    const authorizerType = isMinor ? 'responsible' : 'student';
+
+    // Adicionar autorização ao histórico
+    const success = await addAuthorization({
+      authorized: true,
+      notes: formValues.notes || undefined,
+      authorizer_type: authorizerType,
+    });
+
+    if (success) {
+      // Marcar módulo como completo
+      const { error: moduleError } = await supabase
+        .from('paee_modules')
+        .upsert({
+          paee_id: paeeId,
+          module_number: 2,
+          module_data: formValues,
+          completed: true,
+        }, {
+          onConflict: 'paee_id,module_number'
+        });
+
+      if (moduleError) {
+        console.error('Erro ao marcar módulo como completo:', moduleError);
+      }
+
+      onSave(formValues, true);
+    }
+  };
+
+  const handleDenyAuthorization = async () => {
+    const formValues = form.getValues();
+    const isMinor = currentAge !== null && currentAge < 18;
+    const authorizerType = isMinor ? 'responsible' : 'student';
+
+    const success = await addAuthorization({
+      authorized: false,
+      notes: formValues.notes || "Autorização negada",
+      authorizer_type: authorizerType,
+    });
+
+    if (success) {
+      toast({
+        title: "Autorização negada",
+        description: "A negação foi registrada. O PAEE pode ser reavaliado futuramente.",
+      });
+    }
+  };
+
+  const handleConfirmPreviousAuthorization = async () => {
+    if (history.length === 0) return;
+
+    const lastAuth = history[0];
+    await addAuthorization({
+      authorized: true,
+      notes: `Confirmação da autorização anterior dada aos ${lastAuth.authorizer_age_at_time} anos`,
+      authorizer_type: 'student',
+    });
+  };
+
+  const handleNewDecision = () => {
+    // Resetar form para nova decisão
+    form.reset({
+      autoriza_avaliacao: '',
+      nome_autorizador: studentData?.name || '',
+      cpf_autorizador: '',
+      grau_parentesco: '',
+      data_autorizacao: new Date().toISOString().split('T')[0],
+      assinatura: '',
+      notes: ''
+    });
+  };
+
+  if (loading || historyLoading) {
     return (
-      <div className="flex items-center justify-center py-8">
-        <p className="text-muted-foreground">Carregando dados do estudante...</p>
+      <div className="flex items-center justify-center p-8">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Carregando...</p>
+        </div>
       </div>
     );
   }
 
-  if (isMinor && !studentData.responsible) {
-    return (
-      <Alert variant="destructive">
-        <AlertTriangle className="h-4 w-4" />
-        <AlertDescription>
-          Este estudante é menor de 18 anos, mas não possui responsável cadastrado.
-          É necessário cadastrar um responsável antes de prosseguir com o PAEE.
-          <br />
-          <br />
-          Por favor, acesse a página de Usuários e vincule um responsável a este estudante.
-        </AlertDescription>
-      </Alert>
-    );
-  }
-
-  // Modo de visualização quando já autorizado
-  if (viewMode) {
-    return (
-      <div className="space-y-6">
-        <Alert>
-          <InfoIcon className="h-4 w-4" />
-          <AlertDescription>
-            A autorização já foi confirmada anteriormente.
-          </AlertDescription>
-        </Alert>
-
-        <div className="bg-muted/50 p-6 rounded-lg space-y-4">
-          <h3 className="font-semibold text-lg">Dados da Autorização Confirmada</h3>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <p className="text-sm text-muted-foreground">Nome do autorizador</p>
-              <p className="font-medium">{data.nome_autorizador}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">CPF</p>
-              <p className="font-medium">{data.cpf_autorizador}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Grau de parentesco</p>
-              <p className="font-medium">{data.grau_parentesco}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Data da autorização</p>
-              <p className="font-medium">{new Date(data.data_autorizacao).toLocaleDateString('pt-BR')}</p>
-            </div>
-          </div>
-          <div>
-            <p className="text-sm text-muted-foreground">Assinatura</p>
-            <p className="font-medium italic">{data.assinatura}</p>
-          </div>
-        </div>
-
-        <div className="flex justify-end">
-          <Button 
-            variant="outline" 
-            onClick={() => setViewMode(false)}
-          >
-            Editar Autorização
-          </Button>
-        </div>
-      </div>
-    );
-  }
+  const isMinor = currentAge !== null && currentAge < 18;
+  const hasNoResponsible = isMinor && !studentData?.responsible_id;
+  const currentAuthorization = history.find(h => h.authorized);
+  const { recentlyBecameAdult } = checkMajorityTransition();
 
   return (
-    <Form {...form}>
-      <div className="space-y-6">
-        <Alert>
-          <InfoIcon className="h-4 w-4" />
+    <div className="space-y-6">
+      {/* Informações do estudante */}
+      <Card className="p-4 bg-muted/50">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h3 className="font-semibold">Estudante: {studentData?.name}</h3>
+            <p className="text-sm text-muted-foreground">Matrícula: {studentData?.identifier}</p>
+          </div>
+          {currentAge !== null && (
+            <Badge variant={isMinor ? "secondary" : "default"}>
+              {currentAge} anos {isMinor ? '(Menor de idade)' : '(Maior de idade)'}
+            </Badge>
+          )}
+        </div>
+      </Card>
+
+      {/* Alert de estudante menor sem responsável */}
+      {hasNoResponsible && (
+        <Alert variant="destructive">
+          <AlertTriangle className="h-4 w-4" />
           <AlertDescription>
-            {isMinor ? (
-              <>
-                <strong>{studentData?.name}</strong> é menor de 18 anos. 
-                A autorização deve ser fornecida pelo responsável <strong>{studentData?.responsible?.name}</strong>.
-              </>
-            ) : (
-              <>
-                <strong>{studentData?.name}</strong> é maior de 18 anos e pode autorizar sua própria avaliação.
-              </>
-            )}
+            <strong>Atenção!</strong> Este estudante é menor de 18 anos e não possui responsável cadastrado.
+            É necessário vincular um responsável antes de prosseguir com a autorização.
           </AlertDescription>
         </Alert>
+      )}
 
-        <FormField
-          control={form.control}
-          name="autoriza_avaliacao"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>
-                {isMinor ? 'O responsável autoriza a coleta de dados para criação do PAEE/PEI?' : 'Você autoriza a coleta de dados para criação do PAEE/PEI?'} *
-              </FormLabel>
-              <FormControl>
-                <RadioGroup value={field.value} onValueChange={field.onChange}>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="sim" id="sim" />
-                    <Label htmlFor="sim" className="font-normal cursor-pointer">Sim</Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="nao" id="nao" />
-                    <Label htmlFor="nao" className="font-normal cursor-pointer">Não</Label>
-                  </div>
-                </RadioGroup>
-              </FormControl>
-            </FormItem>
-          )}
+      {/* Alert de reavaliação necessária */}
+      {requiresReauth && recentlyBecameAdult && history.length > 0 && (
+        <ReauthorizationAlert
+          lastAuthAge={history[0].authorizer_age_at_time}
+          currentAge={currentAge!}
+          onConfirmPrevious={handleConfirmPreviousAuthorization}
+          onNewDecision={handleNewDecision}
         />
+      )}
 
-        {autorizaAvaliacao === 'nao' && (
-          <>
-            <Alert variant="destructive">
-              <AlertTriangle className="h-4 w-4" />
-              <AlertDescription>
-                <strong>Atenção:</strong> Ao negar a autorização, este PAEE será encerrado
-                e não poderá prosseguir com os módulos seguintes.
-              </AlertDescription>
-            </Alert>
-            <div className="flex justify-end pt-4">
-              <Button
-                variant="destructive"
-                onClick={async () => {
-                  try {
-                    await onSave(form.getValues());
-                    
-                    const { error } = await supabase
-                      .from('paees')
-                      .update({ 
-                        status: 'Não autorizado',
-                        updated_at: new Date().toISOString()
-                      })
-                      .eq('id', paeeId);
+      {/* Histórico de Autorizações */}
+      {history.length > 0 && (
+        <>
+          <AuthorizationTimeline history={history} currentAge={currentAge} />
+          <Separator />
+        </>
+      )}
 
-                    if (error) throw error;
+      {/* Formulário de Nova Autorização */}
+      {!hasNoResponsible && (
+        <div className="space-y-6">
+          <div>
+            <h3 className="text-lg font-semibold mb-2">
+              {history.length > 0 ? 'Nova Autorização' : 'Autorização de Avaliação'}
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              {isMinor 
+                ? 'Como o estudante é menor de 18 anos, a autorização deve ser dada pelo responsável legal.'
+                : 'Como maior de idade, o próprio estudante pode autorizar a avaliação.'
+              }
+            </p>
+          </div>
 
-                    toast({
-                      variant: "destructive",
-                      title: "PAEE encerrado",
-                      description: "O PAEE foi encerrado porque a autorização foi negada."
-                    });
+          <Form {...form}>
+            <div className="space-y-4">
+              {/* Alert informativo */}
+              <Alert>
+                <InfoIcon className="h-4 w-4" />
+                <AlertDescription className="text-sm">
+                  {isMinor ? (
+                    <>
+                      <strong>Autorização do Responsável:</strong> É necessária a autorização do responsável legal 
+                      para dar continuidade à elaboração do Plano de Atendimento Educacional Especializado (PAEE).
+                    </>
+                  ) : (
+                    <>
+                      <strong>Autorização do Estudante:</strong> Como você é maior de idade, pode autorizar 
+                      pessoalmente a elaboração do seu Plano de Atendimento Educacional Especializado (PAEE).
+                    </>
+                  )}
+                </AlertDescription>
+              </Alert>
 
-                    setTimeout(() => navigate('/peis'), 2000);
-                  } catch (error: any) {
-                    toast({
-                      variant: "destructive",
-                      title: "Erro ao encerrar PAEE",
-                      description: error.message
-                    });
-                  }
-                }}
-              >
-                Salvar e Encerrar PAEE
-              </Button>
-            </div>
-          </>
-        )}
-
-        {autorizaAvaliacao === 'sim' && (
-          <div className="space-y-4 pt-4 border-t">
-            <h3 className="font-semibold">Dados da Autorização</h3>
-
-            <FormField
-              control={form.control}
-              name="nome_autorizador"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Nome completo do autorizador *</FormLabel>
-                  <FormControl>
-                    <Input {...field} placeholder="Digite o nome completo" value={authorizerName} disabled />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-
-            <div className="grid grid-cols-2 gap-4">
+              {/* Pergunta de autorização */}
               <FormField
                 control={form.control}
-                name="cpf_autorizador"
-                render={({ field, fieldState }) => (
-                  <FormItem>
-                    <FormLabel>CPF *</FormLabel>
-                    <FormControl>
-                      <Input 
-                        {...field}
-                        placeholder="000.000.000-00"
-                        maxLength={14}
-                        onChange={(e) => field.onChange(formatCPF(e.target.value))}
-                      />
-                    </FormControl>
-                    {field.value && !validateCPF(field.value) && (
-                      <p className="text-sm text-destructive">CPF inválido</p>
-                    )}
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="grau_parentesco"
+                name="autoriza_avaliacao"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Grau de parentesco *</FormLabel>
+                    <FormLabel className="text-base font-semibold">
+                      {isMinor 
+                        ? 'O responsável autoriza a avaliação e elaboração do PAEE?' 
+                        : 'Você autoriza a avaliação e elaboração do PAEE?'
+                      }
+                    </FormLabel>
                     <FormControl>
-                      <Input {...field} disabled />
+                      <RadioGroup
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        className="flex flex-col space-y-2"
+                      >
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="sim" id="autoriza-sim" />
+                          <Label htmlFor="autoriza-sim" className="cursor-pointer">Sim</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="nao" id="autoriza-nao" />
+                          <Label htmlFor="autoriza-nao" className="cursor-pointer">Não</Label>
+                        </div>
+                      </RadioGroup>
                     </FormControl>
                   </FormItem>
                 )}
               />
-            </div>
 
-            <FormField
-              control={form.control}
-              name="data_autorizacao"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Data da autorização *</FormLabel>
-                  <FormControl>
-                    <Input {...field} type="date" />
-                  </FormControl>
-                </FormItem>
+              {/* Se negou a autorização */}
+              {form.watch('autoriza_avaliacao') === 'nao' && (
+                <>
+                  <Alert variant="destructive">
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertDescription>
+                      <strong>Autorização negada.</strong> Esta decisão será registrada, mas você poderá 
+                      reavaliar e autorizar o PAEE posteriormente.
+                    </AlertDescription>
+                  </Alert>
+
+                  <FormField
+                    control={form.control}
+                    name="notes"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Observações (opcional)</FormLabel>
+                        <FormControl>
+                          <Input {...field} placeholder="Motivo da negação..." />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    onClick={handleDenyAuthorization}
+                    className="w-full"
+                  >
+                    Registrar Negação
+                  </Button>
+                </>
               )}
-            />
 
-            <FormField
-              control={form.control}
-              name="assinatura"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Assinatura digital (nome completo) *</FormLabel>
-                  <FormControl>
-                    <Input {...field} placeholder="Digite o nome completo como assinatura" />
-                  </FormControl>
-                </FormItem>
+              {/* Se autorizou */}
+              {form.watch('autoriza_avaliacao') === 'sim' && (
+                <div className="space-y-4 p-4 border rounded-lg bg-muted/30">
+                  <h4 className="font-semibold">Dados do Autorizador</h4>
+
+                  <FormField
+                    control={form.control}
+                    name="nome_autorizador"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Nome Completo *</FormLabel>
+                        <FormControl>
+                          <Input {...field} placeholder="Nome completo" />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="cpf_autorizador"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>CPF *</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            placeholder="000.000.000-00"
+                            maxLength={14}
+                            onChange={(e) => {
+                              const formatted = formatCPF(e.target.value);
+                              field.onChange(formatted);
+                            }}
+                          />
+                        </FormControl>
+                        {field.value && !validateCPF(field.value) && (
+                          <p className="text-sm text-destructive">CPF inválido</p>
+                        )}
+                      </FormItem>
+                    )}
+                  />
+
+                  {isMinor && (
+                    <FormField
+                      control={form.control}
+                      name="grau_parentesco"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Grau de Parentesco *</FormLabel>
+                          <Select value={field.value} onValueChange={field.onChange}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Selecione" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="pai">Pai</SelectItem>
+                              <SelectItem value="mae">Mãe</SelectItem>
+                              <SelectItem value="avo">Avô/Avó</SelectItem>
+                              <SelectItem value="tio">Tio/Tia</SelectItem>
+                              <SelectItem value="tutor">Tutor Legal</SelectItem>
+                              <SelectItem value="outro">Outro</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </FormItem>
+                      )}
+                    />
+                  )}
+
+                  <FormField
+                    control={form.control}
+                    name="data_autorizacao"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Data da Autorização *</FormLabel>
+                        <FormControl>
+                          <Input type="date" {...field} />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="assinatura"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Assinatura Digital *</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            placeholder="Digite seu nome completo como assinatura"
+                          />
+                        </FormControl>
+                        <p className="text-xs text-muted-foreground">
+                          Digite seu nome completo como forma de assinatura digital
+                        </p>
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="notes"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Observações (opcional)</FormLabel>
+                        <FormControl>
+                          <Input {...field} placeholder="Observações adicionais..." />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+
+                  <Button
+                    type="button"
+                    onClick={handleConfirmAuthorization}
+                    className="w-full bg-green-600 hover:bg-green-700"
+                  >
+                    Confirmar Autorização
+                  </Button>
+                </div>
               )}
-            />
 
-            <div className="flex justify-end pt-4">
-              <Button
-                onClick={async () => {
-                  const formData = form.getValues();
-                  
-                  if (!formData.data_autorizacao || !formData.assinatura) {
-                    toast({
-                      variant: "destructive",
-                      title: "Campos obrigatórios",
-                      description: "Preencha a data e a assinatura para confirmar a autorização."
-                    });
-                    return;
-                  }
-                  
-                  // Validar se a assinatura corresponde ao nome (com 80% de similaridade)
-                  const calcularSimilaridade = (str1: string, str2: string): number => {
-                    const s1 = str1.toLowerCase().trim();
-                    const s2 = str2.toLowerCase().trim();
-                    
-                    if (s1 === s2) return 100;
-                    
-                    const longer = s1.length > s2.length ? s1 : s2;
-                    const shorter = s1.length > s2.length ? s2 : s1;
-                    
-                    if (longer.length === 0) return 100;
-                    
-                    const editDistance = [...longer].reduce((acc, char, i) => 
-                      acc + (char !== shorter[i] ? 1 : 0), 0
-                    );
-                    
-                    return ((longer.length - editDistance) / longer.length) * 100;
-                  };
-                  
-                  const nomeNormalizado = formData.nome_autorizador.trim();
-                  const assinaturaNormalizada = formData.assinatura.trim();
-                  const similaridade = calcularSimilaridade(nomeNormalizado, assinaturaNormalizada);
-                  
-                  if (similaridade < 80) {
-                    toast({
-                      variant: "destructive",
-                      title: "Assinatura inválida",
-                      description: "A assinatura digital deve corresponder ao nome do autorizador."
-                    });
-                    return;
-                  }
-                  
-                  // Validar CPF
-                  if (!validateCPF(formData.cpf_autorizador)) {
-                    toast({
-                      variant: "destructive",
-                      title: "CPF inválido",
-                      description: "Por favor, verifique o CPF informado."
-                    });
-                    return;
-                  }
-                  
-                  // Salvar com completed: true
-                  console.log('Módulo 2 - Confirmando autorização, salvando com completed: true');
-                  await onSave(formData, true);
-                  
-                  // Garantir explicitamente que está marcado como completed no banco
-                  console.log('Módulo 2 - Atualizando banco para completed: true');
-                  const { error: updateError } = await supabase
-                    .from('paee_modules')
-                    .update({ completed: true })
-                    .eq('paee_id', paeeId)
-                    .eq('module_number', 2);
-                  
-                  if (updateError) {
-                    console.error('Erro ao marcar módulo 2 como completo:', updateError);
-                  } else {
-                    console.log('Módulo 2 - Confirmação salva com completed: true');
-                  }
-                  
-                  // Atualizar status do PAEE para "Autorizado"
-                  await supabase
-                    .from('paees')
-                    .update({ status: 'Autorizado' })
-                    .eq('id', paeeId);
-                  
-                  // Aguardar o banco atualizar antes de ativar viewMode
-                  setTimeout(() => {
-                    setViewMode(true);
-                  }, 300);
-                  
-                  toast({
-                    title: "Autorização confirmada",
-                    description: "Os módulos 3 a 6 foram liberados para preenchimento."
-                  });
-                }}
-              >
-                Confirmar Autorização
-              </Button>
+              {/* Informação sobre salvamento automático */}
+              <Alert>
+                <InfoIcon className="h-4 w-4" />
+                <AlertDescription className="text-xs">
+                  As informações são salvas automaticamente conforme você preenche.
+                </AlertDescription>
+              </Alert>
             </div>
-          </div>
-        )}
-
-        <div className="pt-4 border-t">
-          <Alert>
-            <InfoIcon className="h-4 w-4" />
-            <AlertDescription>
-              Os dados são salvos automaticamente a cada alteração.
-            </AlertDescription>
-          </Alert>
+          </Form>
         </div>
-      </div>
-    </Form>
+      )}
+    </div>
   );
 };

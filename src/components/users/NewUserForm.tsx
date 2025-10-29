@@ -24,6 +24,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { InfoIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 interface NewUserFormProps {
   open: boolean;
@@ -151,17 +152,17 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
 
   const isFormValid = formData.name && formData.email && formData.type && 
                      formData.identifier && formData.password && 
-                     formData.password === formData.confirmPassword &&
-                     (!isStudent || !isMinor || formData.responsible_id);
+                     formData.password === formData.confirmPassword;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={`${isMobile ? 'w-[95vw] max-w-[95vw] max-h-[90vh]' : 'sm:max-w-md'}`}>
+      <DialogContent className={`${isMobile ? 'w-[95vw] max-w-[95vw]' : 'sm:max-w-md'} flex flex-col max-h-[90vh]`}>
         <DialogHeader>
           <DialogTitle className={isMobile ? 'text-base' : 'text-lg'}>Adicionar Novo Usuário</DialogTitle>
         </DialogHeader>
         
-        <div className="space-y-4 py-2">
+        <ScrollArea className="flex-1 pr-4" style={{ maxHeight: 'calc(90vh - 180px)' }}>
+          <div className="space-y-4 py-2">
           <div className="space-y-2">
             <Label htmlFor="name" className={isMobile ? 'text-sm' : ''}>Nome Completo</Label>
             <Input
@@ -274,18 +275,23 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
 
           {isStudent && isMinor && (
             <>
-              <Alert>
-                <InfoIcon className="h-4 w-4" />
-                <AlertDescription className="text-sm">
-                  Estudante menor de 18 anos. É necessário vincular um responsável.
+              <Alert className="bg-amber-50 dark:bg-amber-950/20 border-amber-200">
+                <InfoIcon className="h-4 w-4 text-amber-600" />
+                <AlertDescription className="text-sm text-amber-800 dark:text-amber-200">
+                  Estudante menor de 18 anos. É recomendado vincular um responsável agora, mas você pode fazer isso depois se preferir.
                 </AlertDescription>
               </Alert>
-              <ResponsibleSelector
-                value={formData.responsible_id}
-                onChange={handleResponsibleChange}
-                required
-                className={isMobile ? 'text-sm' : ''}
-              />
+              <div className="space-y-2">
+                <Label className={isMobile ? 'text-sm' : ''}>
+                  Responsável (Opcional)
+                  <span className="text-xs text-muted-foreground ml-2">Pode vincular posteriormente</span>
+                </Label>
+                <ResponsibleSelector
+                  value={formData.responsible_id}
+                  onChange={handleResponsibleChange}
+                  className={isMobile ? 'text-sm' : ''}
+                />
+              </div>
             </>
           )}
 
@@ -332,6 +338,7 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
             )}
           </div>
         </div>
+        </ScrollArea>
 
         <DialogFooter className={isMobile ? 'flex-col space-y-2' : ''}>
           <Button 

@@ -40,8 +40,26 @@ const PAEEModules: React.FC = () => {
   const { modules, loading, saving, saveModule, markAsCompleted } = usePAEEModules(paee_id!);
   const isMobile = useIsMobile();
   const [module2Completed, setModule2Completed] = useState(false);
+  const [requiresReauth, setRequiresReauth] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
+
+  // Verificar requires_reauthorization
+  useEffect(() => {
+    const checkReauth = async () => {
+      if (!paee_id) return;
+      const { data } = await supabase
+        .from('paees')
+        .select('requires_reauthorization')
+        .eq('id', paee_id)
+        .single();
+      
+      if (data?.requires_reauthorization) {
+        setRequiresReauth(true);
+      }
+    };
+    checkReauth();
+  }, [paee_id]);
 
   // Detectar se é edição
   useEffect(() => {

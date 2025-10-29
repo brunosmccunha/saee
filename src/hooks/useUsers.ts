@@ -227,6 +227,121 @@ export const useUsers = () => {
     fetchUsers();
   }, []);
 
+  // Link responsible to student
+  const linkResponsible = async (studentId: string, responsibleId: string) => {
+    try {
+      const { error } = await supabase
+        .from('users')
+        .update({ responsible_id: responsibleId })
+        .eq('id', studentId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Responsável vinculado",
+        description: "Responsável vinculado ao estudante com sucesso",
+      });
+
+      await fetchUsers();
+      return true;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao vincular responsável",
+        description: error.message,
+      });
+      return false;
+    }
+  };
+
+  // Get minor students without responsible
+  const getMinorStudentsWithoutResponsible = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('users')
+        .select('*')
+        .eq('type', 'Estudante')
+        .is('responsible_id', null)
+        .order('name');
+
+      if (error) throw error;
+
+      // Filter by age (< 18)
+      const today = new Date();
+      const minorStudents = (data || []).filter(student => {
+        if (!student.birth_date) return false;
+        
+        const birthDate = new Date(student.birth_date);
+        let age = today.getFullYear() - birthDate.getFullYear();
+        const monthDiff = today.getMonth() - birthDate.getMonth();
+        
+        if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+          age--;
+        }
+        
+        return age < 18;
+      });
+
+      return minorStudents as User[];
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao buscar estudantes",
+        description: error.message,
+      });
+      return [];
+    }
+  };
+
+  // Get students by responsible
+  const getStudentsByResponsible = async (responsibleId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from('users')
+        .select('*')
+        .eq('responsible_id', responsibleId)
+        .order('name');
+
+      if (error) throw error;
+
+      return (data || []) as User[];
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao buscar estudantes",
+        description: error.message,
+      });
+      return [];
+    }
+  };
+
+  // Unlink responsible
+  const unlinkResponsible = async (studentId: string) => {
+    try {
+      const { error } = await supabase
+        .from('users')
+        .update({ responsible_id: null })
+        .eq('id', studentId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Responsável desvinculado",
+        description: "Responsável desvinculado do estudante com sucesso",
+      });
+
+      await fetchUsers();
+      return true;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao desvincular responsável",
+        description: error.message,
+      });
+      return false;
+    }
+  };
+
   return {
     users,
     loading,
@@ -234,6 +349,10 @@ export const useUsers = () => {
     createUser,
     updateUser,
     deleteUser,
-    fetchResponsibles
+    fetchResponsibles,
+    linkResponsible,
+    getMinorStudentsWithoutResponsible,
+    getStudentsByResponsible,
+    unlinkResponsible,
   };
 };

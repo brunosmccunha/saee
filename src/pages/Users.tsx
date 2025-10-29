@@ -9,6 +9,7 @@ import { NewUserForm } from '@/components/users/NewUserForm';
 import { EditUserDialog } from '@/components/users/EditUserDialog';
 import { UserDetailsDialog } from '@/components/users/UserDetailsDialog';
 import { DeleteUserDialog } from '@/components/users/DeleteUserDialog';
+import { LinkResponsibleDialog } from '@/components/users/LinkResponsibleDialog';
 import { useUsers, User } from '@/hooks/useUsers';
 import MainLayout from '@/components/layout/MainLayout';
 import { useToast } from '@/hooks/use-toast';
@@ -19,6 +20,7 @@ const Users: React.FC = () => {
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [showDetailsDialog, setShowDetailsDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [showLinkDialog, setShowLinkDialog] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [filters, setFilters] = useState({
@@ -124,7 +126,10 @@ const Users: React.FC = () => {
   return (
     <MainLayout>
       <div className="space-y-4 sm:space-y-6">
-        <UsersHeader onAddClick={handleAddUser} />
+        <UsersHeader 
+          onAddClick={handleAddUser}
+          onManageLinksClick={() => setShowLinkDialog(true)}
+        />
         
         <Card className="p-4 sm:p-6">
           <UsersFilters 
@@ -168,6 +173,11 @@ const Users: React.FC = () => {
           isOpen={showDeleteDialog}
           onOpenChange={setShowDeleteDialog}
           onConfirm={handleConfirmDelete}
+        />
+
+        <LinkResponsibleDialog
+          open={showLinkDialog}
+          onOpenChange={setShowLinkDialog}
         />
       </div>
     </MainLayout>

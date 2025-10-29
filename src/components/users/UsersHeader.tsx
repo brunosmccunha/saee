@@ -1,14 +1,15 @@
 
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { Plus } from 'lucide-react';
+import { Plus, Users } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 
 interface UsersHeaderProps {
   onAddClick: () => void;
+  onManageLinksClick?: () => void;
 }
 
-export const UsersHeader: React.FC<UsersHeaderProps> = ({ onAddClick }) => {
+export const UsersHeader: React.FC<UsersHeaderProps> = ({ onAddClick, onManageLinksClick }) => {
   const isMobile = useIsMobile();
 
   return (
@@ -19,14 +20,27 @@ export const UsersHeader: React.FC<UsersHeaderProps> = ({ onAddClick }) => {
           Gerencie os usuários do sistema PEI.
         </p>
       </div>
-      <Button 
-        onClick={onAddClick} 
-        className={`bg-brasil-green hover:bg-brasil-green/90 ${isMobile ? 'w-full text-sm' : ''}`}
-        size={isMobile ? 'sm' : 'default'}
-      >
-        <Plus className={`mr-2 ${isMobile ? 'h-3 w-3' : 'h-4 w-4'}`} />
-        Adicionar Usuário
-      </Button>
+      <div className={`flex gap-2 ${isMobile ? 'w-full flex-col' : ''}`}>
+        {onManageLinksClick && (
+          <Button 
+            onClick={onManageLinksClick}
+            variant="outline"
+            className={isMobile ? 'w-full text-sm' : ''}
+            size={isMobile ? 'sm' : 'default'}
+          >
+            <Users className={`mr-2 ${isMobile ? 'h-3 w-3' : 'h-4 w-4'}`} />
+            Gerenciar Vínculos
+          </Button>
+        )}
+        <Button 
+          onClick={onAddClick} 
+          className={`bg-brasil-green hover:bg-brasil-green/90 ${isMobile ? 'w-full text-sm' : ''}`}
+          size={isMobile ? 'sm' : 'default'}
+        >
+          <Plus className={`mr-2 ${isMobile ? 'h-3 w-3' : 'h-4 w-4'}`} />
+          Adicionar Usuário
+        </Button>
+      </div>
     </div>
   );
 };
