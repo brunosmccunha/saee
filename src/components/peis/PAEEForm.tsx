@@ -57,6 +57,7 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
   open,
   onOpenChange
 }) => {
+  const isMobile = useIsMobile();
   const [selectedGroup, setSelectedGroup] = useState<string>('');
   const [selectedStudent, setSelectedStudent] = useState<string>('');
   const [groups, setGroups] = useState<Group[]>([]);

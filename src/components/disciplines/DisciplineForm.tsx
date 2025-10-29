@@ -20,6 +20,7 @@ export const DisciplineForm: React.FC<DisciplineFormProps> = ({
   onSubmit,
   isSubmitting
 }) => {
+  const isMobile = useIsMobile();
   const [formData, setFormData] = useState({
     name: '',
     description: ''

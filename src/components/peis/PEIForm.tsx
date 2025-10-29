@@ -33,6 +33,7 @@ export const PEIForm: React.FC<PEIFormProps> = ({
   initialData,
   mode
 }) => {
+  const isMobile = useIsMobile();
   const [formData, setFormData] = useState<PEIFormData>(
     initialData || {
       studentName: '',

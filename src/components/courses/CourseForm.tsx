@@ -36,6 +36,7 @@ const CourseForm: React.FC<CourseFormProps> = ({
   groups
 }) => {
   const { userGroupId, isGlobalAdmin } = useUserGroup();
+  const isMobile = useIsMobile();
   const [name, setName] = useState('');
   const [groupId, setGroupId] = useState<string>('none');
   const [nivel, setNivel] = useState<string>('');
