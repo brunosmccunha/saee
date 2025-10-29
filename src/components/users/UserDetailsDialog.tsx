@@ -394,7 +394,10 @@ const TAEInfoSection = ({ user }: { user: User }) => {
     const fetchTAEBonds = async () => {
       const { data } = await supabase
         .from('user_bonds')
-        .select('*')
+        .select(`
+          *,
+          course:courses(name, nivel, formacao)
+        `)
         .eq('user_id', user.id)
         .order('active', { ascending: false });
       
@@ -412,22 +415,37 @@ const TAEInfoSection = ({ user }: { user: User }) => {
   return (
     <div className="space-y-3">
       <h4 className="font-semibold text-lg border-b pb-2">
-        Vínculo Funcional
+        Vínculos Institucionais
       </h4>
       {bonds.length > 0 ? (
         <div className="space-y-2">
           {bonds.map(bond => (
             <Card key={bond.id} className="p-3 bg-muted/50">
-              <p className="text-sm"><span className="font-medium">Matrícula SIAPE:</span> {bond.identifier}</p>
-              <Badge variant={bond.active ? "default" : "secondary"} className="mt-1">
-                {bond.active ? "Ativo" : "Inativo"}
-              </Badge>
+              <div className="space-y-1 text-sm">
+                <p className="font-semibold text-base">
+                  {bond.type === 'Estudante' ? '📚 Vínculo Acadêmico' : '👔 Vínculo Funcional'}
+                </p>
+                
+                {bond.type === 'Estudante' ? (
+                  <>
+                    {bond.course && <p><span className="font-medium">Curso:</span> {bond.course.name}</p>}
+                    <p><span className="font-medium">Matrícula SUAP:</span> {bond.identifier}</p>
+                    {bond.turno && <p><span className="font-medium">Turno:</span> {bond.turno}</p>}
+                  </>
+                ) : (
+                  <p><span className="font-medium">Matrícula SIAPE:</span> {bond.identifier}</p>
+                )}
+                
+                <Badge variant={bond.active ? "default" : "secondary"} className="mt-1">
+                  {bond.active ? "Ativo" : "Inativo"}
+                </Badge>
+              </div>
             </Card>
           ))}
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">
-          Nenhum vínculo funcional encontrado.
+          Nenhum vínculo institucional encontrado.
         </p>
       )}
     </div>
