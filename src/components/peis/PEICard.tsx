@@ -13,6 +13,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import { useIsMobile } from '@/hooks/use-mobile';
 
 interface PEICardProps {
   pei: any;
@@ -22,6 +23,7 @@ interface PEICardProps {
 }
 
 export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) {
+  const isMobile = useIsMobile();
   const [isOpen, setIsOpen] = useState(false);
   const { disciplines, loading } = usePEIDisciplines(isOpen ? pei.id : undefined);
   const navigate = useNavigate();
@@ -49,11 +51,11 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
   return (
     <Card className="hover:shadow-md transition-shadow">
       <CardHeader className="pb-3">
-        <div className="flex items-start justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
           <div className="flex-1">
-            <CardTitle className="text-lg flex items-center gap-2">
-              <FileText className="h-5 w-5 text-primary" />
-              {courseName}
+            <CardTitle className="text-base sm:text-lg flex items-center gap-2">
+              <FileText className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
+              <span className="line-clamp-1">{courseName}</span>
             </CardTitle>
             <div className="flex flex-wrap gap-2 mt-2">
               <Badge variant="outline" className="text-xs">
@@ -75,26 +77,28 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
               )}
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap sm:flex-nowrap">
             <Button
               variant="outline"
-              size="sm"
+              size={isMobile ? "sm" : "sm"}
               onClick={() => onViewModules?.(pei.id)}
+              className="flex-1 sm:flex-none"
             >
-              <Eye className="h-4 w-4 mr-1" />
-              Visualizar
+              <Eye className="h-4 w-4 sm:mr-1" />
+              {!isMobile && "Visualizar"}
             </Button>
             <Button
               variant="outline"
-              size="sm"
+              size={isMobile ? "sm" : "sm"}
               onClick={() => onEdit?.(pei.id)}
+              className="flex-1 sm:flex-none"
             >
-              <Pencil className="h-4 w-4 mr-1" />
-              Editar
+              <Pencil className="h-4 w-4 sm:mr-1" />
+              {!isMobile && "Editar"}
             </Button>
             <Button
               variant="outline"
-              size="sm"
+              size={isMobile ? "sm" : "sm"}
               onClick={() => onDelete?.(pei.id)}
               className="text-destructive hover:text-destructive"
             >
@@ -184,28 +188,27 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
                         )}
                       </div>
                       
-                      <div className="flex gap-2">
+                      <div className="flex gap-1 flex-wrap">
                         {discipline.pea ? (
                           <>
                             <Button
                               variant="outline"
-                              size="sm"
+                              size="xs"
                               onClick={() => navigate(`/pea-view/${discipline.pea.id}`)}
                             >
-                              <Eye className="h-3 w-3 mr-1" />
-                              Ver PEA
+                              <Eye className="h-3 w-3 sm:mr-1" />
+                              {!isMobile && "Ver PEA"}
                             </Button>
                             <TooltipProvider>
                               <Tooltip>
                                 <TooltipTrigger asChild>
                                   <Button
                                     variant="outline"
-                                    size="sm"
+                                    size="xs"
                                     disabled={!discipline.discipline.teachers?.some(t => t.active)}
                                     onClick={() => navigate(`/pea-modules/${discipline.pea.id}`)}
                                   >
-                                    <Pencil className="h-3 w-3 mr-1" />
-                                    Editar
+                                    <Pencil className="h-3 w-3" />
                                   </Button>
                                 </TooltipTrigger>
                                 {!discipline.discipline.teachers?.some(t => t.active) && (
@@ -222,29 +225,28 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
                               <>
                                 <Button
                                   variant="outline"
-                                  size="sm"
+                                  size="xs"
                                   onClick={() => {
                                     const rai = rais.find(r => r.pea_id === discipline.pea.id);
                                     if (rai) navigate(`/rai-view/${rai.id}`);
                                   }}
                                 >
-                                  <Eye className="h-3 w-3 mr-1" />
-                                  Ver RAI
+                                  <Eye className="h-3 w-3 sm:mr-1" />
+                                  {!isMobile && "Ver RAI"}
                                 </Button>
                                 <TooltipProvider>
                                   <Tooltip>
                                     <TooltipTrigger asChild>
                                       <Button
                                         variant="outline"
-                                        size="sm"
+                                        size="xs"
                                         disabled={!discipline.discipline.teachers?.some(t => t.active)}
                                         onClick={() => {
                                           const rai = rais.find(r => r.pea_id === discipline.pea.id);
                                           if (rai) navigate(`/rai-modules/${rai.id}`);
                                         }}
                                       >
-                                        <Pencil className="h-3 w-3 mr-1" />
-                                        Editar
+                                        <Pencil className="h-3 w-3" />
                                       </Button>
                                     </TooltipTrigger>
                                     {!discipline.discipline.teachers?.some(t => t.active) && (
@@ -266,11 +268,11 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
                               <TooltipTrigger asChild>
                                 <Button
                                   variant="outline"
-                                  size="sm"
+                                  size="xs"
                                   disabled={!discipline.discipline.teachers?.some(t => t.active)}
                                 >
-                                  <Plus className="h-3 w-3 mr-1" />
-                                  Criar PEA
+                                  <Plus className="h-3 w-3 sm:mr-1" />
+                                  {!isMobile && "Criar PEA"}
                                 </Button>
                               </TooltipTrigger>
                               {!discipline.discipline.teachers?.some(t => t.active) && (

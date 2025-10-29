@@ -4,6 +4,7 @@ import { FileText, Users, Book, GraduationCap, BookOpen } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useDashboardStats } from '@/hooks/useDashboardStats';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 interface DashboardCardProps {
   title: string;
@@ -24,7 +25,7 @@ const DashboardCard: React.FC<DashboardCardProps> = ({
 }) => {
   return (
     <Link to={linkTo} className="block">
-      <Card className="h-full transition-all hover:shadow-md">
+      <Card className="h-full transition-all hover:shadow-md hover:scale-105">
         <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
           <CardTitle className="text-sm font-medium">{title}</CardTitle>
           <div className={`p-2 rounded-full ${color}`}>
@@ -33,7 +34,7 @@ const DashboardCard: React.FC<DashboardCardProps> = ({
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold">{count}</div>
-          <p className="text-xs text-muted-foreground mt-1">{description}</p>
+          <p className="text-xs text-muted-foreground mt-1 line-clamp-1">{description}</p>
         </CardContent>
       </Card>
     </Link>
@@ -45,7 +46,7 @@ const DashboardCards: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {[1, 2, 3, 4, 5].map(i => (
           <Skeleton key={i} className="h-32 w-full" />
         ))}
@@ -97,7 +98,7 @@ const DashboardCards: React.FC = () => {
   ];
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+    <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
       {cardData.map((card, index) => (
         <DashboardCard
           key={index}

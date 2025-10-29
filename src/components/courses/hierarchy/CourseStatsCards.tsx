@@ -11,7 +11,7 @@ interface CourseStatsCardsProps {
 export const CourseStatsCards: React.FC<CourseStatsCardsProps> = ({ stats, loading }) => {
   if (loading) {
     return (
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
         {[1, 2, 3].map((i) => (
           <Card key={i}>
             <CardContent className="p-4">
@@ -52,19 +52,19 @@ export const CourseStatsCards: React.FC<CourseStatsCardsProps> = ({ stats, loadi
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
         {cards.map((card) => (
-          <Card key={card.label}>
+          <Card key={card.label} className="hover:shadow-md transition-shadow">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground">{card.label}</p>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm text-muted-foreground truncate">{card.label}</p>
                   <p className="text-2xl font-bold">{card.total}</p>
                   <p className="text-xs text-muted-foreground">
                     {card.active} ativos
                   </p>
                 </div>
-                <card.icon className={`h-8 w-8 ${card.color}`} />
+                <card.icon className={`h-8 w-8 shrink-0 ${card.color}`} />
               </div>
             </CardContent>
           </Card>
