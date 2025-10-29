@@ -21,7 +21,7 @@ export const usePEIModules = (peiId: string) => {
         .order('module_number');
 
       if (error) throw error;
-      setModules(data || []);
+      setModules((data || []) as PEIModule[]);
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -39,16 +39,43 @@ export const usePEIModules = (peiId: string) => {
       const { data: userData } = await supabase.auth.getUser();
       const { data: userRecord } = await supabase
         .from('users')
-        .select('id')
+        .select('id, name, email')
         .eq('email', userData.user?.email)
         .single();
+
+      let enrichedModuleData = { ...moduleData };
+
+      if (completed && userRecord) {
+        const existingSignatures = enrichedModuleData.assinaturas || [];
+        
+        const alreadySigned = existingSignatures.some(
+          (sig: any) => sig.user_id === userRecord.id
+        );
+
+        if (!alreadySigned) {
+          existingSignatures.push({
+            user_id: userRecord.id,
+            user_name: userRecord.name,
+            user_email: userRecord.email,
+            role: 'coordenador',
+            signed_at: new Date().toISOString()
+          });
+        }
+
+        enrichedModuleData = {
+          ...moduleData,
+          assinaturas: existingSignatures,
+          data_conclusao: new Date().toISOString(),
+          concluido_por: userRecord.name
+        };
+      }
 
       const { data, error } = await supabase
         .from('pei_modules')
         .upsert({
           pei_id: peiId,
           module_number: moduleNumber,
-          module_data: moduleData,
+          module_data: enrichedModuleData,
           completed: completed,
           last_updated_by: userRecord?.id
         }, { onConflict: 'pei_id,module_number' })

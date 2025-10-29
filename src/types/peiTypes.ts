@@ -39,11 +39,25 @@ export interface PEI {
   };
 }
 
+export interface PEIModuleData {
+  [key: string]: any;
+  // Campos de conclusão automática
+  assinaturas?: Array<{
+    user_id: string;
+    user_name: string;
+    user_email: string;
+    role: 'coordenador';
+    signed_at: string;
+  }>;
+  data_conclusao?: string;
+  concluido_por?: string;
+}
+
 export interface PEIModule {
   id: string;
   pei_id: string;
   module_number: number;
-  module_data: any;
+  module_data: PEIModuleData;
   completed: boolean;
   last_updated_by: string | null;
   created_at: string;

@@ -38,16 +38,63 @@ export const usePEAModule = (peaId: string) => {
       const { data: userData } = await supabase.auth.getUser();
       const { data: userRecord } = await supabase
         .from('users')
-        .select('id')
+        .select('id, name, email')
         .eq('email', userData.user?.email)
         .single();
+
+      let enrichedModuleData = { ...moduleData };
+
+      if (completed && userRecord) {
+        // Buscar o role do usuário (titular ou substituto) na disciplina
+        const { data: peaData } = await supabase
+          .from('peas')
+          .select('id, pei_discipline_id')
+          .eq('id', peaId)
+          .single();
+
+        const { data: disciplineData } = await supabase
+          .from('pei_disciplines')
+          .select('discipline_id')
+          .eq('id', peaData?.pei_discipline_id)
+          .single();
+
+        const { data: userDisciplineData } = await supabase
+          .from('user_disciplines')
+          .select('role')
+          .eq('user_id', userRecord?.id)
+          .eq('discipline_id', disciplineData?.discipline_id)
+          .maybeSingle();
+
+        const existingSignatures = enrichedModuleData.assinaturas || [];
+        
+        const alreadySigned = existingSignatures.some(
+          (sig: any) => sig.user_id === userRecord.id
+        );
+
+        if (!alreadySigned) {
+          existingSignatures.push({
+            user_id: userRecord.id,
+            user_name: userRecord.name,
+            user_email: userRecord.email,
+            role: userDisciplineData?.role === 'substituto' ? 'docente_substituto' : 'docente_titular',
+            signed_at: new Date().toISOString()
+          });
+        }
+
+        enrichedModuleData = {
+          ...moduleData,
+          assinaturas: existingSignatures,
+          data_conclusao: new Date().toISOString(),
+          concluido_por: userRecord.name
+        };
+      }
 
       const { data, error } = await supabase
         .from('pea_modules')
         .upsert({
           pea_id: peaId,
           module_number: 1,
-          module_data: moduleData as any,
+          module_data: enrichedModuleData as any,
           completed: completed,
           last_updated_by: userRecord?.id
         } as any, { onConflict: 'pea_id,module_number' })
@@ -65,13 +112,13 @@ export const usePEAModule = (peaId: string) => {
           editor_id: userRecord?.id,
           fields_edited: {
             completed: completed,
-            fields_count: Object.keys(moduleData).length
+            fields_count: Object.keys(moduleData).length,
+            is_conclusion: completed
           }
         });
 
       if (historyError) {
         console.warn('Erro ao registrar histórico:', historyError);
-        // Não bloquear o salvamento se histórico falhar
       }
 
       toast({

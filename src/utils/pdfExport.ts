@@ -141,6 +141,8 @@ export const exportPEIToPDF = async (peiData: any) => {
       
       const moduleData = module.module_data || {};
       Object.entries(moduleData).forEach(([key, value]) => {
+        if (key === 'assinaturas' || key === 'data_conclusao' || key === 'concluido_por') return;
+        
         if (yPos > 270) {
           doc.addPage();
           yPos = 20;
@@ -152,6 +154,43 @@ export const exportPEIToPDF = async (peiData: any) => {
         doc.text(splitText, 14, yPos);
         yPos += splitText.length * 5;
       });
+      
+      // Assinaturas ao final do módulo
+      if (moduleData.assinaturas && moduleData.assinaturas.length > 0) {
+        if (yPos > 240) {
+          doc.addPage();
+          yPos = 20;
+        }
+        
+        yPos += 6;
+        doc.setFontSize(11);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Assinaturas:', 14, yPos);
+        yPos += 6;
+        
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'normal');
+        
+        moduleData.assinaturas.forEach((assinatura: any) => {
+          const roleLabel = 'Coordenador';
+          const signDate = new Date(assinatura.signed_at).toLocaleDateString('pt-BR');
+          
+          doc.text(`${assinatura.user_name} (${roleLabel})`, 14, yPos);
+          yPos += 4;
+          doc.text(`Data: ${signDate}`, 14, yPos);
+          yPos += 4;
+          doc.line(14, yPos, 100, yPos);
+          yPos += 8;
+        });
+        
+        if (moduleData.data_conclusao) {
+          const conclusionDate = new Date(moduleData.data_conclusao).toLocaleDateString('pt-BR');
+          doc.text(`Concluído em: ${conclusionDate}`, 14, yPos);
+          yPos += 4;
+          doc.text(`Por: ${moduleData.concluido_por}`, 14, yPos);
+          yPos += 6;
+        }
+      }
       
       yPos += 4;
     });
@@ -329,6 +368,42 @@ export const exportPEAToPDF = async (peaData: any) => {
         doc.text(text, 14, yPos);
         yPos += text.length * 5 + 4;
       }
+      
+      // Assinaturas
+      if (moduleData.assinaturas && moduleData.assinaturas.length > 0) {
+        if (yPos > 230) {
+          doc.addPage();
+          yPos = 20;
+        }
+        
+        yPos += 6;
+        doc.setFontSize(11);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Assinaturas:', 14, yPos);
+        yPos += 6;
+        
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'normal');
+        
+        moduleData.assinaturas.forEach((assinatura: any) => {
+          const roleLabel = assinatura.role === 'docente_titular' ? 'Docente Titular' : 'Docente Substituto';
+          const signDate = new Date(assinatura.signed_at).toLocaleDateString('pt-BR');
+          
+          doc.text(`${assinatura.user_name} (${roleLabel})`, 14, yPos);
+          yPos += 4;
+          doc.text(`Data: ${signDate}`, 14, yPos);
+          yPos += 4;
+          doc.line(14, yPos, 100, yPos);
+          yPos += 8;
+        });
+        
+        if (moduleData.data_conclusao) {
+          const conclusionDate = new Date(moduleData.data_conclusao).toLocaleDateString('pt-BR');
+          doc.text(`Concluído em: ${conclusionDate}`, 14, yPos);
+          yPos += 4;
+          doc.text(`Por: ${moduleData.concluido_por}`, 14, yPos);
+        }
+      }
     });
   }
   
@@ -393,44 +468,124 @@ export const exportRAIToPDF = async (raiData: any) => {
     raiData.modules.forEach((module: any) => {
       const moduleData = module.module_data || {};
       
-      if (moduleData.relacionamento) {
-        if (yPos > 260) {
+      // Novos campos de satisfação
+      const satisfactionMap: any = {
+        'muito_satisfeito': 'Muito satisfeito',
+        'satisfeito': 'Satisfeito',
+        'insatisfeito': 'Insatisfeito',
+        'muito_insatisfeito': 'Muito insatisfeito'
+      };
+      
+      if (moduleData.satisfacao_objetivos || moduleData.satisfacao_metodologia || moduleData.satisfacao_recursos) {
+        if (yPos > 250) {
           doc.addPage();
           yPos = 20;
         }
         doc.setFontSize(11);
         doc.setFont('helvetica', 'bold');
-        doc.text('Relacionamento:', 14, yPos);
+        doc.text('Níveis de Satisfação da Aplicação do PEI:', 14, yPos);
         yPos += 6;
         doc.setFontSize(9);
         doc.setFont('helvetica', 'normal');
-        const text = Array.isArray(moduleData.relacionamento) 
-          ? moduleData.relacionamento.join(', ') 
-          : moduleData.relacionamento;
-        const splitText = doc.splitTextToSize(text, 180);
-        doc.text(splitText, 14, yPos);
-        yPos += splitText.length * 5 + 4;
+        
+        if (moduleData.satisfacao_objetivos) {
+          doc.text(`Alcance dos objetivos: ${satisfactionMap[moduleData.satisfacao_objetivos] || moduleData.satisfacao_objetivos}`, 14, yPos);
+          yPos += 5;
+        }
+        if (moduleData.satisfacao_metodologia) {
+          doc.text(`Metodologia: ${satisfactionMap[moduleData.satisfacao_metodologia] || moduleData.satisfacao_metodologia}`, 14, yPos);
+          yPos += 5;
+        }
+        if (moduleData.satisfacao_recursos) {
+          doc.text(`Recursos didáticos: ${satisfactionMap[moduleData.satisfacao_recursos] || moduleData.satisfacao_recursos}`, 14, yPos);
+          yPos += 8;
+        }
       }
       
-      if (moduleData.habilidades_cognitivas) {
-        if (yPos > 260) {
+      if (moduleData.relato_avancos) {
+        if (yPos > 250) {
           doc.addPage();
           yPos = 20;
         }
         doc.setFontSize(11);
         doc.setFont('helvetica', 'bold');
-        doc.text('Habilidades Cognitivas:', 14, yPos);
+        doc.text('Relato dos Avanços:', 14, yPos);
         yPos += 6;
         doc.setFontSize(9);
         doc.setFont('helvetica', 'normal');
-        const text = Array.isArray(moduleData.habilidades_cognitivas) 
-          ? moduleData.habilidades_cognitivas.join(', ') 
-          : moduleData.habilidades_cognitivas;
-        const splitText = doc.splitTextToSize(text, 180);
-        doc.text(splitText, 14, yPos);
-        yPos += splitText.length * 5 + 4;
+        const text = doc.splitTextToSize(moduleData.relato_avancos, 180);
+        doc.text(text, 14, yPos);
+        yPos += text.length * 5 + 4;
       }
       
+      if (moduleData.relato_dificuldades) {
+        if (yPos > 250) {
+          doc.addPage();
+          yPos = 20;
+        }
+        doc.setFontSize(11);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Relato das Dificuldades:', 14, yPos);
+        yPos += 6;
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'normal');
+        const text = doc.splitTextToSize(moduleData.relato_dificuldades, 180);
+        doc.text(text, 14, yPos);
+        yPos += text.length * 5 + 4;
+      }
+      
+      // Habilidades cognitivas/socioemocionais
+      const habilidades = [
+        { key: 'habilidade_atencao', label: 'Atenção/concentração' },
+        { key: 'habilidade_criatividade', label: 'Criatividade' },
+        { key: 'habilidade_organizacao', label: 'Organização' },
+        { key: 'habilidade_autonomia', label: 'Autonomia' },
+        { key: 'habilidade_proatividade', label: 'Proatividade' },
+        { key: 'habilidade_frustracao', label: 'Frustração' },
+        { key: 'habilidade_empatia', label: 'Empatia' },
+        { key: 'habilidade_autoestima', label: 'Autoestima' },
+        { key: 'habilidade_etica', label: 'Ética' }
+      ];
+      
+      const hasHabilidades = habilidades.some(h => moduleData[h.key]);
+      if (hasHabilidades) {
+        if (yPos > 230) {
+          doc.addPage();
+          yPos = 20;
+        }
+        doc.setFontSize(11);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Habilidades Cognitivas/Socioemocionais:', 14, yPos);
+        yPos += 6;
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'normal');
+        
+        habilidades.forEach(h => {
+          if (moduleData[h.key]) {
+            doc.text(`${h.label}: ${satisfactionMap[moduleData[h.key]] || moduleData[h.key]}`, 14, yPos);
+            yPos += 5;
+          }
+        });
+        yPos += 4;
+      }
+      
+      if (moduleData.consideracoes_finais) {
+        if (yPos > 250) {
+          doc.addPage();
+          yPos = 20;
+        }
+        doc.setFontSize(11);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Considerações Finais:', 14, yPos);
+        yPos += 6;
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'normal');
+        const text = doc.splitTextToSize(moduleData.consideracoes_finais, 180);
+        doc.text(text, 14, yPos);
+        yPos += text.length * 5 + 4;
+      }
+      
+      // Campos antigos (compatibilidade)
       if (moduleData.avancos_gerais) {
         if (yPos > 260) {
           doc.addPage();
@@ -477,6 +632,42 @@ export const exportRAIToPDF = async (raiData: any) => {
         const text = doc.splitTextToSize(moduleData.parecer, 180);
         doc.text(text, 14, yPos);
         yPos += text.length * 5 + 4;
+      }
+      
+      // Assinaturas
+      if (moduleData.assinaturas && moduleData.assinaturas.length > 0) {
+        if (yPos > 230) {
+          doc.addPage();
+          yPos = 20;
+        }
+        
+        yPos += 6;
+        doc.setFontSize(11);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Assinaturas:', 14, yPos);
+        yPos += 6;
+        
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'normal');
+        
+        moduleData.assinaturas.forEach((assinatura: any) => {
+          const roleLabel = assinatura.role === 'docente_titular' ? 'Docente Titular' : 'Docente Substituto';
+          const signDate = new Date(assinatura.signed_at).toLocaleDateString('pt-BR');
+          
+          doc.text(`${assinatura.user_name} (${roleLabel})`, 14, yPos);
+          yPos += 4;
+          doc.text(`Data: ${signDate}`, 14, yPos);
+          yPos += 4;
+          doc.line(14, yPos, 100, yPos);
+          yPos += 8;
+        });
+        
+        if (moduleData.data_conclusao) {
+          const conclusionDate = new Date(moduleData.data_conclusao).toLocaleDateString('pt-BR');
+          doc.text(`Concluído em: ${conclusionDate}`, 14, yPos);
+          yPos += 4;
+          doc.text(`Por: ${moduleData.concluido_por}`, 14, yPos);
+        }
       }
     });
   }

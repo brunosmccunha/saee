@@ -58,6 +58,8 @@ const PAEEModules: React.FC = () => {
   // Verificação em tempo real do status do módulo 2
   useEffect(() => {
     const checkModule2Completion = async () => {
+      if (!paee_id) return;
+
       const { data, error } = await supabase
         .from('paee_modules')
         .select('completed')
@@ -66,22 +68,41 @@ const PAEEModules: React.FC = () => {
         .maybeSingle();
       
       if (!error && data) {
-        // Atualizar apenas o estado local, sem reload
         if (data.completed !== module2Completed) {
           setModule2Completed(data.completed);
         }
       }
     };
     
-    // Verificar ao montar e ao mudar de módulo
     checkModule2Completion();
-    
-    // Verificar apenas quando estiver no módulo 2, com intervalo de 3 segundos
-    if (currentModule === 2) {
-      const interval = setInterval(checkModule2Completion, 3000);
-      return () => clearInterval(interval);
-    }
-  }, [paee_id, currentModule]);
+  }, [paee_id, supabase]);
+
+  // Listener em tempo real para mudanças no módulo 2
+  useEffect(() => {
+    if (!paee_id) return;
+
+    const channel = supabase
+      .channel('paee-module-2-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'paee_modules',
+          filter: `paee_id=eq.${paee_id}`
+        },
+        (payload) => {
+          if (payload.new && (payload.new as any).module_number === 2) {
+            setModule2Completed((payload.new as any).completed);
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [paee_id, supabase]);
 
   // Handler para mudança de módulo (sidebar ou botão)
   const handleModuleChange = async (newModule: number) => {

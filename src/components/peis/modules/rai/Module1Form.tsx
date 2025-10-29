@@ -1,39 +1,34 @@
 import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Info } from 'lucide-react';
+import { Label } from '@/components/ui/label';
 
 interface Module1FormProps {
   data: any;
   onSave: (data: any) => void;
 }
 
+const satisfactionOptions = [
+  { value: 'muito_satisfeito', label: 'Muito satisfeito' },
+  { value: 'satisfeito', label: 'Satisfeito' },
+  { value: 'insatisfeito', label: 'Insatisfeito' },
+  { value: 'muito_insatisfeito', label: 'Muito insatisfeito' }
+];
+
 export function Module1Form({ data, onSave }: Module1FormProps) {
   const form = useForm({
-    defaultValues: {
-      avancos_gerais: data?.avancos_gerais || '',
-      dificuldades_aprendizagem: data?.dificuldades_aprendizagem || '',
-      fatores_externos: data?.fatores_externos || '',
-      parecer: data?.parecer || ''
-    }
+    defaultValues: data || {}
   });
 
-  // Update form when data changes
   useEffect(() => {
-    if (data) {
-      form.reset({
-        avancos_gerais: data.avancos_gerais || '',
-        dificuldades_aprendizagem: data.dificuldades_aprendizagem || '',
-        fatores_externos: data.fatores_externos || '',
-        parecer: data.parecer || ''
-      });
-    }
+    form.reset(data || {});
   }, [data, form]);
 
-  // Auto-save on form changes
   useEffect(() => {
     const subscription = form.watch((value) => {
       onSave(value);
@@ -47,25 +42,217 @@ export function Module1Form({ data, onSave }: Module1FormProps) {
         <Alert>
           <Info className="h-4 w-4" />
           <AlertDescription>
-            Este módulo documenta o relatório de avaliação da implementação do PEA, incluindo avanços, dificuldades e parecer final.
+            Este relatório avalia a implementação do PEI. Preencha todos os campos com atenção.
+            A assinatura e data serão registradas automaticamente ao concluir o RAI.
           </AlertDescription>
         </Alert>
 
+        {/* SEÇÃO 1: Níveis de Satisfação */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Avanços e Progressos</CardTitle>
+            <CardTitle>Níveis de Satisfação da Aplicação do PEI</CardTitle>
+            <CardDescription>
+              Avalie cada aspecto da aplicação do PEI
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <FormField
+              control={form.control}
+              name="satisfacao_objetivos"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Alcance do(s) objetivo(s) de aprendizagem para o período letivo</FormLabel>
+                  <FormControl>
+                    <RadioGroup
+                      onValueChange={field.onChange}
+                      value={field.value}
+                      className="flex flex-col space-y-2"
+                    >
+                      {satisfactionOptions.map((option) => (
+                        <div key={option.value} className="flex items-center space-x-2">
+                          <RadioGroupItem value={option.value} id={`obj-${option.value}`} />
+                          <Label htmlFor={`obj-${option.value}`} className="font-normal cursor-pointer">
+                            {option.label}
+                          </Label>
+                        </div>
+                      ))}
+                    </RadioGroup>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="satisfacao_metodologia"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Adequação da metodologia para a necessidade específica do discente</FormLabel>
+                  <FormControl>
+                    <RadioGroup
+                      onValueChange={field.onChange}
+                      value={field.value}
+                      className="flex flex-col space-y-2"
+                    >
+                      {satisfactionOptions.map((option) => (
+                        <div key={option.value} className="flex items-center space-x-2">
+                          <RadioGroupItem value={option.value} id={`met-${option.value}`} />
+                          <Label htmlFor={`met-${option.value}`} className="font-normal cursor-pointer">
+                            {option.label}
+                          </Label>
+                        </div>
+                      ))}
+                    </RadioGroup>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="satisfacao_recursos"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Adequação dos recursos didáticos à necessidade específica do discente</FormLabel>
+                  <FormControl>
+                    <RadioGroup
+                      onValueChange={field.onChange}
+                      value={field.value}
+                      className="flex flex-col space-y-2"
+                    >
+                      {satisfactionOptions.map((option) => (
+                        <div key={option.value} className="flex items-center space-x-2">
+                          <RadioGroupItem value={option.value} id={`rec-${option.value}`} />
+                          <Label htmlFor={`rec-${option.value}`} className="font-normal cursor-pointer">
+                            {option.label}
+                          </Label>
+                        </div>
+                      ))}
+                    </RadioGroup>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </CardContent>
+        </Card>
+
+        {/* SEÇÃO 2: Relatos */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Relatos de Aprendizagem</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <FormField
               control={form.control}
-              name="avancos_gerais"
+              name="relato_avancos"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Avanços Gerais do Estudante</FormLabel>
+                  <FormLabel>
+                    Relato dos avanços na aprendizagem
+                  </FormLabel>
                   <FormControl>
                     <Textarea
                       {...field}
-                      placeholder="Descreva os avanços e progressos observados no estudante durante a implementação do PEA..."
+                      placeholder="Descrever avanços do discente, considerando os objetivos/metodologia/recursos didáticos aplicados no PEI. Mencionar as propostas que tiveram êxito e que poderão ser aplicadas nos próximos planos."
+                      rows={5}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="relato_dificuldades"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    Relato das dificuldades na aprendizagem
+                  </FormLabel>
+                  <FormControl>
+                    <Textarea
+                      {...field}
+                      placeholder="Descrever dificuldades do discente, considerando os objetivos/metodologia/recursos didáticos aplicados no PEI. Mencionar as propostas que não tiveram êxito e que deverão ser repensadas nos próximos planos."
+                      rows={5}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </CardContent>
+        </Card>
+
+        {/* SEÇÃO 3: Habilidades Cognitivas/Socioemocionais */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Observação das Habilidades Cognitivas/Socioemocionais</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {[
+              { name: 'habilidade_atencao', label: 'Atenção/concentração no desenvolvimento das atividades em sala de aula' },
+              { name: 'habilidade_criatividade', label: 'Criatividade na solução de problema nas atividades e no processo de aprendizagem' },
+              { name: 'habilidade_organizacao', label: 'Organização com materiais, horários e datas' },
+              { name: 'habilidade_autonomia', label: 'Autonomia para tomar decisões e agir de forma independente' },
+              { name: 'habilidade_proatividade', label: 'Proatividade para buscar soluções e oportunidades' },
+              { name: 'habilidade_frustracao', label: 'Frustração frente a rotina de sala de aula, considerando o desempenho acadêmico do discente' },
+              { name: 'habilidade_empatia', label: 'Empatia diante das experiências e sentimentos dos colegas' },
+              { name: 'habilidade_autoestima', label: 'Autoestima (reconhecimento de qualidades)' },
+              { name: 'habilidade_etica', label: 'Ética (reconhecimento de valores/regras/honestidade/respeito)' }
+            ].map((item) => (
+              <FormField
+                key={item.name}
+                control={form.control}
+                name={item.name}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{item.label}</FormLabel>
+                    <FormControl>
+                      <RadioGroup
+                        onValueChange={field.onChange}
+                        value={field.value}
+                        className="flex flex-col space-y-2"
+                      >
+                        {satisfactionOptions.map((option) => (
+                          <div key={option.value} className="flex items-center space-x-2">
+                            <RadioGroupItem value={option.value} id={`${item.name}-${option.value}`} />
+                            <Label htmlFor={`${item.name}-${option.value}`} className="font-normal cursor-pointer">
+                              {option.label}
+                            </Label>
+                          </div>
+                        ))}
+                      </RadioGroup>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            ))}
+          </CardContent>
+        </Card>
+
+        {/* SEÇÃO 4: Considerações Finais */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Considerações Finais</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <FormField
+              control={form.control}
+              name="consideracoes_finais"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    Considerações e observações sobre desenvolvimento do PEI e das habilidades cognitivas/socioemocionais
+                  </FormLabel>
+                  <FormControl>
+                    <Textarea
+                      {...field}
+                      placeholder="Descreva suas considerações..."
                       rows={6}
                     />
                   </FormControl>
@@ -76,73 +263,12 @@ export function Module1Form({ data, onSave }: Module1FormProps) {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Dificuldades e Desafios</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <FormField
-              control={form.control}
-              name="dificuldades_aprendizagem"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Dificuldades de Aprendizagem</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      {...field}
-                      placeholder="Descreva as dificuldades de aprendizagem identificadas durante a implementação do PEA..."
-                      rows={6}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="fatores_externos"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Fatores Externos que Influenciaram</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      {...field}
-                      placeholder="Descreva fatores externos que influenciaram o processo de aprendizagem (família, saúde, contexto social, etc.)..."
-                      rows={6}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Parecer Final</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <FormField
-              control={form.control}
-              name="parecer"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Parecer do Docente</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      {...field}
-                      placeholder="Parecer final do docente sobre a implementação do PEA, incluindo recomendações para continuidade..."
-                      rows={8}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </CardContent>
-        </Card>
+        <Alert>
+          <Info className="h-4 w-4" />
+          <AlertDescription>
+            ℹ️ A assinatura do professor e a data serão registradas automaticamente ao concluir o RAI.
+          </AlertDescription>
+        </Alert>
       </form>
     </Form>
   );

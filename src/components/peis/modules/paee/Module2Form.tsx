@@ -136,20 +136,23 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
           Object.keys(data).forEach((key) => {
             form.setValue(key as any, data[key]);
           });
-          setAuthorizerName(data.nome_autorizador || '');
-        } else {
-          // Preencher automaticamente os dados do autorizador apenas se não houver dados salvos
+        }
+        
+        // SEMPRE preencher autorizador se estiver vazio
+        if (!data?.nome_autorizador || data.nome_autorizador === '') {
           if (minor && student?.responsible) {
             setAuthorizerName(student.responsible.name);
             form.setValue('nome_autorizador', student.responsible.name);
             form.setValue('cpf_autorizador', formatCPF(student.responsible.identifier || ''));
-            form.setValue('grau_parentesco', 'Responsável');
+            form.setValue('grau_parentesco', 'Responsável legal');
           } else if (!minor) {
             setAuthorizerName(student?.name || '');
             form.setValue('nome_autorizador', student?.name || '');
             form.setValue('cpf_autorizador', formatCPF(student?.identifier || ''));
-            form.setValue('grau_parentesco', 'Próprio estudante');
+            form.setValue('grau_parentesco', 'Próprio estudante (maior de idade)');
           }
+        } else {
+          setAuthorizerName(data.nome_autorizador || '');
         }
 
         setLoading(false);

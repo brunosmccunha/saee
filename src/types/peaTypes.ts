@@ -62,6 +62,17 @@ export interface PEAModuleData {
   avaliacao?: string;
   bibliografia_basica?: string;
   bibliografia_complementar?: string;
+  
+  // Campos de conclusão automática
+  assinaturas?: Array<{
+    user_id: string;
+    user_name: string;
+    user_email: string;
+    role: 'docente_titular' | 'docente_substituto';
+    signed_at: string;
+  }>;
+  data_conclusao?: string;
+  concluido_por?: string;
 }
 
 export interface ModuleEditHistory {

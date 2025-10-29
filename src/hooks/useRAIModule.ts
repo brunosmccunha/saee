@@ -38,16 +38,69 @@ export const useRAIModule = (raiId: string) => {
       const { data: userData } = await supabase.auth.getUser();
       const { data: userRecord } = await supabase
         .from('users')
-        .select('id')
+        .select('id, name, email')
         .eq('email', userData.user?.email)
         .single();
+
+      let enrichedModuleData = { ...moduleData };
+
+      if (completed && userRecord) {
+        // Buscar o role do usuário através da cadeia RAI -> PEA -> discipline
+        const { data: raiData } = await supabase
+          .from('rais')
+          .select('pea_id')
+          .eq('id', raiId)
+          .single();
+
+        const { data: peaData } = await supabase
+          .from('peas')
+          .select('pei_discipline_id')
+          .eq('id', raiData?.pea_id)
+          .single();
+
+        const { data: disciplineData } = await supabase
+          .from('pei_disciplines')
+          .select('discipline_id')
+          .eq('id', peaData?.pei_discipline_id)
+          .single();
+
+        const { data: userDisciplineData } = await supabase
+          .from('user_disciplines')
+          .select('role')
+          .eq('user_id', userRecord?.id)
+          .eq('discipline_id', disciplineData?.discipline_id)
+          .maybeSingle();
+
+        const existingSignatures = enrichedModuleData.assinaturas || [];
+        
+        const alreadySigned = existingSignatures.some(
+          (sig: any) => sig.user_id === userRecord.id
+        );
+
+        if (!alreadySigned) {
+          existingSignatures.push({
+            user_id: userRecord.id,
+            user_name: userRecord.name,
+            user_email: userRecord.email,
+            role: userDisciplineData?.role === 'substituto' ? 'docente_substituto' : 'docente_titular',
+            signed_at: new Date().toISOString()
+          });
+        }
+
+        enrichedModuleData = {
+          ...moduleData,
+          assinaturas: existingSignatures,
+          data_conclusao: new Date().toISOString(),
+          concluido_por: userRecord.name
+        };
+      }
 
       const { data, error } = await supabase
         .from('rai_modules')
         .upsert({
           rai_id: raiId,
           module_number: 1,
-          module_data: moduleData as any,
+          module_data: enrichedModuleData as any,
           completed: completed,
           last_updated_by: userRecord?.id
         } as any, { onConflict: 'rai_id,module_number' })
@@ -65,7 +118,8 @@ export const useRAIModule = (raiId: string) => {
           editor_id: userRecord?.id,
           fields_edited: {
             completed: completed,
-            fields_count: Object.keys(moduleData).length
+            fields_count: Object.keys(moduleData).length,
+            is_conclusion: completed
           }
         });
 

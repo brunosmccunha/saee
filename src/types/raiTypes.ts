@@ -26,6 +26,41 @@ export interface RAIModule {
 }
 
 export interface RAIModuleData {
+  // NOVOS CAMPOS - Níveis de Satisfação da Aplicação do PEI
+  satisfacao_objetivos?: 'muito_satisfeito' | 'satisfeito' | 'insatisfeito' | 'muito_insatisfeito';
+  satisfacao_metodologia?: 'muito_satisfeito' | 'satisfeito' | 'insatisfeito' | 'muito_insatisfeito';
+  satisfacao_recursos?: 'muito_satisfeito' | 'satisfeito' | 'insatisfeito' | 'muito_insatisfeito';
+  
+  // Relatos
+  relato_avancos?: string;
+  relato_dificuldades?: string;
+  
+  // Observação das Habilidades Cognitivas/Socioemocionais
+  habilidade_atencao?: 'muito_satisfeito' | 'satisfeito' | 'insatisfeito' | 'muito_insatisfeito';
+  habilidade_criatividade?: 'muito_satisfeito' | 'satisfeito' | 'insatisfeito' | 'muito_insatisfeito';
+  habilidade_organizacao?: 'muito_satisfeito' | 'satisfeito' | 'insatisfeito' | 'muito_insatisfeito';
+  habilidade_autonomia?: 'muito_satisfeito' | 'satisfeito' | 'insatisfeito' | 'muito_insatisfeito';
+  habilidade_proatividade?: 'muito_satisfeito' | 'satisfeito' | 'insatisfeito' | 'muito_insatisfeito';
+  habilidade_frustracao?: 'muito_satisfeito' | 'satisfeito' | 'insatisfeito' | 'muito_insatisfeito';
+  habilidade_empatia?: 'muito_satisfeito' | 'satisfeito' | 'insatisfeito' | 'muito_insatisfeito';
+  habilidade_autoestima?: 'muito_satisfeito' | 'satisfeito' | 'insatisfeito' | 'muito_insatisfeito';
+  habilidade_etica?: 'muito_satisfeito' | 'satisfeito' | 'insatisfeito' | 'muito_insatisfeito';
+  
+  // Considerações Finais
+  consideracoes_finais?: string;
+  
+  // Campos de conclusão automática
+  assinaturas?: Array<{
+    user_id: string;
+    user_name: string;
+    user_email: string;
+    role: 'docente_titular' | 'docente_substituto';
+    signed_at: string;
+  }>;
+  data_conclusao?: string;
+  concluido_por?: string;
+  
+  // CAMPOS ANTIGOS (manter para compatibilidade)
   relacionamento?: string[];
   relacionamento_comentario?: string;
   habilidades_cognitivas?: string[];
