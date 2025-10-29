@@ -10,20 +10,22 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { StudentCompleteReport } from "./StudentCompleteReport";
 import { CourseReport } from "./CourseReport";
+import { useIsMobile } from '@/hooks/use-mobile';
 
 export const StatisticsOverview = () => {
   const { stats, loading } = useReportsStats();
+  const isMobile = useIsMobile();
 
   if (loading) {
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-24 w-full" />
-        <div className="grid gap-4 md:grid-cols-4">
+      <div className="space-y-4 sm:space-y-6">
+        <Skeleton className={isMobile ? "h-20 w-full" : "h-24 w-full"} />
+        <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
           {[1, 2, 3, 4].map(i => (
-            <Skeleton key={i} className="h-32" />
+            <Skeleton key={i} className={isMobile ? "h-28" : "h-32"} />
           ))}
         </div>
-        <Skeleton className="h-96 w-full" />
+        <Skeleton className={isMobile ? "h-64 w-full" : "h-96 w-full"} />
       </div>
     );
   }
@@ -31,21 +33,21 @@ export const StatisticsOverview = () => {
   if (!stats) {
     return (
       <Alert variant="destructive">
-        <AlertCircle className="h-4 w-4" />
-        <AlertTitle>Erro</AlertTitle>
-        <AlertDescription>Não foi possível carregar as estatísticas.</AlertDescription>
+        <AlertCircle className={isMobile ? "h-3.5 w-3.5" : "h-4 w-4"} />
+        <AlertTitle className={isMobile ? "text-sm" : ""}>Erro</AlertTitle>
+        <AlertDescription className={isMobile ? "text-xs" : ""}>Não foi possível carregar as estatísticas.</AlertDescription>
       </Alert>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Critical Alerts */}
       {stats.deadlines.overdue > 0 && (
         <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
-          <AlertTitle>Alertas Críticos</AlertTitle>
-          <AlertDescription>
+          <AlertCircle className={isMobile ? "h-3.5 w-3.5" : "h-4 w-4"} />
+          <AlertTitle className={isMobile ? "text-sm" : ""}>Alertas Críticos</AlertTitle>
+          <AlertDescription className={isMobile ? "text-xs" : ""}>
             Existem {stats.deadlines.overdue} prazo(s) vencido(s) que requerem atenção imediata.
           </AlertDescription>
         </Alert>
@@ -53,9 +55,9 @@ export const StatisticsOverview = () => {
 
       {stats.deadlines.upcoming > 0 && (
         <Alert>
-          <AlertCircle className="h-4 w-4" />
-          <AlertTitle>Prazos Próximos</AlertTitle>
-          <AlertDescription>
+          <AlertCircle className={isMobile ? "h-3.5 w-3.5" : "h-4 w-4"} />
+          <AlertTitle className={isMobile ? "text-sm" : ""}>Prazos Próximos</AlertTitle>
+          <AlertDescription className={isMobile ? "text-xs" : ""}>
             {stats.deadlines.upcoming} prazo(s) vence(m) nos próximos 7 dias.
           </AlertDescription>
         </Alert>
@@ -78,31 +80,31 @@ export const StatisticsOverview = () => {
 
       {/* Teachers Report Table */}
       <Card>
-        <CardHeader>
-          <CardTitle>Relatório de Docentes</CardTitle>
+        <CardHeader className={isMobile ? "p-4" : ""}>
+          <CardTitle className={isMobile ? "text-base" : ""}>Relatório de Docentes</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className={isMobile ? "p-4 pt-0" : ""}>
           <TeachersReport />
         </CardContent>
       </Card>
 
       {/* Deadlines Table */}
       <Card>
-        <CardHeader>
-          <CardTitle>Próximos Prazos</CardTitle>
+        <CardHeader className={isMobile ? "p-4" : ""}>
+          <CardTitle className={isMobile ? "text-base" : ""}>Próximos Prazos</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className={isMobile ? "p-4 pt-0" : ""}>
           <DeadlinesReport />
         </CardContent>
       </Card>
 
       {/* Quick Actions */}
       <Card>
-        <CardHeader>
-          <CardTitle>Ações Rápidas - Exportar Relatórios</CardTitle>
+        <CardHeader className={isMobile ? "p-4" : ""}>
+          <CardTitle className={isMobile ? "text-base" : ""}>Ações Rápidas - Exportar Relatórios</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
+        <CardContent className={isMobile ? "p-4 pt-0 space-y-3" : "space-y-4"}>
+          <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2">
             <StudentCompleteReport />
             <CourseReport />
           </div>

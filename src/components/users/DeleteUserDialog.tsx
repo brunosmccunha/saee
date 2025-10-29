@@ -10,6 +10,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { supabase } from '@/integrations/supabase/client';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 interface DeleteUserDialogProps {
   isOpen: boolean;
@@ -24,6 +25,7 @@ export const DeleteUserDialog = ({
   onConfirm,
   userId
 }: DeleteUserDialogProps) => {
+  const isMobile = useIsMobile();
   const [hasDependencies, setHasDependencies] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(false);
   const [dependencyMessage, setDependencyMessage] = useState('');
@@ -74,22 +76,22 @@ export const DeleteUserDialog = ({
 
   return (
     <AlertDialog open={isOpen} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
+      <AlertDialogContent className={isMobile ? "w-[95vw]" : ""}>
         <AlertDialogHeader>
-          <AlertDialogTitle>
+          <AlertDialogTitle className={isMobile ? "text-base" : "text-lg"}>
             {hasDependencies ? '⚠️ Não é possível excluir' : 'Confirmar exclusão'}
           </AlertDialogTitle>
-          <AlertDialogDescription>
+          <AlertDialogDescription className={isMobile ? "text-xs" : "text-sm"}>
             {loading ? 'Verificando dependências...' : getMessage()}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+        <AlertDialogFooter className={isMobile ? "flex-col gap-2" : ""}>
+          <AlertDialogCancel className={isMobile ? "w-full m-0" : ""}>Cancelar</AlertDialogCancel>
           {!hasDependencies && (
             <AlertDialogAction 
               onClick={onConfirm}
               disabled={loading || hasDependencies === null}
-              className="bg-destructive hover:bg-destructive/90"
+              className={`bg-destructive hover:bg-destructive/90 ${isMobile ? 'w-full' : ''}`}
             >
               Excluir
             </AlertDialogAction>

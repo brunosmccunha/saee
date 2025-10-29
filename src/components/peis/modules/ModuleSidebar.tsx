@@ -2,6 +2,7 @@ import React from 'react';
 import { CheckCircle2, Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 interface ModuleItem {
   number: number;
@@ -41,6 +42,7 @@ export const ModuleSidebar: React.FC<ModuleSidebarProps> = ({
   type,
   canAccessModule
 }) => {
+  const isMobile = useIsMobile();
   const modulesList = type === 'paee' ? paeeModules : type === 'pei' ? peiModules : type === 'pea' ? [{ number: 1, title: 'Plano de ensino adaptado', completed: false }] : [{ number: 1, title: 'Relatório de avaliação', completed: false }];
   
   const getCompletionStatus = (moduleNumber: number) => {
@@ -54,8 +56,8 @@ export const ModuleSidebar: React.FC<ModuleSidebarProps> = ({
   };
 
   return (
-    <div className="space-y-2">
-      <div className="px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+    <div className="space-y-1.5 sm:space-y-2">
+      <div className={`px-2 sm:px-3 py-1.5 sm:py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider ${isMobile ? 'text-[10px]' : ''}`}>
         {type === 'paee' ? 'PAEE' : type === 'pei' ? 'PEI' : type === 'pea' ? 'PEA' : 'RAI'}
       </div>
       
@@ -70,7 +72,8 @@ export const ModuleSidebar: React.FC<ModuleSidebarProps> = ({
             onClick={() => canAccess && onModuleChange(module.number)}
             disabled={!canAccess}
             className={cn(
-              "w-full flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-colors",
+              "w-full flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-md transition-colors",
+              isMobile ? "text-xs" : "text-sm",
               !canAccess && "opacity-50 cursor-not-allowed",
               isActive && canAccess
                 ? "bg-primary text-primary-foreground"
@@ -79,13 +82,13 @@ export const ModuleSidebar: React.FC<ModuleSidebarProps> = ({
                   : "bg-muted text-muted-foreground"
             )}
           >
-            <span className="font-medium">{module.number}.</span>
+            <span className="font-medium shrink-0">{module.number}.</span>
             <span className="flex-1 text-left truncate">{module.title}</span>
             {!canAccess && (
-              <Lock className="h-4 w-4 text-muted-foreground shrink-0" />
+              <Lock className={`${isMobile ? 'h-3 w-3' : 'h-4 w-4'} text-muted-foreground shrink-0`} />
             )}
             {isCompleted && canAccess && (
-              <CheckCircle2 className="h-4 w-4 text-green-600 shrink-0" />
+              <CheckCircle2 className={`${isMobile ? 'h-3 w-3' : 'h-4 w-4'} text-green-600 shrink-0`} />
             )}
           </button>
         );
