@@ -125,14 +125,24 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
       const bond = studentBonds.find(b => b.id === selectedBondId);
       if (!bond) throw new Error('Vínculo não encontrado');
       
+      // Buscar course_id do bond
+      const { data: bondData } = await supabase
+        .from('user_bonds')
+        .select('course_id')
+        .eq('id', selectedBondId)
+        .single();
+      
+      if (!bondData?.course_id) throw new Error('Curso não encontrado no vínculo');
+      
       const { data, error } = await supabase
         .from('peis')
         .insert({
           paee_id: paeeId,
           bond_id: selectedBondId,
-          course_period_id: coursePeriodId,
+          course_id: bondData.course_id,
           turno: bond.turno,
           school_semester: schoolSemester,
+          school_year: parseInt(schoolSemester.split('.')[0]),
           status: 'Em elaboração'
         })
         .select()

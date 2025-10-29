@@ -104,10 +104,8 @@ export const exportPEIToPDF = async (peiData: any) => {
     yPos += 6;
   }
   
-  if (peiData.course_period?.course) {
-    doc.text(`Curso: ${peiData.course_period.course.name}`, 14, yPos);
-    yPos += 6;
-    doc.text(`Período: ${peiData.course_period.period_number}º ${peiData.course_period.period_type === 'year' ? 'Ano' : 'Período'}`, 14, yPos);
+  if (peiData.course) {
+    doc.text(`Curso: ${peiData.course.name}`, 14, yPos);
     yPos += 6;
   }
   

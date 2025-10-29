@@ -45,7 +45,7 @@ const PEIView: React.FC = () => {
 
       const { data: peiData } = await supabase
         .from('peis')
-        .select('id, turno, school_semester, paee_id, course_period_id')
+        .select('id, turno, school_semester, paee_id, course_id, course:courses!peis_course_id_fkey(name)')
         .eq('id', pei_id)
         .single();
 
@@ -57,20 +57,14 @@ const PEIView: React.FC = () => {
         .eq('id', peiData.paee_id)
         .single();
 
-      const { data: coursePeriodData } = await supabase
-        .from('course_periods')
-        .select('period_number, period_type, course:courses(name)')
-        .eq('id', peiData.course_period_id)
-        .maybeSingle();
-
       if (peiData) {
         setStudentInfo({
           paeeId: peiData.paee_id,
           studentName: (studentData as any)?.student?.name || 'N/A',
           studentIdentifier: (studentData as any)?.student?.identifier || 'N/A',
-          courseName: (coursePeriodData as any)?.course?.name || 'N/A',
-          periodNumber: coursePeriodData?.period_number,
-          periodType: coursePeriodData?.period_type as 'year' | 'period',
+          courseName: (peiData as any)?.course?.name || 'N/A',
+          periodNumber: undefined,
+          periodType: undefined,
           turno: peiData.turno,
           schoolSemester: peiData.school_semester
         });

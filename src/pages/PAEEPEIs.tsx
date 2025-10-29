@@ -44,11 +44,7 @@ const PAEEPEIs: React.FC = () => {
         .from('peis')
         .select(`
           *,
-          course_period:course_periods(
-            period_number,
-            period_type,
-            course:courses(name)
-          ),
+          course:courses!peis_course_id_fkey(name),
           coordinator:users!peis_coordinator_id_fkey(name)
         `)
         .eq('paee_id', paee_id);
@@ -86,9 +82,9 @@ const PAEEPEIs: React.FC = () => {
               <CardHeader>
                 <CardTitle className="text-lg flex items-start justify-between">
                   <div>
-                    <p>{pei.course_period?.course?.name}</p>
+                    <p>{pei.course?.name}</p>
                     <p className="text-sm text-muted-foreground font-normal">
-                      {pei.course_period?.period_number}º {pei.course_period?.period_type === 'year' ? 'Ano' : 'Período'} · {pei.turno} · {pei.school_semester}
+                      {pei.turno} · {pei.school_semester}
                     </p>
                   </div>
                   <Badge variant={

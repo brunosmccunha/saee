@@ -41,9 +41,7 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
     }
   };
 
-  const courseName = pei.course_period?.course?.name || 'Curso não definido';
-  const periodNumber = pei.course_period?.period_number || '-';
-  const periodType = pei.course_period?.period_type === 'year' ? 'Ano' : 'Período';
+  const courseName = pei.course?.name || 'Curso não definido';
   const turno = pei.turno || '-';
   const enrollment = pei.user_bond?.identifier || '-';
   const semester = pei.school_semester || '-';
@@ -60,9 +58,6 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
             <div className="flex flex-wrap gap-2 mt-2">
               <Badge variant="outline" className="text-xs">
                 Mat. {enrollment}
-              </Badge>
-              <Badge variant="outline" className="text-xs">
-                {periodNumber}º {periodType}
               </Badge>
               <Badge variant="outline" className="text-xs">
                 {turno}

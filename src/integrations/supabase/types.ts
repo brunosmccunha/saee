@@ -735,6 +735,7 @@ export type Database = {
         Row: {
           bond_id: string | null
           coordinator_id: string | null
+          course_id: string
           course_period_id: string | null
           created_at: string
           created_by: string | null
@@ -752,6 +753,7 @@ export type Database = {
         Insert: {
           bond_id?: string | null
           coordinator_id?: string | null
+          course_id: string
           course_period_id?: string | null
           created_at?: string
           created_by?: string | null
@@ -769,6 +771,7 @@ export type Database = {
         Update: {
           bond_id?: string | null
           coordinator_id?: string | null
+          course_id?: string
           course_period_id?: string | null
           created_at?: string
           created_by?: string | null
@@ -803,6 +806,13 @@ export type Database = {
             columns: ["coordinator_id"]
             isOneToOne: false
             referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peis_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
             referencedColumns: ["id"]
           },
           {

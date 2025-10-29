@@ -28,24 +28,48 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
   useEffect(() => {
     const fetchDisciplines = async () => {
       try {
-        // Buscar disciplinas do período do PEI
+        // Buscar o course_id do PEI
         const { data: peiData } = await supabase
           .from('peis')
-          .select('course_period_id, turno')
+          .select('course_id, turno')
           .eq('id', peiId)
           .single();
 
-        if (peiData?.course_period_id) {
-          const { data: courseDisciplines, error } = await supabase
-            .from('course_disciplines')
-            .select(`
-              id,
-              discipline:disciplines(id, name)
-            `)
-            .eq('course_period_id', peiData.course_period_id);
+        if (peiData?.course_id) {
+          // Buscar todos os períodos do curso
+          const { data: periods } = await supabase
+            .from('course_periods')
+            .select('id, period_number, period_type')
+            .eq('course_id', peiData.course_id)
+            .eq('active', true)
+            .order('period_number');
 
-          if (error) throw error;
-          setDisciplines(courseDisciplines || []);
+          if (periods && periods.length > 0) {
+            const periodIds = periods.map(p => p.id);
+            
+            // Buscar todas as disciplinas de todos os períodos
+            const { data: courseDisciplines, error } = await supabase
+              .from('course_disciplines')
+              .select(`
+                id,
+                course_period_id,
+                discipline:disciplines(id, name)
+              `)
+              .in('course_period_id', periodIds);
+
+            if (error) throw error;
+            
+            // Enriquecer com informações do período
+            const enrichedDisciplines = courseDisciplines?.map(cd => {
+              const period = periods.find(p => p.id === cd.course_period_id);
+              return {
+                ...cd,
+                period_info: period
+              };
+            }) || [];
+            
+            setDisciplines(enrichedDisciplines);
+          }
         }
       } catch (error: any) {
         toast({
@@ -88,34 +112,49 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
           <CardHeader>
             <CardTitle>Componentes Curriculares</CardTitle>
             <CardDescription>
-              Marque as disciplinas que precisam de PEA (Plano Educacional de Adaptação)
+              Marque as disciplinas que precisam de PEA (Plano Educacional de Adaptação) - Todas as disciplinas do curso
             </CardDescription>
           </CardHeader>
           <CardContent>
             {disciplines.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                Nenhuma disciplina encontrada para este curso/semestre.
+                Nenhuma disciplina encontrada para este curso.
               </p>
             ) : (
-              <div className="grid gap-4">
-                {disciplines.map((courseDiscipline) => {
-                  const discipline = courseDiscipline.discipline as any;
+              <div className="space-y-6">
+                {/* Agrupar disciplinas por período */}
+                {Array.from(new Set(disciplines.map(d => d.period_info?.period_number))).sort((a, b) => (a || 0) - (b || 0)).map(periodNum => {
+                  const periodDisciplines = disciplines.filter(d => d.period_info?.period_number === periodNum);
+                  const periodType = periodDisciplines[0]?.period_info?.period_type === 'year' ? 'Ano' : 'Período';
+                  
                   return (
-                    <div
-                      key={courseDiscipline.id}
-                      className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-accent transition-colors"
-                    >
-                      <Checkbox
-                        id={courseDiscipline.id}
-                        checked={selectedDisciplines.includes(courseDiscipline.id)}
-                        onCheckedChange={() => toggleDiscipline(courseDiscipline.id)}
-                      />
-                      <label
-                        htmlFor={courseDiscipline.id}
-                        className="flex-1 cursor-pointer"
-                      >
-                        <p className="font-medium">{discipline.name}</p>
-                      </label>
+                    <div key={periodNum} className="space-y-3">
+                      <h4 className="font-semibold text-sm text-muted-foreground border-b pb-2">
+                        {periodNum}º {periodType}
+                      </h4>
+                      <div className="grid gap-3">
+                        {periodDisciplines.map((courseDiscipline) => {
+                          const discipline = courseDiscipline.discipline as any;
+                          return (
+                            <div
+                              key={courseDiscipline.id}
+                              className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-accent transition-colors"
+                            >
+                              <Checkbox
+                                id={courseDiscipline.id}
+                                checked={selectedDisciplines.includes(courseDiscipline.id)}
+                                onCheckedChange={() => toggleDiscipline(courseDiscipline.id)}
+                              />
+                              <label
+                                htmlFor={courseDiscipline.id}
+                                className="flex-1 cursor-pointer"
+                              >
+                                <p className="font-medium">{discipline.name}</p>
+                              </label>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
                   );
                 })}

@@ -20,12 +20,7 @@ export const usePEIs = (paeeId?: string) => {
             student_id,
             student:users!paees_student_id_fkey(id, name)
           ),
-          course_period:course_periods!peis_course_period_id_fkey(
-            id,
-            period_number,
-            period_type,
-            course:courses(id, name)
-          )
+          course:courses!peis_course_id_fkey(id, name)
         `)
         .order('created_at', { ascending: false });
       
@@ -76,7 +71,10 @@ export const usePEIs = (paeeId?: string) => {
   
   const createPEI = useCallback(async (peiData: {
     paee_id: string;
-    course_period_id: string;
+    course_id: string;
+    school_year: number;
+    school_semester: string;
+    turno?: string;
   }) => {
     try {
       const { data: userData } = await supabase.auth.getUser();
