@@ -3,19 +3,33 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { History, Filter, RefreshCw, Copy, Check } from 'lucide-react';
+import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationEllipsis } from '@/components/ui/pagination';
+import { History, Filter, RefreshCw, Copy, Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useAuditLogs, type AuditLog } from '@/hooks/useAuditLogs';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
 export function AuditLogViewer() {
-  const { logs, loading, fetchLogs } = useAuditLogs();
+  const { 
+    logs, 
+    loading, 
+    page, 
+    pageSize, 
+    totalPages, 
+    totalRecords,
+    fetchLogs,
+    nextPage,
+    previousPage,
+    goToPage,
+    changePageSize
+  } = useAuditLogs();
   const { toast } = useToast();
   const [tableName, setTableName] = useState<string>('');
   const [action, setAction] = useState<string>('');
@@ -190,6 +204,110 @@ export function AuditLogViewer() {
               </Table>
             </div>
           </ScrollArea>
+
+          {/* Paginação */}
+          <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-t pt-4">
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <Label htmlFor="pageSize" className="text-sm whitespace-nowrap">Registros por página:</Label>
+                <Select value={pageSize.toString()} onValueChange={(v) => changePageSize(parseInt(v))}>
+                  <SelectTrigger id="pageSize" className="w-20">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="50">50</SelectItem>
+                    <SelectItem value="100">100</SelectItem>
+                    <SelectItem value="200">200</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Mostrando {totalRecords === 0 ? 0 : Math.min((page - 1) * pageSize + 1, totalRecords)}-{Math.min(page * pageSize, totalRecords)} de {totalRecords} registros
+              </p>
+            </div>
+
+            {totalPages > 1 && (
+              <Pagination>
+                <PaginationContent>
+                  <PaginationItem>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={previousPage}
+                      disabled={page === 1}
+                      className="gap-1"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                      Anterior
+                    </Button>
+                  </PaginationItem>
+
+                  {page > 2 && (
+                    <PaginationItem>
+                      <PaginationLink onClick={() => goToPage(1)} isActive={page === 1}>
+                        1
+                      </PaginationLink>
+                    </PaginationItem>
+                  )}
+
+                  {page > 3 && (
+                    <PaginationItem>
+                      <PaginationEllipsis />
+                    </PaginationItem>
+                  )}
+
+                  {page > 1 && (
+                    <PaginationItem>
+                      <PaginationLink onClick={() => goToPage(page - 1)}>
+                        {page - 1}
+                      </PaginationLink>
+                    </PaginationItem>
+                  )}
+
+                  <PaginationItem>
+                    <PaginationLink isActive>
+                      {page}
+                    </PaginationLink>
+                  </PaginationItem>
+
+                  {page < totalPages && (
+                    <PaginationItem>
+                      <PaginationLink onClick={() => goToPage(page + 1)}>
+                        {page + 1}
+                      </PaginationLink>
+                    </PaginationItem>
+                  )}
+
+                  {page < totalPages - 2 && (
+                    <PaginationItem>
+                      <PaginationEllipsis />
+                    </PaginationItem>
+                  )}
+
+                  {page < totalPages - 1 && (
+                    <PaginationItem>
+                      <PaginationLink onClick={() => goToPage(totalPages)} isActive={page === totalPages}>
+                        {totalPages}
+                      </PaginationLink>
+                    </PaginationItem>
+                  )}
+
+                  <PaginationItem>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={nextPage}
+                      disabled={page === totalPages}
+                      className="gap-1"
+                    >
+                      Próxima
+                      <ChevronRight className="h-4 w-4" />
+                    </Button>
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
+            )}
+          </div>
         </CardContent>
       </Card>
 

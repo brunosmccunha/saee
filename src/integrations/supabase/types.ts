@@ -1251,6 +1251,10 @@ export type Database = {
         Returns: boolean
       }
       user_has_dependencies: { Args: { user_uuid: string }; Returns: Json }
+      user_has_profile_in_group: {
+        Args: { _group_id: string; _profile_name: string; _user_email: string }
+        Returns: boolean
+      }
       user_is_student_in_course: {
         Args: { p_course_id: string; p_user_id: string }
         Returns: boolean
