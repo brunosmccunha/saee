@@ -30,6 +30,7 @@ import { Check, ChevronsUpDown, AlertCircle, UserCheck, UserX } from 'lucide-rea
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 interface PAEEFormProps {
   open: boolean;
@@ -274,13 +275,13 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Criar Novo PAEE</DialogTitle>
+          <DialogTitle className={isMobile ? 'text-base' : 'text-lg'}>Criar Novo PAEE</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="group">Grupo *</Label>
+            <Label htmlFor="group" className={isMobile ? 'text-sm' : ''}>Grupo *</Label>
             <Select value={selectedGroup} onValueChange={setSelectedGroup}>
-              <SelectTrigger>
+              <SelectTrigger className={isMobile ? 'text-sm' : ''}>
                 <SelectValue placeholder="Selecione um grupo" />
               </SelectTrigger>
               <SelectContent>
@@ -296,14 +297,14 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="student">Estudante *</Label>
+            <Label htmlFor="student" className={isMobile ? 'text-sm' : ''}>Estudante *</Label>
             <Popover open={openStudentCombobox} onOpenChange={setOpenStudentCombobox}>
               <PopoverTrigger asChild>
                 <Button
                   variant="outline"
                   role="combobox"
                   aria-expanded={openStudentCombobox}
-                  className="w-full justify-between"
+                  className={`w-full justify-between ${isMobile ? 'text-sm' : ''}`}
                   disabled={!selectedGroup || loadingStudents}
                 >
                   {selectedStudent
@@ -383,18 +384,19 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
             </Popover>
           </div>
 
-          <DialogFooter>
+          <DialogFooter className={isMobile ? 'flex-col gap-2' : ''}>
             <Button 
               type="button" 
               variant="outline" 
               onClick={() => handleOpenChange(false)} 
               disabled={isSubmitting}
+              className={isMobile ? 'w-full' : ''}
             >
               Cancelar
             </Button>
             <Button 
               type="submit" 
-              className="bg-brasil-green hover:bg-brasil-green/90" 
+              className={`bg-brasil-green hover:bg-brasil-green/90 ${isMobile ? 'w-full' : ''}`}
               disabled={isSubmitting}
             >
               {isSubmitting ? "Criando..." : "Criar PAEE"}

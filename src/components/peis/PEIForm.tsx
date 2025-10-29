@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 interface PEIFormProps {
   open: boolean;
@@ -88,29 +89,31 @@ export const PEIForm: React.FC<PEIFormProps> = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>
+          <DialogTitle className={isMobile ? 'text-base' : 'text-lg'}>
             {mode === 'create' ? 'Criar Novo PEI' : 'Editar PEI'}
           </DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="studentName">Nome do Estudante *</Label>
+              <Label htmlFor="studentName" className={isMobile ? 'text-sm' : ''}>Nome do Estudante *</Label>
               <Input
                 id="studentName"
                 value={formData.studentName}
                 onChange={(e) => handleChange('studentName', e.target.value)}
                 placeholder="Digite o nome do estudante"
+                className={isMobile ? 'text-sm' : ''}
                 required
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="matriculation">Matrícula *</Label>
+              <Label htmlFor="matriculation" className={isMobile ? 'text-sm' : ''}>Matrícula *</Label>
               <Input
                 id="matriculation"
                 value={formData.matriculation}
                 onChange={(e) => handleChange('matriculation', e.target.value)}
                 placeholder="Digite a matrícula"
+                className={isMobile ? 'text-sm' : ''}
                 required
               />
             </div>
@@ -170,11 +173,21 @@ export const PEIForm: React.FC<PEIFormProps> = ({
             />
           </div>
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
+          <DialogFooter className={isMobile ? 'flex-col gap-2' : ''}>
+            <Button 
+              type="button" 
+              variant="outline" 
+              onClick={() => onOpenChange(false)} 
+              disabled={isSubmitting}
+              className={isMobile ? 'w-full' : ''}
+            >
               Cancelar
             </Button>
-            <Button type="submit" className="bg-brasil-green hover:bg-brasil-green/90" disabled={isSubmitting}>
+            <Button 
+              type="submit" 
+              className={`bg-brasil-green hover:bg-brasil-green/90 ${isMobile ? 'w-full' : ''}`}
+              disabled={isSubmitting}
+            >
               {isSubmitting ? "Salvando..." : (mode === 'create' ? 'Criar PEI' : 'Salvar Alterações')}
             </Button>
           </DialogFooter>

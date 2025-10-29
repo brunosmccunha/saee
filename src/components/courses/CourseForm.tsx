@@ -10,6 +10,7 @@ import { Course } from '@/types/courseTypes';
 import { Plus, X } from 'lucide-react';
 import { useUserGroup } from '@/context/UserGroupContext';
 import CoordinatorSelector from './CoordinatorSelector';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 interface CourseFormProps {
   open: boolean;
@@ -126,24 +127,25 @@ const CourseForm: React.FC<CourseFormProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-md md:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>
+          <DialogTitle className={isMobile ? 'text-base' : 'text-lg'}>
             {course ? 'Editar Curso' : 'Adicionar Curso'}
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="text-sm">
             {course ? 'Modifique os dados do curso.' : 'Preencha os dados para adicionar um novo curso.'}
           </DialogDescription>
         </DialogHeader>
         
-        <div className="space-y-4 py-4">
+        <div className="space-y-4 py-2">
           <div className="space-y-2">
-            <Label htmlFor="name">Nome do Curso *</Label>
+            <Label htmlFor="name" className={isMobile ? 'text-sm' : ''}>Nome do Curso *</Label>
             <Input
               id="name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Digite o nome do curso"
+              className={isMobile ? 'text-sm' : ''}
             />
           </div>
 
@@ -287,8 +289,8 @@ const CourseForm: React.FC<CourseFormProps> = ({
           />
 
           <div className="space-y-2">
-            <Label>Turnos Oferecidos</Label>
-            <div className="flex flex-wrap gap-4 mt-2">
+            <Label className={isMobile ? 'text-sm' : ''}>Turnos Oferecidos</Label>
+            <div className="grid grid-cols-2 gap-3 mt-2">
               {['Matutino', 'Vespertino', 'Noturno', 'Integral'].map((turno) => (
                 <div key={turno} className="flex items-center space-x-2">
                   <Checkbox 
@@ -298,7 +300,7 @@ const CourseForm: React.FC<CourseFormProps> = ({
                   />
                   <Label 
                     htmlFor={`turno-${turno}`}
-                    className="font-normal cursor-pointer"
+                    className={`font-normal cursor-pointer ${isMobile ? 'text-sm' : ''}`}
                   >
                     {turno}
                   </Label>
@@ -319,12 +321,17 @@ const CourseForm: React.FC<CourseFormProps> = ({
           </div>
         </div>
       
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
+        <DialogFooter className={isMobile ? 'flex-col gap-2' : ''}>
+          <Button 
+            variant="outline" 
+            onClick={onClose} 
+            disabled={isSubmitting}
+            className={isMobile ? 'w-full' : ''}
+          >
             Cancelar
           </Button>
           <Button 
-            className="bg-brasil-green hover:bg-brasil-green/90"
+            className={`bg-brasil-green hover:bg-brasil-green/90 ${isMobile ? 'w-full' : ''}`}
             onClick={handleSubmit}
             disabled={isSubmitting || !name.trim()}
           >
