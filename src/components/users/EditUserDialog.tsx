@@ -213,17 +213,19 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="birth_date" className={isMobile ? 'text-sm' : ''}>Data de Nascimento</Label>
-            <Input
-              id="birth_date"
-              name="birth_date"
-              type="date"
-              value={formData.birth_date}
-              onChange={handleInputChange}
-              className={isMobile ? 'text-sm' : ''}
-            />
-          </div>
+          {(formData.type === 'Estudante' || formData.type === 'Responsável' || formData.type === 'Colaborador externo') && (
+            <div className="space-y-2">
+              <Label htmlFor="birth_date" className={isMobile ? 'text-sm' : ''}>Data de Nascimento</Label>
+              <Input
+                id="birth_date"
+                name="birth_date"
+                type="date"
+                value={formData.birth_date}
+                onChange={handleInputChange}
+                className={isMobile ? 'text-sm' : ''}
+              />
+            </div>
+          )}
 
           {isStudent && isMinor && (
             <>

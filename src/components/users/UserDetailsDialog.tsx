@@ -177,7 +177,7 @@ export const UserDetailsDialog: React.FC<UserDetailsDialogProps> = ({
                   <span className="block text-sm font-medium text-gray-600 mb-1">Identificador</span>
                   <span className={`${isMobile ? 'text-sm' : 'text-base'} text-gray-900`}>{user.identifier}</span>
                 </div>
-                {user.birth_date && (
+                {user.birth_date && (user.type === 'Estudante' || user.type === 'Responsável' || user.type === 'Colaborador externo') && (
                   <div className="bg-gray-50 p-3 rounded-lg">
                     <span className="block text-sm font-medium text-gray-600 mb-1">Data de Nascimento</span>
                     <span className={`${isMobile ? 'text-sm' : 'text-base'} text-gray-900`}>
