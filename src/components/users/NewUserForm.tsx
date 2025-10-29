@@ -161,8 +161,8 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
           <DialogTitle className={isMobile ? 'text-base' : 'text-lg'}>Adicionar Novo Usuário</DialogTitle>
         </DialogHeader>
         
-        <ScrollArea className="flex-1 pr-4" style={{ maxHeight: 'calc(90vh - 180px)' }}>
-          <div className="space-y-4 py-2">
+        <ScrollArea className="flex-1 pr-4" style={{ maxHeight: 'calc(90vh - 140px)' }}>
+          <div className="space-y-4 py-2 pb-6">
           <div className="space-y-2">
             <Label htmlFor="name" className={isMobile ? 'text-sm' : ''}>Nome Completo</Label>
             <Input
@@ -273,6 +273,33 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
             />
           </div>
 
+          <div className="space-y-2">
+            <Label htmlFor="password" className={isMobile ? 'text-sm' : ''}>Senha</Label>
+            <Input
+              id="password"
+              name="password"
+              type="password"
+              value={formData.password}
+              onChange={handleInputChange}
+              className={isMobile ? 'text-sm' : ''}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="confirmPassword" className={isMobile ? 'text-sm' : ''}>Confirmar Senha</Label>
+            <Input
+              id="confirmPassword"
+              name="confirmPassword"
+              type="password"
+              value={formData.confirmPassword}
+              onChange={handleInputChange}
+              className={isMobile ? 'text-sm' : ''}
+            />
+            {formData.password && formData.confirmPassword && formData.password !== formData.confirmPassword && (
+              <p className="text-sm text-red-500">As senhas não conferem</p>
+            )}
+          </div>
+
           {isStudent && isMinor && (
             <>
               <Alert className="bg-amber-50 dark:bg-amber-950/20 border-amber-200">
@@ -310,33 +337,6 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
               />
             </>
           )}
-
-          <div className="space-y-2">
-            <Label htmlFor="password" className={isMobile ? 'text-sm' : ''}>Senha</Label>
-            <Input
-              id="password"
-              name="password"
-              type="password"
-              value={formData.password}
-              onChange={handleInputChange}
-              className={isMobile ? 'text-sm' : ''}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="confirmPassword" className={isMobile ? 'text-sm' : ''}>Confirmar Senha</Label>
-            <Input
-              id="confirmPassword"
-              name="confirmPassword"
-              type="password"
-              value={formData.confirmPassword}
-              onChange={handleInputChange}
-              className={isMobile ? 'text-sm' : ''}
-            />
-            {formData.password && formData.confirmPassword && formData.password !== formData.confirmPassword && (
-              <p className="text-sm text-red-500">As senhas não conferem</p>
-            )}
-          </div>
         </div>
         </ScrollArea>
 
