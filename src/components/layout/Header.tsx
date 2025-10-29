@@ -51,17 +51,18 @@ const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
   };
 
   return (
-    <header className="w-full py-3 px-4 border-b bg-white shadow-sm fixed top-0 left-0 right-0 z-50">
+    <header className="w-full py-2 sm:py-3 px-3 sm:px-4 border-b bg-white dark:bg-background shadow-sm fixed top-0 left-0 right-0 z-50">
       <div className="container mx-auto flex justify-between items-center">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           {isMobile && onToggleSidebar && (
             <Button
               variant="ghost"
               size="icon"
               onClick={onToggleSidebar}
-              className="flex md:hidden"
+              className="flex md:hidden h-8 w-8 sm:h-10 sm:w-10"
             >
-              <Menu size={20} />
+              <Menu size={18} className="sm:hidden" />
+              <Menu size={20} className="hidden sm:block" />
             </Button>
           )}
           <Link to="/dashboard">
@@ -69,33 +70,34 @@ const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
           </Link>
         </div>
         
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="flex items-center gap-2">
-                <User size={18} />
+              <Button variant="outline" className="flex items-center gap-2 h-8 sm:h-10 px-2 sm:px-4 text-xs sm:text-sm">
+                <User size={16} className="sm:hidden" />
+                <User size={18} className="hidden sm:block" />
                 <span className="hidden sm:inline max-w-32 truncate">{displayName}</span>
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuContent align="end" className="w-48 sm:w-56">
               <DropdownMenuLabel>
                 <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-medium leading-none">{fullName}</p>
-                  <p className="text-xs leading-none text-muted-foreground">{user?.email}</p>
+                  <p className="text-xs sm:text-sm font-medium leading-none truncate">{fullName}</p>
+                  <p className="text-[10px] sm:text-xs leading-none text-muted-foreground truncate">{user?.email}</p>
                 </div>
               </DropdownMenuLabel>
               
               {bonds.length > 0 && (
                 <>
                   <DropdownMenuSeparator />
-                  <DropdownMenuLabel className="text-xs text-muted-foreground">
+                  <DropdownMenuLabel className="text-[10px] sm:text-xs text-muted-foreground">
                     Vínculos Ativos
                   </DropdownMenuLabel>
                   {bonds.map(bond => (
                     <DropdownMenuItem key={bond.id} className="cursor-default">
                       <div className="flex flex-col">
-                        <span className="text-xs font-medium">{bond.type}</span>
-                        <span className="text-xs text-muted-foreground">{bond.identifier}</span>
+                        <span className="text-[10px] sm:text-xs font-medium truncate">{bond.type}</span>
+                        <span className="text-[10px] sm:text-xs text-muted-foreground truncate">{bond.identifier}</span>
                       </div>
                     </DropdownMenuItem>
                   ))}
@@ -103,12 +105,12 @@ const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
               )}
               
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => navigate('/perfil')}>
-                <Settings className="mr-2 h-4 w-4" />
+              <DropdownMenuItem onClick={() => navigate('/perfil')} className="text-xs sm:text-sm">
+                <Settings className="mr-2 h-3 w-3 sm:h-4 sm:w-4" />
                 <span>Perfil</span>
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={handleLogout}>
-                <LogOut className="mr-2 h-4 w-4" />
+              <DropdownMenuItem onClick={handleLogout} className="text-xs sm:text-sm">
+                <LogOut className="mr-2 h-3 w-3 sm:h-4 sm:w-4" />
                 <span>Sair</span>
               </DropdownMenuItem>
             </DropdownMenuContent>

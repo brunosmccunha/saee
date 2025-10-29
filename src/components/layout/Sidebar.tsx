@@ -60,14 +60,14 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
   if (loading) {
     return (
       <aside className={cn(
-        "h-full fixed left-0 top-16 bottom-0 flex flex-col bg-white border-r shadow-sm transition-all duration-300",
+        "h-full fixed left-0 top-16 bottom-0 flex flex-col bg-white dark:bg-background border-r shadow-sm transition-all duration-300",
         isMobile ? "w-64 z-50" : "hidden md:flex z-30",
         collapsed ? "w-16" : "w-64"
       )}>
-        <div className="flex flex-col flex-1 overflow-y-auto p-4">
+        <div className="flex flex-col flex-1 overflow-y-auto p-3 sm:p-4">
           <div className="space-y-2">
             {[1, 2, 3, 4].map(i => (
-              <Skeleton key={i} className="h-10 w-full" />
+              <Skeleton key={i} className="h-9 sm:h-10 w-full" />
             ))}
           </div>
         </div>
@@ -93,15 +93,16 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
             collapsed ? "-translate-x-full" : "translate-x-0"
           )}
         >
-          <div className="flex items-center justify-between p-4 border-b mt-16">
-            <h2 className="font-semibold">Menu</h2>
-            <Button variant="ghost" size="icon" onClick={onToggle}>
-              <X size={20} />
+          <div className="flex items-center justify-between p-3 sm:p-4 border-b mt-16">
+            <h2 className="font-semibold text-base sm:text-lg">Menu</h2>
+            <Button variant="ghost" size="icon" onClick={onToggle} className="h-8 w-8 sm:h-10 sm:w-10">
+              <X size={18} className="sm:hidden" />
+              <X size={20} className="hidden sm:block" />
             </Button>
           </div>
           
           <div className="flex flex-col flex-1 overflow-y-auto">
-            <nav className="flex-1 px-2 py-4">
+            <nav className="flex-1 px-2 py-3 sm:py-4">
               <ul className="space-y-1">
                 {visibleNavItems.map((item) => (
                   <li key={item.href}>
@@ -109,16 +110,17 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
                       to={item.href}
                       onClick={handleNavClick}
                       className={({ isActive }) => cn(
-                        "flex items-center gap-x-3 py-3 px-3 rounded-md text-sm font-medium transition-colors",
+                        "flex items-center gap-x-3 py-2.5 sm:py-3 px-3 rounded-md text-sm font-medium transition-colors",
                         isActive 
                           ? "bg-brasil-green text-white" 
-                          : "text-gray-700 hover:bg-gray-100"
+                          : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
                       )}
                     >
-                  <item.icon size={20} />
-                  <span>{item.label}</span>
+                  <item.icon size={18} className="sm:hidden" />
+                  <item.icon size={20} className="hidden sm:block" />
+                  <span className="text-sm sm:text-base">{item.label}</span>
                   {item.href === '/demandas' && totalAlertas > 0 && (
-                    <Badge variant="destructive" className="ml-auto">{totalAlertas}</Badge>
+                    <Badge variant="destructive" className="ml-auto text-xs">{totalAlertas}</Badge>
                   )}
                 </NavLink>
                   </li>
@@ -135,12 +137,12 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
   return (
     <aside 
       className={cn(
-        "h-full fixed left-0 top-16 bottom-0 flex flex-col bg-white border-r shadow-sm transition-all duration-300 hidden md:flex z-30",
+        "h-full fixed left-0 top-16 bottom-0 flex flex-col bg-white dark:bg-background border-r shadow-sm transition-all duration-300 hidden md:flex z-30",
         collapsed ? "w-16" : "w-64"
       )}
     >
       <div className="flex flex-col flex-1 overflow-y-auto">
-        <nav className="flex-1 px-2 py-4">
+        <nav className="flex-1 px-2 py-3 md:py-4">
           <ul className="space-y-1">
             {visibleNavItems.map((item) => (
               <li key={item.href}>
@@ -151,13 +153,13 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
                     collapsed ? "gap-x-0 justify-center" : "gap-x-2",
                     isActive 
                       ? "bg-brasil-green text-white" 
-                      : "text-gray-700 hover:bg-gray-100"
+                      : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
                   )}
                 >
                 <item.icon size={20} />
-                {!collapsed && <span>{item.label}</span>}
+                {!collapsed && <span className="text-sm md:text-base">{item.label}</span>}
                 {!collapsed && item.href === '/demandas' && totalAlertas > 0 && (
-                  <Badge variant="destructive" className="ml-auto">{totalAlertas}</Badge>
+                  <Badge variant="destructive" className="ml-auto text-xs">{totalAlertas}</Badge>
                 )}
               </NavLink>
               </li>
