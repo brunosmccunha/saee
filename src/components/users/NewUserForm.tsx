@@ -161,8 +161,8 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
           <DialogTitle className={isMobile ? 'text-base' : 'text-lg'}>Adicionar Novo Usuário</DialogTitle>
         </DialogHeader>
         
-        <ScrollArea className="flex-1 pr-4" style={{ maxHeight: 'calc(90vh - 140px)' }}>
-          <div className="space-y-4 py-2 pb-6">
+        <ScrollArea className="flex-1 pr-4" style={{ maxHeight: 'calc(90vh - 120px)' }} type="always">
+          <div className="space-y-4 py-2 pb-6 h-full w-full">
           <div className="space-y-2">
             <Label htmlFor="name" className={isMobile ? 'text-sm' : ''}>Nome Completo</Label>
             <Input
@@ -200,6 +200,60 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
                 <SelectItem value="Colaborador externo">Colaborador externo</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="password" className={isMobile ? 'text-sm' : ''}>Senha</Label>
+            <Input
+              id="password"
+              name="password"
+              type="password"
+              value={formData.password}
+              onChange={handleInputChange}
+              className={isMobile ? 'text-sm' : ''}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="confirmPassword" className={isMobile ? 'text-sm' : ''}>Confirmar Senha</Label>
+            <Input
+              id="confirmPassword"
+              name="confirmPassword"
+              type="password"
+              value={formData.confirmPassword}
+              onChange={handleInputChange}
+              className={isMobile ? 'text-sm' : ''}
+            />
+            {formData.password && formData.confirmPassword && formData.password !== formData.confirmPassword && (
+              <p className="text-sm text-red-500">As senhas não conferem</p>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="identifier" className={isMobile ? 'text-sm' : ''}>
+              {formData.type === 'Estudante' ? 'Matrícula' : 
+               formData.type === 'Docente' ? 'Matrícula' :
+               formData.type === 'Técnico Administrativo em Educação' ? 'Matrícula' : 'CPF'}
+            </Label>
+            <Input
+              id="identifier"
+              name="identifier"
+              value={formData.identifier}
+              onChange={handleInputChange}
+              className={isMobile ? 'text-sm' : ''}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="birth_date" className={isMobile ? 'text-sm' : ''}>Data de Nascimento</Label>
+            <Input
+              id="birth_date"
+              name="birth_date"
+              type="date"
+              value={formData.birth_date}
+              onChange={handleInputChange}
+              className={isMobile ? 'text-sm' : ''}
+            />
           </div>
 
           {isDocente && (
@@ -245,60 +299,6 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
               )}
             </div>
           )}
-
-          <div className="space-y-2">
-            <Label htmlFor="identifier" className={isMobile ? 'text-sm' : ''}>
-              {formData.type === 'Estudante' ? 'Matrícula' : 
-               formData.type === 'Docente' ? 'Matrícula' :
-               formData.type === 'Técnico Administrativo em Educação' ? 'Matrícula' : 'CPF'}
-            </Label>
-            <Input
-              id="identifier"
-              name="identifier"
-              value={formData.identifier}
-              onChange={handleInputChange}
-              className={isMobile ? 'text-sm' : ''}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="birth_date" className={isMobile ? 'text-sm' : ''}>Data de Nascimento</Label>
-            <Input
-              id="birth_date"
-              name="birth_date"
-              type="date"
-              value={formData.birth_date}
-              onChange={handleInputChange}
-              className={isMobile ? 'text-sm' : ''}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="password" className={isMobile ? 'text-sm' : ''}>Senha</Label>
-            <Input
-              id="password"
-              name="password"
-              type="password"
-              value={formData.password}
-              onChange={handleInputChange}
-              className={isMobile ? 'text-sm' : ''}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="confirmPassword" className={isMobile ? 'text-sm' : ''}>Confirmar Senha</Label>
-            <Input
-              id="confirmPassword"
-              name="confirmPassword"
-              type="password"
-              value={formData.confirmPassword}
-              onChange={handleInputChange}
-              className={isMobile ? 'text-sm' : ''}
-            />
-            {formData.password && formData.confirmPassword && formData.password !== formData.confirmPassword && (
-              <p className="text-sm text-red-500">As senhas não conferem</p>
-            )}
-          </div>
 
           {isStudent && isMinor && (
             <>
