@@ -37,6 +37,12 @@ export const UserDetailsDialog: React.FC<UserDetailsDialogProps> = ({
   const [isMinor, setIsMinor] = useState(false);
 
   useEffect(() => {
+    // Reset all states when dialog opens or user changes
+    setResponsible(null);
+    setAge(null);
+    setIsMinor(false);
+    setSupervisedStudents([]);
+
     if (!user || !open) return;
 
     // Calcular idade
@@ -121,12 +127,12 @@ export const UserDetailsDialog: React.FC<UserDetailsDialogProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={`max-w-4xl ${isMobile ? 'w-[95vw] max-w-[95vw] h-[90vh] max-h-[90vh] p-4' : 'sm:max-w-[600px] max-h-[80vh]'}`}>
+      <DialogContent className={`max-w-4xl ${isMobile ? 'w-[95vw] max-w-[95vw] h-[90vh] max-h-[90vh] p-4' : 'sm:max-w-[600px] max-h-[80vh]'} flex flex-col`}>
         <DialogHeader className={isMobile ? 'pb-2' : ''}>
           <DialogTitle className={isMobile ? 'text-lg' : 'text-xl'}>Detalhes do Usuário</DialogTitle>
         </DialogHeader>
         
-        <div className={`space-y-4 overflow-y-auto ${isMobile ? 'flex-1' : ''}`}>
+        <div className={`space-y-4 overflow-y-auto flex-1 pr-2 ${isMobile ? '' : 'max-h-[calc(80vh-160px)]'}`}>
           {/* Alert para estudante menor sem responsável */}
           {user.type === 'Estudante' && isMinor && !user.responsible_id && (
             <Alert className="border-amber-500 bg-amber-50 dark:bg-amber-950/20">
@@ -243,7 +249,7 @@ export const UserDetailsDialog: React.FC<UserDetailsDialogProps> = ({
           )}
         </div>
 
-        <div className={`flex justify-end pt-4 border-t ${isMobile ? 'mt-auto' : ''}`}>
+        <div className={`flex justify-end pt-4 border-t flex-shrink-0 ${isMobile ? '' : ''}`}>
           <Button 
             variant="outline" 
             onClick={() => onOpenChange(false)}
