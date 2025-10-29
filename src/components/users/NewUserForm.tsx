@@ -24,7 +24,6 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { InfoIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
-import { ScrollArea } from '@/components/ui/scroll-area';
 
 interface NewUserFormProps {
   open: boolean;
@@ -156,13 +155,12 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={`${isMobile ? 'w-[95vw] max-w-[95vw]' : 'sm:max-w-md'} flex flex-col max-h-[90vh]`}>
+      <DialogContent className={`${isMobile ? 'w-[95vw] max-w-[95vw]' : 'sm:max-w-md'} overflow-y-auto max-h-[85vh]`}>
         <DialogHeader>
           <DialogTitle className={isMobile ? 'text-base' : 'text-lg'}>Adicionar Novo Usuário</DialogTitle>
         </DialogHeader>
         
-        <ScrollArea className="flex-1 pr-4" style={{ maxHeight: 'calc(90vh - 120px)' }} type="always">
-          <div className="space-y-4 py-2 pb-6 h-full w-full">
+        <div className="space-y-4 py-2">
           <div className="space-y-2">
             <Label htmlFor="name" className={isMobile ? 'text-sm' : ''}>Nome Completo</Label>
             <Input
@@ -201,6 +199,15 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
               </SelectContent>
             </Select>
           </div>
+
+          {isStudent && (
+            <Alert variant="default" className="bg-blue-50 dark:bg-blue-950/20 border-blue-200">
+              <InfoIcon className="h-4 w-4 text-blue-600" />
+              <AlertDescription className="text-sm text-blue-800 dark:text-blue-200">
+                💡 Estudantes menores de 18 anos precisam de um responsável vinculado. Preencha a data de nascimento para verificar.
+              </AlertDescription>
+            </Alert>
+          )}
 
           <div className="space-y-2">
             <Label htmlFor="password" className={isMobile ? 'text-sm' : ''}>Senha</Label>
@@ -305,7 +312,7 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
               <Alert className="bg-amber-50 dark:bg-amber-950/20 border-amber-200">
                 <InfoIcon className="h-4 w-4 text-amber-600" />
                 <AlertDescription className="text-sm text-amber-800 dark:text-amber-200">
-                  Estudante menor de 18 anos. É recomendado vincular um responsável agora, mas você pode fazer isso depois se preferir.
+                  ⚠️ Este estudante tem menos de 18 anos. É recomendado vincular um responsável agora, mas você pode fazer isso depois em "Gerenciar Vínculos".
                 </AlertDescription>
               </Alert>
               <div className="space-y-2">
@@ -338,7 +345,6 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
             </>
           )}
         </div>
-        </ScrollArea>
 
         <DialogFooter className={isMobile ? 'flex-col space-y-2' : ''}>
           <Button 

@@ -27,17 +27,24 @@ export const LinkResponsibleDialog: React.FC<LinkResponsibleDialogProps> = ({
   open,
   onOpenChange,
 }) => {
-  const { users, linkResponsible, getMinorStudentsWithoutResponsible } = useUsers();
+  const { users, linkResponsible, getMinorStudentsWithoutResponsible, fetchResponsibles } = useUsers();
   const [minorStudents, setMinorStudents] = useState<User[]>([]);
   const [selectedStudents, setSelectedStudents] = useState<string[]>([]);
   const [selectedResponsible, setSelectedResponsible] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [hasResponsibles, setHasResponsibles] = useState(true);
 
   useEffect(() => {
     if (open) {
+      checkResponsibles();
       loadMinorStudents();
     }
   }, [open]);
+
+  const checkResponsibles = async () => {
+    const responsibles = await fetchResponsibles();
+    setHasResponsibles(responsibles.length > 0);
+  };
 
   const loadMinorStudents = async () => {
     const students = await getMinorStudentsWithoutResponsible();
@@ -108,7 +115,10 @@ export const LinkResponsibleDialog: React.FC<LinkResponsibleDialogProps> = ({
             <Alert>
               <AlertCircle className="h-4 w-4" />
               <AlertDescription>
-                Todos os estudantes menores de idade já possuem responsável vinculado.
+                {!hasResponsibles 
+                  ? "❌ Não há responsáveis cadastrados no sistema. Cadastre um responsável primeiro na página de Usuários antes de vincular estudantes."
+                  : "✅ Não há estudantes menores de idade sem responsável vinculado no momento."
+                }
               </AlertDescription>
             </Alert>
           ) : (
