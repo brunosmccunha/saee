@@ -147,7 +147,7 @@ export const useCourseDisciplines = () => {
     }
   };
 
-  // Calcular estatísticas a partir da hierarquia já carregada (sem query adicional)
+  // Calcular estatísticas a partir da hierarquia já carregada (evita query duplicada)
   const calculateStatsFromHierarchy = (hierarchy: any) => {
     if (!hierarchy || !hierarchy.periods) {
       return {
