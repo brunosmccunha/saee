@@ -11,6 +11,7 @@ export const usePEIs = (paeeId?: string) => {
   const fetchPEIs = useCallback(async () => {
     try {
       setLoading(true);
+      // OTIMIZADO: Single JOIN query ao invés de N+1 (busca PEIs + vínculos em uma única query)
       let query = supabase
         .from('peis')
         .select(`
@@ -18,7 +19,11 @@ export const usePEIs = (paeeId?: string) => {
           paee:paees(
             id,
             student_id,
-            student:users!paees_student_id_fkey(id, name)
+            student:users!paees_student_id_fkey(
+              id, 
+              name,
+              bonds:user_bonds!user_bonds_user_id_fkey(identifier, active, type)
+            )
           ),
           course:courses!peis_course_id_fkey(id, name)
         `)
@@ -32,32 +37,27 @@ export const usePEIs = (paeeId?: string) => {
       
       if (error) throw error;
 
-      // Buscar vínculos de estudante para obter identifier correto
-      if (data && data.length > 0) {
-        const studentIds = data.map(pei => pei.paee.student_id);
-        const { data: bonds } = await supabase
-          .from('user_bonds')
-          .select('user_id, identifier')
-          .in('user_id', studentIds)
-          .eq('type', 'Estudante')
-          .eq('active', true);
-
-        const bondsMap = new Map(bonds?.map(b => [b.user_id, b.identifier]) || []);
-        const enrichedData = data.map(pei => ({
+      // Enriquecer dados com identifier do vínculo ativo de estudante
+      const enrichedData = (data || []).map(pei => {
+        const activeBond = (pei.paee.student as any)?.bonds?.find(
+          (b: any) => b.type === 'Estudante' && b.active === true
+        );
+        
+        return {
           ...pei,
           paee: {
             ...pei.paee,
             student: {
               ...(pei.paee.student as any),
-              identifier: bondsMap.get(pei.paee.student_id) || '-'
+              identifier: activeBond?.identifier || '-',
+              // Remover bonds do objeto final para não carregar dados extras
+              bonds: undefined
             }
           }
-        })) as PEI[];
+        };
+      }) as PEI[];
 
-        setPeis(enrichedData);
-      } else {
-        setPeis([]);
-      }
+      setPeis(enrichedData);
     } catch (error: any) {
       toast({
         variant: "destructive",

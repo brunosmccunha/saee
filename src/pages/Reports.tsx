@@ -50,12 +50,13 @@ const Reports: React.FC = () => {
       
       switch (reportType) {
         case 'paees':
+          // OTIMIZADO: SELECT específico ao invés de *
           const { data: paeeData } = await supabase
             .from('paees')
             .select(`
-              *,
+              id, group_id, student_id, status, created_at, updated_at,
               student:users!paees_student_id_fkey(id, name, identifier),
-              modules:paee_modules(*)
+              modules:paee_modules(id, module_number, module_data, completed)
             `)
             .eq('id', selectedId)
             .single();
@@ -63,22 +64,23 @@ const Reports: React.FC = () => {
           break;
           
         case 'peis':
+          // OTIMIZADO: SELECT específico ao invés de *
           const { data: peiData } = await supabase
             .from('peis')
             .select(`
-              *,
+              id, paee_id, coordinator_id, school_year, school_semester, course_id, status, turno, created_at,
               paee:paees(
+                id, student_id,
                 student:users!paees_student_id_fkey(id, name, identifier)
               ),
               course_period:course_periods(
-                period_number,
-                period_type,
-                course:courses(name)
+                id, period_number, period_type,
+                course:courses(id, name)
               ),
-              modules:pei_modules(*),
+              modules:pei_modules(id, module_number, module_data, completed),
               disciplines:pei_disciplines(
-                *,
-                discipline:disciplines(name)
+                id, needs_adaptation, justification,
+                discipline:disciplines(id, name)
               )
             `)
             .eq('id', selectedId)
@@ -87,22 +89,24 @@ const Reports: React.FC = () => {
           break;
           
         case 'peas':
+          // OTIMIZADO: SELECT específico ao invés de *
           const { data: peaData } = await supabase
             .from('peas')
             .select(`
-              *,
+              id, pei_discipline_id, teacher_id, status, prazo_conclusao, created_at,
               teacher:users!peas_teacher_id_fkey(id, name, email),
               pei_discipline:pei_disciplines(
-                *,
-                discipline:disciplines(name),
+                id, needs_adaptation,
+                discipline:disciplines(id, name),
                 pei:peis(
-                  *,
+                  id, school_year, school_semester,
                   paee:paees(
+                    id, student_id,
                     student:users!paees_student_id_fkey(id, name, identifier)
                   )
                 )
               ),
-              modules:pea_modules(*)
+              modules:pea_modules(id, module_number, module_data, completed)
             `)
             .eq('id', selectedId)
             .single();
@@ -110,25 +114,27 @@ const Reports: React.FC = () => {
           break;
           
         case 'rais':
+          // OTIMIZADO: SELECT específico ao invés de *
           const { data: raiData } = await supabase
             .from('rais')
             .select(`
-              *,
+              id, pea_id, status, prazo_conclusao, created_at,
               pea:peas(
-                *,
+                id, pei_discipline_id, teacher_id, status,
                 teacher:users!peas_teacher_id_fkey(id, name, email),
                 pei_discipline:pei_disciplines(
-                  *,
-                  discipline:disciplines(name),
+                  id, needs_adaptation,
+                  discipline:disciplines(id, name),
                   pei:peis(
-                    *,
+                    id, school_year, school_semester,
                     paee:paees(
+                      id, student_id,
                       student:users!paees_student_id_fkey(id, name, identifier)
                     )
                   )
                 )
               ),
-              modules:rai_modules(*)
+              modules:rai_modules(id, module_number, module_data, completed)
             `)
             .eq('id', selectedId)
             .single();

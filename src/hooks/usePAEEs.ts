@@ -25,6 +25,7 @@ export const usePAEEs = () => {
   const fetchPAEEs = async () => {
     try {
       setLoading(true);
+      // OTIMIZADO: Single JOIN query ao invés de N+1 (busca PAEEs + vínculos em uma única query)
       const { data, error } = await supabase
         .from('paees')
         .select(`
@@ -35,36 +36,34 @@ export const usePAEEs = () => {
           created_at,
           updated_at,
           created_by,
-          student:users!paees_student_id_fkey(id, name)
+          student:users!paees_student_id_fkey(
+            id, 
+            name,
+            bonds:user_bonds!user_bonds_user_id_fkey(identifier, active, type)
+          )
         `)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
 
-      if (data && data.length > 0) {
-        // Buscar vínculos de estudante para todos os student_ids
-        const studentIds = data.map(p => p.student_id);
-        const { data: bonds } = await supabase
-          .from('user_bonds')
-          .select('user_id, identifier')
-          .in('user_id', studentIds)
-          .eq('type', 'Estudante')
-          .eq('active', true);
-
-        // Mapear os bonds aos PAEEs
-        const bondsMap = new Map(bonds?.map(b => [b.user_id, b.identifier]) || []);
-        const enrichedData = data.map(paee => ({
+      // Enriquecer dados com identifier do vínculo ativo de estudante
+      const enrichedData = (data || []).map(paee => {
+        const activeBond = (paee.student as any)?.bonds?.find(
+          (b: any) => b.type === 'Estudante' && b.active === true
+        );
+        
+        return {
           ...paee,
           student: {
             ...(paee.student as any),
-            identifier: bondsMap.get(paee.student_id) || '-'
+            identifier: activeBond?.identifier || '-',
+            // Remover bonds do objeto final para não carregar dados extras
+            bonds: undefined
           }
-        }));
+        };
+      });
 
-        setPaees(enrichedData);
-      } else {
-        setPaees([]);
-      }
+      setPaees(enrichedData);
     } catch (error) {
       console.error('Erro ao buscar PAEEs:', error);
       toast({
