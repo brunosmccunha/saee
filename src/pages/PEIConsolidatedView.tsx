@@ -1,0 +1,394 @@
+import React, { useEffect, useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+import { usePEIModules } from '@/hooks/usePEIModules';
+import { ConsolidatedHeader } from '@/components/consolidated/ConsolidatedHeader';
+import { ConsolidatedSection } from '@/components/consolidated/ConsolidatedSection';
+import { TableOfContents } from '@/components/consolidated/TableOfContents';
+import { SignatureSection } from '@/components/consolidated/SignatureSection';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Badge } from '@/components/ui/badge';
+import { 
+  Users, 
+  BookOpen, 
+  Target, 
+  Package, 
+  ClipboardCheck, 
+  Shield,
+  Lightbulb,
+  FileText
+} from 'lucide-react';
+import { useIsMobile } from '@/hooks/use-mobile';
+
+export default function PEIConsolidatedView() {
+  const { pei_id } = useParams<{ pei_id: string }>();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const isMobile = useIsMobile();
+  const [peiInfo, setPeiInfo] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const { modules } = usePEIModules(pei_id || '');
+
+  useEffect(() => {
+    const fetchPEIInfo = async () => {
+      if (!pei_id) return;
+
+      try {
+        const { data, error } = await supabase
+          .from('peis')
+          .select(`
+            *,
+            paee:paees(
+              student:users!paees_student_id_fkey(id, name, identifier)
+            ),
+            course:courses(id, name),
+            course_period:course_periods(id, period_number, period_type)
+          `)
+          .eq('id', pei_id)
+          .single();
+
+        if (error) throw error;
+        setPeiInfo(data);
+      } catch (error: any) {
+        toast({
+          variant: 'destructive',
+          title: 'Erro ao carregar PEI',
+          description: error.message
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchPEIInfo();
+  }, [pei_id, toast]);
+
+  const getModuleData = (moduleNum: number) => {
+    return modules.find(m => m.module_number === moduleNum)?.module_data || {};
+  };
+
+  const mod7 = getModuleData(7);
+  const mod8 = getModuleData(8);
+  const mod9 = getModuleData(9);
+  const mod10 = getModuleData(10);
+  const mod11 = getModuleData(11);
+
+  const sections = [
+    { id: 'modulo-7', title: 'Etapas para Elaboração do PEI', hasContent: Object.keys(mod7).length > 0 },
+    { id: 'modulo-8', title: 'Caracterização do Processo Educativo', hasContent: Object.keys(mod8).length > 0 },
+    { id: 'modulo-9', title: 'Responsáveis pela Elaboração do PEI', hasContent: Object.keys(mod9).length > 0 },
+    { id: 'modulo-10', title: 'Estudante na Sala de Aula', hasContent: Object.keys(mod10).length > 0 },
+    { id: 'modulo-11', title: 'Plano de Ação do PEI', hasContent: Object.keys(mod11).length > 0 }
+  ];
+
+  if (loading) {
+    return (
+      <div className="container mx-auto p-4 md:p-6 space-y-6">
+        <Skeleton className="h-32 w-full" />
+        <Skeleton className="h-96 w-full" />
+      </div>
+    );
+  }
+
+  if (!peiInfo) {
+    return (
+      <div className="container mx-auto p-4 md:p-6">
+        <p>PEI não encontrado.</p>
+      </div>
+    );
+  }
+
+  const student = peiInfo.paee?.student;
+  const course = peiInfo.course;
+
+  return (
+    <div className="container mx-auto p-4 md:p-6 space-y-6">
+      <ConsolidatedHeader
+        title="Plano Educacional Individualizado (PEI)"
+        studentName={student?.name}
+        studentIdentifier={student?.identifier}
+        courseName={course?.name}
+        status={peiInfo.status}
+        period={peiInfo.school_semester}
+        turno={peiInfo.turno}
+        onEdit={() => navigate(`/pei-view/${pei_id}`)}
+      />
+
+      <div className={`${isMobile ? 'space-y-4' : 'grid grid-cols-[250px_1fr] gap-6'}`}>
+        {!isMobile && (
+          <aside>
+            <TableOfContents sections={sections} />
+          </aside>
+        )}
+
+        <main className="space-y-4">
+          {isMobile && <TableOfContents sections={sections} />}
+
+          {/* MÓDULO 7 */}
+          <ConsolidatedSection id="modulo-7" title="Módulo 7 - Etapas para Elaboração do PEI" icon={Shield}>
+            {mod7.estrategias_universalistas && mod7.estrategias_universalistas.length > 0 && (
+              <div className="space-y-2">
+                <p className="font-semibold">Estratégias Universalistas</p>
+                <div className="flex flex-wrap gap-2">
+                  {mod7.estrategias_universalistas.map((est: string, idx: number) => (
+                    <Badge key={idx} variant="secondary">{est}</Badge>
+                  ))}
+                </div>
+                {mod7.estrategias_outro && (
+                  <p className="text-sm text-muted-foreground mt-2">Outro: {mod7.estrategias_outro}</p>
+                )}
+              </div>
+            )}
+
+            {mod7.condicoes_acessibilidade && mod7.condicoes_acessibilidade.length > 0 && (
+              <div className="space-y-2 mt-4">
+                <p className="font-semibold">Condições de Acessibilidade</p>
+                <div className="flex flex-wrap gap-2">
+                  {mod7.condicoes_acessibilidade.map((cond: string, idx: number) => (
+                    <Badge key={idx} variant="outline">{cond}</Badge>
+                  ))}
+                </div>
+                {mod7.condicoes_acessibilidade_outro && (
+                  <p className="text-sm text-muted-foreground mt-2">Outro: {mod7.condicoes_acessibilidade_outro}</p>
+                )}
+              </div>
+            )}
+
+            {mod7.testes_avaliativos_docente && (
+              <div className="mt-4">
+                <p className="font-semibold mb-2">Testes Avaliativos - Corpo Docente</p>
+                <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
+                  <p className="whitespace-pre-wrap">{mod7.testes_avaliativos_docente}</p>
+                </div>
+              </div>
+            )}
+
+            {mod7.testes_avaliativos_aee && (
+              <div className="mt-4">
+                <p className="font-semibold mb-2">Testes Avaliativos - AEE</p>
+                <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
+                  <p className="whitespace-pre-wrap">{mod7.testes_avaliativos_aee}</p>
+                </div>
+              </div>
+            )}
+          </ConsolidatedSection>
+
+          {/* MÓDULO 8 */}
+          <ConsolidatedSection id="modulo-8" title="Módulo 8 - Caracterização do Processo Educativo" icon={BookOpen}>
+            {mod8.disciplinas_selecionadas && mod8.disciplinas_selecionadas.length > 0 && (
+              <div>
+                <p className="font-semibold mb-2">Disciplinas Selecionadas para Adaptação</p>
+                <p className="text-sm text-muted-foreground">
+                  {mod8.disciplinas_selecionadas.length} disciplina(s) marcada(s) para PEA
+                </p>
+              </div>
+            )}
+          </ConsolidatedSection>
+
+          {/* MÓDULO 9 */}
+          <ConsolidatedSection id="modulo-9" title="Módulo 9 - Responsáveis pela Elaboração do PEI" icon={Users}>
+            {mod9.equipe_docente && mod9.equipe_docente.length > 0 && (
+              <div className="space-y-2">
+                <p className="font-semibold">Equipe Docente</p>
+                <ul className="list-disc list-inside space-y-1 text-sm">
+                  {mod9.equipe_docente.map((item: string, idx: number) => (
+                    <li key={idx}>{item}</li>
+                  ))}
+                </ul>
+                {mod9.equipe_docente_outro && (
+                  <p className="text-sm text-muted-foreground">Outro: {mod9.equipe_docente_outro}</p>
+                )}
+              </div>
+            )}
+
+            {mod9.equipe_gestao && mod9.equipe_gestao.length > 0 && (
+              <div className="space-y-2 mt-4">
+                <p className="font-semibold">Equipe de Gestão</p>
+                <ul className="list-disc list-inside space-y-1 text-sm">
+                  {mod9.equipe_gestao.map((item: string, idx: number) => (
+                    <li key={idx}>{item}</li>
+                  ))}
+                </ul>
+                {mod9.equipe_gestao_outro && (
+                  <p className="text-sm text-muted-foreground">Outro: {mod9.equipe_gestao_outro}</p>
+                )}
+              </div>
+            )}
+
+            {mod9.equipe_multidisciplinar && mod9.equipe_multidisciplinar.length > 0 && (
+              <div className="space-y-2 mt-4">
+                <p className="font-semibold">Equipe Multidisciplinar</p>
+                <ul className="list-disc list-inside space-y-1 text-sm">
+                  {mod9.equipe_multidisciplinar.map((item: string, idx: number) => (
+                    <li key={idx}>{item}</li>
+                  ))}
+                </ul>
+                {mod9.equipe_multidisciplinar_outro && (
+                  <p className="text-sm text-muted-foreground">Outro: {mod9.equipe_multidisciplinar_outro}</p>
+                )}
+              </div>
+            )}
+
+            {mod9.equipe_apoio && mod9.equipe_apoio.length > 0 && (
+              <div className="space-y-2 mt-4">
+                <p className="font-semibold">Equipe de Apoio</p>
+                <ul className="list-disc list-inside space-y-1 text-sm">
+                  {mod9.equipe_apoio.map((item: string, idx: number) => (
+                    <li key={idx}>{item}</li>
+                  ))}
+                </ul>
+                {mod9.equipe_apoio_outro && (
+                  <p className="text-sm text-muted-foreground">Outro: {mod9.equipe_apoio_outro}</p>
+                )}
+              </div>
+            )}
+
+            {mod9.familia_responsaveis && mod9.familia_responsaveis.length > 0 && (
+              <div className="space-y-2 mt-4">
+                <p className="font-semibold">Família e Responsáveis</p>
+                <ul className="list-disc list-inside space-y-1 text-sm">
+                  {mod9.familia_responsaveis.map((item: string, idx: number) => (
+                    <li key={idx}>{item}</li>
+                  ))}
+                </ul>
+                {mod9.familia_responsaveis_outros && (
+                  <p className="text-sm text-muted-foreground">Outros: {mod9.familia_responsaveis_outros}</p>
+                )}
+              </div>
+            )}
+          </ConsolidatedSection>
+
+          {/* MÓDULO 10 */}
+          <ConsolidatedSection id="modulo-10" title="Módulo 10 - Estudante na Sala de Aula" icon={Lightbulb}>
+            {mod10.turma && (
+              <div className="space-y-2">
+                <p className="font-semibold">Turma</p>
+                <p className="text-sm">{mod10.turma}</p>
+              </div>
+            )}
+
+            {mod10.participacao_sala && (
+              <div className="space-y-2 mt-4">
+                <p className="font-semibold">Participação na Sala</p>
+                <p className="text-sm p-3 bg-muted/50 rounded-lg">{mod10.participacao_sala}</p>
+                {mod10.participacao_sala_outros && (
+                  <p className="text-sm text-muted-foreground">Obs: {mod10.participacao_sala_outros}</p>
+                )}
+              </div>
+            )}
+
+            {mod10.interacao_estudantes && mod10.interacao_estudantes.length > 0 && (
+              <div className="space-y-2 mt-4">
+                <p className="font-semibold">Interação com Estudantes</p>
+                <ul className="list-disc list-inside space-y-1 text-sm">
+                  {mod10.interacao_estudantes.map((item: string, idx: number) => (
+                    <li key={idx}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {mod10.caracteristicas_estudante && mod10.caracteristicas_estudante.length > 0 && (
+              <div className="space-y-2 mt-4">
+                <p className="font-semibold">Características do Estudante</p>
+                <div className="flex flex-wrap gap-2">
+                  {mod10.caracteristicas_estudante.map((car: string, idx: number) => (
+                    <Badge key={idx} variant="outline" className="text-xs">{car}</Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+          </ConsolidatedSection>
+
+          {/* MÓDULO 11 */}
+          <ConsolidatedSection id="modulo-11" title="Módulo 11 - Plano de Ação do PEI" icon={Target}>
+            {mod11.adequacoes_organizacionais_necessidade === 'sim' && (
+              <div className="space-y-2">
+                <p className="font-semibold">Adequações Organizacionais</p>
+                {mod11.adequacoes_organizacionais_tipos && mod11.adequacoes_organizacionais_tipos.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {mod11.adequacoes_organizacionais_tipos.map((tipo: string, idx: number) => (
+                      <Badge key={idx} variant="secondary">{tipo}</Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {mod11.objetivo_original && (
+              <div className="space-y-2 mt-4">
+                <p className="font-semibold">Objetivo Original</p>
+                <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
+                  <p className="whitespace-pre-wrap">{mod11.objetivo_original}</p>
+                </div>
+              </div>
+            )}
+
+            {mod11.objetivo_alterado && (
+              <div className="space-y-2 mt-4">
+                <p className="font-semibold">Objetivo Adaptado</p>
+                <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
+                  <p className="whitespace-pre-wrap">{mod11.objetivo_alterado}</p>
+                </div>
+              </div>
+            )}
+
+            {(mod11.meta_curto_prazo || mod11.meta_medio_prazo || mod11.meta_longo_prazo) && (
+              <div className="space-y-3 mt-4">
+                <p className="font-semibold">Metas</p>
+                {mod11.meta_curto_prazo && (
+                  <div className="p-3 bg-muted/50 rounded-lg">
+                    <p className="text-sm font-medium mb-1">Curto Prazo</p>
+                    <p className="text-sm whitespace-pre-wrap">{mod11.meta_curto_prazo}</p>
+                  </div>
+                )}
+                {mod11.meta_medio_prazo && (
+                  <div className="p-3 bg-muted/50 rounded-lg">
+                    <p className="text-sm font-medium mb-1">Médio Prazo</p>
+                    <p className="text-sm whitespace-pre-wrap">{mod11.meta_medio_prazo}</p>
+                  </div>
+                )}
+                {mod11.meta_longo_prazo && (
+                  <div className="p-3 bg-muted/50 rounded-lg">
+                    <p className="text-sm font-medium mb-1">Longo Prazo</p>
+                    <p className="text-sm whitespace-pre-wrap">{mod11.meta_longo_prazo}</p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {mod11.metodologia_diferenciacoes === 'sim' && mod11.metodologia_tipos && mod11.metodologia_tipos.length > 0 && (
+              <div className="space-y-2 mt-4">
+                <p className="font-semibold">Diferenciações na Metodologia</p>
+                <div className="flex flex-wrap gap-2">
+                  {mod11.metodologia_tipos.map((tipo: string, idx: number) => (
+                    <Badge key={idx} variant="outline">{tipo}</Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {mod11.periodicidade_avaliacao && (
+              <div className="mt-4 p-3 bg-primary/10 rounded-lg">
+                <p className="font-semibold text-primary">Periodicidade de Avaliação</p>
+                <p className="text-sm mt-1">{mod11.periodicidade_avaliacao}</p>
+                {mod11.dias_aviso_antecipado && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Aviso com {mod11.dias_aviso_antecipado} dias de antecedência
+                  </p>
+                )}
+              </div>
+            )}
+          </ConsolidatedSection>
+
+          <SignatureSection
+            signatures={modules.find(m => m.completed)?.module_data?.assinaturas}
+            completedAt={modules.find(m => m.completed)?.module_data?.data_conclusao}
+            completedBy={modules.find(m => m.completed)?.module_data?.concluido_por}
+          />
+        </main>
+      </div>
+    </div>
+  );
+}

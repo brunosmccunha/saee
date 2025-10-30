@@ -106,7 +106,7 @@ const PAEEPEIs: React.FC = () => {
                   <Button
                     variant="outline"
                     className="flex-1"
-                    onClick={() => navigate(`/pei-view/${pei.id}`)}
+                    onClick={() => navigate(`/pei-consolidated/${pei.id}`)}
                   >
                     <Eye className="mr-2 h-4 w-4" />
                     Visualizar

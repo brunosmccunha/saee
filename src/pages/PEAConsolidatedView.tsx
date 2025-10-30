@@ -1,0 +1,226 @@
+import React, { useEffect, useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+import { usePEAModule } from '@/hooks/usePEAModule';
+import { ConsolidatedHeader } from '@/components/consolidated/ConsolidatedHeader';
+import { ConsolidatedSection } from '@/components/consolidated/ConsolidatedSection';
+import { TableOfContents } from '@/components/consolidated/TableOfContents';
+import { SignatureSection } from '@/components/consolidated/SignatureSection';
+import { Skeleton } from '@/components/ui/skeleton';
+import { BookOpen, Target, FileText, Lightbulb, ClipboardCheck, Library, Calendar } from 'lucide-react';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+
+export default function PEAConsolidatedView() {
+  const { pea_id } = useParams<{ pea_id: string }>();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const isMobile = useIsMobile();
+  const [peaInfo, setPeaInfo] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const { module } = usePEAModule(pea_id || '');
+
+  useEffect(() => {
+    const fetchPEAInfo = async () => {
+      if (!pea_id) return;
+
+      try {
+        const { data, error } = await supabase
+          .from('peas')
+          .select(`
+            *,
+            teacher:users!peas_teacher_id_fkey(id, name, email),
+            pei_discipline:pei_disciplines(
+              id,
+              discipline:disciplines(id, name),
+              pei:peis(
+                id,
+                paee:paees(
+                  student:users!paees_student_id_fkey(id, name, identifier)
+                ),
+                course:courses(id, name),
+                school_year,
+                school_semester,
+                turno
+              )
+            )
+          `)
+          .eq('id', pea_id)
+          .single();
+
+        if (error) throw error;
+        setPeaInfo(data);
+      } catch (error: any) {
+        toast({
+          variant: 'destructive',
+          title: 'Erro ao carregar PEA',
+          description: error.message
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchPEAInfo();
+  }, [pea_id, toast]);
+
+  const moduleData = module?.module_data || {};
+
+  const sections = [
+    { id: 'objetivo-geral', title: 'Objetivo Geral', hasContent: !!moduleData.objetivo_geral },
+    { id: 'objetivos-especificos', title: 'Objetivos Específicos', hasContent: !!moduleData.objetivos_especificos },
+    { id: 'conteudos', title: 'Conteúdos Programáticos', hasContent: !!moduleData.conteudos_programaticos },
+    { id: 'metodologia', title: 'Metodologia', hasContent: !!moduleData.metodologia },
+    { id: 'avaliacao', title: 'Avaliação', hasContent: !!moduleData.avaliacao },
+    { id: 'bibliografia-basica', title: 'Bibliografia Básica', hasContent: !!moduleData.bibliografia_basica },
+    { id: 'bibliografia-complementar', title: 'Bibliografia Complementar', hasContent: !!moduleData.bibliografia_complementar },
+    { id: 'periodicidade', title: 'Periodicidade e Prazos', hasContent: !!(peaInfo?.periodicidade_avaliacao || peaInfo?.prazo_conclusao) }
+  ];
+
+  if (loading) {
+    return (
+      <div className="container mx-auto p-4 md:p-6 space-y-6">
+        <Skeleton className="h-32 w-full" />
+        <Skeleton className="h-96 w-full" />
+      </div>
+    );
+  }
+
+  if (!peaInfo) {
+    return (
+      <div className="container mx-auto p-4 md:p-6">
+        <p>PEA não encontrado.</p>
+      </div>
+    );
+  }
+
+  const student = peaInfo.pei_discipline?.pei?.paee?.student;
+  const course = peaInfo.pei_discipline?.pei?.course;
+  const discipline = peaInfo.pei_discipline?.discipline;
+
+  const getPeriodLabel = (periodicidade?: string) => {
+    const labels: Record<string, string> = {
+      'mensal': 'Mensal',
+      'bimestral': 'Bimestral',
+      'trimestral': 'Trimestral',
+      'semestral': 'Semestral',
+      'anual': 'Anual'
+    };
+    return periodicidade ? labels[periodicidade] || periodicidade : '';
+  };
+
+  return (
+    <div className="container mx-auto p-4 md:p-6 space-y-6">
+      <ConsolidatedHeader
+        title={`Plano de Ensino Adaptado (PEA) - ${discipline?.name || 'Disciplina'}`}
+        studentName={student?.name}
+        studentIdentifier={student?.identifier}
+        courseName={course?.name}
+        status={peaInfo.status}
+        period={peaInfo.pei_discipline?.pei?.school_semester}
+        turno={peaInfo.pei_discipline?.pei?.turno}
+        onEdit={() => navigate(`/pea-view/${pea_id}`)}
+      />
+
+      <div className={`${isMobile ? 'space-y-4' : 'grid grid-cols-[250px_1fr] gap-6'}`}>
+        {!isMobile && (
+          <aside>
+            <TableOfContents sections={sections} />
+          </aside>
+        )}
+
+        <main className="space-y-4">
+          {isMobile && <TableOfContents sections={sections} />}
+
+          <ConsolidatedSection id="objetivo-geral" title="Objetivo Geral" icon={Target}>
+            {moduleData.objetivo_geral && (
+              <div className="prose prose-sm max-w-none">
+                <p className="whitespace-pre-wrap">{moduleData.objetivo_geral}</p>
+              </div>
+            )}
+          </ConsolidatedSection>
+
+          <ConsolidatedSection id="objetivos-especificos" title="Objetivos Específicos" icon={BookOpen}>
+            {moduleData.objetivos_especificos && (
+              <div className="prose prose-sm max-w-none">
+                <p className="whitespace-pre-wrap">{moduleData.objetivos_especificos}</p>
+              </div>
+            )}
+          </ConsolidatedSection>
+
+          <ConsolidatedSection id="conteudos" title="Conteúdos Programáticos" icon={FileText}>
+            {moduleData.conteudos_programaticos && (
+              <div className="prose prose-sm max-w-none">
+                <p className="whitespace-pre-wrap">{moduleData.conteudos_programaticos}</p>
+              </div>
+            )}
+          </ConsolidatedSection>
+
+          <ConsolidatedSection id="metodologia" title="Metodologia" icon={Lightbulb}>
+            {moduleData.metodologia && (
+              <div className="prose prose-sm max-w-none">
+                <p className="whitespace-pre-wrap">{moduleData.metodologia}</p>
+              </div>
+            )}
+          </ConsolidatedSection>
+
+          <ConsolidatedSection id="avaliacao" title="Avaliação" icon={ClipboardCheck}>
+            {moduleData.avaliacao && (
+              <div className="prose prose-sm max-w-none">
+                <p className="whitespace-pre-wrap">{moduleData.avaliacao}</p>
+              </div>
+            )}
+          </ConsolidatedSection>
+
+          <ConsolidatedSection id="bibliografia-basica" title="Bibliografia Básica" icon={Library}>
+            {moduleData.bibliografia_basica && (
+              <div className="prose prose-sm max-w-none">
+                <p className="whitespace-pre-wrap">{moduleData.bibliografia_basica}</p>
+              </div>
+            )}
+          </ConsolidatedSection>
+
+          <ConsolidatedSection id="bibliografia-complementar" title="Bibliografia Complementar" icon={Library}>
+            {moduleData.bibliografia_complementar && (
+              <div className="prose prose-sm max-w-none">
+                <p className="whitespace-pre-wrap">{moduleData.bibliografia_complementar}</p>
+              </div>
+            )}
+          </ConsolidatedSection>
+
+          <ConsolidatedSection 
+            id="periodicidade" 
+            title="Periodicidade e Prazos" 
+            icon={Calendar}
+            hideIfEmpty={!peaInfo?.periodicidade_avaliacao && !peaInfo?.prazo_conclusao}
+          >
+            <div className="space-y-3">
+              {peaInfo?.periodicidade_avaliacao && (
+                <div>
+                  <p className="text-sm font-semibold text-muted-foreground">Periodicidade de Avaliação</p>
+                  <p className="text-base">{getPeriodLabel(peaInfo.periodicidade_avaliacao)}</p>
+                </div>
+              )}
+              {peaInfo?.prazo_conclusao && (
+                <div>
+                  <p className="text-sm font-semibold text-muted-foreground">Prazo de Conclusão</p>
+                  <p className="text-base">
+                    {format(new Date(peaInfo.prazo_conclusao), "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}
+                  </p>
+                </div>
+              )}
+            </div>
+          </ConsolidatedSection>
+
+          <SignatureSection
+            signatures={moduleData.assinaturas}
+            completedAt={moduleData.data_conclusao}
+            completedBy={moduleData.concluido_por}
+          />
+        </main>
+      </div>
+    </div>
+  );
+}

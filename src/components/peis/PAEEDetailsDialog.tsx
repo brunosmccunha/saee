@@ -1493,7 +1493,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
                     pei={pei}
                     onViewModules={(peiId) => {
                       onOpenChange(false);
-                      navigate(`/pei-view/${peiId}`);
+                      navigate(`/pei-consolidated/${peiId}`);
                     }}
                     onEdit={handleEditPEI}
                     onDelete={(peiId) => setDeletingPEIId(peiId)}

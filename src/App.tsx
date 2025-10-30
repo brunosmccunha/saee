@@ -27,7 +27,9 @@ import Settings from "./pages/Settings";
 import Profile from "./pages/Profile";
 import Help from "./pages/Help";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
-
+import PEIConsolidatedView from "./pages/PEIConsolidatedView";
+import PEAConsolidatedView from "./pages/PEAConsolidatedView";
+import RAIConsolidatedView from "./pages/RAIConsolidatedView";
 
 const App = () => (
   <TooltipProvider>
@@ -51,6 +53,9 @@ const App = () => (
       <Route path="/pea-view/:pea_id" element={<ProtectedRoute><PEAView /></ProtectedRoute>} />
       <Route path="/rai-modules/:rai_id" element={<ProtectedRoute><RAIModules /></ProtectedRoute>} />
       <Route path="/rai-view/:rai_id" element={<ProtectedRoute><RAIView /></ProtectedRoute>} />
+      <Route path="/pei-consolidated/:pei_id" element={<ProtectedRoute><PEIConsolidatedView /></ProtectedRoute>} />
+      <Route path="/pea-consolidated/:pea_id" element={<ProtectedRoute><PEAConsolidatedView /></ProtectedRoute>} />
+      <Route path="/rai-consolidated/:rai_id" element={<ProtectedRoute><RAIConsolidatedView /></ProtectedRoute>} />
       <Route path="/usuarios" element={<ProtectedRoute><Users /></ProtectedRoute>} />
       <Route path="/grupos-permissao" element={<ProtectedRoute><PermissionGroups /></ProtectedRoute>} />
       <Route path="/cursos" element={<ProtectedRoute><Courses /></ProtectedRoute>} />

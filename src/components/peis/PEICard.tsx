@@ -194,7 +194,7 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
                             <Button
                               variant="outline"
                               size="xs"
-                              onClick={() => navigate(`/pea-view/${discipline.pea.id}`)}
+                              onClick={() => navigate(`/pea-consolidated/${discipline.pea.id}`)}
                             >
                               <Eye className="h-3 w-3 sm:mr-1" />
                               {!isMobile && "Ver PEA"}
@@ -228,7 +228,7 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
                                   size="xs"
                                   onClick={() => {
                                     const rai = rais.find(r => r.pea_id === discipline.pea.id);
-                                    if (rai) navigate(`/rai-view/${rai.id}`);
+                                    if (rai) navigate(`/rai-consolidated/${rai.id}`);
                                   }}
                                 >
                                   <Eye className="h-3 w-3 sm:mr-1" />
