@@ -95,7 +95,7 @@ const Courses: React.FC = () => {
   const [pendingTeacher, setPendingTeacher] = useState<{ teacherId: string; role: string; disciplineId: string } | null>(null);
   const [availableTurnos, setAvailableTurnos] = useState<string[]>([]);
 
-  const { getFullCourseHierarchy, getCourseStats } = useCourseDisciplines();
+  const { getFullCourseHierarchy, calculateStatsFromHierarchy } = useCourseDisciplines();
 
   const filteredAndSortedCourses = useMemo(() => {
     let filtered = courses.filter(course => {
@@ -146,10 +146,9 @@ const Courses: React.FC = () => {
   const loadCourseHierarchy = async (courseId: string) => {
     setHierarchyLoading(true);
     try {
-      const [hierarchy, stats] = await Promise.all([
-        getFullCourseHierarchy(courseId),
-        getCourseStats(courseId)
-      ]);
+      // Uma única query - calcular stats localmente
+      const hierarchy = await getFullCourseHierarchy(courseId);
+      const stats = calculateStatsFromHierarchy(hierarchy);
       
       setHierarchyData(hierarchy);
       setCourseStats(stats);

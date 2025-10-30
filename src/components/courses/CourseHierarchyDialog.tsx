@@ -6,6 +6,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Course } from '@/types/courseTypes';
 import { HierarchyNode, CourseStats } from '@/types/hierarchy';
 import { TreeNode } from './hierarchy/TreeNode';
@@ -143,8 +144,32 @@ export const CourseHierarchyDialog: React.FC<CourseHierarchyDialogProps> = ({
 
           <div className="flex-1 overflow-y-auto px-6 py-4">
             {loading ? (
-              <div className="flex items-center justify-center h-64">
-                <p className="text-muted-foreground">Carregando estrutura do curso...</p>
+              <div className="space-y-6">
+                {/* Skeleton para estatísticas */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {[1, 2, 3, 4].map(i => (
+                    <Skeleton key={i} className="h-24 w-full" />
+                  ))}
+                </div>
+
+                {/* Skeleton para estrutura */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <Skeleton className="h-6 w-40" />
+                    <Skeleton className="h-9 w-32" />
+                  </div>
+                  
+                  {/* Skeleton para períodos */}
+                  {[1, 2, 3, 4].map(i => (
+                    <div key={i} className="space-y-2">
+                      <Skeleton className="h-12 w-full" />
+                      <div className="ml-6 space-y-2">
+                        <Skeleton className="h-10 w-[95%]" />
+                        <Skeleton className="h-10 w-[90%]" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             ) : (
               <div className="space-y-6">

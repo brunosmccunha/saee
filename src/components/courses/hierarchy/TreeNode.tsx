@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, memo } from 'react';
 import { HierarchyNode } from '@/types/hierarchy';
 import { NodeBadges } from './NodeBadges';
 import { QuickActions } from './QuickActions';
@@ -11,8 +11,9 @@ interface TreeNodeProps {
   onNodeClick?: (node: HierarchyNode) => void;
 }
 
-export const TreeNode: React.FC<TreeNodeProps> = ({ node, level = 0, onNodeClick }) => {
-  const [isExpanded, setIsExpanded] = useState(level === 0);
+const TreeNodeComponent: React.FC<TreeNodeProps> = ({ node, level = 0, onNodeClick }) => {
+  // Iniciar colapsado por padrão (exceto primeiro período)
+  const [isExpanded, setIsExpanded] = useState(level === 0 && node.type === 'period');
 
   const getIcon = () => {
     switch (node.type) {
@@ -124,3 +125,6 @@ export const TreeNode: React.FC<TreeNodeProps> = ({ node, level = 0, onNodeClick
     </div>
   );
 };
+
+// Memoizar para evitar re-renders desnecessários
+export const TreeNode = memo(TreeNodeComponent);

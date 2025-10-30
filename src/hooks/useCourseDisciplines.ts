@@ -147,9 +147,8 @@ export const useCourseDisciplines = () => {
     }
   };
 
-  const getCourseStats = async (courseId: string) => {
-    const hierarchy = await getFullCourseHierarchy(courseId);
-    
+  // Calcular estatísticas a partir da hierarquia já carregada (sem query adicional)
+  const calculateStatsFromHierarchy = (hierarchy: any) => {
     if (!hierarchy || !hierarchy.periods) {
       return {
         totalPeriods: 0,
@@ -213,6 +212,6 @@ export const useCourseDisciplines = () => {
     updateCourseDisciplines,
     getDisciplineCourses,
     getFullCourseHierarchy,
-    getCourseStats,
+    calculateStatsFromHierarchy,
   };
 };
