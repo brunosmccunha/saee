@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
 
 interface QuickAddPeriodProps {
@@ -20,7 +21,7 @@ export const QuickAddPeriod: React.FC<QuickAddPeriodProps> = ({
   periodType,
   existingPeriods = [],
 }) => {
-  const [selectedPeriod, setSelectedPeriod] = useState<string>('');
+  const [selectedPeriods, setSelectedPeriods] = useState<number[]>([]);
   const [isAdding, setIsAdding] = useState(false);
   const { toast } = useToast();
 
@@ -30,84 +31,125 @@ export const QuickAddPeriod: React.FC<QuickAddPeriodProps> = ({
   const availablePeriods = Array.from({ length: maxPeriod }, (_, i) => i + 1)
     .filter(num => !existingPeriods.includes(num));
 
-  const handleAdd = async () => {
-    const periodNum = parseInt(selectedPeriod);
-    
-    if (!selectedPeriod || isNaN(periodNum)) {
-      toast({
-        variant: "destructive",
-        title: `${label} inválido`,
-        description: `Selecione um ${label.toLowerCase()} válido.`
-      });
-      return;
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedPeriods([...availablePeriods]);
+    } else {
+      setSelectedPeriods([]);
     }
+  };
 
-    if (existingPeriods.includes(periodNum)) {
+  const handleTogglePeriod = (num: number) => {
+    setSelectedPeriods(prev => 
+      prev.includes(num)
+        ? prev.filter(p => p !== num)
+        : [...prev, num].sort((a, b) => a - b)
+    );
+  };
+
+  const handleAddMultiple = async () => {
+    if (selectedPeriods.length === 0) {
       toast({
         variant: "destructive",
-        title: `${label} já cadastrado`,
-        description: `O ${periodNum}º ${label.toLowerCase()} já foi adicionado a este curso.`
+        title: "Nenhum período selecionado",
+        description: `Selecione pelo menos um ${label.toLowerCase()} para adicionar.`
       });
       return;
     }
 
     setIsAdding(true);
-    try {
-      await onAdd(periodNum);
+    let successCount = 0;
+    let errorCount = 0;
+
+    for (const periodNum of selectedPeriods) {
+      try {
+        await onAdd(periodNum);
+        successCount++;
+      } catch (error) {
+        errorCount++;
+        console.error(`Erro ao adicionar ${periodNum}º ${label}:`, error);
+      }
+    }
+
+    if (successCount > 0) {
       toast({
-        title: `${label} adicionado`,
-        description: `${periodNum}º ${label} adicionado com sucesso!`
+        title: `${successCount} ${label.toLowerCase()}${successCount > 1 ? 's' : ''} adicionado${successCount > 1 ? 's' : ''}`,
+        description: errorCount > 0 
+          ? `${errorCount} ${label.toLowerCase()}${errorCount > 1 ? 's' : ''} não puderam ser adicionados.`
+          : undefined
       });
-      setSelectedPeriod('');
-      onClose();
-    } catch (error) {
+    } else {
       toast({
         variant: "destructive",
-        title: `Erro ao adicionar ${label.toLowerCase()}`,
-        description: error instanceof Error ? error.message : "Ocorreu um erro."
+        title: "Erro ao adicionar períodos",
+        description: `Nenhum ${label.toLowerCase()} pôde ser adicionado.`
       });
-    } finally {
-      setIsAdding(false);
     }
+
+    setSelectedPeriods([]);
+    setIsAdding(false);
+    onClose();
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Adicionar {label}</DialogTitle>
+          <DialogTitle>Adicionar {label}s</DialogTitle>
         </DialogHeader>
         
         <div className="space-y-4 py-4">
-          <div className="space-y-2">
-            <Label htmlFor="period">{label}</Label>
-            <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
-              <SelectTrigger id="period">
-                <SelectValue placeholder={`Selecione o ${label.toLowerCase()}`} />
-              </SelectTrigger>
-              <SelectContent>
-                {availablePeriods.length === 0 ? (
-                  <div className="p-2 text-sm text-muted-foreground">
-                    Todos os {label.toLowerCase()}s já foram adicionados
-                  </div>
-                ) : (
-                  availablePeriods.map((num) => (
-                    <SelectItem key={num} value={num.toString()}>
-                      {num}º {label}
-                    </SelectItem>
-                  ))
-                )}
-              </SelectContent>
-            </Select>
+          <div className="text-sm text-muted-foreground">
+            {selectedPeriods.length} de {availablePeriods.length} selecionado{selectedPeriods.length !== 1 ? 's' : ''}
           </div>
+
+          <div className="flex items-center space-x-2 border-b pb-2">
+            <Checkbox
+              id="select-all"
+              checked={selectedPeriods.length === availablePeriods.length && availablePeriods.length > 0}
+              onCheckedChange={handleSelectAll}
+            />
+            <Label htmlFor="select-all" className="font-semibold cursor-pointer">
+              Selecionar Todos
+            </Label>
+          </div>
+
+          <ScrollArea className="h-[200px]">
+            <div className="space-y-2">
+              {availablePeriods.length === 0 ? (
+                <div className="p-2 text-sm text-muted-foreground">
+                  Todos os {label.toLowerCase()}s já foram adicionados
+                </div>
+              ) : (
+                availablePeriods.map((num) => (
+                  <div key={num} className="flex items-center space-x-2">
+                    <Checkbox
+                      id={`period-${num}`}
+                      checked={selectedPeriods.includes(num)}
+                      onCheckedChange={() => handleTogglePeriod(num)}
+                    />
+                    <Label htmlFor={`period-${num}`} className="cursor-pointer">
+                      {num}º {label}
+                    </Label>
+                  </div>
+                ))
+              )}
+            </div>
+          </ScrollArea>
         </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={isAdding}>
             Cancelar
           </Button>
-          <Button onClick={handleAdd} disabled={isAdding || availablePeriods.length === 0}>
-            {isAdding ? 'Adicionando...' : 'Adicionar'}
+          <Button 
+            onClick={handleAddMultiple} 
+            disabled={isAdding || selectedPeriods.length === 0}
+          >
+            {isAdding 
+              ? `Adicionando ${selectedPeriods.length}...` 
+              : `Adicionar${selectedPeriods.length > 0 ? ` (${selectedPeriods.length})` : ''}`
+            }
           </Button>
         </DialogFooter>
       </DialogContent>
