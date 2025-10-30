@@ -1287,7 +1287,6 @@ export type Database = {
         Returns: boolean
       }
       course_has_paees: { Args: { course_uuid: string }; Returns: boolean }
-      course_has_years: { Args: { course_uuid: string }; Returns: boolean }
       discipline_has_course_dependencies: {
         Args: { discipline_uuid: string }
         Returns: boolean
