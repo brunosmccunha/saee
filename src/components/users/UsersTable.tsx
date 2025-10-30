@@ -9,7 +9,7 @@ import {
   TableRow 
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { Eye, Pencil, Trash2, MoreHorizontal, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import { Eye, Pencil, Trash2, MoreHorizontal, ArrowUpDown, ArrowUp, ArrowDown, KeyRound } from 'lucide-react';
 import { User, UsersSorting } from '@/hooks/useUsers';
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
@@ -29,6 +29,7 @@ interface UsersTableProps {
   onDelete: (userId: string) => void;
   onEdit?: (user: User) => void;
   onView?: (user: User) => void;
+  onResetPassword?: (user: User) => void;
   onSort: (column: UsersSorting['sortBy']) => void;
 }
 
@@ -39,6 +40,7 @@ export const UsersTable: React.FC<UsersTableProps> = ({
   onDelete,
   onEdit,
   onView,
+  onResetPassword,
   onSort
 }) => {
   const isMobile = useIsMobile();
@@ -198,6 +200,10 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                         <Pencil className="mr-2 h-4 w-4" />
                         Editar
                       </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => onResetPassword && onResetPassword(user)}>
+                        <KeyRound className="mr-2 h-4 w-4" />
+                        Redefinir Senha
+                      </DropdownMenuItem>
                       <DropdownMenuItem 
                         onClick={() => onDelete(user.id)}
                         className="text-red-600"
@@ -224,6 +230,15 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                       onClick={() => onEdit && onEdit(user)}
                     >
                       <Pencil className="h-3 w-3" />
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      className="h-8 w-8 p-0"
+                      onClick={() => onResetPassword && onResetPassword(user)}
+                      title="Redefinir Senha"
+                    >
+                      <KeyRound className="h-3 w-3" />
                     </Button>
                     <Button 
                       variant="outline" 

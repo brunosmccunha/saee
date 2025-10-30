@@ -21,10 +21,12 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { ResponsibleSelector } from './ResponsibleSelector';
 import { MinorStudentSelector } from './MinorStudentSelector';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { InfoIcon } from 'lucide-react';
+import { InfoIcon, Copy } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { parseISO } from 'date-fns';
+import { generateTemporaryPassword } from '@/utils/passwordGenerator';
+import { useToast } from '@/hooks/use-toast';
 
 interface NewUserFormProps {
   open: boolean;
@@ -39,6 +41,8 @@ interface NewUserFormProps {
     responsible_id?: string;
     supervised_students?: string[];
     default_role?: 'titular' | 'substituto';
+    force_password_change?: boolean;
+    last_password_reset?: string;
   }) => Promise<boolean>;
   isSubmitting: boolean;
 }
@@ -54,8 +58,6 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
     email: '',
     type: '',
     identifier: '',
-    password: '',
-    confirmPassword: '',
     birth_date: '',
     responsible_id: '',
     supervised_students: [] as string[],
@@ -63,6 +65,9 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
   });
   const [docenteCount, setDocenteCount] = useState<number>(0);
   const [isFirstDocente, setIsFirstDocente] = useState(false);
+  const [tempPassword, setTempPassword] = useState<string>('');
+  const [showPasswordDialog, setShowPasswordDialog] = useState(false);
+  const { toast } = useToast();
   const isMobile = useIsMobile();
 
   // Verificar se é o primeiro docente
@@ -117,42 +122,46 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
   const isDocente = formData.type === 'Docente';
 
   const handleSubmit = async () => {
-    if (formData.password !== formData.confirmPassword) {
-      return;
-    }
+    // Gerar senha temporária
+    const generatedPassword = generateTemporaryPassword();
+    setTempPassword(generatedPassword);
     
     const success = await onSubmit({
       name: formData.name,
       type: formData.type,
       identifier: formData.identifier,
       email: formData.email,
-      password: formData.password,
+      password: generatedPassword,
       birth_date: formData.birth_date || undefined,
       responsible_id: formData.responsible_id || undefined,
       supervised_students: formData.supervised_students.length > 0 ? formData.supervised_students : undefined,
-      default_role: formData.type === 'Docente' ? formData.default_role : undefined
+      default_role: formData.type === 'Docente' ? formData.default_role : undefined,
+      force_password_change: true,
+      last_password_reset: new Date().toISOString()
     });
     
     if (success) {
+      setShowPasswordDialog(true);
       setFormData({
         name: '',
         email: '',
         type: '',
         identifier: '',
-        password: '',
-        confirmPassword: '',
         birth_date: '',
         responsible_id: '',
         supervised_students: [],
         default_role: 'titular',
       });
-      onOpenChange(false);
     }
   };
 
-  const isFormValid = formData.name && formData.email && formData.type && 
-                     formData.identifier && formData.password && 
-                     formData.password === formData.confirmPassword;
+  const handleClosePasswordDialog = () => {
+    setShowPasswordDialog(false);
+    setTempPassword('');
+    onOpenChange(false);
+  };
+
+  const isFormValid = formData.name && formData.email && formData.type && formData.identifier;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -210,32 +219,12 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
             </Alert>
           )}
 
-          <div className="space-y-2">
-            <Label htmlFor="password" className={isMobile ? 'text-sm' : ''}>Senha</Label>
-            <Input
-              id="password"
-              name="password"
-              type="password"
-              value={formData.password}
-              onChange={handleInputChange}
-              className={isMobile ? 'text-sm' : ''}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="confirmPassword" className={isMobile ? 'text-sm' : ''}>Confirmar Senha</Label>
-            <Input
-              id="confirmPassword"
-              name="confirmPassword"
-              type="password"
-              value={formData.confirmPassword}
-              onChange={handleInputChange}
-              className={isMobile ? 'text-sm' : ''}
-            />
-            {formData.password && formData.confirmPassword && formData.password !== formData.confirmPassword && (
-              <p className="text-sm text-red-500">As senhas não conferem</p>
-            )}
-          </div>
+          <Alert className="bg-green-50 dark:bg-green-950/20 border-green-200">
+            <InfoIcon className="h-4 w-4 text-green-600" />
+            <AlertDescription className="text-sm text-green-800 dark:text-green-200">
+              🔐 Uma senha temporária será gerada automaticamente. O usuário deverá alterá-la no primeiro acesso.
+            </AlertDescription>
+          </Alert>
 
           <div className="space-y-2">
             <Label htmlFor="identifier" className={isMobile ? 'text-sm' : ''}>
@@ -367,6 +356,48 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
           </Button>
         </DialogFooter>
       </DialogContent>
+
+      {/* Dialog de senha temporária */}
+      <Dialog open={showPasswordDialog} onOpenChange={handleClosePasswordDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>✅ Usuário Criado com Sucesso</DialogTitle>
+          </DialogHeader>
+          
+          <Alert className="bg-blue-50 dark:bg-blue-950/20 border-blue-200">
+            <InfoIcon className="h-4 w-4 text-blue-600" />
+            <AlertDescription>
+              <p className="font-semibold mb-2">Senha Temporária Gerada:</p>
+              <div className="flex items-center gap-2 bg-background p-3 rounded border">
+                <code className="text-lg font-mono flex-1">{tempPassword}</code>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    navigator.clipboard.writeText(tempPassword);
+                    toast({ title: "Senha copiada!" });
+                  }}
+                >
+                  <Copy className="h-4 w-4 mr-1" /> Copiar
+                </Button>
+              </div>
+              <p className="text-sm mt-3 text-amber-700 dark:text-amber-400">
+                ⚠️ <strong>IMPORTANTE:</strong> Anote ou copie esta senha e repasse ao usuário.
+                Esta é a única vez que ela será exibida.
+              </p>
+              <p className="text-sm mt-2">
+                O usuário será <strong>obrigado</strong> a criar uma nova senha no primeiro acesso.
+              </p>
+            </AlertDescription>
+          </Alert>
+          
+          <DialogFooter>
+            <Button onClick={handleClosePasswordDialog}>
+              Entendi, fechar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Dialog>
   );
 };

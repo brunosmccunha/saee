@@ -1218,8 +1218,10 @@ export type Database = {
           created_at: string
           default_role: string | null
           email: string
+          force_password_change: boolean | null
           id: string
           identifier: string
+          last_password_reset: string | null
           name: string
           password_hash: string
           responsible_id: string | null
@@ -1230,8 +1232,10 @@ export type Database = {
           created_at?: string
           default_role?: string | null
           email: string
+          force_password_change?: boolean | null
           id?: string
           identifier: string
+          last_password_reset?: string | null
           name: string
           password_hash: string
           responsible_id?: string | null
@@ -1242,8 +1246,10 @@ export type Database = {
           created_at?: string
           default_role?: string | null
           email?: string
+          force_password_change?: boolean | null
           id?: string
           identifier?: string
+          last_password_reset?: string | null
           name?: string
           password_hash?: string
           responsible_id?: string | null
@@ -1323,8 +1329,10 @@ export type Database = {
           created_at: string
           default_role: string | null
           email: string
+          force_password_change: boolean | null
           id: string
           identifier: string
+          last_password_reset: string | null
           name: string
           password_hash: string
           responsible_id: string | null

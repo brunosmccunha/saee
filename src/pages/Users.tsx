@@ -10,17 +10,19 @@ import { EditUserDialog } from '@/components/users/EditUserDialog';
 import { UserDetailsDialog } from '@/components/users/UserDetailsDialog';
 import { DeleteUserDialog } from '@/components/users/DeleteUserDialog';
 import { LinkResponsibleDialog } from '@/components/users/LinkResponsibleDialog';
+import { ResetUserPasswordDialog } from '@/components/users/ResetUserPasswordDialog';
 import { useUsers, User, UsersSorting } from '@/hooks/useUsers';
 import MainLayout from '@/components/layout/MainLayout';
 import { useToast } from '@/hooks/use-toast';
 
 const Users: React.FC = () => {
-  const { users, totalCount, totalPages, loading, fetchUsers, createUser, updateUser, deleteUser } = useUsers();
+  const { users, totalCount, totalPages, loading, fetchUsers, createUser, updateUser, deleteUser, resetUserPassword } = useUsers();
   const [showNewUserForm, setShowNewUserForm] = useState(false);
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [showDetailsDialog, setShowDetailsDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showLinkDialog, setShowLinkDialog] = useState(false);
+  const [showResetPasswordDialog, setShowResetPasswordDialog] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [filters, setFilters] = useState({
@@ -71,6 +73,11 @@ const Users: React.FC = () => {
       setSelectedUser(user);
       setShowDeleteDialog(true);
     }
+  };
+
+  const handleResetPassword = (user: User) => {
+    setSelectedUser(user);
+    setShowResetPasswordDialog(true);
   };
 
   const handleCreateUser = async (userData: {
@@ -179,6 +186,7 @@ const Users: React.FC = () => {
             sorting={sorting}
             onEdit={handleEditUser}
             onView={handleViewUser}
+            onResetPassword={handleResetPassword}
             onDelete={handleDeleteUser}
             onSort={handleSort}
           />
@@ -223,6 +231,13 @@ const Users: React.FC = () => {
         <LinkResponsibleDialog
           open={showLinkDialog}
           onOpenChange={setShowLinkDialog}
+        />
+
+        <ResetUserPasswordDialog
+          open={showResetPasswordDialog}
+          onOpenChange={setShowResetPasswordDialog}
+          user={selectedUser}
+          onReset={resetUserPassword}
         />
       </div>
     </MainLayout>

@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { useAuth } from '@/context/AuthContext';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 
 const LoginForm = () => {
   const [email, setEmail] = useState('');
@@ -31,7 +32,19 @@ const LoginForm = () => {
     
     try {
       await signIn(email, password);
-      navigate('/dashboard');
+      
+      // Verificar se precisa trocar senha
+      const { data: userData } = await supabase
+        .from('users')
+        .select('force_password_change')
+        .eq('email', email)
+        .maybeSingle();
+      
+      if (userData?.force_password_change) {
+        navigate('/primeiro-acesso');
+      } else {
+        navigate('/dashboard');
+      }
     } catch (error: any) {
       console.error('Erro no login:', error);
       if (error.message === 'Invalid login credentials') {

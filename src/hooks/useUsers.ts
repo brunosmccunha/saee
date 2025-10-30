@@ -103,6 +103,8 @@ export const useUsers = () => {
     responsible_id?: string;
     supervised_students?: string[];
     default_role?: 'titular' | 'substituto';
+    force_password_change?: boolean;
+    last_password_reset?: string;
   }) => {
     try {
       // Verificar se o usuário já existe
@@ -160,7 +162,9 @@ export const useUsers = () => {
           password_hash: hashedPassword,
           birth_date: userData.birth_date && userData.birth_date.trim() !== '' ? userData.birth_date : null,
           responsible_id: userData.responsible_id && userData.responsible_id.trim() !== '' ? userData.responsible_id : null,
-          default_role: userData.type === 'Docente' ? (userData.default_role || 'titular') : null
+          default_role: userData.type === 'Docente' ? (userData.default_role || 'titular') : null,
+          force_password_change: userData.force_password_change ?? false,
+          last_password_reset: userData.last_password_reset ?? null
         }])
         .select()
         .single();
@@ -385,6 +389,39 @@ export const useUsers = () => {
     }
   };
 
+  // Reset user password
+  const resetUserPassword = async (userId: string, tempPassword: string): Promise<boolean> => {
+    try {
+      const hashedPassword = bcrypt.hashSync(tempPassword, 10);
+
+      const { error } = await supabase
+        .from('users')
+        .update({
+          password_hash: hashedPassword,
+          force_password_change: true,
+          last_password_reset: new Date().toISOString()
+        })
+        .eq('id', userId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Senha redefinida com sucesso",
+        description: "Repasse a senha temporária ao usuário."
+      });
+
+      return true;
+    } catch (error: any) {
+      console.error('Erro ao redefinir senha:', error);
+      toast({
+        variant: "destructive",
+        title: "Erro ao redefinir senha",
+        description: error.message
+      });
+      return false;
+    }
+  };
+
   return {
     users,
     totalCount,
@@ -394,6 +431,7 @@ export const useUsers = () => {
     createUser,
     updateUser,
     deleteUser,
+    resetUserPassword,
     fetchResponsibles,
     linkResponsible,
     getMinorStudentsWithoutResponsible,

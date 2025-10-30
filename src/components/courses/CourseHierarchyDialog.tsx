@@ -6,7 +6,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft } from 'lucide-react';
 import { Course } from '@/types/courseTypes';
 import { HierarchyNode, CourseStats } from '@/types/hierarchy';
 import { TreeNode } from './hierarchy/TreeNode';
@@ -130,14 +129,6 @@ export const CourseHierarchyDialog: React.FC<CourseHierarchyDialogProps> = ({
         <DialogContent className="max-w-[95vw] w-full h-[95vh] max-h-[95vh] p-0 gap-0 overflow-hidden flex flex-col">
           <DialogHeader className="px-6 py-4 border-b shrink-0">
             <div className="flex items-center gap-3">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={onClose}
-                className="h-8 w-8 p-0"
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </Button>
               <div className="flex-1">
                 <DialogTitle className="text-lg sm:text-xl">
                   {course.name}

@@ -6,6 +6,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import Login from "./pages/Login";
 import PasswordRecovery from "./pages/PasswordRecovery";
 import ResetPassword from "./pages/ResetPassword";
+import PrimeiroAcesso from "./pages/PrimeiroAcesso";
 import Dashboard from "./pages/Dashboard";
 import PEIs from "./pages/PEIs";
 import Users from "./pages/Users";
@@ -27,6 +28,7 @@ import Settings from "./pages/Settings";
 import Profile from "./pages/Profile";
 import Help from "./pages/Help";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
+import RequiresPasswordChangeRoute from "./components/auth/RequiresPasswordChangeRoute";
 import PEIConsolidatedView from "./pages/PEIConsolidatedView";
 import PEAConsolidatedView from "./pages/PEAConsolidatedView";
 import RAIConsolidatedView from "./pages/RAIConsolidatedView";
@@ -40,6 +42,16 @@ const App = () => (
       <Route path="/login" element={<Login />} />
       <Route path="/recuperar-senha" element={<PasswordRecovery />} />
       <Route path="/redefinir-senha" element={<ResetPassword />} />
+      
+      {/* Rota de primeiro acesso (protegida) */}
+      <Route 
+        path="/primeiro-acesso" 
+        element={
+          <RequiresPasswordChangeRoute>
+            <PrimeiroAcesso />
+          </RequiresPasswordChangeRoute>
+        } 
+      />
       
       {/* Rotas protegidas */}
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
