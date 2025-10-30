@@ -23,67 +23,36 @@ const AddUserForm: React.FC<AddUserFormProps> = ({
   onSearch,
   onAdd
 }) => {
-  const [identifier, setIdentifier] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
   const [isSearching, setIsSearching] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
-  const [foundUser, setFoundUser] = useState<any>(null);
+  const [foundUsers, setFoundUsers] = useState<any[]>([]);
+  const [selectedUser, setSelectedUser] = useState<any>(null);
   const [error, setError] = useState('');
+  
+  const isNameSearch = /[a-zA-ZÀ-ÿ]/.test(searchTerm.trim());
 
   const handleSearch = async () => {
-    if (!identifier.trim()) return;
+    if (!searchTerm.trim()) return;
     
     setIsSearching(true);
     setError('');
-    setFoundUser(null);
+    setFoundUsers([]);
+    setSelectedUser(null);
     
     try {
-      const user = await onSearch(identifier);
-      if (user) {
-        console.log('Usuário encontrado no formulário:', user);
-        
-        // Buscar o vínculo ESPECÍFICO que foi pesquisado
-        const { data: searchedBond } = await supabase
-          .from('user_bonds')
-          .select('*')
-          .eq('user_id', user.id)
-          .eq('identifier', identifier)
-          .eq('active', true)
-          .maybeSingle();
-        
-        // Buscar todos os vínculos do usuário (para exibir no card)
-        const { data: allBonds } = await supabase
-          .from('user_bonds')
-          .select('*')
-          .eq('user_id', user.id)
-          .order('active', { ascending: false });
-        
-        // Validação do tipo de vínculo COM BASE NO VÍNCULO PESQUISADO
-        if (profile && searchedBond) {
-          const isStudentProfile = profile.profile_type === 'student';
-          const isStudentBond = searchedBond.type === 'Estudante';
-          
-          if (isStudentProfile && !isStudentBond) {
-            setError('Esta matrícula é de servidor. Use a matrícula de estudante para este perfil.');
-            setIsSearching(false);
-            return;
-          }
-          
-          if (!isStudentProfile && isStudentBond) {
-            setError('Esta matrícula é de estudante. Use a matrícula de servidor (Docente/TAE) para este perfil.');
-            setIsSearching(false);
-            return;
-          }
-        }
-        
-        // Usar dados do vínculo pesquisado para exibir corretamente
-        setFoundUser({ 
-          ...user, 
-          type: searchedBond?.type || user.type,
-          identifier: searchedBond?.identifier || user.identifier,
-          all_bonds: allBonds || [] 
-        });
+      const result = await onSearch(searchTerm);
+      
+      if (Array.isArray(result)) {
+        // Múltiplos usuários encontrados (busca por nome)
+        console.log(`${result.length} usuários encontrados`);
+        setFoundUsers(result);
+      } else if (result) {
+        // Usuário único encontrado (busca por identifier)
+        console.log('Usuário único encontrado:', result);
+        await handleSelectUser(result, searchTerm);
       } else {
-        setError('Usuário não encontrado. Verifique o identificador (matrícula/CPF) e tente novamente.');
+        setError('Usuário não encontrado. Verifique o identificador ou nome e tente novamente.');
       }
     } catch (err) {
       console.error("Erro ao buscar usuário:", err);
@@ -92,14 +61,75 @@ const AddUserForm: React.FC<AddUserFormProps> = ({
       setIsSearching(false);
     }
   };
+  
+  const handleSelectUser = async (user: any, identifier?: string) => {
+    // Buscar todos os vínculos do usuário
+    const { data: allBonds } = await supabase
+      .from('user_bonds')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('active', { ascending: false });
+    
+    // Se foi busca por identifier, buscar o vínculo específico
+    let searchedBond = null;
+    if (identifier) {
+      searchedBond = allBonds?.find(bond => bond.identifier === identifier && bond.active);
+    }
+    
+    // Se não encontrou por identifier ou foi busca por nome, buscar vínculo compatível com o perfil
+    if (!searchedBond && profile) {
+      const isStudentProfile = profile.profile_type === 'student';
+      searchedBond = allBonds?.find(bond => 
+        bond.active && 
+        (isStudentProfile ? bond.type === 'Estudante' : bond.type !== 'Estudante')
+      );
+    }
+    
+    // Validar tipo de vínculo
+    if (profile && searchedBond) {
+      const isStudentProfile = profile.profile_type === 'student';
+      const isStudentBond = searchedBond.type === 'Estudante';
+      
+      if (isStudentProfile && !isStudentBond) {
+        setError('Este usuário não possui vínculo de estudante ativo. Use um usuário com matrícula de estudante para este perfil.');
+        setSelectedUser(null);
+        setFoundUsers([]);
+        return;
+      }
+      
+      if (!isStudentProfile && isStudentBond) {
+        setError('Este usuário não possui vínculo de servidor ativo. Use um usuário com matrícula de servidor (Docente/TAE) para este perfil.');
+        setSelectedUser(null);
+        setFoundUsers([]);
+        return;
+      }
+    }
+    
+    if (!searchedBond && profile) {
+      setError(`Este usuário não possui vínculo ativo compatível com este perfil (${profile.profile_type === 'student' ? 'Estudante' : 'Servidor'}).`);
+      setSelectedUser(null);
+      setFoundUsers([]);
+      return;
+    }
+    
+    // Definir usuário selecionado com dados do vínculo
+    setSelectedUser({ 
+      ...user, 
+      type: searchedBond?.type || user.type,
+      identifier: searchedBond?.identifier || user.identifier,
+      all_bonds: allBonds || [] 
+    });
+    setFoundUsers([]);
+    setError('');
+  };
 
   const handleAdd = async () => {
-    if (!profile || !foundUser) return;
+    if (!profile || !selectedUser) return;
     
     setIsAdding(true);
     try {
-      console.log('Adicionando usuário ao perfil:', foundUser.id, profile.id);
-      await onAdd(profile.id, foundUser.id);
+      console.log('Adicionando usuário ao perfil:', selectedUser.id, profile.id);
+      await onAdd(profile.id, selectedUser.id);
       resetForm();
       onClose();
     } catch (error) {
@@ -111,8 +141,9 @@ const AddUserForm: React.FC<AddUserFormProps> = ({
   };
 
   const resetForm = () => {
-    setIdentifier('');
-    setFoundUser(null);
+    setSearchTerm('');
+    setFoundUsers([]);
+    setSelectedUser(null);
     setError('');
   };
 
@@ -129,41 +160,100 @@ const AddUserForm: React.FC<AddUserFormProps> = ({
         </DialogHeader>
         <div className="space-y-4 py-4">
           <div className="space-y-2">
-            <Label htmlFor="identifier">Matrícula ou CPF do Usuário</Label>
+            <Label htmlFor="searchTerm">Matrícula, CPF ou Nome do Usuário</Label>
             <div className="flex space-x-2">
               <Input
-                id="identifier"
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="Digite a matrícula ou CPF"
-                disabled={isSearching || !!foundUser}
+                id="searchTerm"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Digite a matrícula, CPF ou nome"
+                disabled={isSearching || !!selectedUser}
+                onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
               />
               <Button 
                 variant="outline" 
                 size="icon" 
                 onClick={handleSearch}
-                disabled={isSearching || !identifier.trim() || !!foundUser}
+                disabled={isSearching || !searchTerm.trim() || !!selectedUser}
               >
                 <Search className="h-4 w-4" />
               </Button>
             </div>
+            
+            {/* Indicador de tipo de busca */}
+            {searchTerm.trim() && !selectedUser && (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                {isNameSearch ? (
+                  <span>🔍 Buscar por nome</span>
+                ) : (
+                  <span>🔢 Buscar por matrícula/CPF</span>
+                )}
+              </div>
+            )}
+            
             {error && <p className="text-destructive text-sm">{error}</p>}
           </div>
 
-          {foundUser && (
+          {/* Lista de múltiplos usuários encontrados */}
+          {foundUsers.length > 0 && !selectedUser && (
+            <div className="space-y-2 border rounded-md p-3 max-h-80 overflow-y-auto">
+              <p className="text-sm font-medium">
+                {foundUsers.length} {foundUsers.length === 1 ? 'usuário encontrado' : 'usuários encontrados'}:
+              </p>
+              <div className="space-y-2">
+                {foundUsers.map((user) => (
+                  <Button
+                    key={user.id}
+                    variant="outline"
+                    className="w-full justify-start text-left h-auto py-3 px-3 hover:bg-muted"
+                    onClick={() => handleSelectUser(user)}
+                  >
+                    <div className="flex flex-col gap-1 w-full">
+                      <p className="font-medium">{user.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {user.email} • {user.type || 'Sem tipo'}
+                      </p>
+                    </div>
+                  </Button>
+                ))}
+              </div>
+              {foundUsers.length === 10 && (
+                <p className="text-xs text-muted-foreground italic mt-2">
+                  Limite de 10 resultados. Refine sua busca se não encontrou o usuário desejado.
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Usuário selecionado */}
+          {selectedUser && (
             <div className="space-y-2 p-4 border rounded-md bg-muted">
-              <h4 className="font-medium">Usuário Encontrado</h4>
-              <p><span className="font-medium">Nome:</span> {foundUser.name}</p>
-              <p><span className="font-medium">Email:</span> {foundUser.email}</p>
-              <p><span className="font-medium">Vínculo Ativo:</span> {foundUser.type} - {foundUser.identifier}</p>
+              <div className="flex justify-between items-start">
+                <h4 className="font-medium">Usuário Selecionado</h4>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setSelectedUser(null);
+                    setFoundUsers([]);
+                    setError('');
+                  }}
+                  className="h-8 text-xs"
+                >
+                  Trocar
+                </Button>
+              </div>
+              <p><span className="font-medium">Nome:</span> {selectedUser.name}</p>
+              <p><span className="font-medium">Email:</span> {selectedUser.email}</p>
+              <p><span className="font-medium">Vínculo Ativo:</span> {selectedUser.type} - {selectedUser.identifier}</p>
               
               {/* Mostrar todos os vínculos do usuário */}
-              {foundUser.all_bonds && foundUser.all_bonds.length > 1 && (
+              {selectedUser.all_bonds && selectedUser.all_bonds.length > 1 && (
                 <div className="mt-2 pt-2 border-t border-border">
                   <p className="font-medium text-sm mb-1">Outros vínculos:</p>
                   <ul className="text-sm space-y-1">
-                    {foundUser.all_bonds
-                      .filter((bond: any) => bond.identifier !== foundUser.identifier)
+                    {selectedUser.all_bonds
+                      .filter((bond: any) => bond.identifier !== selectedUser.identifier)
                       .map((bond: any) => (
                         <li key={bond.id}>
                           {bond.type}: {bond.identifier}
@@ -188,11 +278,11 @@ const AddUserForm: React.FC<AddUserFormProps> = ({
             Cancelar
           </Button>
           
-          {foundUser ? (
+          {selectedUser ? (
             <Button 
               className="bg-brasil-green hover:bg-brasil-green/90"
               onClick={handleAdd}
-              disabled={isAdding || !foundUser}
+              disabled={isAdding || !selectedUser}
             >
               {isAdding ? "Adicionando..." : "Adicionar Usuário"}
             </Button>
@@ -200,7 +290,7 @@ const AddUserForm: React.FC<AddUserFormProps> = ({
             <Button 
               className="bg-brasil-green hover:bg-brasil-green/90"
               onClick={handleSearch}
-              disabled={isSearching || !identifier.trim()}
+              disabled={isSearching || !searchTerm.trim()}
             >
               {isSearching ? "Buscando..." : "Buscar Usuário"}
             </Button>
