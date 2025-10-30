@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Profile } from '@/types/permissionGroups';
 import { Search } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
 
 interface AddUserFormProps {
   open: boolean;
@@ -29,6 +30,7 @@ const AddUserForm: React.FC<AddUserFormProps> = ({
   const [foundUsers, setFoundUsers] = useState<any[]>([]);
   const [selectedUser, setSelectedUser] = useState<any>(null);
   const [error, setError] = useState('');
+  const { toast } = useToast();
   
   const isNameSearch = /[a-zA-ZÀ-ÿ]/.test(searchTerm.trim());
 
@@ -85,28 +87,57 @@ const AddUserForm: React.FC<AddUserFormProps> = ({
       );
     }
     
-    // Validar tipo de vínculo
+    // Se ainda não encontrou vínculo, criar automaticamente se o usuário tiver identifier
+    if (!searchedBond && user.identifier && profile) {
+      console.log('Criando vínculo automático para usuário:', user.name);
+      
+      const { data: newBond, error: bondError } = await supabase
+        .from('user_bonds')
+        .insert({
+          user_id: user.id,
+          type: user.type,
+          identifier: user.identifier,
+          active: true
+        })
+        .select()
+        .single();
+      
+      if (bondError) {
+        console.error('Erro ao criar vínculo automático:', bondError);
+        setError('Erro ao criar vínculo para o usuário. Tente novamente.');
+        return;
+      }
+      
+      searchedBond = newBond;
+      toast({
+        title: "Vínculo criado",
+        description: `Vínculo de ${user.type} criado automaticamente para ${user.name}`,
+      });
+    }
+    
+    // Validar compatibilidade de tipo
     if (profile && searchedBond) {
       const isStudentProfile = profile.profile_type === 'student';
       const isStudentBond = searchedBond.type === 'Estudante';
       
       if (isStudentProfile && !isStudentBond) {
-        setError('Este usuário não possui vínculo de estudante ativo. Use um usuário com matrícula de estudante para este perfil.');
+        setError('Este usuário não possui vínculo de estudante. Use um usuário do tipo Estudante para este perfil.');
         setSelectedUser(null);
         setFoundUsers([]);
         return;
       }
       
       if (!isStudentProfile && isStudentBond) {
-        setError('Este usuário não possui vínculo de servidor ativo. Use um usuário com matrícula de servidor (Docente/TAE) para este perfil.');
+        setError('Este usuário é estudante. Use um usuário do tipo Docente ou TAE para este perfil de servidor.');
         setSelectedUser(null);
         setFoundUsers([]);
         return;
       }
     }
     
+    // Validação final: se ainda não tem vínculo e não tem identifier
     if (!searchedBond && profile) {
-      setError(`Este usuário não possui vínculo ativo compatível com este perfil (${profile.profile_type === 'student' ? 'Estudante' : 'Servidor'}).`);
+      setError(`Este usuário não possui matrícula/CPF cadastrado. Não é possível criar vínculo automático.`);
       setSelectedUser(null);
       setFoundUsers([]);
       return;
