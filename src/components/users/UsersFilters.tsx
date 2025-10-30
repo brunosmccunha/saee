@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
 import { Search } from 'lucide-react';
 import { 
@@ -32,11 +32,29 @@ export const UsersFilters: React.FC<UsersFiltersProps> = ({
   filters,
   onFiltersChange
 }) => {
+  const [localSearch, setLocalSearch] = useState(filters.search);
+
+  // Debounce search input
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (localSearch !== filters.search) {
+        onFiltersChange({
+          ...filters,
+          search: localSearch
+        });
+      }
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [localSearch]);
+
+  // Sync with external changes
+  useEffect(() => {
+    setLocalSearch(filters.search);
+  }, [filters.search]);
+
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    onFiltersChange({
-      ...filters,
-      search: e.target.value
-    });
+    setLocalSearch(e.target.value);
   };
 
   const handleTypeChange = (value: string) => {
@@ -49,10 +67,10 @@ export const UsersFilters: React.FC<UsersFiltersProps> = ({
   return (
     <div className="flex flex-col sm:flex-row gap-4">
       <div className="relative flex-1 sm:max-w-md">
-        <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-500 h-4 w-4" />
+        <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
         <Input
-          placeholder="Buscar por nome, matrícula ou CPF"
-          value={filters.search}
+          placeholder="Buscar por nome, e-mail ou matrícula"
+          value={localSearch}
           onChange={handleSearchChange}
           className="pl-8"
         />

@@ -9,8 +9,8 @@ import {
   TableRow 
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { Eye, Pencil, Trash2, MoreHorizontal } from 'lucide-react';
-import { User } from '@/hooks/useUsers';
+import { Eye, Pencil, Trash2, MoreHorizontal, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import { User, UsersSorting } from '@/hooks/useUsers';
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
 import {
@@ -20,21 +20,26 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface UsersTableProps {
   users: User[];
   loading: boolean;
+  sorting: UsersSorting;
   onDelete: (userId: string) => void;
   onEdit?: (user: User) => void;
   onView?: (user: User) => void;
+  onSort: (column: UsersSorting['sortBy']) => void;
 }
 
 export const UsersTable: React.FC<UsersTableProps> = ({
   users,
   loading,
+  sorting,
   onDelete,
   onEdit,
-  onView
+  onView,
+  onSort
 }) => {
   const isMobile = useIsMobile();
 
@@ -46,26 +51,63 @@ export const UsersTable: React.FC<UsersTableProps> = ({
     }
   };
 
+  const SortableHeader = ({ 
+    column, 
+    children, 
+    className = '' 
+  }: { 
+    column: UsersSorting['sortBy']; 
+    children: React.ReactNode;
+    className?: string;
+  }) => {
+    const isActive = sorting.sortBy === column;
+    return (
+      <TableHead className={className}>
+        <Button
+          variant="ghost"
+          onClick={() => onSort(column)}
+          className="h-8 px-2 hover:bg-muted/50"
+        >
+          {children}
+          {isActive ? (
+            sorting.sortOrder === 'asc' ? (
+              <ArrowUp className="ml-2 h-4 w-4" />
+            ) : (
+              <ArrowDown className="ml-2 h-4 w-4" />
+            )
+          ) : (
+            <ArrowUpDown className="ml-2 h-4 w-4 opacity-50" />
+          )}
+        </Button>
+      </TableHead>
+    );
+  };
+
   if (loading) {
     return (
       <div className="w-full overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="min-w-[150px]">Nome</TableHead>
-              <TableHead className="min-w-[100px]">Tipo</TableHead>
+              <SortableHeader column="name" className="min-w-[150px]">Nome</SortableHeader>
+              <SortableHeader column="type" className="min-w-[100px]">Tipo</SortableHeader>
               {!isMobile && <TableHead className="min-w-[120px]">Matrícula/CPF</TableHead>}
-              {!isMobile && <TableHead className="min-w-[200px]">E-mail</TableHead>}
-              {!isMobile && <TableHead className="min-w-[120px]">Cadastrado em</TableHead>}
+              {!isMobile && <SortableHeader column="email" className="min-w-[200px]">E-mail</SortableHeader>}
+              {!isMobile && <SortableHeader column="created_at" className="min-w-[120px]">Cadastrado em</SortableHeader>}
               <TableHead className="text-right min-w-[100px]">Ações</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            <TableRow>
-              <TableCell colSpan={isMobile ? 3 : 6} className="text-center py-8">
-                Carregando usuários...
-              </TableCell>
-            </TableRow>
+            {Array.from({ length: 5 }).map((_, i) => (
+              <TableRow key={i}>
+                <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                {!isMobile && <TableCell><Skeleton className="h-4 w-28" /></TableCell>}
+                {!isMobile && <TableCell><Skeleton className="h-4 w-40" /></TableCell>}
+                {!isMobile && <TableCell><Skeleton className="h-4 w-24" /></TableCell>}
+                <TableCell className="text-right"><Skeleton className="h-8 w-24 ml-auto" /></TableCell>
+              </TableRow>
+            ))}
           </TableBody>
         </Table>
       </div>
@@ -103,11 +145,11 @@ export const UsersTable: React.FC<UsersTableProps> = ({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="min-w-[150px]">Nome</TableHead>
-            <TableHead className="min-w-[100px]">Tipo</TableHead>
+            <SortableHeader column="name" className="min-w-[150px]">Nome</SortableHeader>
+            <SortableHeader column="type" className="min-w-[100px]">Tipo</SortableHeader>
             {!isMobile && <TableHead className="min-w-[120px]">Matrícula/CPF</TableHead>}
-            {!isMobile && <TableHead className="min-w-[200px]">E-mail</TableHead>}
-            {!isMobile && <TableHead className="min-w-[120px]">Cadastrado em</TableHead>}
+            {!isMobile && <SortableHeader column="email" className="min-w-[200px]">E-mail</SortableHeader>}
+            {!isMobile && <SortableHeader column="created_at" className="min-w-[120px]">Cadastrado em</SortableHeader>}
             <TableHead className="text-right min-w-[100px]">Ações</TableHead>
           </TableRow>
         </TableHeader>

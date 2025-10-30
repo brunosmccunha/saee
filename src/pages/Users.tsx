@@ -1,21 +1,21 @@
 
-import React, { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import React, { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { UsersTable } from '@/components/users/UsersTable';
 import { UsersHeader } from '@/components/users/UsersHeader';
 import { UsersFilters } from '@/components/users/UsersFilters';
+import { UsersPagination } from '@/components/users/UsersPagination';
 import { NewUserForm } from '@/components/users/NewUserForm';
 import { EditUserDialog } from '@/components/users/EditUserDialog';
 import { UserDetailsDialog } from '@/components/users/UserDetailsDialog';
 import { DeleteUserDialog } from '@/components/users/DeleteUserDialog';
 import { LinkResponsibleDialog } from '@/components/users/LinkResponsibleDialog';
-import { useUsers, User } from '@/hooks/useUsers';
+import { useUsers, User, UsersSorting } from '@/hooks/useUsers';
 import MainLayout from '@/components/layout/MainLayout';
 import { useToast } from '@/hooks/use-toast';
 
 const Users: React.FC = () => {
-  const { users, loading, createUser, updateUser, deleteUser } = useUsers();
+  const { users, totalCount, totalPages, loading, fetchUsers, createUser, updateUser, deleteUser } = useUsers();
   const [showNewUserForm, setShowNewUserForm] = useState(false);
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [showDetailsDialog, setShowDetailsDialog] = useState(false);
@@ -27,7 +27,24 @@ const Users: React.FC = () => {
     search: '',
     type: '',
   });
+  const [sorting, setSorting] = useState<UsersSorting>({
+    sortBy: 'created_at',
+    sortOrder: 'desc'
+  });
+  const [pagination, setPagination] = useState({
+    page: 1,
+    pageSize: 20
+  });
   const { toast } = useToast();
+
+  // Fetch users when filters, sorting, or pagination change
+  useEffect(() => {
+    fetchUsers(
+      pagination,
+      sorting,
+      { searchTerm: filters.search, typeFilter: filters.type }
+    );
+  }, [pagination, sorting, filters]);
 
   const handleAddUser = () => {
     setShowNewUserForm(true);
@@ -63,6 +80,7 @@ const Users: React.FC = () => {
       const success = await createUser(userData);
       if (success) {
         setShowNewUserForm(false);
+        setPagination({ ...pagination, page: 1 }); // Reset to first page
         toast({
           title: "Usuário criado",
           description: "Usuário criado com sucesso",
@@ -101,6 +119,8 @@ const Users: React.FC = () => {
       if (success) {
         setShowDeleteDialog(false);
         setSelectedUser(null);
+        // Reload current page
+        fetchUsers(pagination, sorting, { searchTerm: filters.search, typeFilter: filters.type });
         toast({
           title: "Usuário excluído",
           description: "Usuário excluído com sucesso",
@@ -111,17 +131,26 @@ const Users: React.FC = () => {
     }
   };
 
-  // Filter users based on search and type
-  const filteredUsers = users.filter(user => {
-    const matchesSearch = !filters.search || 
-      user.name.toLowerCase().includes(filters.search.toLowerCase()) ||
-      user.email.toLowerCase().includes(filters.search.toLowerCase()) ||
-      user.identifier.includes(filters.search);
-    
-    const matchesType = !filters.type || user.type === filters.type;
-    
-    return matchesSearch && matchesType;
-  });
+  const handleSort = (column: UsersSorting['sortBy']) => {
+    setSorting(prev => ({
+      sortBy: column,
+      sortOrder: prev.sortBy === column && prev.sortOrder === 'asc' ? 'desc' : 'asc'
+    }));
+    setPagination({ ...pagination, page: 1 }); // Reset to first page when sorting changes
+  };
+
+  const handlePageChange = (page: number) => {
+    setPagination({ ...pagination, page });
+  };
+
+  const handlePageSizeChange = (pageSize: number) => {
+    setPagination({ page: 1, pageSize });
+  };
+
+  const handleFiltersChange = (newFilters: { search: string; type: string }) => {
+    setFilters(newFilters);
+    setPagination({ ...pagination, page: 1 }); // Reset to first page when filters change
+  };
 
   return (
     <MainLayout>
@@ -134,17 +163,28 @@ const Users: React.FC = () => {
         <Card className="p-4 sm:p-6">
           <UsersFilters 
             filters={filters}
-            onFiltersChange={setFilters}
+            onFiltersChange={handleFiltersChange}
           />
         </Card>
 
         <Card className="p-4 sm:p-6">
           <UsersTable
-            users={filteredUsers}
+            users={users}
             loading={loading}
+            sorting={sorting}
             onEdit={handleEditUser}
             onView={handleViewUser}
             onDelete={handleDeleteUser}
+            onSort={handleSort}
+          />
+          
+          <UsersPagination
+            currentPage={pagination.page}
+            totalPages={totalPages}
+            totalCount={totalCount}
+            pageSize={pagination.pageSize}
+            onPageChange={handlePageChange}
+            onPageSizeChange={handlePageSizeChange}
           />
         </Card>
 

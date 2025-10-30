@@ -16,23 +16,71 @@ export interface User {
   default_role?: 'titular' | 'substituto';
 }
 
+export interface UsersFilters {
+  searchTerm: string;
+  typeFilter: string;
+}
+
+export interface UsersSorting {
+  sortBy: 'name' | 'type' | 'email' | 'created_at';
+  sortOrder: 'asc' | 'desc';
+}
+
+export interface UsersPagination {
+  page: number;
+  pageSize: number;
+}
+
+export interface UsersResponse {
+  users: User[];
+  totalCount: number;
+  totalPages: number;
+}
+
 export const useUsers = () => {
   const [users, setUsers] = useState<User[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
 
-  // Fetch all users
-  const fetchUsers = async () => {
+  // Fetch users with pagination, sorting and filters
+  const fetchUsers = async (
+    pagination: UsersPagination = { page: 1, pageSize: 20 },
+    sorting: UsersSorting = { sortBy: 'created_at', sortOrder: 'desc' },
+    filters: UsersFilters = { searchTerm: '', typeFilter: '' }
+  ) => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
+      const startIndex = (pagination.page - 1) * pagination.pageSize;
+      const endIndex = startIndex + pagination.pageSize - 1;
+
+      let query = supabase
         .from('users')
-        .select('*')
-        .order('created_at', { ascending: false });
+        .select('id, name, type, identifier, email, birth_date, responsible_id, created_at, default_role', { count: 'exact' });
+
+      // Apply filters
+      if (filters.searchTerm) {
+        query = query.or(`name.ilike.%${filters.searchTerm}%,email.ilike.%${filters.searchTerm}%,identifier.ilike.%${filters.searchTerm}%`);
+      }
+
+      if (filters.typeFilter) {
+        query = query.eq('type', filters.typeFilter);
+      }
+
+      // Apply sorting
+      query = query.order(sorting.sortBy, { ascending: sorting.sortOrder === 'asc' });
+
+      // Apply pagination
+      query = query.range(startIndex, endIndex);
+
+      const { data, error, count } = await query;
 
       if (error) throw error;
       
       setUsers((data || []) as User[]);
+      setTotalCount(count || 0);
+      setTotalPages(Math.ceil((count || 0) / pagination.pageSize));
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -222,11 +270,6 @@ export const useUsers = () => {
     return data || [];
   };
 
-  // Load users when the hook is first used
-  useEffect(() => {
-    fetchUsers();
-  }, []);
-
   // Link responsible to student
   const linkResponsible = async (studentId: string, responsibleId: string) => {
     try {
@@ -344,6 +387,8 @@ export const useUsers = () => {
 
   return {
     users,
+    totalCount,
+    totalPages,
     loading,
     fetchUsers,
     createUser,
