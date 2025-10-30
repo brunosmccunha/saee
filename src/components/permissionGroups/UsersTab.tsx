@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 import { Trash, UserPlus, CheckSquare, Users } from 'lucide-react';
 import { Profile, UserProfile } from '@/types/permissionGroups';
 
@@ -25,6 +26,20 @@ const UsersTab: React.FC<UsersTabProps> = ({
 }) => {
   const [isMultiSelectMode, setIsMultiSelectMode] = useState(false);
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const filteredUsers = users.filter(userProfile => {
+    if (!searchTerm.trim()) return true;
+    
+    const search = searchTerm.toLowerCase();
+    const name = userProfile.user?.name?.toLowerCase() || '';
+    const email = userProfile.user?.email?.toLowerCase() || '';
+    const identifier = userProfile.user?.identifier?.toLowerCase() || '';
+    
+    return name.includes(search) || 
+           email.includes(search) || 
+           identifier.includes(search);
+  });
 
   const toggleUserSelection = (userId: string) => {
     setSelectedUserIds(prev => 
@@ -32,6 +47,14 @@ const UsersTab: React.FC<UsersTabProps> = ({
         ? prev.filter(id => id !== userId)
         : [...prev, userId]
     );
+  };
+
+  const handleSelectAll = () => {
+    if (selectedUserIds.length === filteredUsers.length) {
+      setSelectedUserIds([]);
+    } else {
+      setSelectedUserIds(filteredUsers.map(u => u.id));
+    }
   };
 
   const handleRemoveMultiple = () => {
@@ -93,10 +116,41 @@ const UsersTab: React.FC<UsersTabProps> = ({
           )}
         </div>
       </div>
+
+      {/* Campo de busca e botão selecionar todos (apenas no modo multi-seleção) */}
+      {isMultiSelectMode && (
+        <div className="space-y-2">
+          <div className="flex gap-2">
+            <Input
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Buscar por nome, email ou matrícula..."
+              className="flex-1"
+            />
+            {filteredUsers.length > 0 && (
+              <Button
+                onClick={handleSelectAll}
+                variant="outline"
+                size="sm"
+              >
+                <CheckSquare className="mr-2 h-4 w-4" />
+                {selectedUserIds.length === filteredUsers.length 
+                  ? 'Desmarcar todos' 
+                  : `Selecionar todos (${filteredUsers.length})`}
+              </Button>
+            )}
+          </div>
+          {searchTerm && (
+            <p className="text-xs text-muted-foreground">
+              Mostrando {filteredUsers.length} de {users.length} usuários
+            </p>
+          )}
+        </div>
+      )}
       
       <div className="border rounded-md divide-y">
-        {users.length > 0 ? (
-          users.map(userProfile => (
+        {filteredUsers.length > 0 ? (
+          filteredUsers.map(userProfile => (
             <div key={userProfile.id} className="p-3 sm:p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
               <div className="flex items-start gap-3 flex-1 min-w-0">
                 {isMultiSelectMode && (
@@ -151,7 +205,10 @@ const UsersTab: React.FC<UsersTabProps> = ({
           ))
         ) : (
           <p className="text-center text-muted-foreground py-6 text-sm">
-            Nenhum usuário encontrado neste perfil
+            {searchTerm 
+              ? "Nenhum usuário encontrado com esse critério" 
+              : "Nenhum usuário encontrado neste perfil"
+            }
           </p>
         )}
       </div>

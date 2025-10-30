@@ -191,7 +191,7 @@ const BulkAddUsersDialog: React.FC<BulkAddUsersDialogProps> = ({
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4 flex-1 overflow-y-auto">
+        <div className="space-y-4 flex-1">
           {/* Busca */}
           <div className="space-y-2">
             <Label htmlFor="search">Buscar por nome ou email</Label>
