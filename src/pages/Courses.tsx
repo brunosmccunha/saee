@@ -6,6 +6,8 @@ import CoursesTable from '@/components/courses/CoursesTable';
 import CoursesFilters from '@/components/courses/CoursesFilters';
 import CourseForm from '@/components/courses/CourseForm';
 import DeleteCourseDialog from '@/components/courses/DeleteCourseDialog';
+import { CoursesPagination } from '@/components/courses/CoursesPagination';
+import { CourseHierarchyDialog } from '@/components/courses/CourseHierarchyDialog';
 import { useCourses, Course } from '@/hooks/useCourses';
 import { usePermissionGroups } from '@/hooks/usePermissionGroups';
 import { useUserGroup } from '@/context/UserGroupContext';
@@ -28,7 +30,7 @@ import { useUsers } from '@/hooks/useUsers';
 import { HierarchyNode, CourseStats } from '@/types/hierarchy';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Trash2, Edit, Eye, ChevronDown, ChevronRight, ArrowLeft, UserPlus, Users, ListPlus } from 'lucide-react';
+import { UserPlus, Users, ListPlus } from 'lucide-react';
 
 const Courses: React.FC = () => {
   const { 
@@ -54,6 +56,12 @@ const Courses: React.FC = () => {
   const [nivelFilter, setNivelFilter] = useState('all');
   const [formacaoFilter, setFormacaoFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
+
+  // Estados de paginação e ordenação
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const [sortBy, setSortBy] = useState<'name' | 'nivel' | 'formacao' | 'group'>('name');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
   // Estados para visualização hierárquica
   const [showHierarchy, setShowHierarchy] = useState(false);
@@ -89,18 +97,9 @@ const Courses: React.FC = () => {
 
   const { getFullCourseHierarchy, getCourseStats } = useCourseDisciplines();
 
-  const filteredCourses = useMemo(() => {
-    return courses.filter(course => {
+  const filteredAndSortedCourses = useMemo(() => {
+    let filtered = courses.filter(course => {
       const matchesGroup = isGlobalAdmin || !userGroupId || course.group_id === userGroupId || course.group_id === null;
-      
-      console.log('🔍 [Courses] Filtro de Grupo:', {
-        courseName: course.name,
-        isGlobalAdmin,
-        userGroupId,
-        courseGroupId: course.group_id,
-        matchesGroup
-      });
-      
       const matchesSearch = course.name.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesNivel = nivelFilter === 'all' || course.nivel === nivelFilter;
       const matchesFormacao = formacaoFilter === 'all' || course.formacao === formacaoFilter;
@@ -110,7 +109,34 @@ const Courses: React.FC = () => {
       
       return matchesGroup && matchesSearch && matchesNivel && matchesFormacao && matchesStatus;
     });
-  }, [courses, isGlobalAdmin, userGroupId, searchTerm, nivelFilter, formacaoFilter, statusFilter]);
+
+    // Ordenação
+    filtered.sort((a, b) => {
+      let compareValue = 0;
+      
+      if (sortBy === 'name') {
+        compareValue = a.name.localeCompare(b.name);
+      } else if (sortBy === 'nivel') {
+        compareValue = (a.nivel || '').localeCompare(b.nivel || '');
+      } else if (sortBy === 'formacao') {
+        compareValue = (a.formacao || '').localeCompare(b.formacao || '');
+      } else if (sortBy === 'group') {
+        compareValue = (a.group?.name || '').localeCompare(b.group?.name || '');
+      }
+      
+      return sortOrder === 'asc' ? compareValue : -compareValue;
+    });
+
+    return filtered;
+  }, [courses, isGlobalAdmin, userGroupId, searchTerm, nivelFilter, formacaoFilter, statusFilter, sortBy, sortOrder]);
+
+  const paginatedCourses = useMemo(() => {
+    const startIndex = (currentPage - 1) * pageSize;
+    const endIndex = startIndex + pageSize;
+    return filteredAndSortedCourses.slice(startIndex, endIndex);
+  }, [filteredAndSortedCourses, currentPage, pageSize]);
+
+  const totalPages = Math.ceil(filteredAndSortedCourses.length / pageSize);
 
   const handleAddCourse = () => {
     setSelectedCourse(null);
@@ -142,7 +168,26 @@ const Courses: React.FC = () => {
 
   const handleSelectCourse = (course: Course) => {
     setSelectedCourse(course);
+    setShowHierarchy(true);
     loadCourseHierarchy(course.id);
+  };
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
+
+  const handlePageSizeChange = (size: number) => {
+    setPageSize(size);
+    setCurrentPage(1);
+  };
+
+  const handleSort = (column: 'name' | 'nivel' | 'formacao' | 'group') => {
+    if (sortBy === column) {
+      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortBy(column);
+      setSortOrder('asc');
+    }
   };
 
   const handleEditCourse = (course: Course) => {
@@ -648,61 +693,29 @@ const Courses: React.FC = () => {
           />
         </Card>
 
-        <Card className="p-6">
+        <Card className="p-6 space-y-4">
           <CoursesTable
-            courses={filteredCourses}
+            courses={paginatedCourses}
             selectedCourseId={selectedCourse?.id}
             onSelectCourse={handleSelectCourse}
             onEdit={handleEditCourse}
             onDelete={handleDeleteCourse}
             onToggleStatus={handleToggleStatus}
             loading={loading}
+            sortBy={sortBy}
+            sortOrder={sortOrder}
+            onSort={handleSort}
+          />
+
+          <CoursesPagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalCount={filteredAndSortedCourses.length}
+            pageSize={pageSize}
+            onPageChange={handlePageChange}
+            onPageSizeChange={handlePageSizeChange}
           />
         </Card>
-
-        {selectedCourse && showHierarchy && (
-          <Card className="p-6">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-semibold">
-                  Estrutura do Curso: {selectedCourse.name}
-                </h3>
-                <Button
-                  onClick={() => {
-                    setShowHierarchy(false);
-                    setSelectedCourse(null);
-                  }}
-                  variant="outline"
-                  size="sm"
-                >
-                  Fechar
-                </Button>
-              </div>
-              
-              {hierarchyLoading ? (
-                <div className="text-center py-8">Carregando estrutura...</div>
-              ) : (
-                <>
-                  {courseStats && <CourseStatsCards stats={courseStats} loading={hierarchyLoading} />}
-                  
-                  <div className="space-y-2">
-                    {buildHierarchyNodes(hierarchyData).map(node => (
-                      <TreeNode key={node.id} node={node} />
-                    ))}
-                  </div>
-                  
-                  <Button
-                    onClick={() => setShowAddPeriod(true)}
-                    variant="outline"
-                    className="w-full"
-                  >
-                    + Adicionar Período
-                  </Button>
-                </>
-              )}
-            </div>
-          </Card>
-        )}
       </div>
 
       {showCourseForm && (
@@ -848,6 +861,18 @@ const Courses: React.FC = () => {
             loadCourseHierarchy(selectedCourse.id);
           }
         }}
+      />
+
+      <CourseHierarchyDialog
+        open={showHierarchy && selectedCourse !== null}
+        onClose={() => {
+          setShowHierarchy(false);
+          setSelectedCourse(null);
+        }}
+        course={selectedCourse}
+        hierarchyData={buildHierarchyNodes(hierarchyData)}
+        courseStats={courseStats}
+        loading={hierarchyLoading}
       />
     </MainLayout>
   );

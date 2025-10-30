@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Pencil, Trash, Power, PowerOff, MoreHorizontal } from 'lucide-react';
+import { Pencil, Trash, Power, PowerOff, MoreHorizontal, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { Course } from '@/types/courseTypes';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -28,6 +28,9 @@ interface CoursesTableProps {
   onEdit: (course: Course) => void;
   onDelete: (course: Course) => void;
   onToggleStatus: (course: Course) => void;
+  sortBy?: 'name' | 'nivel' | 'formacao' | 'group';
+  sortOrder?: 'asc' | 'desc';
+  onSort?: (column: 'name' | 'nivel' | 'formacao' | 'group') => void;
 }
 
 const CoursesTable: React.FC<CoursesTableProps> = ({ 
@@ -37,19 +40,41 @@ const CoursesTable: React.FC<CoursesTableProps> = ({
   onSelectCourse,
   onEdit, 
   onDelete,
-  onToggleStatus
+  onToggleStatus,
+  sortBy,
+  sortOrder,
+  onSort
 }) => {
   const isMobile = useIsMobile();
+
+  const SortableHeader = ({ column, children }: { column: 'name' | 'nivel' | 'formacao' | 'group'; children: React.ReactNode }) => {
+    const isActive = sortBy === column;
+    const Icon = !isActive ? ArrowUpDown : sortOrder === 'asc' ? ArrowUp : ArrowDown;
+    
+    return (
+      <TableHead>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 px-2 hover:bg-accent"
+          onClick={() => onSort?.(column)}
+        >
+          {children}
+          <Icon className="ml-2 h-3 w-3" />
+        </Button>
+      </TableHead>
+    );
+  };
 
   return (
     <div className="border rounded-md overflow-x-auto">
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Nome do Curso</TableHead>
-            {!isMobile && <TableHead>Nível</TableHead>}
-            {!isMobile && <TableHead>Formação</TableHead>}
-            {!isMobile && <TableHead>Grupo</TableHead>}
+            <SortableHeader column="name">Nome do Curso</SortableHeader>
+            {!isMobile && <SortableHeader column="nivel">Nível</SortableHeader>}
+            {!isMobile && <SortableHeader column="formacao">Formação</SortableHeader>}
+            {!isMobile && <SortableHeader column="group">Grupo</SortableHeader>}
             {!isMobile && <TableHead>Turnos</TableHead>}
             <TableHead>Status</TableHead>
             <TableHead className="text-right">Ações</TableHead>
