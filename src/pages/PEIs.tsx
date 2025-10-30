@@ -82,10 +82,12 @@ const PEIs: React.FC = () => {
   const handleConfirmDelete = async () => {
     if (!selectedPEI) return;
 
-    const success = await deletePAEE(selectedPEI.id);
-    if (success) {
+    try {
+      await deletePAEE(selectedPEI.id);
       setShowDeleteDialog(false);
       setSelectedPEI(null);
+    } catch (error) {
+      // Error já tratado no hook
     }
   };
 

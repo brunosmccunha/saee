@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
@@ -40,123 +40,121 @@ interface StatsData {
   }>;
 }
 
+const fetchReportsStats = async (): Promise<StatsData> => {
+  // Fetch all data in parallel with Promise.all for better performance
+  const [
+    { data: paeesData },
+    { data: peisData },
+    { data: peasData },
+    { data: raisData },
+    { data: deadlinesData },
+    { data: teachersData },
+    { data: coursesData }
+  ] = await Promise.all([
+    supabase.from('paees').select('status'),
+    supabase.from('peis').select('status'),
+    supabase.from('peas').select('status'),
+    supabase.from('rais').select('status'),
+    supabase.from('deadline_alerts').select('prazo_vencimento, status'),
+    supabase.from('users').select('name, peas:peas!peas_teacher_id_fkey(status)').eq('type', 'Docente'),
+    supabase.from('courses').select('name, course_periods!inner(peis!inner(paee:paees(id)))')
+  ]);
+
+  // Process statistics
+  const countByStatus = (data: any[] | null) => {
+    if (!data) return [];
+    const counts: Record<string, number> = {};
+    data.forEach(item => {
+      counts[item.status] = (counts[item.status] || 0) + 1;
+    });
+    return Object.entries(counts).map(([status, count]) => ({ status, count }));
+  };
+
+  // Process deadlines
+  const now = new Date();
+  const deadlines = deadlinesData || [];
+  const overdue = deadlines.filter(d => 
+    new Date(d.prazo_vencimento) < now && d.status === 'pendente'
+  ).length;
+  const upcoming = deadlines.filter(d => {
+    const diff = (new Date(d.prazo_vencimento).getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
+    return diff >= 0 && diff <= 7 && d.status === 'pendente';
+  }).length;
+
+  // Process top teachers
+  const topTeachers = (teachersData || [])
+    .map(teacher => ({
+      name: teacher.name,
+      totalPeas: teacher.peas?.length || 0,
+      finalizados: teacher.peas?.filter((p: any) => p.status === 'Finalizado').length || 0
+    }))
+    .filter(t => t.totalPeas > 0)
+    .sort((a, b) => b.totalPeas - a.totalPeas)
+    .slice(0, 10);
+
+  // Process top courses
+  const coursesMap: Record<string, number> = {};
+  (coursesData || []).forEach(course => {
+    const paeeCount = new Set(
+      course.course_periods?.flatMap((p: any) => 
+        p.peis?.map((pei: any) => pei.paee?.id).filter(Boolean)
+      ) || []
+    ).size;
+    if (paeeCount > 0) {
+      coursesMap[course.name] = paeeCount;
+    }
+  });
+
+  const topCourses = Object.entries(coursesMap)
+    .map(([name, totalPaees]) => ({ name, totalPaees }))
+    .sort((a, b) => b.totalPaees - a.totalPaees)
+    .slice(0, 5);
+
+  return {
+    paees: {
+      total: paeesData?.length || 0,
+      byStatus: countByStatus(paeesData)
+    },
+    peis: {
+      total: peisData?.length || 0,
+      byStatus: countByStatus(peisData)
+    },
+    peas: {
+      total: peasData?.length || 0,
+      byStatus: countByStatus(peasData)
+    },
+    rais: {
+      total: raisData?.length || 0,
+      byStatus: countByStatus(raisData)
+    },
+    deadlines: {
+      overdue,
+      upcoming,
+      total: deadlines.length
+    },
+    topTeachers,
+    topCourses
+  };
+};
+
 export const useReportsStats = () => {
-  const [stats, setStats] = useState<StatsData | null>(null);
-  const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
-  useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        setLoading(true);
+  const { data: stats, isLoading: loading, error } = useQuery({
+    queryKey: ['reports-stats'],
+    queryFn: fetchReportsStats,
+    staleTime: 3 * 60 * 1000, // 3 minutos - dados ficam "fresh" por 3 min
+    gcTime: 10 * 60 * 1000, // 10 minutos - cache fica na memória por 10 min
+  });
 
-        // Fetch all data in parallel with Promise.all for better performance
-        const [
-          { data: paeesData },
-          { data: peisData },
-          { data: peasData },
-          { data: raisData },
-          { data: deadlinesData },
-          { data: teachersData },
-          { data: coursesData }
-        ] = await Promise.all([
-          supabase.from('paees').select('status'),
-          supabase.from('peis').select('status'),
-          supabase.from('peas').select('status'),
-          supabase.from('rais').select('status'),
-          supabase.from('deadline_alerts').select('prazo_vencimento, status'),
-          supabase.from('users').select('name, peas:peas!peas_teacher_id_fkey(status)').eq('type', 'Docente'),
-          supabase.from('courses').select('name, course_periods!inner(peis!inner(paee:paees(id)))')
-        ]);
+  // Show error toast if query fails
+  if (error) {
+    toast({
+      variant: "destructive",
+      title: "Erro ao carregar estatísticas",
+      description: (error as Error).message
+    });
+  }
 
-        // Process statistics
-        const countByStatus = (data: any[] | null) => {
-          if (!data) return [];
-          const counts: Record<string, number> = {};
-          data.forEach(item => {
-            counts[item.status] = (counts[item.status] || 0) + 1;
-          });
-          return Object.entries(counts).map(([status, count]) => ({ status, count }));
-        };
-
-        // Process deadlines
-        const now = new Date();
-        const deadlines = deadlinesData || [];
-        const overdue = deadlines.filter(d => 
-          new Date(d.prazo_vencimento) < now && d.status === 'pendente'
-        ).length;
-        const upcoming = deadlines.filter(d => {
-          const diff = (new Date(d.prazo_vencimento).getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
-          return diff >= 0 && diff <= 7 && d.status === 'pendente';
-        }).length;
-
-        // Process top teachers
-        const topTeachers = (teachersData || [])
-          .map(teacher => ({
-            name: teacher.name,
-            totalPeas: teacher.peas?.length || 0,
-            finalizados: teacher.peas?.filter((p: any) => p.status === 'Finalizado').length || 0
-          }))
-          .filter(t => t.totalPeas > 0)
-          .sort((a, b) => b.totalPeas - a.totalPeas)
-          .slice(0, 10);
-
-        // Process top courses
-        const coursesMap: Record<string, number> = {};
-        (coursesData || []).forEach(course => {
-          const paeeCount = new Set(
-            course.course_periods?.flatMap((p: any) => 
-              p.peis?.map((pei: any) => pei.paee?.id).filter(Boolean)
-            ) || []
-          ).size;
-          if (paeeCount > 0) {
-            coursesMap[course.name] = paeeCount;
-          }
-        });
-
-        const topCourses = Object.entries(coursesMap)
-          .map(([name, totalPaees]) => ({ name, totalPaees }))
-          .sort((a, b) => b.totalPaees - a.totalPaees)
-          .slice(0, 5);
-
-        setStats({
-          paees: {
-            total: paeesData?.length || 0,
-            byStatus: countByStatus(paeesData)
-          },
-          peis: {
-            total: peisData?.length || 0,
-            byStatus: countByStatus(peisData)
-          },
-          peas: {
-            total: peasData?.length || 0,
-            byStatus: countByStatus(peasData)
-          },
-          rais: {
-            total: raisData?.length || 0,
-            byStatus: countByStatus(raisData)
-          },
-          deadlines: {
-            overdue,
-            upcoming,
-            total: deadlines.length
-          },
-          topTeachers,
-          topCourses
-        });
-      } catch (error: any) {
-        toast({
-          variant: "destructive",
-          title: "Erro ao carregar estatísticas",
-          description: error.message
-        });
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchStats();
-  }, [toast]);
-
-  return { stats, loading };
+  return { stats: stats || null, loading };
 };

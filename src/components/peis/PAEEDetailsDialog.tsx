@@ -156,10 +156,12 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
   const handleDeletePEI = async () => {
     if (!deletingPEIId) return;
     
-    const success = await deletePEI(deletingPEIId);
-    if (success) {
+    try {
+      await deletePEI(deletingPEIId);
       setDeletingPEIId(null);
       onPEIDeleted?.();
+    } catch (error) {
+      // Error já tratado no hook
     }
   };
 

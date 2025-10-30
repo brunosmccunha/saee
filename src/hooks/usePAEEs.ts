@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
@@ -17,100 +17,92 @@ export interface PAEE {
   };
 }
 
+const fetchPAEEsData = async (): Promise<PAEE[]> => {
+  // OTIMIZADO: Single JOIN query ao invés de N+1 (busca PAEEs + vínculos em uma única query)
+  const { data, error } = await supabase
+    .from('paees')
+    .select(`
+      id,
+      group_id,
+      student_id,
+      status,
+      created_at,
+      updated_at,
+      created_by,
+      student:users!paees_student_id_fkey(
+        id, 
+        name,
+        bonds:user_bonds!user_bonds_user_id_fkey(identifier, active, type)
+      )
+    `)
+    .order('created_at', { ascending: false });
+
+  if (error) throw error;
+
+  // Enriquecer dados com identifier do vínculo ativo de estudante
+  return (data || []).map(paee => {
+    const activeBond = (paee.student as any)?.bonds?.find(
+      (b: any) => b.type === 'Estudante' && b.active === true
+    );
+    
+    return {
+      ...paee,
+      student: {
+        ...(paee.student as any),
+        identifier: activeBond?.identifier || '-',
+        // Remover bonds do objeto final para não carregar dados extras
+        bonds: undefined
+      }
+    };
+  });
+};
+
 export const usePAEEs = () => {
-  const [paees, setPaees] = useState<PAEE[]>([]);
-  const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  const queryClient = useQueryClient();
 
-  const fetchPAEEs = async () => {
-    try {
-      setLoading(true);
-      // OTIMIZADO: Single JOIN query ao invés de N+1 (busca PAEEs + vínculos em uma única query)
-      const { data, error } = await supabase
-        .from('paees')
-        .select(`
-          id,
-          group_id,
-          student_id,
-          status,
-          created_at,
-          updated_at,
-          created_by,
-          student:users!paees_student_id_fkey(
-            id, 
-            name,
-            bonds:user_bonds!user_bonds_user_id_fkey(identifier, active, type)
-          )
-        `)
-        .order('created_at', { ascending: false });
+  const { data: paees = [], isLoading: loading } = useQuery({
+    queryKey: ['paees'],
+    queryFn: fetchPAEEsData,
+    staleTime: 2 * 60 * 1000, // 2 minutos
+    gcTime: 10 * 60 * 1000, // 10 minutos
+  });
 
-      if (error) throw error;
-
-      // Enriquecer dados com identifier do vínculo ativo de estudante
-      const enrichedData = (data || []).map(paee => {
-        const activeBond = (paee.student as any)?.bonds?.find(
-          (b: any) => b.type === 'Estudante' && b.active === true
-        );
-        
-        return {
-          ...paee,
-          student: {
-            ...(paee.student as any),
-            identifier: activeBond?.identifier || '-',
-            // Remover bonds do objeto final para não carregar dados extras
-            bonds: undefined
-          }
-        };
-      });
-
-      setPaees(enrichedData);
-    } catch (error) {
-      console.error('Erro ao buscar PAEEs:', error);
-      toast({
-        title: 'Erro',
-        description: 'Não foi possível carregar os PAEEs.',
-        variant: 'destructive',
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const deletePAEE = async (id: string) => {
-    try {
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
       const { error } = await supabase
         .from('paees')
         .delete()
         .eq('id', id);
 
       if (error) throw error;
-
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['paees'] });
       toast({
         title: 'Sucesso',
         description: 'PAEE excluído com sucesso.',
       });
-
-      fetchPAEEs();
-      return true;
-    } catch (error) {
+    },
+    onError: (error) => {
       console.error('Erro ao excluir PAEE:', error);
       toast({
         title: 'Erro',
         description: 'Não foi possível excluir o PAEE.',
         variant: 'destructive',
       });
-      return false;
     }
+  });
+
+  const fetchPAEEs = () => {
+    queryClient.invalidateQueries({ queryKey: ['paees'] });
   };
 
-  useEffect(() => {
-    fetchPAEEs();
-  }, []);
 
   return {
     paees,
     loading,
     fetchPAEEs,
-    deletePAEE,
+    deletePAEE: (id: string) => deleteMutation.mutateAsync(id),
   };
 };
