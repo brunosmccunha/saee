@@ -4,6 +4,16 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { UserBond } from '@/types/userBonds';
 import { useUserBonds } from '@/hooks/useUserBonds';
+import { useIdleTimeout } from '@/hooks/useIdleTimeout';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 type AuthContextType = {
   user: User | null;
@@ -23,10 +33,52 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
+  const [showIdleWarning, setShowIdleWarning] = useState(false);
   const { toast } = useToast();
 
   // Hook de vínculos - será inicializado quando houver userId
   const { bonds } = useUserBonds(userId);
+
+  // Sistema de timeout por inatividade (30 minutos)
+  const handleIdleTimeout = async () => {
+    console.log('⏱️ Sessão expirada por inatividade');
+    setShowIdleWarning(false);
+    await signOut();
+    toast({
+      variant: "destructive",
+      title: "Sessão encerrada por inatividade",
+      description: "Você foi desconectado após 30 minutos de inatividade.",
+    });
+  };
+
+  const handleIdleWarning = () => {
+    console.log('⚠️ Aviso de inatividade');
+    setShowIdleWarning(true);
+  };
+
+  const handleActivity = () => {
+    if (showIdleWarning) {
+      console.log('✓ Atividade detectada, sessão mantida');
+      setShowIdleWarning(false);
+    }
+  };
+
+  const { resetTimer } = useIdleTimeout({
+    timeoutMinutes: 30,
+    warningMinutes: 2,
+    onIdle: handleIdleTimeout,
+    onWarning: handleIdleWarning,
+    onActivity: handleActivity
+  });
+
+  const handleContinueSession = () => {
+    setShowIdleWarning(false);
+    resetTimer();
+    toast({
+      title: "Sessão mantida",
+      description: "Sua sessão foi renovada.",
+    });
+  };
 
   useEffect(() => {
     console.log('Configurando listener de autenticação...');
@@ -278,7 +330,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     createAdminUser
   };
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+      
+      <AlertDialog open={showIdleWarning} onOpenChange={setShowIdleWarning}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Sessão Inativa</AlertDialogTitle>
+            <AlertDialogDescription>
+              Sua sessão está inativa há algum tempo. Por segurança, você será desconectado em 2 minutos caso não haja atividade.
+              <br /><br />
+              Deseja continuar conectado?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={handleContinueSession}>
+              Continuar Conectado
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </AuthContext.Provider>
+  );
 };
 
 export const useAuth = () => {
