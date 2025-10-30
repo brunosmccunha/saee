@@ -27,7 +27,6 @@ interface UserWithBond {
   bond_id: string;
   course_name?: string;
   turno?: string;
-  already_added: boolean;
 }
 
 const BulkAddUsersDialog: React.FC<BulkAddUsersDialogProps> = ({
@@ -84,6 +83,11 @@ const BulkAddUsersDialog: React.FC<BulkAddUsersDialogProps> = ({
         `, { count: 'exact' })
         .eq('active', true);
 
+      // Excluir usuários que já foram adicionados ao perfil
+      if (existingUserIds.length > 0) {
+        query = query.not('user_id', 'in', `(${existingUserIds.join(',')})`);
+      }
+
       // Filtrar por tipo de perfil
       if (isStudentProfile) {
         query = query.eq('type', 'Estudante');
@@ -113,8 +117,7 @@ const BulkAddUsersDialog: React.FC<BulkAddUsersDialogProps> = ({
         identifier: bond.identifier,
         bond_id: bond.id,
         course_name: bond.courses?.name,
-        turno: bond.turno,
-        already_added: existingUserIds.includes(bond.user_id)
+        turno: bond.turno
       }));
 
       setUsers(transformedUsers);
@@ -130,9 +133,7 @@ const BulkAddUsersDialog: React.FC<BulkAddUsersDialogProps> = ({
     }
   };
 
-  const handleToggleUser = (userId: string, alreadyAdded: boolean) => {
-    if (alreadyAdded) return;
-
+  const handleToggleUser = (userId: string) => {
     setSelectedUserIds(prev =>
       prev.includes(userId)
         ? prev.filter(id => id !== userId)
@@ -141,13 +142,18 @@ const BulkAddUsersDialog: React.FC<BulkAddUsersDialogProps> = ({
   };
 
   const handleSelectAll = () => {
-    const availableUsers = users.filter(u => !u.already_added);
-    const availableIds = availableUsers.map(u => u.id);
+    const currentPageIds = users.map(u => u.id);
+    const allCurrentPageSelected = currentPageIds.every(id => selectedUserIds.includes(id));
     
-    if (selectedUserIds.length === availableIds.length) {
-      setSelectedUserIds([]);
+    if (allCurrentPageSelected) {
+      // Remove APENAS os usuários da página atual
+      setSelectedUserIds(prev => prev.filter(id => !currentPageIds.includes(id)));
     } else {
-      setSelectedUserIds(availableIds);
+      // Adiciona os usuários da página atual que ainda não estão selecionados
+      setSelectedUserIds(prev => {
+        const newIds = currentPageIds.filter(id => !prev.includes(id));
+        return [...prev, ...newIds];
+      });
     }
   };
 
@@ -174,7 +180,6 @@ const BulkAddUsersDialog: React.FC<BulkAddUsersDialogProps> = ({
   };
 
   const totalPages = Math.ceil(totalUsers / USERS_PER_PAGE);
-  const availableUsers = users.filter(u => !u.already_added);
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && resetAndClose()}>
@@ -226,14 +231,14 @@ const BulkAddUsersDialog: React.FC<BulkAddUsersDialogProps> = ({
           {/* Lista de usuários */}
           <div className="border rounded-md">
             {/* Header com checkbox "Selecionar todos" */}
-            {availableUsers.length > 0 && (
+            {users.length > 0 && (
               <div className="p-3 border-b bg-muted/50 flex items-center gap-3">
                 <Checkbox
-                  checked={selectedUserIds.length === availableUsers.length && availableUsers.length > 0}
+                  checked={users.length > 0 && users.every(u => selectedUserIds.includes(u.id))}
                   onCheckedChange={handleSelectAll}
                 />
                 <span className="text-sm font-medium">
-                  Selecionar todos ({availableUsers.length} disponíveis)
+                  Selecionar todos desta página ({users.length} disponíveis)
                 </span>
               </div>
             )}
@@ -248,14 +253,11 @@ const BulkAddUsersDialog: React.FC<BulkAddUsersDialogProps> = ({
                 users.map((user) => (
                   <div
                     key={user.id}
-                    className={`p-3 flex items-start gap-3 ${
-                      user.already_added ? 'opacity-50 bg-muted/30' : 'hover:bg-muted/50'
-                    }`}
+                    className="p-3 flex items-start gap-3 hover:bg-muted/50"
                   >
                     <Checkbox
                       checked={selectedUserIds.includes(user.id)}
-                      onCheckedChange={() => handleToggleUser(user.id, user.already_added)}
-                      disabled={user.already_added}
+                      onCheckedChange={() => handleToggleUser(user.id)}
                       className="mt-1"
                     />
                     <div className="flex-1 min-w-0">
@@ -264,11 +266,6 @@ const BulkAddUsersDialog: React.FC<BulkAddUsersDialogProps> = ({
                           <p className="font-medium text-sm truncate">{user.name}</p>
                           <p className="text-xs text-muted-foreground truncate">{user.email}</p>
                         </div>
-                        {user.already_added && (
-                          <Badge variant="secondary" className="text-xs shrink-0">
-                            Já adicionado
-                          </Badge>
-                        )}
                       </div>
                       <div className="flex flex-wrap gap-1 mt-1">
                         <Badge variant="outline" className="text-xs">
