@@ -34,6 +34,7 @@ export interface UseProfileUsersReturn {
   loading: boolean;
   fetchProfileUsers: (profileId: string) => Promise<void>;
   addUserToProfile: (profileId: string, userId: string) => Promise<boolean>;
+  addMultipleUsersToProfile: (profileId: string, userIds: string[]) => Promise<boolean>;
   removeUserFromProfile: (userProfileId: string) => Promise<boolean>;
   removeMultipleUsers: (userProfileIds: string[]) => Promise<boolean>;
   findUserByIdentifier: (identifier: string) => Promise<any>;

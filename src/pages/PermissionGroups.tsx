@@ -7,6 +7,7 @@ import ProfilesAndUsers from '@/components/permissionGroups/ProfilesAndUsers';
 import GroupForm from '@/components/permissionGroups/GroupForm';
 import ProfileForm from '@/components/permissionGroups/ProfileForm';
 import AddUserForm from '@/components/permissionGroups/AddUserForm';
+import BulkAddUsersDialog from '@/components/permissionGroups/BulkAddUsersDialog';
 import PermissionsForm from '@/components/permissionGroups/PermissionsForm';
 import { useGroups } from '@/hooks/permissionGroups/useGroups';
 import { useProfiles } from '@/hooks/permissionGroups/useProfiles';
@@ -42,7 +43,8 @@ const PermissionGroups: React.FC = () => {
   const { 
     users, 
     fetchProfileUsers, 
-    addUserToProfile, 
+    addUserToProfile,
+    addMultipleUsersToProfile,
     removeUserFromProfile,
     removeMultipleUsers,
     findUserByIdentifier 
@@ -52,6 +54,7 @@ const PermissionGroups: React.FC = () => {
   const [showGroupForm, setShowGroupForm] = useState(false);
   const [showProfileForm, setShowProfileForm] = useState(false);
   const [showAddUserForm, setShowAddUserForm] = useState(false);
+  const [showBulkAddUsersDialog, setShowBulkAddUsersDialog] = useState(false);
   const [showPermissionsForm, setShowPermissionsForm] = useState(false);
   const [editingGroup, setEditingGroup] = useState<Group | null>(null);
   const [editingProfile, setEditingProfile] = useState<Profile | null>(null);
@@ -147,9 +150,21 @@ const PermissionGroups: React.FC = () => {
     setShowAddUserForm(true);
   };
 
+  const handleBulkAddUsers = () => {
+    setShowBulkAddUsersDialog(true);
+  };
+
   const handleAddUserToProfile = async (profileId: string, userId: string): Promise<void> => {
     await addUserToProfile(profileId, userId);
     fetchProfileUsers(profileId);
+  };
+
+  const handleAddMultipleUsersToProfile = async (profileId: string, userIds: string[]): Promise<boolean> => {
+    const success = await addMultipleUsersToProfile(profileId, userIds);
+    if (success && selectedProfile) {
+      await fetchProfileUsers(selectedProfile.id);
+    }
+    return success;
   };
 
   const handleRemoveUser = async (userProfileId: string) => {
@@ -212,6 +227,7 @@ const PermissionGroups: React.FC = () => {
               onSelectProfile={handleSelectProfile}
               onConfigurePermissions={handleConfigurePermissions}
               onAddUser={handleAddUser}
+              onBulkAddUsers={handleBulkAddUsers}
               onRemoveUser={handleRemoveUser}
               onRemoveMultipleUsers={removeMultipleUsers}
               onDeleteProfile={handleDeleteProfile}
@@ -242,6 +258,14 @@ const PermissionGroups: React.FC = () => {
           onClose={() => setShowAddUserForm(false)}
           onSearch={findUserByIdentifier}
           onAdd={handleAddUserToProfile}
+        />
+
+        <BulkAddUsersDialog
+          open={showBulkAddUsersDialog}
+          profile={selectedProfile}
+          existingUserIds={users.map(u => u.user_id)}
+          onClose={() => setShowBulkAddUsersDialog(false)}
+          onAdd={handleAddMultipleUsersToProfile}
         />
 
         <PermissionsForm

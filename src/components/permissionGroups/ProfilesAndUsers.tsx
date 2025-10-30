@@ -18,6 +18,7 @@ interface ProfilesAndUsersProps {
   onSelectProfile: (profile: Profile) => void;
   onConfigurePermissions: (profile: Profile) => void;
   onAddUser: () => void;
+  onBulkAddUsers?: () => void;
   onRemoveUser: (userProfileId: string) => void;
   onRemoveMultipleUsers?: (userProfileIds: string[]) => void;
   onDeleteProfile: (profile: Profile) => void;
@@ -34,6 +35,7 @@ const ProfilesAndUsers: React.FC<ProfilesAndUsersProps> = ({
   onSelectProfile,
   onConfigurePermissions,
   onAddUser,
+  onBulkAddUsers,
   onRemoveUser,
   onRemoveMultipleUsers,
   onDeleteProfile,
@@ -112,6 +114,7 @@ const ProfilesAndUsers: React.FC<ProfilesAndUsersProps> = ({
                   users={users}
                   selectedProfile={selectedProfile}
                   onAddUser={onAddUser}
+                  onBulkAddUsers={onBulkAddUsers}
                   onRemoveUser={onRemoveUser}
                   onRemoveMultipleUsers={onRemoveMultipleUsers}
                 />

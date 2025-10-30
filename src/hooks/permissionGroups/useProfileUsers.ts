@@ -5,6 +5,7 @@ import { UserProfile } from '@/types/permissionGroups';
 import { UseProfileUsersReturn } from '@/types/permissionGroupsHelpers';
 import { fetchProfileUsers as fetchUsers } from './userUtils/fetchUsers';
 import { addUserToProfile as addUser } from './userUtils/addUser';
+import { addMultipleUsersToProfile as addMultipleUsers } from './userUtils/addMultipleUsers';
 import { removeUserFromProfile as removeUser } from './userUtils/removeUser';
 import { findUserByIdentifier as findUser } from './userUtils/findUser';
 
@@ -36,6 +37,15 @@ export const useProfileUsers = (): UseProfileUsersReturn => {
   // Add a user to a profile
   const addUserToProfile = async (profileId: string, userId: string) => {
     const success = await addUser(profileId, userId);
+    if (success) {
+      await fetchProfileUsers(profileId);
+    }
+    return success;
+  };
+
+  // Add multiple users to a profile
+  const addMultipleUsersToProfile = async (profileId: string, userIds: string[]) => {
+    const success = await addMultipleUsers(profileId, userIds);
     if (success) {
       await fetchProfileUsers(profileId);
     }
@@ -99,6 +109,7 @@ export const useProfileUsers = (): UseProfileUsersReturn => {
     loading,
     fetchProfileUsers,
     addUserToProfile,
+    addMultipleUsersToProfile,
     removeUserFromProfile,
     removeMultipleUsers,
     findUserByIdentifier

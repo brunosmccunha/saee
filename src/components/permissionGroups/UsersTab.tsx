@@ -3,13 +3,14 @@ import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Trash, UserPlus, CheckSquare } from 'lucide-react';
+import { Trash, UserPlus, CheckSquare, Users } from 'lucide-react';
 import { Profile, UserProfile } from '@/types/permissionGroups';
 
 interface UsersTabProps {
   users: UserProfile[];
   selectedProfile: Profile | null;
   onAddUser: () => void;
+  onBulkAddUsers?: () => void;
   onRemoveUser: (userProfileId: string) => void;
   onRemoveMultipleUsers?: (userProfileIds: string[]) => void;
 }
@@ -17,7 +18,8 @@ interface UsersTabProps {
 const UsersTab: React.FC<UsersTabProps> = ({ 
   users, 
   selectedProfile, 
-  onAddUser, 
+  onAddUser,
+  onBulkAddUsers,
   onRemoveUser,
   onRemoveMultipleUsers
 }) => {
@@ -78,6 +80,17 @@ const UsersTab: React.FC<UsersTabProps> = ({
             <UserPlus className="mr-2 h-4 w-4" />
             Adicionar
           </Button>
+          {onBulkAddUsers && (
+            <Button
+              onClick={onBulkAddUsers}
+              size="sm"
+              variant="outline"
+              className="flex-1 sm:flex-initial"
+            >
+              <Users className="mr-2 h-4 w-4" />
+              Adicionar Vários
+            </Button>
+          )}
         </div>
       </div>
       
