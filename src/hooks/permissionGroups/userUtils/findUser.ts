@@ -14,15 +14,11 @@ export const findUser = async (searchTerm: string) => {
     const isNameSearch = /[a-zA-ZÀ-ÿ]/.test(trimmedSearch);
     
     if (isNameSearch) {
-      // BUSCA POR NOME - retorna array de usuários
-      console.log('Buscando por nome...');
+      // BUSCA POR NOME (insensível a acentos) - retorna array de usuários
+      console.log('Buscando por nome (insensível a acentos)...');
       
       const { data: users, error } = await supabase
-        .from('users')
-        .select('*')
-        .ilike('name', `%${trimmedSearch}%`)
-        .order('name')
-        .limit(10);
+        .rpc('search_users_by_name', { search_term: trimmedSearch });
       
       if (error) {
         console.error('Erro ao buscar por nome:', error);

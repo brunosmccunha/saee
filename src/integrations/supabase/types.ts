@@ -1296,6 +1296,7 @@ export type Database = {
         Args: { discipline_uuid: string }
         Returns: boolean
       }
+      f_unaccent: { Args: { "": string }; Returns: string }
       get_user_active_bond: { Args: { user_email: string }; Returns: string }
       get_user_group_id: { Args: { user_email: string }; Returns: string }
       is_administracao_geral_admin: {
@@ -1313,6 +1314,30 @@ export type Database = {
         Args: { period_uuid: string }
         Returns: boolean
       }
+      search_users_by_name: {
+        Args: { search_term: string }
+        Returns: {
+          birth_date: string | null
+          created_at: string
+          default_role: string | null
+          email: string
+          id: string
+          identifier: string
+          name: string
+          password_hash: string
+          responsible_id: string | null
+          type: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "users"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      show_limit: { Args: never; Returns: number }
+      show_trgm: { Args: { "": string }; Returns: string[] }
+      unaccent: { Args: { "": string }; Returns: string }
       user_has_dependencies: { Args: { user_uuid: string }; Returns: Json }
       user_has_profile_in_group: {
         Args: { _group_id: string; _profile_name: string; _user_email: string }
