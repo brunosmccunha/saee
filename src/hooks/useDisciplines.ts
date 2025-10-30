@@ -41,7 +41,7 @@ export const useDisciplines = () => {
     try {
       const { data, error } = await supabase
         .from('disciplines')
-        .select('*')
+        .select('id, name, description, group_id, active, created_at, updated_at')
         .order('name');
 
       if (error) throw error;

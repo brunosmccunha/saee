@@ -16,7 +16,7 @@ export const useGroups = (): UseGroupsReturn => {
     try {
       const { data: groupsData, error } = await supabase
         .from('groups')
-        .select('*')
+        .select('id, name, is_protected, created_at, updated_at')
         .order('name');
 
       if (error) throw error;

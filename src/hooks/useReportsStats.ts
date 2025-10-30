@@ -50,51 +50,24 @@ export const useReportsStats = () => {
       try {
         setLoading(true);
 
-        // Fetch PAEEs
-        const { data: paeesData } = await supabase
-          .from('paees')
-          .select('status');
-
-        // Fetch PEIs
-        const { data: peisData } = await supabase
-          .from('peis')
-          .select('status');
-
-        // Fetch PEAs
-        const { data: peasData } = await supabase
-          .from('peas')
-          .select('status');
-
-        // Fetch RAIs
-        const { data: raisData } = await supabase
-          .from('rais')
-          .select('status');
-
-        // Fetch Deadlines
-        const { data: deadlinesData } = await supabase
-          .from('deadline_alerts')
-          .select('prazo_vencimento, status');
-
-        // Fetch Teachers with PEAs
-        const { data: teachersData } = await supabase
-          .from('users')
-          .select(`
-            name,
-            peas:peas!peas_teacher_id_fkey(status)
-          `)
-          .eq('type', 'Docente');
-
-        // Fetch Courses with PAEEs
-        const { data: coursesData } = await supabase
-          .from('courses')
-          .select(`
-            name,
-            course_periods!inner(
-              peis!inner(
-                paee:paees(id)
-              )
-            )
-          `);
+        // Fetch all data in parallel with Promise.all for better performance
+        const [
+          { data: paeesData },
+          { data: peisData },
+          { data: peasData },
+          { data: raisData },
+          { data: deadlinesData },
+          { data: teachersData },
+          { data: coursesData }
+        ] = await Promise.all([
+          supabase.from('paees').select('status'),
+          supabase.from('peis').select('status'),
+          supabase.from('peas').select('status'),
+          supabase.from('rais').select('status'),
+          supabase.from('deadline_alerts').select('prazo_vencimento, status'),
+          supabase.from('users').select('name, peas:peas!peas_teacher_id_fkey(status)').eq('type', 'Docente'),
+          supabase.from('courses').select('name, course_periods!inner(peis!inner(paee:paees(id)))')
+        ]);
 
         // Process statistics
         const countByStatus = (data: any[] | null) => {

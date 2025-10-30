@@ -37,13 +37,13 @@ export const useAuditLogs = () => {
       // Build base query for data
       let query = supabase
         .from('audit_logs')
-        .select('*', { count: 'exact' })
+        .select('id, table_name, record_id, action, old_data, new_data, user_id, user_email, created_at', { count: 'exact' })
         .order('created_at', { ascending: false });
 
       // Build count query
       let countQuery = supabase
         .from('audit_logs')
-        .select('*', { count: 'exact', head: true });
+        .select('id, table_name, record_id, action, old_data, new_data, user_id, user_email, created_at', { count: 'exact', head: true });
 
       // Apply filters to both queries
       if (filters?.table_name) {

@@ -38,12 +38,17 @@ const Users: React.FC = () => {
   const { toast } = useToast();
 
   // Fetch users when filters, sorting, or pagination change
+  // Debounce search filter to avoid excessive queries
   useEffect(() => {
-    fetchUsers(
-      pagination,
-      sorting,
-      { searchTerm: filters.search, typeFilter: filters.type }
-    );
+    const timeoutId = setTimeout(() => {
+      fetchUsers(
+        pagination,
+        sorting,
+        { searchTerm: filters.search, typeFilter: filters.type }
+      );
+    }, filters.search ? 300 : 0); // 300ms debounce for search, immediate for other changes
+
+    return () => clearTimeout(timeoutId);
   }, [pagination, sorting, filters]);
 
   const handleAddUser = () => {
