@@ -208,12 +208,19 @@ const AddUserForm: React.FC<AddUserFormProps> = ({
                     className="w-full justify-start text-left h-auto py-3 px-3 hover:bg-muted"
                     onClick={() => handleSelectUser(user)}
                   >
-                    <div className="flex flex-col gap-1 w-full">
-                      <p className="font-medium">{user.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {user.email} • {user.type || 'Sem tipo'}
-                      </p>
-                    </div>
+                <div className="flex flex-col gap-1 w-full">
+                  <p className="font-medium">{user.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {user.email}
+                  </p>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <span>{user.type || 'Sem tipo'}</span>
+                    <span>•</span>
+                    <span className="flex items-center gap-1">
+                      📋 {user.identifier || 'Sem identificador'}
+                    </span>
+                  </div>
+                </div>
                   </Button>
                 ))}
               </div>
