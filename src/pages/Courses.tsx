@@ -438,8 +438,6 @@ const Courses: React.FC = () => {
       
       setShowAddDiscipline(false);
       setSelectedPeriodId(null);
-      
-      return newDiscipline;
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -738,95 +736,6 @@ const Courses: React.FC = () => {
         course={selectedCourse}
       />
 
-      <QuickAddPeriod
-        isOpen={showAddPeriod}
-        onClose={() => setShowAddPeriod(false)}
-        onAdd={handleAddPeriod}
-        periodType={selectedCourse?.nivel === 'Técnico' && selectedCourse?.formacao === 'Técnico Integrado' ? 'year' : 'period'}
-        existingPeriods={hierarchyData?.periods?.map((p: any) => p.period_number) || []}
-      />
-
-      <QuickAddDiscipline
-        isOpen={showAddDiscipline}
-        onClose={() => {
-          setShowAddDiscipline(false);
-          setSelectedPeriodId(null);
-        }}
-        onAdd={handleAddDiscipline}
-        semesterId={selectedPeriodId || ''}
-        groupId={selectedCourse?.group_id || null}
-      />
-
-      <QuickAddTeacher
-        isOpen={showAddTeacher}
-        onClose={() => {
-          setShowAddTeacher(false);
-          setSelectedDisciplineId(null);
-          setSelectedTurno(null);
-        }}
-        onAdd={handleAddTeacher}
-        disciplineId={selectedDisciplineId || ''}
-        groupId={selectedCourse?.group_id || null}
-        turno={selectedTurno}
-      />
-
-      <DeletePeriodDialog
-        open={showDeletePeriod}
-        onOpenChange={setShowDeletePeriod}
-        onConfirm={handleConfirmDeletePeriod}
-        periodNumber={periodToDelete?.period_number || 0}
-        periodType={periodToDelete?.period_type || 'period'}
-      />
-
-      <DeleteDisciplineDialog
-        open={showDeleteDiscipline}
-        onOpenChange={setShowDeleteDiscipline}
-        onDelete={handleConfirmDeleteDiscipline}
-        disciplineData={disciplineToDelete ? {
-          id: disciplineToDelete.discipline.id,
-          name: disciplineToDelete.discipline.name,
-          canDelete: true
-        } : null}
-      />
-
-      <TeacherBondsDialog
-        open={showDeleteTeacher}
-        onOpenChange={(open) => {
-          setShowDeleteTeacher(open);
-          if (!open) {
-            setOriginBondId(null);
-          }
-        }}
-        onRemove={(bondIds) => handleConfirmDeleteTeacher('remove', bondIds)}
-        onDeactivate={(bondIds) => handleConfirmDeleteTeacher('deactivate', bondIds)}
-        bondsData={teacherBondsData}
-        originBondId={originBondId}
-      />
-
-      <ConfirmAddTeacherToMultipleTurnos
-        open={showConfirmMultipleTurnos}
-        onClose={() => {
-          setShowConfirmMultipleTurnos(false);
-          setPendingTeacher(null);
-        }}
-        onConfirm={(selectedTurnos) => {
-          if (pendingTeacher) {
-            addTeacherToTurnos(
-              selectedTurnos, 
-              pendingTeacher.teacherId, 
-              pendingTeacher.role,
-              pendingTeacher.disciplineId
-            );
-          }
-        }}
-        teacherName={users.find(u => u.id === pendingTeacher?.teacherId)?.name || ''}
-        disciplineName={hierarchyData?.periods
-          ?.flatMap((p: any) => p.disciplines || [])
-          .find((d: any) => d.discipline.id === selectedDisciplineId)?.discipline.name || ''}
-        courseTurnos={availableTurnos}
-        currentTurno={selectedTurno || ''}
-      />
-
       <MassTeacherAssignmentDialog
         open={showMassAssignment}
         onOpenChange={setShowMassAssignment}
@@ -873,6 +782,55 @@ const Courses: React.FC = () => {
         hierarchyData={buildHierarchyNodes(hierarchyData)}
         courseStats={courseStats}
         loading={hierarchyLoading}
+        showAddPeriod={showAddPeriod}
+        setShowAddPeriod={setShowAddPeriod}
+        onAddPeriod={handleAddPeriod}
+        periodType={selectedCourse?.nivel === 'Técnico' && selectedCourse?.formacao === 'Técnico Integrado' ? 'year' : 'period'}
+        existingPeriods={hierarchyData?.periods?.map((p: any) => p.period_number) || []}
+        showAddDiscipline={showAddDiscipline}
+        setShowAddDiscipline={setShowAddDiscipline}
+        onAddDiscipline={handleAddDiscipline}
+        selectedPeriodId={selectedPeriodId}
+        setSelectedPeriodId={setSelectedPeriodId}
+        showAddTeacher={showAddTeacher}
+        setShowAddTeacher={setShowAddTeacher}
+        onAddTeacher={handleAddTeacher}
+        selectedDisciplineId={selectedDisciplineId}
+        setSelectedDisciplineId={setSelectedDisciplineId}
+        selectedTurno={selectedTurno}
+        setSelectedTurno={setSelectedTurno}
+        showDeletePeriod={showDeletePeriod}
+        setShowDeletePeriod={setShowDeletePeriod}
+        onConfirmDeletePeriod={handleConfirmDeletePeriod}
+        periodToDelete={periodToDelete}
+        showDeleteDiscipline={showDeleteDiscipline}
+        setShowDeleteDiscipline={setShowDeleteDiscipline}
+        onConfirmDeleteDiscipline={handleConfirmDeleteDiscipline}
+        disciplineToDelete={disciplineToDelete}
+        showDeleteTeacher={showDeleteTeacher}
+        setShowDeleteTeacher={setShowDeleteTeacher}
+        onConfirmDeleteTeacher={handleConfirmDeleteTeacher}
+        teacherBondsData={teacherBondsData}
+        originBondId={originBondId}
+        setOriginBondId={setOriginBondId}
+        showConfirmMultipleTurnos={showConfirmMultipleTurnos}
+        setShowConfirmMultipleTurnos={setShowConfirmMultipleTurnos}
+        onConfirmMultipleTurnos={(selectedTurnos) => {
+          if (pendingTeacher) {
+            addTeacherToTurnos(
+              selectedTurnos, 
+              pendingTeacher.teacherId, 
+              pendingTeacher.role,
+              pendingTeacher.disciplineId
+            );
+          }
+        }}
+        pendingTeacherName={users.find(u => u.id === pendingTeacher?.teacherId)?.name || ''}
+        currentDisciplineName={hierarchyData?.periods
+          ?.flatMap((p: any) => p.disciplines || [])
+          .find((d: any) => d.discipline.id === selectedDisciplineId)?.discipline.name || ''}
+        availableTurnos={availableTurnos}
+        currentTurno={selectedTurno || ''}
       />
     </MainLayout>
   );
