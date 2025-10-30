@@ -5,6 +5,7 @@ export interface UserBond {
   identifier: string;
   active: boolean;
   is_in_use?: boolean;
+  used_in_history?: boolean;
   created_at: string;
   updated_at: string;
   course_id?: string;

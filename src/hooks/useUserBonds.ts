@@ -164,11 +164,13 @@ export const useUserBonds = (userId: string | null) => {
   const removeBond = async (bondId: string) => {
     const bond = bonds.find(b => b.id === bondId);
     
-    if (bond?.is_in_use) {
+    if (bond?.is_in_use || bond?.used_in_history) {
       toast({
         variant: 'destructive',
         title: 'Não é possível excluir',
-        description: 'Este vínculo está em uso. Use "Desativar" ao invés de excluir.',
+        description: bond?.used_in_history 
+          ? 'Este vínculo foi usado em documentos históricos e não pode ser excluído. Use "Desativar" para ocultá-lo.'
+          : 'Este vínculo está em uso ativo. Use "Desativar" ao invés de excluir.',
       });
       return false;
     }

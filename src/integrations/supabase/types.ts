@@ -1077,6 +1077,7 @@ export type Database = {
           turno: string | null
           type: string
           updated_at: string
+          used_in_history: boolean | null
           user_id: string
         }
         Insert: {
@@ -1088,6 +1089,7 @@ export type Database = {
           turno?: string | null
           type: string
           updated_at?: string
+          used_in_history?: boolean | null
           user_id: string
         }
         Update: {
@@ -1099,6 +1101,7 @@ export type Database = {
           turno?: string | null
           type?: string
           updated_at?: string
+          used_in_history?: boolean | null
           user_id?: string
         }
         Relationships: [

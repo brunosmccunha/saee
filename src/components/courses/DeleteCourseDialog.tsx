@@ -55,7 +55,7 @@ const DeleteCourseDialog = ({
 
   const getMessage = () => {
     if (hasDependencies) {
-      return `Este curso possui períodos ou disciplinas cadastrados e não pode ser excluído. Ele será desativado e não aparecerá mais nas listagens, mas os dados serão preservados.`;
+      return `Este curso possui períodos, disciplinas ou vínculos de usuários (ativos ou históricos) cadastrados e não pode ser excluído. Ele será desativado e não aparecerá mais nas listagens, mas os dados serão preservados.`;
     }
     return `Tem certeza que deseja excluir o curso "${course?.name}" permanentemente? Esta ação não pode ser desfeita.`;
   };
