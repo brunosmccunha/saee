@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import MainLayout from '@/components/layout/MainLayout';
 import { useAuth } from '@/context/AuthContext';
-import { useUsers } from '@/hooks/useUsers';
+import { useCurrentUserProfile } from '@/hooks/useCurrentUserProfile';
 import { usePasswordChange } from '@/hooks/usePasswordChange';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -12,11 +12,8 @@ import { Separator } from '@/components/ui/separator';
 
 const Profile: React.FC = () => {
   const { user } = useAuth();
-  const { users, loading: usersLoading } = useUsers();
+  const { profileData: currentUser, loading: profileLoading } = useCurrentUserProfile();
   const { changePassword, loading: passwordLoading } = usePasswordChange();
-  
-  // Find current logged user data
-  const currentUser = users.find(u => u.email === user?.email);
   
   // Form states
   const [passwordForm, setPasswordForm] = useState({
@@ -44,7 +41,7 @@ const Profile: React.FC = () => {
   };
 
   // Show loading state while user data is being fetched
-  if (usersLoading || !currentUser) {
+  if (profileLoading || !currentUser) {
     return (
       <MainLayout>
         <div className="flex items-center justify-center min-h-[400px]">
