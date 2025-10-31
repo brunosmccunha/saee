@@ -143,32 +143,30 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
         collapsed ? "w-16" : "w-64"
       )}
     >
-      <div className="flex flex-col flex-1 overflow-y-auto">
-        <nav className="flex-1 px-2 py-3 md:py-4">
-          <ul className="space-y-1">
-            {visibleNavItems.map((item) => (
-              <li key={item.href}>
-                <NavLink
-                  to={item.href}
-                  className={({ isActive }) => cn(
-                    "flex items-center py-2 px-3 rounded-md text-sm font-medium transition-colors",
-                    collapsed ? "gap-x-0 justify-center" : "gap-x-2",
-                    isActive 
-                      ? "bg-brasil-green text-white" 
-                      : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
-                  )}
-                >
-                <item.icon size={20} />
-                {!collapsed && <span className="text-sm md:text-base">{item.label}</span>}
-                {!collapsed && item.href === '/demandas' && totalAlertas > 0 && (
-                  <Badge variant="destructive" className="ml-auto text-xs">{totalAlertas}</Badge>
+      <nav className="flex-1 overflow-y-auto px-2 py-3 md:py-4">
+        <ul className="space-y-1">
+          {visibleNavItems.map((item) => (
+            <li key={item.href}>
+              <NavLink
+                to={item.href}
+                className={({ isActive }) => cn(
+                  "flex items-center py-2 px-3 rounded-md text-sm font-medium transition-colors",
+                  collapsed ? "gap-x-0 justify-center" : "gap-x-2",
+                  isActive 
+                    ? "bg-brasil-green text-white" 
+                    : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
                 )}
-              </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </div>
+              >
+              <item.icon size={20} />
+              {!collapsed && <span className="text-sm md:text-base">{item.label}</span>}
+              {!collapsed && item.href === '/demandas' && totalAlertas > 0 && (
+                <Badge variant="destructive" className="ml-auto text-xs">{totalAlertas}</Badge>
+              )}
+            </NavLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
 
       <div className="mt-auto p-2 border-t">
         <Button 
