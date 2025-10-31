@@ -6,7 +6,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { InfoIcon, ShieldAlert, CheckCircle } from 'lucide-react';
+import { InfoIcon, ShieldAlert, CheckCircle, XCircle } from 'lucide-react';
 import { Module2Form } from '@/components/peis/modules/paee/Module2Form';
 import { usePAEEData } from '@/hooks/usePAEEData';
 
@@ -133,15 +133,66 @@ const PAEEAuthorization: React.FC = () => {
       <MainLayout>
         <Card>
           <CardHeader>
-            <CardTitle>Autorização negada</CardTitle>
+            <div className="flex items-center gap-2">
+              <XCircle className="h-6 w-6 text-destructive" />
+              <CardTitle>Autorização Anteriormente Negada</CardTitle>
+            </div>
             <CardDescription>
-              Este PAEE teve sua autorização negada anteriormente.
+              A autorização deste PAEE foi negada. Se mudou de ideia, você pode autorizar agora.
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <Button onClick={() => navigate('/dashboard')}>
-              Voltar ao Dashboard
-            </Button>
+          <CardContent className="space-y-4">
+            <Alert variant="destructive">
+              <XCircle className="h-4 w-4" />
+              <AlertDescription>
+                <strong>Última decisão:</strong> Negação registrada no sistema
+              </AlertDescription>
+            </Alert>
+
+            <div className="space-y-2">
+              <Button 
+                onClick={async () => {
+                  try {
+                    // Resetar status para pending
+                    const { error } = await supabase
+                      .from('paees')
+                      .update({
+                        authorization_status: 'pending',
+                        requires_reauthorization: false,
+                        last_authorization_change: new Date().toISOString()
+                      })
+                      .eq('id', paee_id);
+                    
+                    if (error) throw error;
+
+                    toast({
+                      title: 'Status resetado',
+                      description: 'Você pode agora autorizar o PAEE.'
+                    });
+
+                    // Recarregar página
+                    window.location.reload();
+                  } catch (error: any) {
+                    toast({
+                      variant: 'destructive',
+                      title: 'Erro ao resetar status',
+                      description: error.message
+                    });
+                  }
+                }}
+                className="w-full"
+              >
+                Mudar de Ideia / Autorizar Agora
+              </Button>
+
+              <Button 
+                variant="outline" 
+                onClick={() => navigate('/dashboard')}
+                className="w-full"
+              >
+                Voltar ao Dashboard
+              </Button>
+            </div>
           </CardContent>
         </Card>
       </MainLayout>

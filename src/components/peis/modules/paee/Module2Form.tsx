@@ -18,6 +18,7 @@ import { ReauthorizationAlert } from './ReauthorizationAlert';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import { getCurrentDateBR, isValidAuthorizationDate } from '@/lib/dateUtils';
 
 interface Module2FormProps {
   data: any;
@@ -133,6 +134,29 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
     return () => subscription.unsubscribe();
   }, [form.watch]);
 
+  // Auto-preencher nome e data ao selecionar "Sim"
+  useEffect(() => {
+    const subscription = form.watch((value, { name }) => {
+      if (name === 'autoriza_avaliacao' && value.autoriza_avaliacao === 'sim') {
+        const isMinor = currentAge !== null && currentAge < 18;
+        const autoFillName = isMinor 
+          ? (studentData?.responsible?.name || '')
+          : (studentData?.name || '');
+        
+        // Auto-preencher nome apenas se estiver vazio
+        if (!form.getValues('nome_autorizador')) {
+          form.setValue('nome_autorizador', autoFillName);
+        }
+        
+        // Auto-preencher data com a data atual no timezone brasileiro
+        if (!form.getValues('data_autorizacao')) {
+          form.setValue('data_autorizacao', getCurrentDateBR());
+        }
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, [form, currentAge, studentData]);
+
   const formatCPF = (cpf: string): string => {
     const cleaned = cpf.replace(/\D/g, '');
     const match = cleaned.match(/^(\d{3})(\d{3})(\d{3})(\d{2})$/);
@@ -178,6 +202,25 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
         variant: "destructive",
         title: "Erro",
         description: "Assinatura digital é obrigatória",
+      });
+      return;
+    }
+
+    // Validar data de autorização
+    if (!formValues.data_autorizacao) {
+      toast({
+        variant: "destructive",
+        title: "Erro",
+        description: "Data de autorização é obrigatória",
+      });
+      return;
+    }
+
+    if (!isValidAuthorizationDate(formValues.data_autorizacao)) {
+      toast({
+        variant: "destructive",
+        title: "Data inválida",
+        description: "A data não pode ser futura",
       });
       return;
     }
@@ -253,16 +296,39 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
     const isMinor = currentAge !== null && currentAge < 18;
     const authorizerType = isMinor ? 'responsible' : 'student';
 
-    const success = await addAuthorization({
-      authorized: false,
-      notes: formValues.notes || "Autorização negada",
-      authorizer_type: authorizerType,
-    });
+    try {
+      const success = await addAuthorization({
+        authorized: false,
+        notes: formValues.notes || "Autorização negada pelo estudante/responsável",
+        authorizer_type: authorizerType,
+      });
 
-    if (success) {
+      if (success) {
+        // Atualizar status no banco
+        await supabase
+          .from('paees')
+          .update({
+            authorization_status: 'denied',
+            last_authorization_change: new Date().toISOString()
+          })
+          .eq('id', paeeId);
+
+        // Resetar formulário para permitir mudar de ideia
+        form.setValue('autoriza_avaliacao', '');
+        form.setValue('notes', '');
+
+        toast({
+          title: "Negação registrada",
+          description: "Se mudar de ideia, você pode autorizar selecionando 'Sim' novamente.",
+          duration: 5000
+        });
+      }
+    } catch (error: any) {
+      console.error('Erro ao negar autorização:', error);
       toast({
-        title: "Autorização negada",
-        description: "A negação foi registrada. O PAEE pode ser reavaliado futuramente.",
+        variant: "destructive",
+        title: "Erro ao registrar negação",
+        description: error.message
       });
     }
   };
@@ -285,7 +351,7 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
       nome_autorizador: studentData?.name || '',
       cpf_autorizador: '',
       grau_parentesco: '',
-      data_autorizacao: new Date().toISOString().split('T')[0],
+      data_autorizacao: getCurrentDateBR(),
       assinatura: '',
       notes: ''
     });
@@ -452,6 +518,13 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
                   >
                     Registrar Negação
                   </Button>
+
+                  <Alert className="mt-2">
+                    <InfoIcon className="h-4 w-4" />
+                    <AlertDescription className="text-xs">
+                      Sua negação será registrada, mas você pode mudar de ideia a qualquer momento voltando a esta página.
+                    </AlertDescription>
+                  </Alert>
                 </>
               )}
 
