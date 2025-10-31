@@ -139,7 +139,7 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
   return (
     <aside 
       className={cn(
-        "h-full fixed left-0 top-16 bottom-0 flex flex-col bg-white dark:bg-background border-r shadow-sm transition-all duration-300 hidden md:flex z-30",
+        "fixed left-0 top-16 bottom-0 flex flex-col bg-white dark:bg-background border-r shadow-sm transition-all duration-300 hidden md:flex z-30",
         collapsed ? "w-16" : "w-64"
       )}
     >
