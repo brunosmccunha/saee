@@ -9,6 +9,7 @@ import { ArrowLeft, AlertCircle, Mail } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
 import AppLogo from '../AppLogo';
+import { supabase } from '@/integrations/supabase/client';
 
 const PasswordRecoveryForm: React.FC = () => {
   const [identifier, setIdentifier] = useState('');
@@ -18,24 +19,49 @@ const PasswordRecoveryForm: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!identifier.trim()) {
+      toast({
+        variant: "destructive",
+        title: "Campo obrigatório",
+        description: "Por favor, informe seu CPF ou matrícula."
+      });
+      return;
+    }
+    
     setLoading(true);
     
     try {
-      // Sistema não possui recuperação automática - apenas notifica administrador
-      setTimeout(() => {
-        setLoading(false);
-        setSubmitted(true);
-        toast({
-          title: "Solicitação registrada",
-          description: "Um administrador foi notificado e entrará em contato com você em breve para fornecer uma senha temporária.",
+      // Inserir solicitação no banco de dados
+      const { error } = await supabase
+        .from('password_recovery_requests')
+        .insert({
+          user_identifier: identifier.trim(),
+          status: 'pending'
         });
-      }, 1500);
-    } catch (error) {
+      
+      setLoading(false);
+      
+      if (error) {
+        toast({
+          variant: "destructive",
+          title: "Erro ao enviar solicitação",
+          description: error.message
+        });
+        return;
+      }
+      
+      setSubmitted(true);
+      toast({
+        title: "Solicitação registrada",
+        description: "Um administrador foi notificado e entrará em contato com você em breve para fornecer uma senha temporária.",
+      });
+    } catch (error: any) {
       console.error('Password recovery error:', error);
       toast({
         variant: "destructive",
         title: "Erro ao solicitar recuperação",
-        description: "Não foi possível processar sua solicitação. Tente novamente mais tarde.",
+        description: error.message || "Não foi possível processar sua solicitação. Tente novamente mais tarde.",
       });
       setLoading(false);
     }

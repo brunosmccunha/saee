@@ -60,6 +60,9 @@ export const BulkAddDisciplinesToCourseDialog: React.FC<Props> = ({
   // Estado - Lista de Disciplinas a Adicionar
   const [disciplines, setDisciplines] = useState<DisciplineToAdd[]>([]);
 
+  // Estado - Busca de disciplinas
+  const [searchDiscipline, setSearchDiscipline] = useState('');
+
   // Estado - Salvamento
   const [saving, setSaving] = useState(false);
 
@@ -343,9 +346,8 @@ export const BulkAddDisciplinesToCourseDialog: React.FC<Props> = ({
                   <Input
                     placeholder="Buscar disciplinas..."
                     className="max-w-xs"
-                    onChange={(e) => {
-                      // Busca filtrada (placeholder para lógica futura de busca em lista existente)
-                    }}
+                    value={searchDiscipline}
+                    onChange={(e) => setSearchDiscipline(e.target.value)}
                   />
                 </div>
                 
@@ -405,7 +407,12 @@ export const BulkAddDisciplinesToCourseDialog: React.FC<Props> = ({
 
                     <ScrollArea className="h-64 border rounded-md p-3">
                       <div className="space-y-2">
-                        {disciplines.map((disc, index) => (
+                        {disciplines
+                          .filter(d => 
+                            searchDiscipline.trim() === '' || 
+                            d.name.toLowerCase().includes(searchDiscipline.toLowerCase())
+                          )
+                          .map((disc, index) => (
                           <div 
                             key={disc.id} 
                             className="flex items-start gap-3 p-3 bg-muted rounded-lg"

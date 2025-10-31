@@ -156,7 +156,7 @@ const ProfilesTab: React.FC<ProfilesTabProps> = ({
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge variant="outline" className="text-xs">
-                      {profile.users?.length || 0} {profile.users?.length === 1 ? 'usuário' : 'usuários'}
+                      {(profile as any).userCount || 0} {(profile as any).userCount === 1 ? 'usuário' : 'usuários'}
                     </Badge>
                     {profile.is_system_profile && (
                       <Badge variant="secondary" className="text-xs">

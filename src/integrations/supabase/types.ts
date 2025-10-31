@@ -536,6 +536,44 @@ export type Database = {
           },
         ]
       }
+      password_recovery_requests: {
+        Row: {
+          handled_at: string | null
+          handled_by: string | null
+          id: string
+          notes: string | null
+          requested_at: string | null
+          status: string | null
+          user_identifier: string
+        }
+        Insert: {
+          handled_at?: string | null
+          handled_by?: string | null
+          id?: string
+          notes?: string | null
+          requested_at?: string | null
+          status?: string | null
+          user_identifier: string
+        }
+        Update: {
+          handled_at?: string | null
+          handled_by?: string | null
+          id?: string
+          notes?: string | null
+          requested_at?: string | null
+          status?: string | null
+          user_identifier?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "password_recovery_requests_handled_by_fkey"
+            columns: ["handled_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pea_modules: {
         Row: {
           completed: boolean

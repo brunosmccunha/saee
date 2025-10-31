@@ -29,6 +29,7 @@ import { PAEEDetailsDialog } from '@/components/peis/PAEEDetailsDialog';
 import { DeletePEIDialog } from '@/components/peis/DeletePEIDialog';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { usePAEEs } from '@/hooks/usePAEEs';
+import { RoleBasedAccess } from '@/components/auth/RoleBasedAccess';
 
 const PEIs: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -123,14 +124,16 @@ const PEIs: React.FC = () => {
               Gerencie os Planos de Atendimento Educacional Especializado dos estudantes.
             </p>
           </div>
-          <Button 
-            onClick={() => setShowPEIForm(true)}
-            className={`bg-brasil-green hover:bg-brasil-green/90 ${isMobile ? 'w-full text-sm' : ''}`}
-            size={isMobile ? 'sm' : 'default'}
-          >
-            <Plus className={`mr-2 ${isMobile ? 'h-3 w-3' : 'h-4 w-4'}`} />
-            Adicionar PAEE
-          </Button>
+          <RoleBasedAccess allowedActions={['create']} fallback={null}>
+            <Button 
+              onClick={() => setShowPEIForm(true)}
+              className={`bg-brasil-green hover:bg-brasil-green/90 ${isMobile ? 'w-full text-sm' : ''}`}
+              size={isMobile ? 'sm' : 'default'}
+            >
+              <Plus className={`mr-2 ${isMobile ? 'h-3 w-3' : 'h-4 w-4'}`} />
+              Adicionar PAEE
+            </Button>
+          </RoleBasedAccess>
         </div>
 
         <div className="flex flex-col sm:flex-row gap-4">
@@ -207,34 +210,40 @@ const PEIs: React.FC = () => {
                         >
                           <Eye className="h-4 w-4" />
                         </Button>
-                        <Button 
-                          variant="outline" 
-                          size="icon"
-                          onClick={() => handleEdit(paee)}
-                          title="Editar PAEE"
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button 
-                          variant="outline" 
-                          size="icon"
-                          onClick={() => handleToggleStatus(paee)}
-                          title={paee.status === 'Inativo' ? 'Ativar PAEE' : 'Desativar PAEE'}
-                        >
-                          {paee.status === 'Inativo' ? (
-                            <Check className="h-4 w-4 text-green-600" />
-                          ) : (
-                            <Ban className="h-4 w-4 text-orange-600" />
-                          )}
-                        </Button>
-                        <Button 
-                          variant="outline" 
-                          size="icon"
-                          onClick={() => handleDeleteClick(paee)}
-                          title="Excluir PAEE"
-                        >
-                          <Trash className="h-4 w-4 text-destructive" />
-                        </Button>
+                        <RoleBasedAccess allowedActions={['edit']} fallback={null}>
+                          <Button 
+                            variant="outline" 
+                            size="icon"
+                            onClick={() => handleEdit(paee)}
+                            title="Editar PAEE"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                        </RoleBasedAccess>
+                        <RoleBasedAccess allowedActions={['edit']} fallback={null}>
+                          <Button 
+                            variant="outline" 
+                            size="icon"
+                            onClick={() => handleToggleStatus(paee)}
+                            title={paee.status === 'Inativo' ? 'Ativar PAEE' : 'Desativar PAEE'}
+                          >
+                            {paee.status === 'Inativo' ? (
+                              <Check className="h-4 w-4 text-green-600" />
+                            ) : (
+                              <Ban className="h-4 w-4 text-orange-600" />
+                            )}
+                          </Button>
+                        </RoleBasedAccess>
+                        <RoleBasedAccess allowedActions={['delete']} fallback={null}>
+                          <Button 
+                            variant="outline" 
+                            size="icon"
+                            onClick={() => handleDeleteClick(paee)}
+                            title="Excluir PAEE"
+                          >
+                            <Trash className="h-4 w-4 text-destructive" />
+                          </Button>
+                        </RoleBasedAccess>
                       </div>
                     </TableCell>
                   </TableRow>

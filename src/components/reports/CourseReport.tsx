@@ -6,6 +6,7 @@ import { GraduationCap, Download } from 'lucide-react';
 import { useCourses } from '@/hooks/useCourses';
 import { useReports } from '@/hooks/useReports';
 import { useToast } from '@/hooks/use-toast';
+import { generateCoursePDF } from '@/utils/pdfExport';
 
 export function CourseReport() {
   const [selectedCourseId, setSelectedCourseId] = useState<string>('');
@@ -26,9 +27,10 @@ export function CourseReport() {
     const data = await fetchCourseReport(selectedCourseId);
     if (data) {
       console.log('Relatório do curso:', data);
+      generateCoursePDF(data);
       toast({
-        title: "Relatório gerado",
-        description: "Dados do curso carregados com sucesso."
+        title: "PDF gerado com sucesso!",
+        description: "O relatório do curso foi baixado."
       });
     }
   };

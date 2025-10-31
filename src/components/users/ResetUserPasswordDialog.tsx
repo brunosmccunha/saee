@@ -60,13 +60,14 @@ export const ResetUserPasswordDialog: React.FC<ResetUserPasswordDialogProps> = (
     if (success) {
       setTempPassword(generatedPassword);
       setShowPassword(true);
-      // Não fecha o dialog, apenas troca de conteúdo
+      // NÃO chamar onOpenChange(false) aqui para manter o dialog aberto
     }
   };
 
   const handleClose = () => {
     setShowPassword(false);
     setTempPassword('');
+    setIsResetting(false);
     onOpenChange(false);
   };
 

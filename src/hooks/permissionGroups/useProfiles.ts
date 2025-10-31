@@ -20,7 +20,10 @@ export const useProfiles = (): UseProfilesReturn => {
       console.log('Buscando perfis para o grupo:', groupId);
       const { data: profilesData, error } = await supabase
         .from('profiles')
-        .select('*')
+        .select(`
+          *,
+          users:user_profiles(count)
+        `)
         .eq('group_id', groupId)
         .order('name');
 
@@ -29,8 +32,18 @@ export const useProfiles = (): UseProfilesReturn => {
         throw error;
       }
       
-      console.log('Perfis encontrados:', profilesData);
-      setProfiles(profilesData || []);
+      // Mapear contagem de usuários sem adicionar campo users ao tipo Profile
+      const profilesWithCount = (profilesData || []).map(profile => {
+        const userCount = profile.users?.[0]?.count || 0;
+        const { users, ...profileWithoutUsers } = profile;
+        return {
+          ...profileWithoutUsers,
+          userCount
+        } as Profile & { userCount: number };
+      });
+      
+      console.log('Perfis encontrados:', profilesWithCount);
+      setProfiles(profilesWithCount as Profile[]);
       setSelectedProfile(null);
     } catch (error: any) {
       toast({

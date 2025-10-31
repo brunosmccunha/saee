@@ -672,3 +672,82 @@ export const exportRAIToPDF = async (raiData: any) => {
   
   doc.save(`RAI_${raiData.pea?.pei_discipline?.discipline?.name || 'documento'}_${Date.now()}.pdf`);
 };
+
+export const generateCoursePDF = (courseData: any) => {
+  const doc = new jsPDF();
+  
+  // Header
+  doc.setFontSize(18);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Relatório do Curso', 14, 20);
+  
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  doc.text(`Data de geração: ${new Date().toLocaleDateString('pt-BR')}`, 14, 28);
+  
+  let yPos = 38;
+  
+  // Course info
+  doc.setFontSize(14);
+  doc.setFont('helvetica', 'bold');
+  doc.text(`Curso: ${courseData.name}`, 14, yPos);
+  yPos += 8;
+  
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  
+  if (courseData.nivel) {
+    doc.text(`Nível: ${courseData.nivel}`, 14, yPos);
+    yPos += 6;
+  }
+  
+  if (courseData.formacao) {
+    doc.text(`Formação: ${courseData.formacao}`, 14, yPos);
+    yPos += 6;
+  }
+  
+  yPos += 6;
+  
+  // Prepare table data - students grouped by period
+  const tableData: any[] = [];
+  
+  if (courseData.course_periods && courseData.course_periods.length > 0) {
+    courseData.course_periods.forEach((period: any) => {
+      if (period.peis && period.peis.length > 0) {
+        period.peis.forEach((pei: any) => {
+          const studentName = pei.paee?.student?.name || 'N/A';
+          const studentIdentifier = pei.paee?.student?.identifier || 'N/A';
+          const periodLabel = `${period.period_number}º ${period.period_type === 'year' ? 'Ano' : 'Período'}`;
+          const status = pei.status || 'N/A';
+          
+          tableData.push([studentName, studentIdentifier, periodLabel, status]);
+        });
+      }
+    });
+  }
+  
+  if (tableData.length > 0) {
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Estudantes PAEE matriculados', 14, yPos);
+    yPos += 8;
+    
+    autoTable(doc, {
+      startY: yPos,
+      head: [['Estudante', 'Matrícula', 'Período', 'Status PEI']],
+      body: tableData,
+      styles: { fontSize: 9 },
+      headStyles: { fillColor: [15, 130, 69] },
+      alternateRowStyles: { fillColor: [245, 245, 245] },
+      margin: { top: 10 }
+    });
+  } else {
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    doc.text('Nenhum estudante PAEE encontrado neste curso.', 14, yPos);
+  }
+  
+  // Save
+  const fileName = `relatorio-curso-${courseData.name.replace(/\s+/g, '-').toLowerCase()}-${Date.now()}.pdf`;
+  doc.save(fileName);
+};

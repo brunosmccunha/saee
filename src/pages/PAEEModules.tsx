@@ -20,6 +20,7 @@ import { Module5Form } from '@/components/peis/modules/paee/Module5Form';
 import { Module6Form } from '@/components/peis/modules/paee/Module6Form';
 import { supabase } from '@/integrations/supabase/client';
 import { StickyModuleHeader } from '@/components/peis/modules/StickyModuleHeader';
+import { RoleBasedAccess } from '@/components/auth/RoleBasedAccess';
 
 const getModuleTitle = (moduleNumber: number): string => {
   const titles: { [key: number]: string } = {
@@ -234,11 +235,15 @@ const PAEEModules: React.FC = () => {
     
     switch (currentModule) {
       case 1:
-        return <Module1Form 
-          data={moduleData} 
-          onSave={(data) => saveModule(currentModule, data)}
-          paeeId={paee_id!}
-        />;
+        return (
+          <RoleBasedAccess allowedActions={['edit']}>
+            <Module1Form 
+              data={moduleData} 
+              onSave={(data) => saveModule(currentModule, data)}
+              paeeId={paee_id!}
+            />
+          </RoleBasedAccess>
+        );
       case 2:
         return <Module2Form 
           data={moduleData} 
@@ -246,26 +251,42 @@ const PAEEModules: React.FC = () => {
           paeeId={paee_id!}
         />;
       case 3:
-        return <Module3Form 
-          data={moduleData} 
-          onSave={(data) => saveModule(currentModule, data)}
-          paeeId={paee_id!}
-        />;
+        return (
+          <RoleBasedAccess allowedActions={['edit']}>
+            <Module3Form 
+              data={moduleData} 
+              onSave={(data) => saveModule(currentModule, data)}
+              paeeId={paee_id!}
+            />
+          </RoleBasedAccess>
+        );
       case 4:
-        return <Module4Form 
-          data={moduleData} 
-          onSave={(data) => saveModule(currentModule, data)}
-        />;
+        return (
+          <RoleBasedAccess allowedActions={['edit']}>
+            <Module4Form 
+              data={moduleData} 
+              onSave={(data) => saveModule(currentModule, data)}
+            />
+          </RoleBasedAccess>
+        );
       case 5:
-        return <Module5Form 
-          data={moduleData} 
-          onSave={(data) => saveModule(currentModule, data)}
-        />;
+        return (
+          <RoleBasedAccess allowedActions={['edit']}>
+            <Module5Form 
+              data={moduleData} 
+              onSave={(data) => saveModule(currentModule, data)}
+            />
+          </RoleBasedAccess>
+        );
       case 6:
-        return <Module6Form 
-          data={moduleData} 
-          onSave={(data) => saveModule(currentModule, data)}
-        />;
+        return (
+          <RoleBasedAccess allowedActions={['edit']}>
+            <Module6Form 
+              data={moduleData} 
+              onSave={(data) => saveModule(currentModule, data)}
+            />
+          </RoleBasedAccess>
+        );
       default:
         return <div>Módulo não encontrado</div>;
     }
