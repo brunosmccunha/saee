@@ -533,6 +533,9 @@ export const DistributeTeachersByCourseDialog: React.FC<Props> = ({
                                 onSelectionChange={(ids) =>
                                   handleTeachersChange(assignment.disciplineId, assignment.turno, ids)
                                 }
+                                existingTeacherIds={assignment.existingTeachers.map(et => 
+                                  teachers.find(t => t.name === et.name)?.id
+                                ).filter(Boolean) as string[]}
                               />
                             </div>
                           </div>
@@ -589,12 +592,14 @@ interface TeacherMultiSelectProps {
   teachers: Teacher[];
   selectedTeacherIds: string[];
   onSelectionChange: (ids: string[]) => void;
+  existingTeacherIds?: string[];
 }
 
 const TeacherMultiSelect: React.FC<TeacherMultiSelectProps> = ({
   teachers,
   selectedTeacherIds,
-  onSelectionChange
+  onSelectionChange,
+  existingTeacherIds = []
 }) => {
   const [open, setOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -612,13 +617,17 @@ const TeacherMultiSelect: React.FC<TeacherMultiSelectProps> = ({
   };
 
   const filteredTeachers = teachers.filter(t => 
-    t.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    t.identifier.toLowerCase().includes(searchTerm.toLowerCase())
+    !existingTeacherIds.includes(t.id) &&
+    (t.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    t.identifier.toLowerCase().includes(searchTerm.toLowerCase()))
   );
 
   return (
     <div className="space-y-2">
-      <Popover open={open} onOpenChange={setOpen}>
+      <Popover open={open} onOpenChange={(newOpen) => {
+        setOpen(newOpen);
+        if (!newOpen) setSearchTerm('');
+      }}>
         <PopoverTrigger asChild>
           <Button variant="outline" className="w-full justify-between">
             {selectedTeacherIds.length > 0 
@@ -628,14 +637,18 @@ const TeacherMultiSelect: React.FC<TeacherMultiSelectProps> = ({
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-80 p-0" align="start">
-          <Command>
+          <Command shouldFilter={false}>
             <CommandInput 
               placeholder="Buscar por nome ou matrícula..." 
               value={searchTerm}
               onValueChange={setSearchTerm}
             />
             <CommandList>
-              <CommandEmpty>Nenhum docente encontrado</CommandEmpty>
+              <CommandEmpty>
+                {searchTerm 
+                  ? "Nenhum docente encontrado com esse termo" 
+                  : "Todos os docentes já foram adicionados"}
+              </CommandEmpty>
               <CommandGroup>
                 {filteredTeachers.map(teacher => (
                   <CommandItem 
