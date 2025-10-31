@@ -252,7 +252,7 @@ export const CourseHierarchyDialog: React.FC<CourseHierarchyDialogProps> = ({
         disciplineData={disciplineToDelete ? {
           id: disciplineToDelete.discipline.id,
           name: disciplineToDelete.discipline.name,
-          canDelete: true
+          periodId: disciplineToDelete.periodId
         } : null}
       />
 

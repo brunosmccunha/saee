@@ -121,6 +121,8 @@ export const useCourseDisciplines = () => {
             period_type,
             active,
             disciplines:course_disciplines(
+              id,
+              active,
               discipline:disciplines(
                 id,
                 name,
@@ -206,6 +208,36 @@ export const useCourseDisciplines = () => {
     };
   };
 
+  // Alternar status de disciplina em um período
+  const toggleDisciplineInPeriod = async (
+    courseDisciplineId: string, 
+    active: boolean
+  ): Promise<boolean> => {
+    try {
+      const { error } = await supabase
+        .from('course_disciplines')
+        .update({ active })
+        .eq('id', courseDisciplineId);
+
+      if (error) throw error;
+
+      toast({
+        title: active ? "Disciplina ativada" : "Disciplina desativada",
+        description: `A disciplina foi ${active ? 'ativada' : 'desativada'} neste período.`
+      });
+
+      return true;
+    } catch (error: any) {
+      console.error('Erro ao atualizar status da disciplina:', error);
+      toast({
+        variant: "destructive",
+        title: "Erro ao atualizar status",
+        description: error.message || "Não foi possível atualizar o status da disciplina."
+      });
+      return false;
+    }
+  };
+
   return {
     loading,
     getCourseDisciplines,
@@ -213,5 +245,6 @@ export const useCourseDisciplines = () => {
     getDisciplineCourses,
     getFullCourseHierarchy,
     calculateStatsFromHierarchy,
+    toggleDisciplineInPeriod,
   };
 };

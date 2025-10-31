@@ -95,7 +95,7 @@ const Courses: React.FC = () => {
   const [pendingTeacher, setPendingTeacher] = useState<{ teacherId: string; role: string; disciplineId: string } | null>(null);
   const [availableTurnos, setAvailableTurnos] = useState<string[]>([]);
 
-  const { getFullCourseHierarchy, calculateStatsFromHierarchy } = useCourseDisciplines();
+  const { getFullCourseHierarchy, calculateStatsFromHierarchy, toggleDisciplineInPeriod } = useCourseDisciplines();
 
   const filteredAndSortedCourses = useMemo(() => {
     let filtered = courses.filter(course => {
@@ -229,12 +229,15 @@ const Courses: React.FC = () => {
     return hierarchy.periods.map((period: any) => {
       const courseTurnos = selectedCourse?.turnos || [];
       
-      // Agrupar disciplinas únicas (sem duplicação por turno)
+      // Agrupar disciplinas únicas (sem duplicação por turno), filtrando apenas ativas
       const uniqueDisciplines = new Map();
       period.disciplines?.forEach((cd: any) => {
-        if (!uniqueDisciplines.has(cd.discipline.id)) {
+        // Filtrar disciplinas inativas no período
+        if (cd.active !== false && !uniqueDisciplines.has(cd.discipline.id)) {
           uniqueDisciplines.set(cd.discipline.id, {
             ...cd.discipline,
+            courseDisciplineId: cd.id, // ID da relação course_disciplines
+            courseDisciplineActive: cd.active, // Status no período
             teachers: cd.discipline.teachers || []
           });
         }
@@ -332,10 +335,27 @@ const Courses: React.FC = () => {
           children: shiftNodes,
           actions: [
             {
+              type: 'toggle',
+              label: discipline.courseDisciplineActive ? 'Desativar' : 'Ativar',
+              onClick: async () => {
+                const success = await toggleDisciplineInPeriod(
+                  discipline.courseDisciplineId,
+                  !discipline.courseDisciplineActive
+                );
+                if (success && selectedCourse) {
+                  await loadCourseHierarchy(selectedCourse.id);
+                }
+              }
+            },
+            {
               type: 'delete',
               label: 'Remover disciplina',
               onClick: () => {
-                setDisciplineToDelete({ discipline, periodId: period.id });
+                setDisciplineToDelete({ 
+                  discipline, 
+                  periodId: period.id,
+                  courseDisciplineId: discipline.courseDisciplineId 
+                });
                 setShowDeleteDiscipline(true);
               }
             }

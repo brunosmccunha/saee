@@ -52,18 +52,21 @@ export type Database = {
       }
       course_disciplines: {
         Row: {
+          active: boolean
           course_period_id: string | null
           created_at: string
           discipline_id: string
           id: string
         }
         Insert: {
+          active?: boolean
           course_period_id?: string | null
           created_at?: string
           discipline_id: string
           id?: string
         }
         Update: {
+          active?: boolean
           course_period_id?: string | null
           created_at?: string
           discipline_id?: string

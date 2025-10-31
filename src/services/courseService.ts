@@ -224,7 +224,49 @@ export const deleteCoursePeriod = async (id: string) => {
     return { success: true, error: null };
   } catch (error: any) {
     console.error('Erro ao excluir período:', error);
+  return { success: false, error };
+  }
+};
+
+// Alternar status de disciplina em um período específico
+export const toggleCourseDisciplineStatus = async (
+  courseDisciplineId: string, 
+  active: boolean
+): Promise<{ success: boolean; error: any | null }> => {
+  try {
+    const { error } = await supabase
+      .from('course_disciplines')
+      .update({ active })
+      .eq('id', courseDisciplineId);
+
+    if (error) throw error;
+    return { success: true, error: null };
+  } catch (error: any) {
+    console.error('Erro ao atualizar status da disciplina no período:', error);
     return { success: false, error };
+  }
+};
+
+// Verificar se disciplina pode ser removida (vs apenas desativada)
+export const canRemoveCourseDiscipline = async (disciplineId: string, periodId: string) => {
+  try {
+    // Verificar se há PEI_disciplines vinculados a esta disciplina
+    const { data: peiDisciplines, error: peiError } = await supabase
+      .from('pei_disciplines')
+      .select('id')
+      .eq('discipline_id', disciplineId)
+      .limit(1);
+
+    if (peiError) throw peiError;
+
+    return {
+      canRemove: !peiDisciplines || peiDisciplines.length === 0,
+      hasHistory: peiDisciplines && peiDisciplines.length > 0,
+      error: null
+    };
+  } catch (error: any) {
+    console.error('Erro ao verificar vínculos da disciplina:', error);
+    return { canRemove: false, hasHistory: false, error };
   }
 };
 
