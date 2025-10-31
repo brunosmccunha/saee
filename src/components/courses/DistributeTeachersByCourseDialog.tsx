@@ -152,7 +152,7 @@ export const DistributeTeachersByCourseDialog: React.FC<Props> = ({
   useEffect(() => {
     if (selectedPeriod && selectedTurnos.length > 0) {
       fetchDisciplines();
-    } else {
+    } else if (!selectedPeriod) {
       setAssignments([]);
       setSelectedAssignments(new Set());
     }
@@ -198,17 +198,34 @@ export const DistributeTeachersByCourseDialog: React.FC<Props> = ({
             role: b.role
           }));
 
+        // Preservar teacherIds anteriores se existirem
+        const previousAssignment = assignments.find(
+          a => a.disciplineId === cd.disciplines.id && a.turno === turno
+        );
+
         assignmentsList.push({
           disciplineId: cd.disciplines.id,
           disciplineName: cd.disciplines.name,
           turno,
-          teacherIds: [],
+          teacherIds: previousAssignment?.teacherIds || [],
           existingTeachers: existingForDisciplineTurno
         });
       }
     }
 
     setAssignments(assignmentsList);
+    
+    // Preservar selectedAssignments para disciplinas que ainda existem
+    setSelectedAssignments(prev => {
+      const newSet = new Set<string>();
+      assignmentsList.forEach(a => {
+        const key = `${a.disciplineId}-${a.turno}`;
+        if (prev.has(key) || a.teacherIds.length > 0) {
+          newSet.add(key);
+        }
+      });
+      return newSet;
+    });
   };
 
   const handleTeachersChange = (disciplineId: string, turno: string, teacherIds: string[]) => {
