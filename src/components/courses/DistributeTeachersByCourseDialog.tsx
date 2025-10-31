@@ -387,20 +387,53 @@ export const DistributeTeachersByCourseDialog: React.FC<Props> = ({
             
             <div>
               <Label>Curso *</Label>
-              <Select value={selectedCourse} onValueChange={setSelectedCourse}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecione o curso" />
-                </SelectTrigger>
-                <SelectContent>
-                  {courses.map(course => (
-                    <SelectItem key={course.id} value={course.id}>
-                      {course.name}
-                      {course.nivel && ` - ${course.nivel}`}
-                      {course.formacao && ` - ${course.formacao}`}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    className="w-full justify-between"
+                  >
+                    {selectedCourse
+                      ? courses.find((c) => c.id === selectedCourse)?.name
+                      : "Selecione o curso..."}
+                    <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-full p-0" align="start">
+                  <Command>
+                    <CommandInput placeholder="Buscar curso..." />
+                    <CommandList>
+                      <CommandEmpty>Nenhum curso encontrado.</CommandEmpty>
+                      <CommandGroup>
+                        {courses.map((course) => (
+                          <CommandItem
+                            key={course.id}
+                            value={course.name}
+                            onSelect={() => {
+                              setSelectedCourse(course.id);
+                            }}
+                          >
+                            <div className="flex items-center gap-2">
+                              <span>{course.name}</span>
+                              {course.nivel && (
+                                <Badge variant="outline">
+                                  {course.nivel}
+                                </Badge>
+                              )}
+                              {course.formacao && (
+                                <Badge variant="secondary">
+                                  {course.formacao}
+                                </Badge>
+                              )}
+                            </div>
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
             </div>
 
             {selectedCourse && (
