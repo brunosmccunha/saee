@@ -76,6 +76,7 @@ export const DistributeTeachersByCourseDialog: React.FC<Props> = ({
   const [selectedAssignments, setSelectedAssignments] = useState<Set<string>>(new Set());
 
   const [saving, setSaving] = useState(false);
+  const [coursePopoverOpen, setCoursePopoverOpen] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -334,6 +335,7 @@ export const DistributeTeachersByCourseDialog: React.FC<Props> = ({
     setSelectedTurnos([]);
     setAssignments([]);
     setSelectedAssignments(new Set());
+    setCoursePopoverOpen(false);
   };
 
   const getSelectedCount = () => {
@@ -387,7 +389,7 @@ export const DistributeTeachersByCourseDialog: React.FC<Props> = ({
             
             <div>
               <Label>Curso *</Label>
-              <Popover>
+              <Popover open={coursePopoverOpen} onOpenChange={setCoursePopoverOpen}>
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
@@ -412,6 +414,7 @@ export const DistributeTeachersByCourseDialog: React.FC<Props> = ({
                             value={course.name}
                             onSelect={() => {
                               setSelectedCourse(course.id);
+                              setCoursePopoverOpen(false);
                             }}
                           >
                             <div className="flex items-center gap-2">
