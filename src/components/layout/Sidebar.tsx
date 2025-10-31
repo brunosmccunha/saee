@@ -143,17 +143,6 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
         collapsed ? "w-16" : "w-64"
       )}
     >
-      <div className="flex items-center justify-end p-2 border-b">
-        <Button 
-          variant="ghost" 
-          size="icon" 
-          onClick={onToggle}
-          className="h-8 w-8"
-        >
-          {collapsed ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
-        </Button>
-      </div>
-      
       <div className="flex flex-col flex-1 overflow-y-auto">
         <nav className="flex-1 px-2 py-3 md:py-4">
           <ul className="space-y-1">
@@ -179,6 +168,17 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
             ))}
           </ul>
         </nav>
+      </div>
+
+      <div className="mt-auto p-2 border-t">
+        <Button 
+          variant="ghost" 
+          size="icon" 
+          onClick={onToggle}
+          className={cn("h-8 w-8", collapsed ? "mx-auto" : "ml-auto")}
+        >
+          {collapsed ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
+        </Button>
       </div>
     </aside>
   );
