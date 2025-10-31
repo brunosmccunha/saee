@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import MainLayout from '@/components/layout/MainLayout';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -30,24 +30,27 @@ const Demands: React.FC = () => {
     return `${dias} dia${dias === 1 ? '' : 's'} restante${dias === 1 ? '' : 's'}`;
   };
 
-  const filteredAlerts = alerts.filter(alert => {
-    if (!searchTerm) return true;
+  // Usar useMemo para otimizar filtragem
+  const filteredAlerts = useMemo(() => {
+    if (!searchTerm) return alerts;
     const search = searchTerm.toLowerCase();
-    return (
+    return alerts.filter(alert => 
       alert.estudante?.name?.toLowerCase().includes(search) ||
       alert.curso?.toLowerCase().includes(search) ||
       alert.responsavel?.name?.toLowerCase().includes(search)
     );
-  });
+  }, [alerts, searchTerm]);
 
-  const filterByTipo = (tipo?: string) => {
-    if (!tipo) return filteredAlerts;
-    return filteredAlerts.filter(a => a.tipo === tipo);
-  };
+  const filterByTipo = useMemo(() => ({
+    PEI: filteredAlerts.filter(a => a.tipo === 'PEI'),
+    PEA: filteredAlerts.filter(a => a.tipo === 'PEA'),
+    RAI: filteredAlerts.filter(a => a.tipo === 'RAI'),
+  }), [filteredAlerts]);
 
-  const filterVencidos = () => {
-    return filteredAlerts.filter(a => a.dias_ate_vencimento < 0);
-  };
+  const vencidosAlerts = useMemo(() => 
+    filteredAlerts.filter(a => a.dias_ate_vencimento < 0),
+    [filteredAlerts]
+  );
 
   const handleGoToDocument = (alert: any) => {
     if (alert.tipo === 'PEI') {
@@ -121,19 +124,19 @@ const Demands: React.FC = () => {
             </TabsTrigger>
             <TabsTrigger value="pei">
               PEIs
-              <Badge variant="outline" className="ml-2">{filterByTipo('PEI').length}</Badge>
+              <Badge variant="outline" className="ml-2">{filterByTipo.PEI.length}</Badge>
             </TabsTrigger>
             <TabsTrigger value="pea">
               PEAs
-              <Badge variant="outline" className="ml-2">{filterByTipo('PEA').length}</Badge>
+              <Badge variant="outline" className="ml-2">{filterByTipo.PEA.length}</Badge>
             </TabsTrigger>
             <TabsTrigger value="rai">
               RAIs
-              <Badge variant="outline" className="ml-2">{filterByTipo('RAI').length}</Badge>
+              <Badge variant="outline" className="ml-2">{filterByTipo.RAI.length}</Badge>
             </TabsTrigger>
             <TabsTrigger value="vencidos">
               Vencidos
-              <Badge variant="destructive" className="ml-2">{filterVencidos().length}</Badge>
+              <Badge variant="destructive" className="ml-2">{vencidosAlerts.length}</Badge>
             </TabsTrigger>
           </TabsList>
 
@@ -194,7 +197,7 @@ const Demands: React.FC = () => {
           </TabsContent>
 
           <TabsContent value="pei" className="space-y-4">
-            {filterByTipo('PEI').map(alert => (
+            {filterByTipo.PEI.map(alert => (
               <Card key={alert.id}>
                 <CardHeader>
                   <div className="flex items-center justify-between">
@@ -237,7 +240,7 @@ const Demands: React.FC = () => {
           </TabsContent>
 
           <TabsContent value="pea" className="space-y-4">
-            {filterByTipo('PEA').map(alert => (
+            {filterByTipo.PEA.map(alert => (
               <Card key={alert.id}>
                 <CardHeader>
                   <div className="flex items-center justify-between">
@@ -280,7 +283,7 @@ const Demands: React.FC = () => {
           </TabsContent>
 
           <TabsContent value="rai" className="space-y-4">
-            {filterByTipo('RAI').map(alert => (
+            {filterByTipo.RAI.map(alert => (
               <Card key={alert.id}>
                 <CardHeader>
                   <div className="flex items-center justify-between">
@@ -323,7 +326,7 @@ const Demands: React.FC = () => {
           </TabsContent>
 
           <TabsContent value="vencidos" className="space-y-4">
-            {filterVencidos().map(alert => (
+            {vencidosAlerts.map(alert => (
               <Card key={alert.id} className="border-destructive">
                 <CardHeader>
                   <div className="flex items-center justify-between">

@@ -338,7 +338,16 @@ export const BulkAddDisciplinesToCourseDialog: React.FC<Props> = ({
 
               {/* ETAPA 2: Formulário Inline de Disciplina */}
               <div className="space-y-4">
-                <h3 className="font-semibold">2. Adicionar Disciplinas</h3>
+                <div className="flex items-center justify-between">
+                  <h3 className="font-semibold">2. Adicionar Disciplinas</h3>
+                  <Input
+                    placeholder="Buscar disciplinas..."
+                    className="max-w-xs"
+                    onChange={(e) => {
+                      // Busca filtrada (placeholder para lógica futura de busca em lista existente)
+                    }}
+                  />
+                </div>
                 
                 <div className="border rounded-lg p-4 space-y-3 bg-muted/50">
                   <div className="grid grid-cols-2 gap-3">

@@ -81,25 +81,48 @@ export const useReports = () => {
     try {
       setLoading(true);
       
+      // Buscar o curso
       const { data: courseData, error: courseError } = await supabase
         .from('courses')
-        .select(`
-          *,
-          course_periods(
-            *,
-            peis:peis(
-              *,
-              paee:paees(
-                student:users!paees_student_id_fkey(id, name, identifier)
-              )
-            )
-          )
-        `)
+        .select('*')
         .eq('id', courseId)
         .single();
       
       if (courseError) throw courseError;
-      return courseData;
+
+      // Buscar períodos do curso
+      const { data: periodsData, error: periodsError } = await supabase
+        .from('course_periods')
+        .select('*')
+        .eq('course_id', courseId);
+      
+      if (periodsError) throw periodsError;
+
+      // Buscar PEIs de cada período
+      const periodIds = (periodsData || []).map(p => p.id);
+      const { data: peisData, error: peisError } = await supabase
+        .from('peis')
+        .select(`
+          *,
+          course_period_id,
+          paee:paees(
+            student:users!paees_student_id_fkey(id, name, identifier)
+          )
+        `)
+        .in('course_period_id', periodIds);
+      
+      if (peisError) throw peisError;
+
+      // Combinar dados
+      const result = {
+        ...courseData,
+        course_periods: (periodsData || []).map(period => ({
+          ...period,
+          peis: (peisData || []).filter(pei => pei.course_period_id === period.id)
+        }))
+      };
+      
+      return result;
     } catch (error: any) {
       toast({
         variant: "destructive",

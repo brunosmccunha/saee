@@ -55,12 +55,13 @@ export const ResetUserPasswordDialog: React.FC<ResetUserPasswordDialogProps> = (
     const generatedPassword = generateTemporaryPassword();
 
     const success = await onReset(user.id, generatedPassword);
+    setIsResetting(false);
 
     if (success) {
       setTempPassword(generatedPassword);
       setShowPassword(true);
+      // Não fecha o dialog, apenas troca de conteúdo
     }
-    setIsResetting(false);
   };
 
   const handleClose = () => {

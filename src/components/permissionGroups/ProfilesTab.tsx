@@ -154,11 +154,16 @@ const ProfilesTab: React.FC<ProfilesTabProps> = ({
                     )}
                     <h3 className="font-medium text-base">{profile.name}</h3>
                   </div>
-                  {profile.is_system_profile && (
-                    <Badge variant="secondary" className="text-xs">
-                      Sistema
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className="text-xs">
+                      {profile.users?.length || 0} {profile.users?.length === 1 ? 'usuário' : 'usuários'}
                     </Badge>
-                  )}
+                    {profile.is_system_profile && (
+                      <Badge variant="secondary" className="text-xs">
+                        Sistema
+                      </Badge>
+                    )}
+                  </div>
                 </div>
                 
                 {!isMultiSelectMode && (

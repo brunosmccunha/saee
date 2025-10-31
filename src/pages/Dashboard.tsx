@@ -5,6 +5,7 @@ import RecentActivity from '@/components/dashboard/RecentActivity';
 import MainLayout from '@/components/layout/MainLayout';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { DeadlineAlertsCard } from '@/components/dashboard/DeadlineAlertsCard';
+import { AuthorizationAlertCard } from '@/components/dashboard/AuthorizationAlertCard';
 
 const Dashboard: React.FC = () => {
   const isMobile = useIsMobile();
@@ -18,6 +19,8 @@ const Dashboard: React.FC = () => {
           Bem-vindo(a) ao Sistema para Atendimento Educacional Especializado.
         </p>
         </div>
+        
+        <AuthorizationAlertCard />
         
         <DashboardCards />
 
