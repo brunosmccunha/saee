@@ -45,7 +45,11 @@ const ProfilesAndUsers: React.FC<ProfilesAndUsersProps> = ({
 
   // Reset to profiles tab when group changes
   React.useEffect(() => {
-    setActiveTab("profiles");
+    // Só reseta para aba de perfis se não houver perfil selecionado
+    // Se selectedProfile existe, mantém na aba de usuários
+    if (!selectedProfile) {
+      setActiveTab("profiles");
+    }
   }, [selectedGroup?.id]);
 
   // Handle viewing users - switch to users tab

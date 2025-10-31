@@ -78,12 +78,12 @@ const PAEEPEIs: React.FC = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {peis.map(pei => (
-            <Card key={pei.id} className="hover:shadow-md transition-shadow flex flex-col">
+            <Card key={pei.id} className="hover:shadow-md transition-shadow flex flex-col overflow-hidden">
               <CardHeader className="pb-3">
                 <div className="flex items-start justify-between gap-2 mb-2">
                   <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-base truncate">{pei.course?.name}</p>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="font-semibold text-base line-clamp-2">{pei.course?.name}</p>
+                    <p className="text-sm text-muted-foreground truncate">
                       {pei.turno} · {pei.school_semester}
                     </p>
                   </div>
@@ -102,7 +102,7 @@ const PAEEPEIs: React.FC = () => {
               <CardContent className="flex-1 flex flex-col justify-between space-y-3">
                 <div className="text-sm">
                   <p className="text-muted-foreground text-xs">Coordenador</p>
-                  <p className="font-medium">{pei.coordinator?.name || 'Não atribuído'}</p>
+                  <p className="font-medium truncate">{pei.coordinator?.name || 'Não atribuído'}</p>
                 </div>
 
                 <div className="flex gap-2">

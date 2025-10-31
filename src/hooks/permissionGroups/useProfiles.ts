@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Profile } from '@/types/permissionGroups';
 import { UseProfilesReturn } from '@/types/permissionGroupsHelpers';
 import { usePermissions } from './usePermissions';
+import { DEFAULT_PERMISSIONS } from '@/constants/defaultPermissions';
 
 export const useProfiles = (): UseProfilesReturn => {
   const [profiles, setProfiles] = useState<Profile[]>([]);
@@ -77,6 +78,28 @@ export const useProfiles = (): UseProfilesReturn => {
     }
   };
 
+  // Apply default permissions based on profile name
+  const applyDefaultPermissions = async (profileId: string, profileName: string) => {
+    const defaultPerms = DEFAULT_PERMISSIONS[profileName] || [];
+    
+    if (defaultPerms.length > 0) {
+      const permissionsToInsert = defaultPerms.map(perm => ({
+        profile_id: profileId,
+        permission: perm
+      }));
+      
+      const { error } = await supabase
+        .from('permissions')
+        .insert(permissionsToInsert);
+      
+      if (error) {
+        console.error('Erro ao aplicar permissões padrão:', error);
+      } else {
+        console.log(`Aplicadas ${defaultPerms.length} permissões padrão ao perfil ${profileName}`);
+      }
+    }
+  };
+
   // Create a new profile
   const createProfile = async (name: string, groupId: string, profileType: 'student' | 'staff') => {
     try {
@@ -92,9 +115,15 @@ export const useProfiles = (): UseProfilesReturn => {
       }
       
       console.log('Perfil criado:', data);
+      
+      // Aplicar permissões padrão
+      if (data?.[0]) {
+        await applyDefaultPermissions(data[0].id, name);
+      }
+      
       toast({
         title: "Perfil criado",
-        description: `Perfil ${name} criado com sucesso`,
+        description: `Perfil ${name} criado com sucesso com permissões padrão`,
       });
       
       await fetchProfiles(groupId);

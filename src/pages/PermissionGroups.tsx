@@ -67,8 +67,11 @@ const PermissionGroups: React.FC = () => {
 
   const handleSelectGroup = (group: Group) => {
     console.log('Selecionando grupo:', group);
-    setSelectedGroup(group);
-    fetchProfiles(group.id);
+    // Só atualiza se for um grupo diferente
+    if (selectedGroup?.id !== group.id) {
+      setSelectedGroup(group);
+      fetchProfiles(group.id);
+    }
   };
 
   const handleAddGroup = () => {
