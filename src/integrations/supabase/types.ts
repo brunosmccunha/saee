@@ -1327,6 +1327,7 @@ export type Database = {
         Args: { data_inicio: string; periodicidade: string }
         Returns: string
       }
+      can_manage_user: { Args: { target_user_id: string }; Returns: boolean }
       check_password_strength: { Args: { password: string }; Returns: boolean }
       course_has_dependencies: {
         Args: { course_uuid: string }

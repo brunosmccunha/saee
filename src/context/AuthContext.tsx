@@ -176,7 +176,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           });
 
           if (signUpError) {
-            throw new Error('Erro ao criar credenciais de autenticação.');
+            if (signUpError.message.includes('User already registered')) {
+              throw new Error('Usuário já possui credenciais. Verifique se a senha está correta ou solicite uma redefinição.');
+            } else {
+              throw new Error(`Erro ao criar credenciais: ${signUpError.message}`);
+            }
           }
 
           // Tentar login novamente

@@ -44,6 +44,7 @@ export const ResetUserPasswordDialog: React.FC<ResetUserPasswordDialogProps> = (
   const [isResetting, setIsResetting] = useState(false);
   const [tempPassword, setTempPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [successDialogOpen, setSuccessDialogOpen] = useState(false);
   const { toast } = useToast();
 
   const handleReset = async () => {
@@ -60,7 +61,8 @@ export const ResetUserPasswordDialog: React.FC<ResetUserPasswordDialogProps> = (
     if (success) {
       setTempPassword(generatedPassword);
       setShowPassword(true);
-      // NÃO chamar onOpenChange(false) aqui para manter o dialog aberto
+      onOpenChange(false); // Fecha o AlertDialog de confirmação
+      setSuccessDialogOpen(true); // Abre o Dialog de sucesso
     }
   };
 
@@ -68,12 +70,12 @@ export const ResetUserPasswordDialog: React.FC<ResetUserPasswordDialogProps> = (
     setShowPassword(false);
     setTempPassword('');
     setIsResetting(false);
-    onOpenChange(false);
+    setSuccessDialogOpen(false);
   };
 
   if (showPassword) {
     return (
-      <Dialog open={open} onOpenChange={handleClose}>
+      <Dialog open={successDialogOpen} onOpenChange={setSuccessDialogOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>✅ Senha Redefinida com Sucesso</DialogTitle>

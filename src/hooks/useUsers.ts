@@ -392,8 +392,33 @@ export const useUsers = () => {
   // Reset user password
   const resetUserPassword = async (userId: string, tempPassword: string): Promise<boolean> => {
     try {
+      // 1. Verificar permissão (segurança backend)
+      const { data: canManage, error: permError } = await supabase.rpc('can_manage_user', {
+        target_user_id: userId
+      });
+
+      if (permError || !canManage) {
+        toast({
+          variant: "destructive",
+          title: "Acesso negado",
+          description: "Você não tem permissão para redefinir a senha deste usuário."
+        });
+        return false;
+      }
+
+      // 2. Buscar o email do usuário
+      const { data: user } = await supabase
+        .from('users')
+        .select('email')
+        .eq('id', userId)
+        .single();
+
+      if (!user?.email) throw new Error('Usuário não encontrado');
+
+      // 3. Hash da senha
       const hashedPassword = bcrypt.hashSync(tempPassword, 10);
 
+      // 4. Atualizar senha no banco
       const { error } = await supabase
         .from('users')
         .update({

@@ -14,6 +14,7 @@ import { ResetUserPasswordDialog } from '@/components/users/ResetUserPasswordDia
 import { useUsers, User, UsersSorting } from '@/hooks/useUsers';
 import MainLayout from '@/components/layout/MainLayout';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 
 const Users: React.FC = () => {
   const { users, totalCount, totalPages, loading, fetchUsers, createUser, updateUser, deleteUser, resetUserPassword } = useUsers();
@@ -75,7 +76,21 @@ const Users: React.FC = () => {
     }
   };
 
-  const handleResetPassword = (user: User) => {
+  const handleResetPassword = async (user: User) => {
+    // Verificar permissão antes de abrir o dialog
+    const { data: canManage, error } = await supabase.rpc('can_manage_user', {
+      target_user_id: user.id
+    });
+
+    if (error || !canManage) {
+      toast({
+        variant: "destructive",
+        title: "Acesso negado",
+        description: "Você não tem permissão para redefinir a senha deste usuário."
+      });
+      return;
+    }
+
     setSelectedUser(user);
     setShowResetPasswordDialog(true);
   };
