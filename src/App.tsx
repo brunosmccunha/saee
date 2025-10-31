@@ -15,6 +15,7 @@ import PermissionGroups from "./pages/PermissionGroups";
 import Courses from "./pages/Courses";
 import PEIModules from "./pages/PEIModules";
 import PAEEModules from "./pages/PAEEModules";
+import PAEEAuthorization from "./pages/PAEEAuthorization";
 import PEIModulesPage from "./pages/PEIModulesPage";
 import PEAModules from "./pages/PEAModules";
 import RAIModules from "./pages/RAIModules";
@@ -57,6 +58,7 @@ const App = () => (
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
       <Route path="/peis" element={<ProtectedRoute><PEIs /></ProtectedRoute>} />
       <Route path="/paees/:paee_id" element={<ProtectedRoute><PAEEModules /></ProtectedRoute>} />
+      <Route path="/paee-authorization/:paee_id" element={<ProtectedRoute><PAEEAuthorization /></ProtectedRoute>} />
       <Route path="/paees/:paee_id/peis" element={<ProtectedRoute><PAEEPEIs /></ProtectedRoute>} />
       <Route path="/paee-peis/:paee_id" element={<ProtectedRoute><PAEEPEIs /></ProtectedRoute>} />
       <Route path="/peis/:pei_id" element={<ProtectedRoute><PEIModulesPage /></ProtectedRoute>} />

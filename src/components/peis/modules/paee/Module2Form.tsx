@@ -223,7 +223,28 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
         console.error('Erro ao marcar módulo como completo:', moduleError);
       }
 
+      // Atualizar status do PAEE
+      const { error: statusError } = await supabase
+        .from('paees')
+        .update({
+          authorization_status: 'authorized',
+          requires_reauthorization: false,
+          last_authorization_change: new Date().toISOString()
+        })
+        .eq('id', paeeId);
+
+      if (statusError) {
+        console.error('Erro ao atualizar status do PAEE:', statusError);
+      }
+
       onSave(formValues, true);
+
+      // Se estiver na página standalone, redirecionar
+      if (window.location.pathname.includes('/paee-authorization/')) {
+        setTimeout(() => {
+          navigate('/dashboard');
+        }, 2000);
+      }
     }
   };
 
