@@ -25,21 +25,29 @@ export const useUserBonds = (userId: string | null) => {
 
       if (error) throw error;
 
-      // Check if each bond is in use
-      const bondsWithUsageInfo = await Promise.all(
-        (data || []).map(async (bond) => {
-          const { data: isInUse } = await supabase.rpc('bond_is_in_use', {
-            p_user_id: userId,
-            p_bond_type: bond.type,
-            p_bond_identifier: bond.identifier
-          });
-          
-          return {
-            ...bond,
-            is_in_use: isInUse || false
-          } as UserBond;
-        })
-      );
+    // Check if each bond is in use
+    const bondsWithUsageInfo = await Promise.all(
+      (data || []).map(async (bond) => {
+        const { data: isInUse } = await supabase.rpc('bond_is_in_use', {
+          p_user_id: userId,
+          p_bond_type: bond.type,
+          p_bond_identifier: bond.identifier
+        });
+        
+        // DEBUG: Log para rastreamento
+        console.log('[useUserBonds] Bond usage check:', {
+          identifier: bond.identifier,
+          isInUse: isInUse || false,
+          usedInHistory: bond.used_in_history,
+          hasCourse: !!bond.course_id
+        });
+        
+        return {
+          ...bond,
+          is_in_use: isInUse || false
+        } as UserBond;
+      })
+    );
 
       setBonds(bondsWithUsageInfo);
     } catch (error: any) {

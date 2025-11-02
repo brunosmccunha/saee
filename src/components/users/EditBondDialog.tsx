@@ -36,8 +36,8 @@ export const EditBondDialog: React.FC<EditBondDialogProps> = ({
   const [availableTurnos, setAvailableTurnos] = useState<string[]>([]);
   const [loadingCourses, setLoadingCourses] = useState(false);
   
-  // Verificar se pode editar curso (vínculo não usado)
-  const canEditCourse = bond && !bond.is_in_use && !bond.used_in_history;
+  // Verificar se pode editar curso (apenas se nunca foi usado no histórico)
+  const canEditCourse = bond && !bond.used_in_history;
 
   useEffect(() => {
     if (bond) {

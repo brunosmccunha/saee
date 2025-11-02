@@ -23,7 +23,7 @@ interface UserBondsManagerProps {
 }
 
 export const UserBondsManager: React.FC<UserBondsManagerProps> = ({ userId }) => {
-  const { bonds, loading, addBond, updateBond, deactivateBond, removeBond, reactivateBond } = useUserBonds(userId);
+  const { bonds, loading, addBond, updateBond, deactivateBond, removeBond, reactivateBond, fetchBonds } = useUserBonds(userId);
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -80,8 +80,13 @@ export const UserBondsManager: React.FC<UserBondsManagerProps> = ({ userId }) =>
     setIsSubmitting(false);
   };
 
-  const handleEditClick = (bond: UserBond) => {
-    setBondToEdit(bond);
+  const handleEditClick = async (bond: UserBond) => {
+    // Forçar atualização antes de editar
+    await fetchBonds();
+    
+    // Buscar o bond atualizado
+    const updatedBond = bonds.find(b => b.id === bond.id);
+    setBondToEdit(updatedBond || bond);
     setShowEditDialog(true);
   };
 
@@ -93,13 +98,24 @@ export const UserBondsManager: React.FC<UserBondsManagerProps> = ({ userId }) =>
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <h4 className="font-semibold text-lg">Vínculos</h4>
-        <Button
-          size="sm"
-          onClick={() => setShowAddDialog(true)}
-        >
-          <Plus className="h-3 w-3 mr-1" />
-          Adicionar
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => fetchBonds()}
+            disabled={isSubmitting || loading}
+            className="text-xs"
+          >
+            🔄 Atualizar
+          </Button>
+          <Button
+            size="sm"
+            onClick={() => setShowAddDialog(true)}
+          >
+            <Plus className="h-3 w-3 mr-1" />
+            Adicionar
+          </Button>
+        </div>
       </div>
 
       {bonds.filter(b => b.active).length > 1 && (
