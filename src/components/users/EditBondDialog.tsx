@@ -6,10 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { UserBond } from '@/types/userBonds';
 import { supabase } from '@/integrations/supabase/client';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from '@/components/ui/command';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Check, ChevronsUpDown } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Search } from 'lucide-react';
 
 interface EditBondDialogProps {
   open: boolean;
@@ -39,10 +36,15 @@ export const EditBondDialog: React.FC<EditBondDialogProps> = ({
   const [courses, setCourses] = useState<Course[]>([]);
   const [availableTurnos, setAvailableTurnos] = useState<string[]>([]);
   const [loadingCourses, setLoadingCourses] = useState(false);
-  const [openCoursePopover, setOpenCoursePopover] = useState(false);
+  const [courseSearch, setCourseSearch] = useState('');
   
   // Verificar se pode editar curso (apenas se nunca foi usado no histórico)
   const canEditCourse = bond && !bond.used_in_history;
+  
+  // Filtrar cursos baseado na busca
+  const filteredCourses = courses.filter(c => 
+    c.name.toLowerCase().includes(courseSearch.toLowerCase())
+  );
 
   useEffect(() => {
     if (bond) {
@@ -151,50 +153,41 @@ export const EditBondDialog: React.FC<EditBondDialogProps> = ({
             <>
               <div className="space-y-2">
                 <Label>Curso</Label>
-                <Popover open={openCoursePopover} onOpenChange={setOpenCoursePopover}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      role="combobox"
-                      aria-expanded={openCoursePopover}
-                      disabled={loadingCourses || !canEditCourse}
-                      className="w-full justify-between"
-                    >
-                      {courseId
-                        ? courses.find((c) => c.id === courseId)?.name
-                        : loadingCourses ? "Carregando..." : "Selecione o curso..."}
-                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
-                  </PopoverTrigger>
-                  {!loadingCourses && courses.length > 0 && (
-                    <PopoverContent className="w-full p-0" align="start">
-                      <Command>
-                        <CommandInput placeholder="Buscar curso..." />
-                        <CommandEmpty>Nenhum curso encontrado.</CommandEmpty>
-                        <CommandGroup className="max-h-64 overflow-auto">
-                          {courses.map((course) => (
-                            <CommandItem
-                              key={course.id}
-                              value={course.name}
-                              onSelect={() => {
-                                setCourseId(course.id);
-                                setOpenCoursePopover(false);
-                              }}
-                            >
-                              <Check
-                                className={cn(
-                                  "mr-2 h-4 w-4",
-                                  courseId === course.id ? "opacity-100" : "opacity-0"
-                                )}
-                              />
-                              {course.name}
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      </Command>
-                    </PopoverContent>
-                  )}
-                </Popover>
+                <div className="relative">
+                  <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Buscar curso por nome..."
+                    value={courseSearch}
+                    onChange={(e) => setCourseSearch(e.target.value)}
+                    disabled={loadingCourses || !canEditCourse}
+                    className="pl-9 mb-2"
+                  />
+                </div>
+                <Select 
+                  value={courseId} 
+                  onValueChange={(value) => {
+                    setCourseId(value);
+                    setCourseSearch('');
+                  }} 
+                  disabled={loadingCourses || !canEditCourse}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder={loadingCourses ? "Carregando..." : "Selecione o curso"} />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-[300px]">
+                    {filteredCourses.length === 0 ? (
+                      <div className="py-6 text-center text-sm text-muted-foreground">
+                        {courseSearch ? 'Nenhum curso encontrado.' : 'Nenhum curso disponível.'}
+                      </div>
+                    ) : (
+                      filteredCourses.map((course) => (
+                        <SelectItem key={course.id} value={course.id}>
+                          {course.name}
+                        </SelectItem>
+                      ))
+                    )}
+                  </SelectContent>
+                </Select>
                 {!canEditCourse && (
                   <p className="text-xs text-muted-foreground">
                     ⚠️ Curso não pode ser alterado pois este vínculo já foi usado em documentos.
