@@ -17,6 +17,7 @@ import { StudentInfoHeader } from '@/components/peis/modules/StudentInfoHeader';
 import { StickyModuleHeader } from '@/components/peis/modules/StickyModuleHeader';
 import { CommentsSection } from '@/components/peis/modules/CommentsSection';
 import { ModuleContributors } from '@/components/peis/modules/ModuleContributors';
+import { cn } from '@/lib/utils';
 
 const RAIModules: React.FC = () => {
   const { rai_id } = useParams<{ rai_id: string }>();
@@ -175,8 +176,13 @@ const RAIModules: React.FC = () => {
 
   return (
     <MainLayout>
-      {/* Sticky header FORA do wrapper com padding */}
-      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b px-4">
+      {/* Fixed header que respeita a sidebar */}
+      <div className={cn(
+        "fixed top-16 z-30 bg-background/95 backdrop-blur-sm border-b px-4",
+        isMobile 
+          ? "left-0 right-0" 
+          : "left-16 right-0"
+      )}>
         <div className="flex items-center gap-4 pb-4">
           <Button
             variant="ghost"
@@ -201,8 +207,8 @@ const RAIModules: React.FC = () => {
 
       {/* Conteúdo COM padding */}
       <div className="px-4 pb-6">
-        {/* Spacer fixo que não rola */}
-        <div className="h-6" aria-hidden="true"></div>
+        {/* Spacer para compensar o header fixo */}
+        <div className="h-40" aria-hidden="true"></div>
         
         <div className="max-w-5xl mx-auto space-y-6">
 
