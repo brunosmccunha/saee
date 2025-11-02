@@ -108,7 +108,7 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
         </div>
       </CardHeader>
       
-      <CardContent className="pt-0">
+      <CardContent className="pt-1">
         <Collapsible open={isOpen} onOpenChange={setIsOpen}>
           <CollapsibleTrigger asChild>
             <Button variant="ghost" className="w-full justify-start p-2 h-auto">
