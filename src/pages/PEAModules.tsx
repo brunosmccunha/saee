@@ -202,13 +202,15 @@ const PEAModules: React.FC = () => {
 
   return (
     <MainLayout>
-      <StickyModuleHeader 
-        moduleNumber={1}
-        moduleTitle="Plano de ensino adaptado"
-        saving={false}
-        type="PEA"
-        targetRef={moduleHeaderRef}
-      />
+      <div className="relative">
+        <StickyModuleHeader 
+          moduleNumber={1}
+          moduleTitle="Plano de ensino adaptado"
+          saving={false}
+          type="PEA"
+          targetRef={moduleHeaderRef}
+        />
+      </div>
       <div className="flex gap-6">
         {!isMobile && (
           <div className="w-72 shrink-0 relative">

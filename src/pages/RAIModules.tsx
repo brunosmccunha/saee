@@ -175,13 +175,15 @@ const RAIModules: React.FC = () => {
 
   return (
     <MainLayout>
-      <StickyModuleHeader 
-        moduleNumber={1}
-        moduleTitle="Relatório de avaliação"
-        saving={false}
-        type="RAI"
-        targetRef={moduleHeaderRef}
-      />
+      <div className="relative">
+        <StickyModuleHeader 
+          moduleNumber={1}
+          moduleTitle="Relatório de avaliação"
+          saving={false}
+          type="RAI"
+          targetRef={moduleHeaderRef}
+        />
+      </div>
       <div className="flex gap-6">
         {!isMobile && (
           <div className="w-72 shrink-0 relative">

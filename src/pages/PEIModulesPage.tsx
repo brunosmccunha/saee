@@ -445,13 +445,15 @@ const PEIModulesPage: React.FC = () => {
 
   return (
     <MainLayout>
-      <StickyModuleHeader 
-        moduleNumber={currentModule}
-        moduleTitle={getModuleTitle(currentModule)}
-        saving={saving}
-        type="PEI"
-        targetRef={moduleHeaderRef}
-      />
+      <div className="relative">
+        <StickyModuleHeader 
+          moduleNumber={currentModule}
+          moduleTitle={getModuleTitle(currentModule)}
+          saving={saving}
+          type="PEI"
+          targetRef={moduleHeaderRef}
+        />
+      </div>
       <div className="flex gap-6">
         {!isMobile && (
           <div className="w-72 shrink-0 relative">
