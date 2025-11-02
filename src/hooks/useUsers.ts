@@ -2,7 +2,6 @@
 import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import * as bcrypt from 'bcryptjs-react';
 
 export interface User {
   id: string;
@@ -132,26 +131,21 @@ export const useUsers = () => {
         return false;
       }
 
-      // Verificar força da senha (feito também no backend)
-      const { data: passwordCheck, error: passwordError } = await supabase
-        .rpc('check_password_strength', { password: userData.password });
+      // Criar usuário no Supabase Auth primeiro
+      const { data: authData, error: authError } = await supabase.auth.signUp({
+        email: userData.email,
+        password: userData.password,
+        options: {
+          data: {
+            name: userData.name,
+          },
+          emailRedirectTo: window.location.origin,
+        },
+      });
 
-      if (passwordError) throw passwordError;
+      if (authError) throw authError;
 
-      if (!passwordCheck) {
-        toast({
-          variant: "destructive",
-          title: "Senha fraca",
-          description: "A senha não atende aos requisitos de segurança.",
-        });
-        return false;
-      }
-
-      // Hash da senha (tipicamente isso seria feito no servidor, mas para demonstração)
-      const salt = await bcrypt.genSalt(10);
-      const hashedPassword = await bcrypt.hash(userData.password, salt);
-
-      // Inserir usuário
+      // Inserir usuário na tabela users
       const { data: newUser, error } = await supabase
         .from('users')
         .insert([{ 
@@ -159,7 +153,6 @@ export const useUsers = () => {
           type: userData.type, 
           identifier: userData.identifier, 
           email: userData.email,
-          password_hash: hashedPassword,
           birth_date: userData.birth_date && userData.birth_date.trim() !== '' ? userData.birth_date : null,
           responsible_id: userData.responsible_id && userData.responsible_id.trim() !== '' ? userData.responsible_id : null,
           default_role: userData.type === 'Docente' ? (userData.default_role || 'titular') : null,
@@ -389,7 +382,7 @@ export const useUsers = () => {
     }
   };
 
-  // Reset user password
+  // Reset user password using Supabase Auth Admin API
   const resetUserPassword = async (userId: string, tempPassword: string): Promise<boolean> => {
     try {
       // 1. Verificar permissão (segurança backend)
@@ -406,29 +399,19 @@ export const useUsers = () => {
         return false;
       }
 
-      // 2. Buscar o email do usuário
-      const { data: user } = await supabase
-        .from('users')
-        .select('email')
-        .eq('id', userId)
-        .single();
-
-      if (!user?.email) throw new Error('Usuário não encontrado');
-
-      // 3. Hash da senha
-      const hashedPassword = bcrypt.hashSync(tempPassword, 10);
-
-      // 4. Atualizar senha no banco
-      const { error } = await supabase
-        .from('users')
-        .update({
-          password_hash: hashedPassword,
-          force_password_change: true,
-          last_password_reset: new Date().toISOString()
-        })
-        .eq('id', userId);
+      // 2. Chamar Edge Function para resetar senha via Admin API
+      const { data, error } = await supabase.functions.invoke('reset-user-password', {
+        body: { 
+          userId,
+          newPassword: tempPassword 
+        }
+      });
 
       if (error) throw error;
+      
+      if (!data?.success) {
+        throw new Error(data?.error || 'Erro ao resetar senha');
+      }
 
       toast({
         title: "Senha redefinida com sucesso",

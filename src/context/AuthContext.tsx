@@ -160,41 +160,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
 
       if (signInError) {
-        // Se o usuário não existe no auth, criar automaticamente
+        // Verificar se é problema de credenciais inválidas
         if (signInError.message === 'Invalid login credentials') {
-          console.log('Criando credenciais de auth para usuário existente...');
-          
-          const { error: signUpError } = await supabase.auth.signUp({
-            email,
-            password,
-            options: {
-              data: {
-                name: userData.name,
-              },
-              emailRedirectTo: window.location.origin,
-            },
-          });
-
-          if (signUpError) {
-            if (signUpError.message.includes('User already registered')) {
-              throw new Error('Usuário já possui credenciais. Verifique se a senha está correta ou solicite uma redefinição.');
-            } else {
-              throw new Error(`Erro ao criar credenciais: ${signUpError.message}`);
-            }
-          }
-
-          // Tentar login novamente
-          const { error: secondSignInError } = await supabase.auth.signInWithPassword({
-            email,
-            password,
-          });
-
-          if (secondSignInError) {
-            throw secondSignInError;
-          }
-        } else {
-          throw signInError;
+          throw new Error('Credenciais inválidas. Verifique seu e-mail e senha, ou solicite uma redefinição de senha ao administrador.');
         }
+        throw signInError;
       }
 
       toast({
