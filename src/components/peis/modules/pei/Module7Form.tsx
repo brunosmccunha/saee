@@ -69,7 +69,7 @@ export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave, peiId })
   const acessibilidadeValue = form.watch('condicoes_acessibilidade') || [];
 
   return (
-    <div>
+    <Form {...form}>
       <form onSubmit={(e) => e.preventDefault()}>
         <div className="space-y-6">
         <Alert>
@@ -315,6 +315,6 @@ export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave, peiId })
         </Tabs>
         </div>
       </form>
-    </div>
+    </Form>
   );
 };

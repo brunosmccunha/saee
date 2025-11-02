@@ -106,7 +106,7 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
   const selectedDisciplines = form.watch('disciplinas_selecionadas') || [];
 
   return (
-    <div>
+    <Form {...form}>
       <form onSubmit={(e) => e.preventDefault()}>
         <div className="space-y-6">
           <Alert>
@@ -193,6 +193,6 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
         )}
         </div>
       </form>
-    </div>
+    </Form>
   );
 };
