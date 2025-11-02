@@ -30,14 +30,6 @@ export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave, peiId })
   });
 
   useEffect(() => {
-    if (data) {
-      Object.keys(data).forEach((key) => {
-        form.setValue(key as any, data[key]);
-      });
-    }
-  }, [data, form]);
-
-  useEffect(() => {
     const subscription = form.watch((value) => {
       onSave(value);
     });
@@ -77,14 +69,7 @@ export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave, peiId })
 
   return (
     <Form {...form}>
-      <form 
-        className="space-y-6"
-        onSubmit={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          return false;
-        }}
-      >
+      <div className="space-y-6">
         <Alert>
           <InfoIcon className="h-4 w-4" />
           <AlertDescription>
@@ -326,7 +311,7 @@ export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave, peiId })
             />
           </TabsContent>
         </Tabs>
-      </form>
+      </div>
     </Form>
   );
 };

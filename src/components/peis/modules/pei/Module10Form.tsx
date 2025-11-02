@@ -28,14 +28,6 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
   });
 
   useEffect(() => {
-    if (data) {
-      Object.keys(data).forEach((key) => {
-        form.setValue(key as any, data[key]);
-      });
-    }
-  }, [data, form]);
-
-  useEffect(() => {
     const subscription = form.watch((value) => {
       onSave(value);
     });
@@ -116,14 +108,7 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
 
   return (
     <Form {...form}>
-      <form 
-        className="space-y-6"
-        onSubmit={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          return false;
-        }}
-      >
+      <div className="space-y-6">
         <Alert>
           <InfoIcon className="h-4 w-4" />
           <AlertDescription>
@@ -165,17 +150,12 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
                             <div 
                               key={opcao} 
                               className="flex items-center space-x-2"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                              }}
                             >
                               <RadioGroupItem 
                                 value={opcao} 
                                 id={opcao}
-                                onClick={(e) => e.stopPropagation()}
                               />
-                              <FormLabel className="font-normal cursor-pointer">{opcao}</FormLabel>
+                              <FormLabel className="font-normal">{opcao}</FormLabel>
                             </div>
                           ))}
                         </RadioGroup>
@@ -214,10 +194,6 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
                             render={({ field }) => (
                               <FormItem 
                                 className="flex flex-row items-start space-x-3 space-y-0"
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                }}
                               >
                                 <FormControl>
                                   <Checkbox
@@ -227,7 +203,6 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
                                         ? field.onChange([...(field.value || []), item])
                                         : field.onChange((field.value || []).filter((value: string) => value !== item))
                                     }}
-                                    onClick={(e) => e.stopPropagation()}
                                   />
                                 </FormControl>
                                 <FormLabel className="font-normal">{item}</FormLabel>
@@ -276,10 +251,6 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
                             render={({ field }) => (
                               <FormItem 
                                 className="flex flex-row items-start space-x-3 space-y-0"
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                }}
                               >
                                 <FormControl>
                                   <Checkbox
@@ -289,7 +260,6 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
                                         ? field.onChange([...(field.value || []), item])
                                         : field.onChange((field.value || []).filter((value: string) => value !== item))
                                     }}
-                                    onClick={(e) => e.stopPropagation()}
                                   />
                                 </FormControl>
                                 <FormLabel className="font-normal">{item}</FormLabel>
@@ -305,7 +275,7 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
             </Card>
           </TabsContent>
         </Tabs>
-      </form>
+      </div>
     </Form>
   );
 };

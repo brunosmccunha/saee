@@ -29,14 +29,6 @@ export const Module9Form: React.FC<Module9FormProps> = ({ data, onSave }) => {
   });
 
   useEffect(() => {
-    if (data) {
-      Object.keys(data).forEach((key) => {
-        form.setValue(key as any, data[key]);
-      });
-    }
-  }, [data, form]);
-
-  useEffect(() => {
     const subscription = form.watch((value) => {
       onSave(value);
     });
@@ -88,14 +80,7 @@ export const Module9Form: React.FC<Module9FormProps> = ({ data, onSave }) => {
 
   return (
     <Form {...form}>
-      <form 
-        className="space-y-6"
-        onSubmit={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          return false;
-        }}
-      >
+      <div className="space-y-6">
         <Alert>
           <InfoIcon className="h-4 w-4" />
           <AlertDescription>
@@ -121,33 +106,28 @@ export const Module9Form: React.FC<Module9FormProps> = ({ data, onSave }) => {
                         name="equipe_docente"
                         render={({ field }) => {
                           return (
-                <FormItem
-                  key={item}
-                  className="flex flex-row items-start space-x-3 space-y-0"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                  }}
-                >
-                  <FormControl>
-                    <Checkbox
-                      checked={field.value?.includes(item)}
-                      onCheckedChange={(checked) => {
-                        return checked
-                          ? field.onChange([...(field.value || []), item])
-                          : field.onChange(
-                              (field.value || []).filter(
-                                (value: string) => value !== item
-                              )
-                            )
-                      }}
-                      onClick={(e) => e.stopPropagation()}
-                    />
-                  </FormControl>
-                  <FormLabel className="font-normal">
-                    {item}
-                  </FormLabel>
-                </FormItem>
+                        <FormItem
+                          key={item}
+                          className="flex flex-row items-start space-x-3 space-y-0"
+                        >
+                          <FormControl>
+                            <Checkbox
+                              checked={field.value?.includes(item)}
+                              onCheckedChange={(checked) => {
+                                return checked
+                                  ? field.onChange([...(field.value || []), item])
+                                  : field.onChange(
+                                      (field.value || []).filter(
+                                        (value: string) => value !== item
+                                      )
+                                    )
+                              }}
+                            />
+                          </FormControl>
+                          <FormLabel className="font-normal">
+                            {item}
+                          </FormLabel>
+                        </FormItem>
                           )
                         }}
                       />
@@ -442,7 +422,7 @@ export const Module9Form: React.FC<Module9FormProps> = ({ data, onSave }) => {
             />
           </CardContent>
         </Card>
-      </form>
+      </div>
     </Form>
   );
 };
