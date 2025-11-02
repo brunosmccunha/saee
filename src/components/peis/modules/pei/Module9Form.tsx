@@ -124,9 +124,9 @@ export const Module9Form: React.FC<Module9FormProps> = ({ data, onSave }) => {
                                   checked={field.value?.includes(item)}
                                   onCheckedChange={(checked) => {
                                     return checked
-                                      ? field.onChange([...field.value, item])
+                                      ? field.onChange([...(field.value || []), item])
                                       : field.onChange(
-                                          field.value?.filter(
+                                          (field.value || []).filter(
                                             (value: string) => value !== item
                                           )
                                         )
@@ -188,9 +188,9 @@ export const Module9Form: React.FC<Module9FormProps> = ({ data, onSave }) => {
                                   checked={field.value?.includes(item)}
                                   onCheckedChange={(checked) => {
                                     return checked
-                                      ? field.onChange([...field.value, item])
+                                      ? field.onChange([...(field.value || []), item])
                                       : field.onChange(
-                                          field.value?.filter(
+                                          (field.value || []).filter(
                                             (value: string) => value !== item
                                           )
                                         )
@@ -252,9 +252,9 @@ export const Module9Form: React.FC<Module9FormProps> = ({ data, onSave }) => {
                                   checked={field.value?.includes(item)}
                                   onCheckedChange={(checked) => {
                                     return checked
-                                      ? field.onChange([...field.value, item])
+                                      ? field.onChange([...(field.value || []), item])
                                       : field.onChange(
-                                          field.value?.filter(
+                                          (field.value || []).filter(
                                             (value: string) => value !== item
                                           )
                                         )
@@ -316,9 +316,9 @@ export const Module9Form: React.FC<Module9FormProps> = ({ data, onSave }) => {
                                   checked={field.value?.includes(item)}
                                   onCheckedChange={(checked) => {
                                     return checked
-                                      ? field.onChange([...field.value, item])
+                                      ? field.onChange([...(field.value || []), item])
                                       : field.onChange(
-                                          field.value?.filter(
+                                          (field.value || []).filter(
                                             (value: string) => value !== item
                                           )
                                         )
@@ -380,9 +380,9 @@ export const Module9Form: React.FC<Module9FormProps> = ({ data, onSave }) => {
                                   checked={field.value?.includes(item)}
                                   onCheckedChange={(checked) => {
                                     return checked
-                                      ? field.onChange([...field.value, item])
+                                      ? field.onChange([...(field.value || []), item])
                                       : field.onChange(
-                                          field.value?.filter(
+                                          (field.value || []).filter(
                                             (value: string) => value !== item
                                           )
                                         )
