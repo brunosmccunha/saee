@@ -3,76 +3,105 @@ import autoTable from 'jspdf-autotable';
 
 export const exportPAEEToPDF = async (paeeData: any) => {
   const doc = new jsPDF();
+  let pageNumber = 1;
   
-  // Header com fundo azul
-  doc.setFillColor(41, 128, 185);
-  doc.rect(0, 0, 210, 35, 'F');
+  // Função para adicionar rodapé
+  const addFooter = () => {
+    doc.setFontSize(8);
+    doc.setTextColor(128, 128, 128);
+    doc.text(`Página ${pageNumber}`, 105, 287, { align: 'center' });
+    doc.text('Gerado pelo Sistema PAEE', 105, 292, { align: 'center' });
+    doc.setTextColor(0, 0, 0);
+  };
+  
+  // Header com fundo verde
+  doc.setFillColor(0, 156, 59);
+  doc.rect(0, 0, 210, 30, 'F');
   
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(18);
   doc.setFont('helvetica', 'bold');
-  doc.text('PAEE - Plano de Atendimento Educacional Especializado', 105, 15, { align: 'center' });
+  doc.text('PAEE - Plano de Atendimento Educacional Especializado', 105, 12, { align: 'center' });
   
   doc.setFontSize(10);
   doc.setFont('helvetica', 'normal');
-  doc.text(`Data de geração: ${new Date().toLocaleDateString('pt-BR')}`, 105, 25, { align: 'center' });
+  doc.text(`Data de geração: ${new Date().toLocaleDateString('pt-BR')}`, 105, 22, { align: 'center' });
   
   doc.setTextColor(0, 0, 0);
   
   // Seção "Dados do Estudante" com fundo
   doc.setFillColor(240, 240, 240);
-  doc.rect(12, 35, 186, 8, 'F');
+  doc.rect(12, 32, 186, 7, 'F');
   
-  doc.setFontSize(12);
+  doc.setFontSize(11);
   doc.setFont('helvetica', 'bold');
-  doc.text('Dados do Estudante', 14, 41);
+  doc.text('Dados do Estudante', 14, 37);
   
-  doc.setFontSize(10);
+  doc.setFontSize(9);
   doc.setFont('helvetica', 'normal');
-  let yPos = 48;
+  let yPos = 43;
   
   if (paeeData.student) {
     doc.text(`Nome: ${paeeData.student.name}`, 14, yPos);
-    yPos += 6;
+    yPos += 4.5;
     doc.text(`Identificador: ${paeeData.student.identifier || 'N/A'}`, 14, yPos);
-    yPos += 6;
-  }
-  
-  doc.text(`Status: ${paeeData.status}`, 14, yPos);
-  yPos += 6;
-  
-  if (paeeData.updated_at) {
-    doc.text(`Última atualização: ${new Date(paeeData.updated_at).toLocaleDateString('pt-BR')}`, 14, yPos);
-    yPos += 6;
+    yPos += 4.5;
   }
   
   // Buscar último responsável das assinaturas dos módulos
+  let lastSignature = null;
   if (paeeData.modules && paeeData.modules.length > 0) {
     const lastModule = paeeData.modules
       .sort((a: any, b: any) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())[0];
     
     if (lastModule?.module_data?.assinaturas && lastModule.module_data.assinaturas.length > 0) {
-      const lastSignature = lastModule.module_data.assinaturas[lastModule.module_data.assinaturas.length - 1];
-      doc.text(`Último responsável: ${lastSignature.user_name}`, 14, yPos);
-      yPos += 6;
+      lastSignature = lastModule.module_data.assinaturas[lastModule.module_data.assinaturas.length - 1];
     }
   }
   
-  doc.text(`Criado em: ${new Date(paeeData.created_at).toLocaleDateString('pt-BR')}`, 14, yPos);
-  yPos += 6;
+  yPos += 2;
   
-  yPos += 6;
+  // Box com fundo verde claro para status
+  doc.setFillColor(240, 255, 240);
+  doc.rect(12, yPos - 2, 186, lastSignature ? 20 : 16, 'F');
+  doc.setDrawColor(0, 156, 59);
+  doc.setLineWidth(0.5);
+  doc.rect(12, yPos - 2, 186, lastSignature ? 20 : 16);
+  
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(0, 156, 59);
+  doc.text('Status do PAEE', 14, yPos + 2);
+  doc.setTextColor(0, 0, 0);
+  yPos += 7;
+  
+  doc.setFontSize(9);
+  doc.setFont('helvetica', 'normal');
+  doc.text(`Status: ${paeeData.status}`, 16, yPos);
+  yPos += 4.5;
+  
+  if (paeeData.updated_at) {
+    doc.text(`Última atualização: ${new Date(paeeData.updated_at).toLocaleDateString('pt-BR')}`, 16, yPos);
+    yPos += 4.5;
+  }
+  
+  if (lastSignature) {
+    doc.text(`Último responsável: ${lastSignature.user_name}`, 16, yPos);
+    yPos += 4.5;
+  }
+  
+  yPos += 4;
   
   // Modules - Ordenados por module_number
   if (paeeData.modules && paeeData.modules.length > 0) {
     // Seção "Módulos Preenchidos" com fundo
     doc.setFillColor(240, 240, 240);
-    doc.rect(12, yPos - 3, 186, 8, 'F');
+    doc.rect(12, yPos - 2, 186, 7, 'F');
     
-    doc.setFontSize(12);
+    doc.setFontSize(11);
     doc.setFont('helvetica', 'bold');
     doc.text('Módulos Preenchidos', 14, yPos + 3);
-    yPos += 10;
+    yPos += 9;
     
     // Ordenar módulos por module_number
     const sortedModules = [...paeeData.modules].sort((a, b) => 
@@ -82,34 +111,38 @@ export const exportPAEEToPDF = async (paeeData: any) => {
     sortedModules.forEach((module: any, index: number) => {
       // Separador visual antes de cada módulo (exceto o primeiro)
       if (index > 0) {
-        if (yPos > 265) {
+        if (yPos > 276) {
           doc.addPage();
+          addFooter();
+          pageNumber++;
           yPos = 20;
         }
-        doc.setDrawColor(100, 100, 100);
-        doc.setLineWidth(0.5);
+        doc.setDrawColor(200, 200, 200);
+        doc.setLineWidth(0.3);
         doc.line(14, yPos, 196, yPos);
-        yPos += 6;
+        yPos += 4;
       }
       
-      if (yPos > 265) {
+      if (yPos > 276) {
         doc.addPage();
+        addFooter();
+        pageNumber++;
         yPos = 20;
       }
       
       // Caixa ao redor do título do módulo
-      doc.setDrawColor(41, 128, 185);
-      doc.setLineWidth(0.8);
-      doc.rect(12, yPos - 2, 186, 8);
+      doc.setDrawColor(0, 156, 59);
+      doc.setLineWidth(0.7);
+      doc.rect(12, yPos - 2, 186, 7);
       
-      doc.setFontSize(11);
+      doc.setFontSize(10);
       doc.setFont('helvetica', 'bold');
-      doc.setTextColor(41, 128, 185);
+      doc.setTextColor(0, 156, 59);
       doc.text(`Módulo ${module.module_number}`, 14, yPos + 3);
       doc.setTextColor(0, 0, 0);
-      yPos += 12;
+      yPos += 10;
       
-      doc.setFontSize(9);
+      doc.setFontSize(8.5);
       doc.setFont('helvetica', 'normal');
       
       const moduleData = module.module_data || {};
@@ -120,8 +153,10 @@ export const exportPAEEToPDF = async (paeeData: any) => {
       );
       
       fieldsToDisplay.forEach(([key, value]) => {
-        if (yPos > 270) {
+        if (yPos > 278) {
           doc.addPage();
+          addFooter();
+          pageNumber++;
           yPos = 20;
         }
         
@@ -129,78 +164,131 @@ export const exportPAEEToPDF = async (paeeData: any) => {
         const formattedKey = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
         doc.setFont('helvetica', 'bold');
         doc.text(`${formattedKey}:`, 16, yPos);
-        yPos += 5;
+        yPos += 4;
         
         // Valor do campo normal, com indentação
         doc.setFont('helvetica', 'normal');
         const valueText = Array.isArray(value) ? value.join(', ') : String(value);
         const splitText = doc.splitTextToSize(valueText, 176);
         doc.text(splitText, 20, yPos);
-        yPos += splitText.length * 5 + 3;
+        yPos += splitText.length * 4 + 2;
       });
       
       // Informações de conclusão e assinaturas
       if (moduleData.data_conclusao) {
-        if (yPos > 260) {
+        if (yPos > 270) {
           doc.addPage();
+          addFooter();
+          pageNumber++;
           yPos = 20;
         }
         
         // Separador visual
-        doc.setDrawColor(200, 200, 200);
+        doc.setDrawColor(220, 220, 220);
+        doc.setLineWidth(0.3);
         doc.line(14, yPos, 196, yPos);
-        yPos += 6;
-        
-        doc.setFontSize(10);
-        doc.setFont('helvetica', 'bold');
-        doc.text('Informações de Conclusão:', 14, yPos);
-        yPos += 6;
+        yPos += 4;
         
         doc.setFontSize(9);
-        doc.setFont('helvetica', 'normal');
-        doc.text(`Data de conclusão: ${new Date(moduleData.data_conclusao).toLocaleDateString('pt-BR')}`, 14, yPos);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Informações de Conclusão:', 16, yPos);
         yPos += 5;
         
+        doc.setFontSize(8.5);
+        doc.setFont('helvetica', 'normal');
+        doc.text(`Data de conclusão: ${new Date(moduleData.data_conclusao).toLocaleDateString('pt-BR')}`, 16, yPos);
+        yPos += 4;
+        
         if (moduleData.concluido_por) {
-          doc.text(`Concluído por: ${moduleData.concluido_por}`, 14, yPos);
-          yPos += 5;
+          doc.text(`Concluído por: ${moduleData.concluido_por}`, 16, yPos);
+          yPos += 4;
         }
       }
       
-      // Assinaturas
+      // Assinaturas (formato compacto)
       if (moduleData.assinaturas && moduleData.assinaturas.length > 0) {
-        if (yPos > 250) {
+        if (yPos > 268) {
           doc.addPage();
+          addFooter();
+          pageNumber++;
           yPos = 20;
         }
         
-        yPos += 3;
-        doc.setFontSize(10);
-        doc.setFont('helvetica', 'bold');
-        doc.text('Assinaturas:', 14, yPos);
-        yPos += 6;
-        
+        yPos += 2;
         doc.setFontSize(9);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Assinaturas:', 16, yPos);
+        yPos += 5;
+        
+        doc.setFontSize(8.5);
         doc.setFont('helvetica', 'normal');
         
-        moduleData.assinaturas.forEach((assinatura: any) => {
-          if (yPos > 270) {
+        moduleData.assinaturas.forEach((assinatura: any, idx: number) => {
+          if (yPos > 278) {
             doc.addPage();
+            addFooter();
+            pageNumber++;
             yPos = 20;
           }
           
-          doc.text(`• ${assinatura.user_name}`, 14, yPos);
+          doc.setFont('helvetica', 'bold');
+          doc.text(`${idx + 1}. ${assinatura.user_name}`, 18, yPos);
+          doc.setFont('helvetica', 'normal');
+          doc.text(` - ${new Date(assinatura.signed_at).toLocaleDateString('pt-BR')}`, 70, yPos);
           yPos += 4;
-          doc.text(`  ${assinatura.user_email}`, 14, yPos);
-          yPos += 4;
-          doc.text(`  Assinado em: ${new Date(assinatura.signed_at).toLocaleDateString('pt-BR')}`, 14, yPos);
-          yPos += 6;
         });
       }
       
-      yPos += 6;
+      yPos += 4;
     });
+    
+    // Seção de Conclusão/Resumo
+    if (yPos > 235) {
+      doc.addPage();
+      addFooter();
+      pageNumber++;
+      yPos = 20;
+    } else {
+      yPos += 8;
+    }
+    
+    // Box final com borda verde
+    doc.setDrawColor(0, 156, 59);
+    doc.setLineWidth(0.8);
+    doc.rect(12, yPos, 186, 40);
+    
+    doc.setFillColor(240, 255, 240);
+    doc.rect(12, yPos, 186, 9, 'F');
+    
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(0, 156, 59);
+    doc.text('Informações do Documento', 14, yPos + 6);
+    doc.setTextColor(0, 0, 0);
+    yPos += 13;
+    
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'normal');
+    
+    doc.text(`Total de módulos preenchidos: ${sortedModules.length}`, 16, yPos);
+    yPos += 5;
+    doc.text(`Status atual: ${paeeData.status}`, 16, yPos);
+    yPos += 5;
+    doc.text(`Criado em: ${new Date(paeeData.created_at).toLocaleDateString('pt-BR')}`, 16, yPos);
+    yPos += 5;
+    
+    if (paeeData.updated_at) {
+      doc.text(`Última atualização: ${new Date(paeeData.updated_at).toLocaleDateString('pt-BR')}`, 16, yPos);
+      yPos += 5;
+    }
+    
+    if (lastSignature) {
+      doc.text(`Último responsável: ${lastSignature.user_name}`, 16, yPos);
+    }
   }
+  
+  // Adicionar rodapé na última página
+  addFooter();
   
   doc.save(`PAEE_${paeeData.student?.name || 'documento'}_${Date.now()}.pdf`);
 };
