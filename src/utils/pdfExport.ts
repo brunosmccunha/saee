@@ -1,6 +1,8 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
+const SYSTEM_NAME = 'Sistema SAEE';
+
 export const exportPAEEToPDF = async (paeeData: any) => {
   const doc = new jsPDF();
   let pageNumber = 1;
@@ -10,7 +12,7 @@ export const exportPAEEToPDF = async (paeeData: any) => {
     doc.setFontSize(8);
     doc.setTextColor(128, 128, 128);
     doc.text(`Página ${pageNumber}`, 105, 287, { align: 'center' });
-    doc.text('Gerado pelo Sistema PAEE', 105, 292, { align: 'center' });
+    doc.text(`Gerado pelo ${SYSTEM_NAME}`, 105, 292, { align: 'center' });
     doc.setTextColor(0, 0, 0);
   };
   

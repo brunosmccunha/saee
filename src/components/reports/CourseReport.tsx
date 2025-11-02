@@ -43,7 +43,7 @@ export function CourseReport() {
           Relatório por Curso
         </CardTitle>
         <CardDescription>
-          Estudantes PAEE matriculados em cada curso, agrupados por períodos
+          Planos Educacionais Individualizados (PEIs) de cada curso, agrupados por períodos
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
