@@ -76,7 +76,7 @@ export default function PEAConsolidatedView() {
     { id: 'avaliacao', title: 'Avaliação', hasContent: !!moduleData.avaliacao },
     { id: 'bibliografia-basica', title: 'Bibliografia Básica', hasContent: !!moduleData.bibliografia_basica },
     { id: 'bibliografia-complementar', title: 'Bibliografia Complementar', hasContent: !!moduleData.bibliografia_complementar },
-    { id: 'periodicidade', title: 'Periodicidade e Prazos', hasContent: !!(peaInfo?.periodicidade_avaliacao || peaInfo?.prazo_conclusao) }
+    { id: 'periodicidade', title: 'Periodicidade e Prazos', hasContent: !!(peaInfo?.periodicidade_avaliacao || moduleData?.periodicidade_avaliacao || peaInfo?.prazo_conclusao) }
   ];
 
   if (loading) {
@@ -194,13 +194,13 @@ export default function PEAConsolidatedView() {
             id="periodicidade" 
             title="Periodicidade e Prazos" 
             icon={Calendar}
-            hideIfEmpty={!peaInfo?.periodicidade_avaliacao && !peaInfo?.prazo_conclusao}
+            hideIfEmpty={!peaInfo?.periodicidade_avaliacao && !moduleData?.periodicidade_avaliacao && !peaInfo?.prazo_conclusao}
           >
             <div className="space-y-3">
-              {peaInfo?.periodicidade_avaliacao && (
+              {(peaInfo?.periodicidade_avaliacao || moduleData?.periodicidade_avaliacao) && (
                 <div>
                   <p className="text-sm font-semibold text-muted-foreground">Periodicidade de Avaliação</p>
-                  <p className="text-base">{getPeriodLabel(peaInfo.periodicidade_avaliacao)}</p>
+                  <p className="text-base">{getPeriodLabel(peaInfo?.periodicidade_avaliacao || moduleData?.periodicidade_avaliacao)}</p>
                 </div>
               )}
               {peaInfo?.prazo_conclusao && (

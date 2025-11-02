@@ -103,6 +103,21 @@ export const usePEAModule = (peaId: string) => {
 
       if (error) throw error;
 
+      // Atualizar também a tabela peas com periodicidade_avaliacao
+      // Isso permite que o trigger validar_prazo_pea funcione corretamente
+      if (moduleData.periodicidade_avaliacao) {
+        const { error: peaUpdateError } = await supabase
+          .from('peas')
+          .update({
+            periodicidade_avaliacao: moduleData.periodicidade_avaliacao
+          })
+          .eq('id', peaId);
+
+        if (peaUpdateError) {
+          console.warn('Erro ao atualizar periodicidade na tabela peas:', peaUpdateError);
+        }
+      }
+
       // Registrar no histórico de edições
       const { error: historyError } = await supabase
         .from('module_edit_history')

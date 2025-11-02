@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import MainLayout from '@/components/layout/MainLayout';
 import { ModuleSidebar } from '@/components/peis/modules/ModuleSidebar';
-import { ModuleProgress } from '@/components/peis/modules/ModuleProgress';
 import { usePEAModule } from '@/hooks/usePEAModule';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
