@@ -44,9 +44,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
                 : "ml-64 w-[calc(100vw-16rem)]"
           )}
         >
-          <div className="container mx-auto px-4 py-6 max-w-full">
-            {children}
-          </div>
+          {children}
         </main>
       </div>
     </div>

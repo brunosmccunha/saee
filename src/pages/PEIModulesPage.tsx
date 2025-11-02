@@ -445,7 +445,7 @@ const PEIModulesPage: React.FC = () => {
 
   return (
     <MainLayout>
-      <div className="flex gap-6">
+      <div className="flex gap-6 px-4 py-6">
         {!isMobile && (
           <div className="w-72 shrink-0">
             <div className="sticky top-24 self-start">
