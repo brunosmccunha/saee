@@ -452,9 +452,9 @@ const PEIModulesPage: React.FC = () => {
         type="PEI"
         targetRef={moduleHeaderRef}
       />
-      <div className="flex gap-6 overflow-y-auto">
+      <div className="flex gap-6">
         {!isMobile && (
-          <div className="w-72 shrink-0">
+          <div className="w-72 shrink-0 relative">
             <Card>
               <CardContent className="p-4">
               <ModuleSidebar
