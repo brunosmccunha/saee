@@ -60,7 +60,7 @@ const RAIModules: React.FC = () => {
 
       const { data: peiData } = await supabase
         .from('peis')
-        .select('id, turno, school_semester, paee_id, course_period_id')
+        .select('id, turno, school_semester, paee_id, course_period_id, course:courses(name)')
         .eq('id', peiDisciplineData.pei_id)
         .maybeSingle();
 
@@ -84,7 +84,7 @@ const RAIModules: React.FC = () => {
         setStudentInfo({
           studentName: (studentData as any)?.student?.name || 'N/A',
           studentIdentifier: (studentData as any)?.student?.identifier || 'N/A',
-          courseName: (coursePeriodData as any)?.course?.name || 'N/A',
+          courseName: (peiData as any)?.course?.name || 'N/A',
           periodNumber: coursePeriodData?.period_number,
           periodType: coursePeriodData?.period_type as 'year' | 'period',
           turno: peiData.turno,
@@ -194,7 +194,7 @@ const RAIModules: React.FC = () => {
         )}
 
         <div className="flex-1">
-          <div ref={moduleHeaderRef} className="sticky top-0 z-40 bg-background shadow-sm">
+          <div ref={moduleHeaderRef} className="sticky top-16 z-40 bg-background/95 backdrop-blur-sm">
             <div className="flex items-center gap-4 pb-4">
               <Button
                 variant="ghost"
