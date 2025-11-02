@@ -194,7 +194,7 @@ const RAIModules: React.FC = () => {
         )}
 
         <div className="flex-1">
-          <div ref={moduleHeaderRef} className="sticky top-16 z-40 bg-background">
+          <div ref={moduleHeaderRef} className="sticky top-0 z-40 bg-background shadow-sm">
             <div className="flex items-center gap-4 pb-4">
               <Button
                 variant="ghost"
