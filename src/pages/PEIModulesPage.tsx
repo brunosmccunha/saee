@@ -446,7 +446,7 @@ const PEIModulesPage: React.FC = () => {
   return (
     <MainLayout>
       {/* Sticky header FORA do wrapper com padding */}
-      <div className="sticky top-16 z-30 bg-background/95 backdrop-blur-sm border-b pb-4 px-4">
+      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b pb-4 px-4">
         <div className="flex items-center gap-4 pb-4">
           <Button
             variant="ghost"
@@ -474,7 +474,7 @@ const PEIModulesPage: React.FC = () => {
       <div className="flex gap-6 px-4 py-6">
         {!isMobile && (
           <div className="w-72 shrink-0">
-            <div className="sticky top-[180px] self-start">
+            <div className="sticky top-[100px] self-start">
             <Card>
               <CardContent className="p-4">
               <ModuleSidebar
