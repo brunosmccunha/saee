@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Form, FormField } from '@/components/ui/form';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { InfoIcon } from 'lucide-react';
+import { InfoIcon, Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -32,13 +33,13 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
     console.log('[Module8] Form values:', form.getValues());
   }, [data]);
 
-  // Auto-save quando form mudar
+  // Marcar mudanças sem auto-save
   useEffect(() => {
     const subscription = form.watch((value) => {
       onSave(value);
     });
     return () => subscription.unsubscribe();
-  }, [form.watch, onSave]);
+  }, [form, onSave]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -119,15 +120,41 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
         {selectedDisciplines.length > 0 && (
           <Card className="bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
             <CardHeader>
-              <CardTitle className="text-lg">Disciplinas Selecionadas ({selectedDisciplines.length})</CardTitle>
+              <CardTitle className="text-lg">
+                Disciplinas Selecionadas ({selectedDisciplines.length})
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
-                {disciplines.filter(cd => selectedDisciplines.includes(cd.discipline_id)).map(cd => (
-                  <div key={cd.id} className="p-3 bg-white dark:bg-gray-900 rounded-lg border">
-                    <p className="font-medium">{cd.discipline?.name}</p>
-                  </div>
-                ))}
+                {disciplines
+                  .filter(cd => selectedDisciplines.includes(cd.discipline_id))
+                  .map(cd => (
+                    <div 
+                      key={cd.id} 
+                      className="flex items-center justify-between p-3 bg-white dark:bg-gray-900 rounded-lg border"
+                    >
+                      <div className="flex-1">
+                        <p className="font-medium">{cd.discipline?.name}</p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {cd.period?.period_number}º Período
+                        </p>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          const newValue = selectedDisciplines.filter(
+                            (id: string) => id !== cd.discipline_id
+                          );
+                          form.setValue('disciplinas_selecionadas', newValue);
+                          console.log('[Module8] Discipline removed:', cd.discipline?.name);
+                        }}
+                        className="text-destructive hover:text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))}
               </div>
             </CardContent>
           </Card>

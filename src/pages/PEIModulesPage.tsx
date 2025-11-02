@@ -6,7 +6,7 @@ import { ModuleProgress } from '@/components/peis/modules/ModuleProgress';
 import { usePEIModules } from '@/hooks/usePEIModules';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, ArrowRight, Loader2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Loader2, Bell } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Menu } from 'lucide-react';
@@ -40,6 +40,21 @@ const PEIModulesPage: React.FC = () => {
   const [studentInfo, setStudentInfo] = useState<any>(null);
   const moduleHeaderRef = React.useRef<HTMLDivElement>(null);
   const { toast } = useToast();
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [isPeiFinalized, setIsPeiFinalized] = useState(false);
+
+  useEffect(() => {
+    const checkPeiStatus = async () => {
+      if (!pei_id) return;
+      const { data } = await supabase
+        .from('peis')
+        .select('status')
+        .eq('id', pei_id)
+        .single();
+      setIsPeiFinalized(data?.status === 'concluído');
+    };
+    checkPeiStatus();
+  }, [pei_id]);
 
   useEffect(() => {
     const fetchStudentInfo = async () => {
@@ -240,6 +255,146 @@ const PEIModulesPage: React.FC = () => {
     }
   };
 
+  const handleUpdatePEI = async () => {
+    try {
+      // 1. Buscar disciplinas do Módulo 8
+      const module8Data = modules?.modules[8]?.data;
+      const selectedDisciplineIds = (module8Data?.disciplinas_selecionadas || []).filter(
+        (id: string) => id && typeof id === 'string' && id.trim().length > 0
+      );
+
+      if (selectedDisciplineIds.length === 0) {
+        toast({
+          variant: "destructive",
+          title: "Nenhuma disciplina selecionada",
+          description: "Selecione pelo menos uma disciplina no Módulo 8"
+        });
+        return;
+      }
+
+      // 2. Buscar pei_disciplines existentes
+      const { data: existingPeiDiscs } = await supabase
+        .from('pei_disciplines')
+        .select('id, discipline_id')
+        .eq('pei_id', pei_id);
+
+      const existingDisciplineIds = existingPeiDiscs?.map(d => d.discipline_id) || [];
+
+      // 3. Identificar disciplinas NOVAS (que não existiam antes)
+      const newDisciplineIds = selectedDisciplineIds.filter(
+        (id: string) => !existingDisciplineIds.includes(id)
+      );
+
+      // 4. Criar pei_disciplines para disciplinas novas
+      const { data: userData } = await supabase.auth.getUser();
+      const { data: currentUserData } = await supabase
+        .from('users')
+        .select('id')
+        .eq('email', userData.user?.email)
+        .single();
+
+      if (newDisciplineIds.length > 0) {
+        const peiDisciplinesToCreate = newDisciplineIds.map((disciplineId: string) => ({
+          pei_id: pei_id,
+          discipline_id: disciplineId,
+          needs_adaptation: true,
+          created_by: currentUserData?.id
+        }));
+
+        const { data: createdPeiDisciplines, error: createError } = await supabase
+          .from('pei_disciplines')
+          .insert(peiDisciplinesToCreate)
+          .select();
+
+        if (createError) throw createError;
+
+        // 5. Criar PEAs para as novas disciplinas
+        let peasCreated = 0;
+        for (const peiDiscipline of createdPeiDisciplines || []) {
+          const { data: teachers } = await supabase
+            .from('user_disciplines')
+            .select('user_id')
+            .eq('discipline_id', peiDiscipline.discipline_id)
+            .eq('active', true)
+            .limit(1);
+
+          if (teachers && teachers.length > 0) {
+            await supabase
+              .from('peas')
+              .insert({
+                pei_discipline_id: peiDiscipline.id,
+                teacher_id: teachers[0].user_id,
+                status: 'Em elaboração'
+              });
+            peasCreated++;
+          }
+        }
+
+        if (peasCreated > 0) {
+          toast({
+            title: "PEI atualizado com sucesso!",
+            description: `${peasCreated} novo(s) PEA(s) criado(s). Docentes serão notificados.`
+          });
+        }
+      }
+
+      // 6. Atualizar timestamp do PEI para notificar docentes
+      await supabase
+        .from('peis')
+        .update({ updated_at: new Date().toISOString() })
+        .eq('id', pei_id);
+
+      // 7. Marcar PEAs existentes para revisão
+      const { data: allPeiDisciplines } = await supabase
+        .from('pei_disciplines')
+        .select('id')
+        .eq('pei_id', pei_id);
+
+      if (allPeiDisciplines && allPeiDisciplines.length > 0) {
+        const disciplineIds = allPeiDisciplines.map(d => d.id);
+        await supabase
+          .from('peas')
+          .update({ pei_updated_at: new Date().toISOString() })
+          .in('pei_discipline_id', disciplineIds);
+      }
+
+      toast({
+        title: "Docentes notificados",
+        description: "Todos os PEAs foram marcados para revisão."
+      });
+
+      navigate(`/paee-peis/${studentInfo?.paeeId}`);
+
+    } catch (error: any) {
+      console.error('Erro ao atualizar PEI:', error);
+      toast({
+        variant: "destructive",
+        title: "Erro ao atualizar PEI",
+        description: error.message
+      });
+    }
+  };
+
+  const handleModuleChange = async (newModule: number) => {
+    if (hasUnsavedChanges && modules?.modules[currentModule]?.data) {
+      await saveModule(currentModule, modules.modules[currentModule].data);
+    }
+    setCurrentModule(newModule);
+    setHasUnsavedChanges(false);
+  };
+
+  // Salvar ao sair da página
+  useEffect(() => {
+    const handleBeforeUnload = async (e: BeforeUnloadEvent) => {
+      if (hasUnsavedChanges) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [hasUnsavedChanges]);
+
   // Scroll to top when module changes
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -265,29 +420,44 @@ const PEIModulesPage: React.FC = () => {
       case 7:
         return <Module7Form 
           data={moduleData} 
-          onSave={(data) => saveModule(currentModule, data)}
+          onSave={(data) => {
+            setHasUnsavedChanges(true);
+            saveModule(currentModule, data);
+          }}
           peiId={pei_id!}
         />;
       case 8:
         return <Module8Form 
           data={moduleData} 
-          onSave={(data) => saveModule(currentModule, data)}
+          onSave={(data) => {
+            setHasUnsavedChanges(true);
+            saveModule(currentModule, data);
+          }}
           peiId={pei_id!}
         />;
       case 9:
         return <Module9Form 
           data={moduleData} 
-          onSave={(data) => saveModule(currentModule, data)}
+          onSave={(data) => {
+            setHasUnsavedChanges(true);
+            saveModule(currentModule, data);
+          }}
         />;
       case 10:
         return <Module10Form 
           data={moduleData} 
-          onSave={(data) => saveModule(currentModule, data)}
+          onSave={(data) => {
+            setHasUnsavedChanges(true);
+            saveModule(currentModule, data);
+          }}
         />;
       case 11:
         return <Module11Form 
           data={moduleData} 
-          onSave={(data) => saveModule(currentModule, data)}
+          onSave={(data) => {
+            setHasUnsavedChanges(true);
+            saveModule(currentModule, data);
+          }}
         />;
       default:
         return <div>Módulo não encontrado</div>;
@@ -363,7 +533,7 @@ const PEIModulesPage: React.FC = () => {
             <Button
               type="button"
               variant="outline"
-              onClick={() => setCurrentModule(Math.max(7, currentModule - 1))}
+              onClick={() => handleModuleChange(Math.max(7, currentModule - 1))}
               disabled={currentModule === 7}
             >
               <ArrowLeft className="mr-2 h-4 w-4" />
@@ -371,18 +541,29 @@ const PEIModulesPage: React.FC = () => {
             </Button>
 
             {currentModule === 11 ? (
-              <Button
-                type="button"
-                onClick={handleFinalizePEI}
-                className="bg-green-600 hover:bg-green-700 text-white"
-              >
-                Concluir PEI e Criar PEAs
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
+              isPeiFinalized ? (
+                <Button
+                  type="button"
+                  onClick={handleUpdatePEI}
+                  className="bg-blue-600 hover:bg-blue-700 text-white"
+                >
+                  <Bell className="mr-2 h-4 w-4" />
+                  Atualizar PEI e Notificar Docentes
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  onClick={handleFinalizePEI}
+                  className="bg-green-600 hover:bg-green-700 text-white"
+                >
+                  Concluir PEI e Criar PEAs
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+              )
             ) : (
               <Button
                 type="button"
-                onClick={() => setCurrentModule(Math.min(11, currentModule + 1))}
+                onClick={() => handleModuleChange(Math.min(11, currentModule + 1))}
                 disabled={currentModule === 11}
               >
                 Próximo Módulo

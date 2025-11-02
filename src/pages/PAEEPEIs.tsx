@@ -203,17 +203,19 @@ const PAEEPEIs: React.FC = () => {
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="flex gap-2">
+                  <div className="flex flex-col sm:flex-row gap-2">
                     <Button
                       variant="outline"
-                      className="flex-1"
+                      size="sm"
+                      className="flex-1 justify-start"
                       onClick={() => navigate(`/pei-consolidated/${pei.id}`)}
                     >
                       <Eye className="mr-2 h-4 w-4" />
                       Visualizar PEI
                     </Button>
                     <Button
-                      className="flex-1"
+                      size="sm"
+                      className="flex-1 justify-start"
                       onClick={() => navigate(`/pei-modules/${pei.id}`)}
                     >
                       <Pencil className="mr-2 h-4 w-4" />

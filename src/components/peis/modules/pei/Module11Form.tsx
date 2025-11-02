@@ -94,13 +94,13 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
     }
   });
 
-  // Auto-save quando form mudar
+  // Marcar mudanças sem auto-save
   useEffect(() => {
     const subscription = form.watch((value) => {
       onSave(value);
     });
     return () => subscription.unsubscribe();
-  }, [form.watch, onSave]);
+  }, [form, onSave]);
 
   return (
     <Form {...form}>

@@ -27,13 +27,13 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
     }
   });
 
-  // Auto-save quando form mudar
+  // Marcar mudanças sem auto-save
   useEffect(() => {
     const subscription = form.watch((value) => {
       onSave(value);
     });
     return () => subscription.unsubscribe();
-  }, [form.watch, onSave]);
+  }, [form, onSave]);
 
   const participacaoOpcoes = [
     'Não participa das atividades da sala',

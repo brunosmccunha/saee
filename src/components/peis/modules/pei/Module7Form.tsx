@@ -29,13 +29,13 @@ export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave, peiId })
     }
   });
 
-  // Auto-save quando form mudar
+  // Marcar mudanças sem auto-save
   useEffect(() => {
     const subscription = form.watch((value) => {
       onSave(value);
     });
     return () => subscription.unsubscribe();
-  }, [form.watch, onSave]);
+  }, [form, onSave]);
 
   const estrategiasOptions = [
     'Ensino colaborativo – Coensino/Professor de apoio/Bidocência',

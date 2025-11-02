@@ -28,13 +28,13 @@ export const Module9Form: React.FC<Module9FormProps> = ({ data, onSave }) => {
     }
   });
 
-  // Auto-save quando form mudar
+  // Marcar mudanças sem auto-save
   useEffect(() => {
     const subscription = form.watch((value) => {
       onSave(value);
     });
     return () => subscription.unsubscribe();
-  }, [form.watch, onSave]);
+  }, [form, onSave]);
 
   const equipesDocente = [
     'Professor(a) do ensino médio ou médio integrado',
