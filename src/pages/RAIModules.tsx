@@ -198,25 +198,8 @@ const RAIModules: React.FC = () => {
       </div>
 
       {/* Conteúdo COM padding */}
-      <div className="flex gap-6 px-4 py-6">
-        {!isMobile && (
-          <div className="w-72 shrink-0">
-            <div className="sticky top-[100px] self-start">
-            <Card>
-              <CardContent className="p-4">
-                <ModuleSidebar
-                  currentModule={1}
-                  onModuleChange={() => {}}
-                  modules={module ? [module] : []}
-                  type="rai"
-                />
-              </CardContent>
-            </Card>
-            </div>
-          </div>
-        )}
-
-        <div className="flex-1">
+      <div className="px-4 pt-4 pb-6">
+        <div className="max-w-5xl mx-auto">
 
           <div className="space-y-4">
             <ModuleContributors moduleType="rai" moduleId={module?.id} />
@@ -258,28 +241,6 @@ const RAIModules: React.FC = () => {
             </div>
           </div>
         </div>
-
-        {isMobile && (
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button
-                variant="outline"
-                size="icon"
-                className="fixed bottom-4 right-4"
-              >
-                <Menu className="h-4 w-4" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left">
-              <ModuleSidebar
-                currentModule={1}
-                onModuleChange={() => {}}
-                modules={module ? [module] : []}
-                type="rai"
-              />
-            </SheetContent>
-          </Sheet>
-        )}
       </div>
     </MainLayout>
   );
