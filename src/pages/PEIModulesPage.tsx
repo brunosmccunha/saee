@@ -467,7 +467,7 @@ const PEIModulesPage: React.FC = () => {
               </div>
             </div>
             <div className="pb-4">
-              <ModuleProgress modules={modules} totalModules={5} currentModule={currentModule} />
+              <ModuleProgress modules={modules} totalModules={5} currentModule={currentModule} startModule={7} />
             </div>
             <div className="pb-4">
               {studentInfo && <StudentInfoHeader {...studentInfo} />}
