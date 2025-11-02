@@ -40,8 +40,6 @@ const PEIModulesPage: React.FC = () => {
   const [studentInfo, setStudentInfo] = useState<any>(null);
   const moduleHeaderRef = React.useRef<HTMLDivElement>(null);
   const { toast } = useToast();
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-  const [currentModuleData, setCurrentModuleData] = useState<any>(null);
   const [isPeiFinalized, setIsPeiFinalized] = useState(false);
 
   useEffect(() => {
@@ -128,12 +126,6 @@ const PEIModulesPage: React.FC = () => {
   }, [pei_id]);
 
   const handleFinalizePEI = async () => {
-    // Salvar dados atuais antes de finalizar
-    if (hasUnsavedChanges && currentModuleData) {
-      await saveModule(currentModule, currentModuleData);
-      setHasUnsavedChanges(false);
-    }
-
     try {
       // 1. Buscar disciplinas selecionadas do Módulo 8 (IDs de disciplines, não pei_disciplines)
       const module8Data = modules?.modules[8]?.data;
@@ -263,12 +255,6 @@ const PEIModulesPage: React.FC = () => {
   };
 
   const handleUpdatePEI = async () => {
-    // Salvar dados atuais antes de atualizar
-    if (hasUnsavedChanges && currentModuleData) {
-      await saveModule(currentModule, currentModuleData, false);
-      setHasUnsavedChanges(false);
-    }
-
     try {
       // 1. Buscar disciplinas do Módulo 8
       const module8Data = modules?.modules[8]?.data;
@@ -389,47 +375,9 @@ const PEIModulesPage: React.FC = () => {
   };
 
   const handleModuleChange = async (newModule: number) => {
-    if (hasUnsavedChanges && currentModuleData) {
-      await saveModule(currentModule, currentModuleData, false); // não marcar como concluído
-    }
     setCurrentModule(newModule);
-    setHasUnsavedChanges(false);
-    setCurrentModuleData(null);
-    // Rolar para o topo ao trocar de módulo
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
-
-  const handleSaveModule = async (markAsCompleted: boolean = false) => {
-    if (!currentModuleData) {
-      toast({
-        variant: "destructive",
-        title: "Nenhuma alteração para salvar"
-      });
-      return;
-    }
-    
-    await saveModule(currentModule, currentModuleData, markAsCompleted);
-    setHasUnsavedChanges(false);
-    
-    toast({
-      title: markAsCompleted ? "Módulo concluído!" : "Módulo salvo",
-      description: markAsCompleted 
-        ? "O módulo foi marcado como concluído com sucesso." 
-        : "As alterações foram salvas com sucesso."
-    });
-  };
-
-  // Salvar ao sair da página
-  useEffect(() => {
-    const handleBeforeUnload = async (e: BeforeUnloadEvent) => {
-      if (hasUnsavedChanges) {
-        e.preventDefault();
-        e.returnValue = '';
-      }
-    };
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [hasUnsavedChanges]);
 
   // Scroll to top when module changes
   useEffect(() => {
@@ -456,44 +404,29 @@ const PEIModulesPage: React.FC = () => {
       case 7:
         return <Module7Form 
           data={moduleData} 
-          onSave={(data) => {
-            setHasUnsavedChanges(true);
-            setCurrentModuleData(data);
-          }}
+          onSave={(data) => saveModule(currentModule, data, false)}
           peiId={pei_id!}
         />;
       case 8:
         return <Module8Form 
           data={moduleData} 
-          onSave={(data) => {
-            setHasUnsavedChanges(true);
-            setCurrentModuleData(data);
-          }}
+          onSave={(data) => saveModule(currentModule, data, false)}
           peiId={pei_id!}
         />;
       case 9:
         return <Module9Form 
           data={moduleData} 
-          onSave={(data) => {
-            setHasUnsavedChanges(true);
-            setCurrentModuleData(data);
-          }}
+          onSave={(data) => saveModule(currentModule, data, false)}
         />;
       case 10:
         return <Module10Form 
           data={moduleData} 
-          onSave={(data) => {
-            setHasUnsavedChanges(true);
-            setCurrentModuleData(data);
-          }}
+          onSave={(data) => saveModule(currentModule, data, false)}
         />;
       case 11:
         return <Module11Form 
           data={moduleData} 
-          onSave={(data) => {
-            setHasUnsavedChanges(true);
-            setCurrentModuleData(data);
-          }}
+          onSave={(data) => saveModule(currentModule, data, false)}
         />;
       default:
         return <div>Módulo não encontrado</div>;
@@ -519,7 +452,7 @@ const PEIModulesPage: React.FC = () => {
         type="PEI"
         targetRef={moduleHeaderRef}
       />
-      <div className="flex gap-6">
+      <div className="flex gap-6 overflow-y-auto">
         {!isMobile && (
           <div className="w-72 shrink-0">
             <Card>
@@ -565,41 +498,18 @@ const PEIModulesPage: React.FC = () => {
             </CardContent>
           </Card>
 
-          <div className="flex flex-col gap-3">
-            <div className="flex justify-between items-center">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => handleModuleChange(Math.max(7, currentModule - 1))}
-                disabled={currentModule === 7}
-              >
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Módulo Anterior
-              </Button>
+          <div className="flex justify-between items-center">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => handleModuleChange(Math.max(7, currentModule - 1))}
+              disabled={currentModule === 7}
+            >
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Módulo Anterior
+            </Button>
 
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => handleSaveModule(false)}
-                  disabled={!hasUnsavedChanges || saving}
-                >
-                  {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                  Salvar
-                </Button>
-                
-                <Button
-                  type="button"
-                  onClick={() => handleSaveModule(true)}
-                  disabled={!hasUnsavedChanges || saving}
-                  className="bg-primary"
-                >
-                  {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                  Marcar como Concluído
-                </Button>
-              </div>
-
-              {currentModule === 11 ? (
+            {currentModule === 11 ? (
                 isPeiFinalized ? (
                   <Button
                     type="button"
@@ -626,10 +536,9 @@ const PEIModulesPage: React.FC = () => {
                   disabled={currentModule === 11}
                 >
                   Próximo Módulo
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
-              )}
-            </div>
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            )}
           </div>
         </div>
 
