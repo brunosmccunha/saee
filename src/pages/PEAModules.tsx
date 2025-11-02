@@ -203,7 +203,7 @@ const PEAModules: React.FC = () => {
   return (
     <MainLayout>
       {/* Sticky header FORA do wrapper com padding */}
-      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b pb-4 px-4">
+      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b px-4">
         <div className="flex items-center gap-4 pb-4">
           <Button
             variant="ghost"
@@ -221,11 +221,16 @@ const PEAModules: React.FC = () => {
             </p>
           </div>
         </div>
-        {studentInfo && <StudentInfoHeader {...studentInfo} />}
+        <div className="pb-4">
+          {studentInfo && <StudentInfoHeader {...studentInfo} />}
+        </div>
       </div>
 
       {/* Conteúdo COM padding */}
-      <div className="px-4 pt-6 pb-6">
+      <div className="px-4 pb-6">
+        {/* Spacer fixo que não rola */}
+        <div className="h-6" aria-hidden="true"></div>
+        
         <div className="max-w-5xl mx-auto space-y-6">
 
           <div className="space-y-4">
