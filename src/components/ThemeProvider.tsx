@@ -1,16 +1,12 @@
-import { useEffect, useState } from 'react';
+import React from 'react';
 
 interface ThemeProviderProps {
   children: React.ReactNode;
 }
 
 export function ThemeProvider({ children }: ThemeProviderProps) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-    
-    // Load settings directly from localStorage to avoid hook dependencies
+  React.useEffect(() => {
+    // Load settings directly from localStorage
     const savedSettings = localStorage.getItem('userSettings');
     let settings = {
       theme: 'light',
@@ -70,15 +66,7 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
 
     mediaQuery.addEventListener('change', handleChange);
     
-    return () => {
-      mediaQuery.removeEventListener('change', handleChange);
-    };
-  }, []);
-
-  // Listen for localStorage changes from Settings page
-  useEffect(() => {
-    if (!mounted) return;
-
+    // Listen for storage changes
     const handleStorageChange = () => {
       const savedSettings = localStorage.getItem('userSettings');
       if (savedSettings) {
@@ -111,15 +99,14 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
     };
 
     window.addEventListener('storage', handleStorageChange);
-    
-    // Custom event for same-tab updates
     window.addEventListener('settingsChanged', handleStorageChange);
     
     return () => {
+      mediaQuery.removeEventListener('change', handleChange);
       window.removeEventListener('storage', handleStorageChange);
       window.removeEventListener('settingsChanged', handleStorageChange);
     };
-  }, [mounted]);
+  }, []);
 
   return <>{children}</>;
 }
