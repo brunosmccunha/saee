@@ -164,7 +164,7 @@ const RAIModules: React.FC = () => {
     }
   };
 
-  if (loading) {
+  if (loading || !studentInfo) {
     return (
       <MainLayout>
         <div className="flex items-center justify-center h-64">
