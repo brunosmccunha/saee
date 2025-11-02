@@ -23,7 +23,7 @@ const PAEEPEIs: React.FC = () => {
   const fetchData = async () => {
     try {
       // Buscar PAEE
-      const { data: paee } = await supabase
+      const { data: paee, error: paeeError } = await supabase
         .from('paees')
         .select(`
           *,
@@ -39,10 +39,19 @@ const PAEEPEIs: React.FC = () => {
         .eq('id', paee_id)
         .single();
 
+      if (paeeError) {
+        toast({
+          variant: "destructive",
+          title: "Erro ao carregar PAEE",
+          description: paeeError.message
+        });
+        throw paeeError;
+      }
+
       setPaeeData(paee);
 
       // Buscar PEIs com PEAs relacionados
-      const { data: peisData } = await supabase
+      const { data: peisData, error: peisError } = await supabase
         .from('peis')
         .select(`
           *,
@@ -62,9 +71,23 @@ const PAEEPEIs: React.FC = () => {
         `)
         .eq('paee_id', paee_id);
 
+      if (peisError) {
+        toast({
+          variant: "destructive",
+          title: "Erro ao carregar PEIs",
+          description: peisError.message
+        });
+        throw peisError;
+      }
+
       setPeis(peisData || []);
-    } catch (error) {
-      console.error(error);
+    } catch (error: any) {
+      console.error('Erro ao buscar dados:', error);
+      toast({
+        variant: "destructive",
+        title: "Erro",
+        description: "Não foi possível carregar os dados. Tente novamente."
+      });
     } finally {
       setLoading(false);
     }
@@ -114,7 +137,7 @@ const PAEEPEIs: React.FC = () => {
             <div>
               <h1 className="text-2xl font-bold">PEIs do Estudante</h1>
               <p className="text-muted-foreground">
-                {paeeData?.student?.name} - {paeeData?.course_semester?.course_year?.course?.name}
+                {paeeData?.student?.name} ({paeeData?.student?.identifier}) - {paeeData?.course_semester?.course_year?.course?.name}
               </p>
             </div>
           </div>

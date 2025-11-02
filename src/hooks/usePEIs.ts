@@ -9,14 +9,10 @@ const fetchPEIsData = async (paeeId?: string): Promise<PEI[]> => {
     .from('peis')
     .select(`
       *,
-      paee:paees(
+      paee:paees!inner(
         id,
         student_id,
-        student:users!paees_student_id_fkey(
-          id, 
-          name,
-          bonds:user_bonds!user_bonds_user_id_fkey(identifier, active, type)
-        )
+        student:users!paees_student_id_fkey(id, name, identifier)
       ),
       course:courses!peis_course_id_fkey(id, name)
     `)
@@ -30,25 +26,7 @@ const fetchPEIsData = async (paeeId?: string): Promise<PEI[]> => {
   
   if (error) throw error;
 
-  // Enriquecer dados com identifier do vínculo ativo de estudante
-  return (data || []).map(pei => {
-    const activeBond = (pei.paee.student as any)?.bonds?.find(
-      (b: any) => b.type === 'Estudante' && b.active === true
-    );
-    
-    return {
-      ...pei,
-      paee: {
-        ...pei.paee,
-        student: {
-          ...(pei.paee.student as any),
-          identifier: activeBond?.identifier || '-',
-          // Remover bonds do objeto final para não carregar dados extras
-          bonds: undefined
-        }
-      }
-    };
-  }) as PEI[];
+  return (data || []) as PEI[];
 };
 
 export const usePEIs = (paeeId?: string) => {

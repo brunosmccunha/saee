@@ -42,19 +42,26 @@ export default function PEIConsolidatedView() {
             paee:paees(
               student:users!paees_student_id_fkey(id, name, identifier)
             ),
-            course:courses(id, name),
-            course_period:course_periods(id, period_number, period_type)
+            course:courses(id, name)
           `)
           .eq('id', pei_id)
           .single();
 
-        if (error) throw error;
+        if (error) {
+          toast({
+            variant: "destructive",
+            title: "Erro ao carregar PEI",
+            description: error.message
+          });
+          throw error;
+        }
         setPeiInfo(data);
       } catch (error: any) {
+        console.error('Error fetching PEI:', error);
         toast({
-          variant: 'destructive',
-          title: 'Erro ao carregar PEI',
-          description: error.message
+          variant: "destructive",
+          title: "Erro",
+          description: "Não foi possível carregar o PEI. Tente novamente."
         });
       } finally {
         setLoading(false);
