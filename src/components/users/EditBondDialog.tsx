@@ -171,7 +171,7 @@ export const EditBondDialog: React.FC<EditBondDialogProps> = ({
                       <CommandInput placeholder="Buscar curso..." />
                       <CommandEmpty>Nenhum curso encontrado.</CommandEmpty>
                       <CommandGroup className="max-h-64 overflow-auto">
-                        {courses.map((course) => (
+                        {courses && courses.length > 0 && courses.map((course) => (
                           <CommandItem
                             key={course.id}
                             value={course.name}
