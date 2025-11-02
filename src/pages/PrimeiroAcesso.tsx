@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/context/AuthContext';
-import bcrypt from 'bcryptjs-react';
 import { validatePassword } from '@/components/users/userUtils';
 import { Eye, EyeOff } from 'lucide-react';
 
@@ -51,38 +50,44 @@ const PrimeiroAcesso: React.FC = () => {
     setLoading(true);
 
     try {
-      // 1. Verificar senha atual
-      const { data: userData } = await supabase
-        .from('users')
-        .select('password_hash, email')
-        .eq('email', user?.email)
-        .maybeSingle();
-
-      if (!userData) {
-        throw new Error('Usuário não encontrado');
+      // Verificar se usuário está autenticado
+      if (!user?.email) {
+        throw new Error('Usuário não autenticado');
       }
 
-      if (!bcrypt.compareSync(currentPassword, userData.password_hash)) {
+      // 1. Verificar senha atual fazendo login novamente
+      const { error: verifyError } = await supabase.auth.signInWithPassword({
+        email: user.email,
+        password: currentPassword
+      });
+
+      if (verifyError) {
         toast({
           variant: "destructive",
-          title: "Senha atual incorreta"
+          title: "Senha temporária incorreta",
+          description: "Verifique a senha fornecida pelo administrador."
         });
+        setLoading(false);
         return;
       }
 
-      // 2. Atualizar senha
-      const hashedPassword = bcrypt.hashSync(newPassword, 10);
+      // 2. Atualizar senha no Supabase Auth
+      const { error: updateError } = await supabase.auth.updateUser({
+        password: newPassword
+      });
 
-      const { error } = await supabase
+      if (updateError) throw updateError;
+
+      // 3. Atualizar flag force_password_change na tabela users
+      const { error: flagError } = await supabase
         .from('users')
         .update({
-          password_hash: hashedPassword,
           force_password_change: false,
           last_password_reset: new Date().toISOString()
         })
-        .eq('email', user?.email);
+        .eq('email', user.email);
 
-      if (error) throw error;
+      if (flagError) throw flagError;
 
       toast({
         title: "✅ Senha alterada com sucesso!",

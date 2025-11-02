@@ -214,8 +214,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         name: name,
         email: email,
         type: 'Administrador',
-        identifier: 'ADMIN' + Math.floor(100000 + Math.random() * 900000),
-        password_hash: 'handled_by_auth_schema'
+        identifier: 'ADMIN' + Math.floor(100000 + Math.random() * 900000)
       }]);
       
     } catch (error: any) {
@@ -270,8 +269,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           name: name,
           type: 'Administrador',
           identifier: 'ADMIN' + Math.floor(100000 + Math.random() * 900000),
-          email: email,
-          password_hash: 'handled_by_auth_schema'
+          email: email
         }]);
 
       if (usersError) throw usersError;

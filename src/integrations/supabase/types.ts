@@ -1264,7 +1264,6 @@ export type Database = {
           identifier: string
           last_password_reset: string | null
           name: string
-          password_hash: string
           responsible_id: string | null
           type: string
         }
@@ -1278,7 +1277,6 @@ export type Database = {
           identifier: string
           last_password_reset?: string | null
           name: string
-          password_hash: string
           responsible_id?: string | null
           type: string
         }
@@ -1292,7 +1290,6 @@ export type Database = {
           identifier?: string
           last_password_reset?: string | null
           name?: string
-          password_hash?: string
           responsible_id?: string | null
           type?: string
         }
@@ -1376,7 +1373,6 @@ export type Database = {
           identifier: string
           last_password_reset: string | null
           name: string
-          password_hash: string
           responsible_id: string | null
           type: string
         }[]
