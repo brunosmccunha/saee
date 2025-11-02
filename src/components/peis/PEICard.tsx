@@ -80,7 +80,7 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
           <div className="flex gap-2 flex-wrap sm:flex-nowrap">
             <Button
               variant="outline"
-              size="sm"
+              size="xs"
               onClick={() => onViewModules?.(pei.id)}
               className="flex-1 sm:flex-initial sm:min-w-[100px]"
             >
@@ -89,7 +89,7 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
             </Button>
             <Button
               variant="outline"
-              size="sm"
+              size="xs"
               onClick={() => onEdit?.(pei.id)}
               className="flex-1 sm:flex-initial sm:min-w-[80px]"
             >
@@ -98,7 +98,7 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
             </Button>
             <Button
               variant="outline"
-              size="sm"
+              size="xs"
               onClick={() => onDelete?.(pei.id)}
               className="text-destructive hover:text-destructive sm:min-w-[40px]"
             >
