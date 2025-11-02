@@ -166,32 +166,34 @@ export const EditBondDialog: React.FC<EditBondDialogProps> = ({
                       <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-full p-0" align="start">
-                    <Command>
-                      <CommandInput placeholder="Buscar curso..." />
-                      <CommandEmpty>Nenhum curso encontrado.</CommandEmpty>
-                      <CommandGroup className="max-h-64 overflow-auto">
-                        {courses && courses.length > 0 && courses.map((course) => (
-                          <CommandItem
-                            key={course.id}
-                            value={course.name}
-                            onSelect={() => {
-                              setCourseId(course.id);
-                              setOpenCoursePopover(false);
-                            }}
-                          >
-                            <Check
-                              className={cn(
-                                "mr-2 h-4 w-4",
-                                courseId === course.id ? "opacity-100" : "opacity-0"
-                              )}
-                            />
-                            {course.name}
-                          </CommandItem>
-                        ))}
-                      </CommandGroup>
-                    </Command>
-                  </PopoverContent>
+                  {!loadingCourses && courses.length > 0 && (
+                    <PopoverContent className="w-full p-0" align="start">
+                      <Command>
+                        <CommandInput placeholder="Buscar curso..." />
+                        <CommandEmpty>Nenhum curso encontrado.</CommandEmpty>
+                        <CommandGroup className="max-h-64 overflow-auto">
+                          {courses.map((course) => (
+                            <CommandItem
+                              key={course.id}
+                              value={course.name}
+                              onSelect={() => {
+                                setCourseId(course.id);
+                                setOpenCoursePopover(false);
+                              }}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  courseId === course.id ? "opacity-100" : "opacity-0"
+                                )}
+                              />
+                              {course.name}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </Command>
+                    </PopoverContent>
+                  )}
                 </Popover>
                 {!canEditCourse && (
                   <p className="text-xs text-muted-foreground">
