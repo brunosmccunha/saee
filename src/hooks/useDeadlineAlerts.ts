@@ -96,8 +96,10 @@ export const useDeadlineAlerts = () => {
             id,
             teacher:users!peas_teacher_id_fkey(id, name),
             pei_discipline:pei_disciplines(
+              discipline_id,
               pei:peis!pei_disciplines_pei_id_fkey(
                 turno,
+                course_id,
                 paee:paees!peis_paee_id_fkey(
                   student:users!paees_student_id_fkey(id, name)
                 ),
@@ -112,7 +114,34 @@ export const useDeadlineAlerts = () => {
           `)
           .in('id', peaIds);
         
-        peas?.forEach(pea => peaMap.set(pea.id, pea));
+        // Buscar os course_periods das disciplinas
+        const disciplineIds = (peas || [])
+          .map(p => p.pei_discipline?.discipline_id)
+          .filter(Boolean);
+        
+        let disciplinePeriodMap = new Map();
+        if (disciplineIds.length > 0) {
+          const { data: courseDisciplines } = await supabase
+            .from('course_disciplines')
+            .select(`
+              discipline_id,
+              course_period:course_periods(
+                period_number,
+                period_type
+              )
+            `)
+            .in('discipline_id', disciplineIds);
+          
+          courseDisciplines?.forEach(cd => {
+            disciplinePeriodMap.set(cd.discipline_id, cd.course_period);
+          });
+        }
+        
+        peas?.forEach(pea => {
+          const disciplinePeriod = disciplinePeriodMap.get(pea.pei_discipline?.discipline_id);
+          (pea as any).discipline_period = disciplinePeriod;
+          peaMap.set(pea.id, pea);
+        });
       }
 
       // Buscar todos os RAIs de uma vez
@@ -125,8 +154,10 @@ export const useDeadlineAlerts = () => {
             pea:peas(
               teacher:users!peas_teacher_id_fkey(id, name),
               pei_discipline:pei_disciplines(
+                discipline_id,
                 pei:peis!pei_disciplines_pei_id_fkey(
                   turno,
+                  course_id,
                   paee:paees!peis_paee_id_fkey(
                     student:users!paees_student_id_fkey(id, name)
                   ),
@@ -142,7 +173,57 @@ export const useDeadlineAlerts = () => {
           `)
           .in('id', raiIds);
         
-        rais?.forEach(rai => raiMap.set(rai.id, rai));
+        // Buscar os course_periods das disciplinas dos RAIs
+        const raiDisciplineIds = (rais || [])
+          .map(r => r.pea?.pei_discipline?.discipline_id)
+          .filter(Boolean);
+        
+        let raiDisciplinePeriodMap = new Map();
+        if (raiDisciplineIds.length > 0) {
+          const { data: courseDisciplines } = await supabase
+            .from('course_disciplines')
+            .select(`
+              discipline_id,
+              course_period:course_periods(
+                period_number,
+                period_type
+              )
+            `)
+            .in('discipline_id', raiDisciplineIds);
+          
+          courseDisciplines?.forEach(cd => {
+            raiDisciplinePeriodMap.set(cd.discipline_id, cd.course_period);
+          });
+        }
+        
+        rais?.forEach(rai => {
+          const disciplinePeriod = raiDisciplinePeriodMap.get(rai.pea?.pei_discipline?.discipline_id);
+          (rai as any).discipline_period = disciplinePeriod;
+          raiMap.set(rai.id, rai);
+        });
+      }
+
+      // Buscar curso das disciplinas para PEAs e RAIs
+      const allCourseIds = new Set<string>();
+      peaMap.forEach(pea => {
+        if (pea.pei_discipline?.pei?.course_id) {
+          allCourseIds.add(pea.pei_discipline.pei.course_id);
+        }
+      });
+      raiMap.forEach(rai => {
+        if (rai.pea?.pei_discipline?.pei?.course_id) {
+          allCourseIds.add(rai.pea.pei_discipline.pei.course_id);
+        }
+      });
+
+      let courseMap = new Map();
+      if (allCourseIds.size > 0) {
+        const { data: courses } = await supabase
+          .from('courses')
+          .select('id, name')
+          .in('id', Array.from(allCourseIds));
+        
+        courses?.forEach(c => courseMap.set(c.id, c));
       }
 
       // Buscar todos os responsáveis de uma vez
@@ -173,11 +254,15 @@ export const useDeadlineAlerts = () => {
         } else if (alert.tipo === 'PEA') {
           const pea = peaMap.get(alert.registro_id);
           if (pea && !('code' in pea)) {
+            const disciplinePeriod = (pea as any).discipline_period;
+            const courseId = pea.pei_discipline?.pei?.course_id;
+            const course = courseMap.get(courseId);
+            
             enriched.estudante = pea.pei_discipline?.pei?.paee?.student;
-            enriched.curso = pea.pei_discipline?.pei?.course_period?.course?.name;
-            enriched.periodo = pea.pei_discipline?.pei?.course_period 
-              ? `${pea.pei_discipline.pei.course_period.period_number}º ${pea.pei_discipline.pei.course_period.period_type === 'year' ? 'Ano' : 'Período'}`
-              : 'Geral';
+            enriched.curso = course?.name;
+            enriched.periodo = disciplinePeriod 
+              ? `${disciplinePeriod.period_number}º ${disciplinePeriod.period_type === 'year' ? 'Ano' : 'Período'}`
+              : 'N/A';
             enriched.turno = pea.pei_discipline?.pei?.turno;
             enriched.disciplina = pea.pei_discipline?.discipline?.name;
             enriched.responsavel = pea.teacher;
@@ -185,11 +270,15 @@ export const useDeadlineAlerts = () => {
         } else if (alert.tipo === 'RAI') {
           const rai = raiMap.get(alert.registro_id);
           if (rai && !('code' in rai)) {
+            const disciplinePeriod = (rai as any).discipline_period;
+            const courseId = rai.pea?.pei_discipline?.pei?.course_id;
+            const course = courseMap.get(courseId);
+            
             enriched.estudante = rai.pea?.pei_discipline?.pei?.paee?.student;
-            enriched.curso = rai.pea?.pei_discipline?.pei?.course_period?.course?.name;
-            enriched.periodo = rai.pea?.pei_discipline?.pei?.course_period 
-              ? `${rai.pea.pei_discipline.pei.course_period.period_number}º ${rai.pea.pei_discipline.pei.course_period.period_type === 'year' ? 'Ano' : 'Período'}`
-              : 'Geral';
+            enriched.curso = course?.name;
+            enriched.periodo = disciplinePeriod 
+              ? `${disciplinePeriod.period_number}º ${disciplinePeriod.period_type === 'year' ? 'Ano' : 'Período'}`
+              : 'N/A';
             enriched.turno = rai.pea?.pei_discipline?.pei?.turno;
             enriched.disciplina = rai.pea?.pei_discipline?.discipline?.name;
             enriched.responsavel = rai.pea?.teacher;
