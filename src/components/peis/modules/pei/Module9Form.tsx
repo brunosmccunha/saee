@@ -28,13 +28,7 @@ export const Module9Form: React.FC<Module9FormProps> = ({ data, onSave }) => {
     }
   });
 
-  // Auto-save ao detectar mudanças
-  useEffect(() => {
-    const subscription = form.watch((values) => {
-      onSave(values);
-    });
-    return () => subscription.unsubscribe();
-  }, [form, onSave]);
+  // Auto-save ao trocar de módulo (controlado pelo PEIModulesPage)
 
   const equipesDocente = [
     'Professor(a) do ensino médio ou médio integrado',

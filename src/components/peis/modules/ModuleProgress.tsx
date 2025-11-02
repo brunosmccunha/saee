@@ -4,12 +4,13 @@ import { Progress } from '@/components/ui/progress';
 interface ModuleProgressProps {
   modules: any;
   totalModules: number;
+  currentModule: number;
 }
 
-export const ModuleProgress: React.FC<ModuleProgressProps> = ({ modules, totalModules }) => {
-  const completedCount = Object.values(modules?.modules || {}).filter(
-    (module: any) => module.completed
-  ).length;
+export const ModuleProgress: React.FC<ModuleProgressProps> = ({ modules, totalModules, currentModule }) => {
+  // Calcula progresso baseado no módulo atual sendo visualizado
+  // Para PEI (módulos 7-11): módulo 7 = 1/5, módulo 8 = 2/5, etc.
+  const completedCount = currentModule - 6;
   
   const percentage = totalModules > 0 ? (completedCount / totalModules) * 100 : 0;
 

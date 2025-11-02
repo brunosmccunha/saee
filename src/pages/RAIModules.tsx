@@ -216,7 +216,7 @@ const RAIModules: React.FC = () => {
               </p>
             </div>
             <div className="w-64">
-              <ModuleProgress modules={module ? [module] : []} totalModules={1} />
+              <ModuleProgress modules={module ? [module] : []} totalModules={1} currentModule={1} />
             </div>
           </div>
 

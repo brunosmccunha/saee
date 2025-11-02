@@ -553,7 +553,7 @@ const PEIModulesPage: React.FC = () => {
               </p>
             </div>
             <div className="w-64">
-              <ModuleProgress modules={modules} totalModules={5} />
+              <ModuleProgress modules={modules} totalModules={5} currentModule={currentModule} />
             </div>
           </div>
 

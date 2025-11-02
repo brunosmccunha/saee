@@ -347,7 +347,7 @@ const PAEEModules: React.FC = () => {
               </p>
             </div>
             <div className="w-64">
-              <ModuleProgress modules={modules} totalModules={6} />
+              <ModuleProgress modules={modules} totalModules={6} currentModule={currentModule} />
             </div>
           </div>
 

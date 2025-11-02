@@ -29,13 +29,7 @@ export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave, peiId })
     }
   });
 
-  // Auto-save ao detectar mudanças
-  useEffect(() => {
-    const subscription = form.watch((values) => {
-      onSave(values);
-    });
-    return () => subscription.unsubscribe();
-  }, [form, onSave]);
+  // Auto-save ao trocar de módulo (controlado pelo PEIModulesPage)
 
   const estrategiasOptions = [
     'Ensino colaborativo – Coensino/Professor de apoio/Bidocência',

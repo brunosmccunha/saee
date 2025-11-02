@@ -27,13 +27,7 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
     }
   });
 
-  // Auto-save ao detectar mudanças
-  useEffect(() => {
-    const subscription = form.watch((values) => {
-      onSave(values);
-    });
-    return () => subscription.unsubscribe();
-  }, [form, onSave]);
+  // Auto-save ao trocar de módulo (controlado pelo PEIModulesPage)
 
   const participacaoOpcoes = [
     'Não participa das atividades da sala',
