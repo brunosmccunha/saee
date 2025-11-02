@@ -127,7 +127,7 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
         </Alert>
 
         <Tabs defaultValue="aba1" className="w-full">
-          <TabsList className="grid w-full grid-cols-5 lg:grid-cols-10">
+          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-10 gap-1">
             <TabsTrigger value="aba1">Adequações</TabsTrigger>
             <TabsTrigger value="aba2">Objetivos</TabsTrigger>
             <TabsTrigger value="aba3">Conteúdo</TabsTrigger>
@@ -155,11 +155,17 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
                       <FormLabel>Existe necessidade de alguma adequação organizacional?</FormLabel>
                       <FormControl>
                         <RadioGroup onValueChange={field.onChange} value={field.value}>
-                          <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
+                          <div className="flex items-center space-x-2" onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}>
                             <RadioGroupItem value="sim" id="adequacoes_sim" />
                             <FormLabel className="font-normal cursor-pointer">Sim</FormLabel>
                           </div>
-                          <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
+                          <div className="flex items-center space-x-2" onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}>
                             <RadioGroupItem value="nao" id="adequacoes_nao" />
                             <FormLabel className="font-normal cursor-pointer">Não</FormLabel>
                           </div>
@@ -190,7 +196,10 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
                               control={form.control}
                               name="adequacoes_organizacionais_tipos"
                               render={({ field }) => (
-                                <FormItem className="flex items-center space-x-2">
+                                <FormItem 
+                                  className="flex items-center space-x-2"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
                                   <FormControl>
                                     <Checkbox
                                       checked={field.value?.includes(item.id)}
@@ -246,11 +255,17 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
                       <FormLabel>Há ou haverá diferenciações nos objetivos específicos das disciplinas?</FormLabel>
                       <FormControl>
                         <RadioGroup onValueChange={field.onChange} value={field.value}>
-                          <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
+                          <div className="flex items-center space-x-2" onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}>
                             <RadioGroupItem value="sim" id="obj_dif_sim" />
                             <FormLabel className="font-normal cursor-pointer">Sim</FormLabel>
                           </div>
-                          <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
+                          <div className="flex items-center space-x-2" onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}>
                             <RadioGroupItem value="nao" id="obj_dif_nao" />
                             <FormLabel className="font-normal cursor-pointer">Não</FormLabel>
                           </div>
@@ -281,7 +296,10 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
                                 control={form.control}
                                 name="objetivos_tipos"
                                 render={({ field }) => (
-                                  <FormItem className="flex items-center space-x-2">
+                                  <FormItem 
+                                    className="flex items-center space-x-2"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
                                     <FormControl>
                                       <Checkbox
                                         checked={field.value?.includes(item.id)}
@@ -348,7 +366,10 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
                                 control={form.control}
                                 name="objetivos_pontos_contemplados"
                                 render={({ field }) => (
-                                  <FormItem className="flex items-center space-x-2">
+                                  <FormItem 
+                                    className="flex items-center space-x-2"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
                                     <FormControl>
                                       <Checkbox
                                         checked={field.value?.includes(item.id)}
@@ -471,16 +492,22 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
                       <FormItem>
                         <FormLabel>Há ou haverá modificações nos conteúdos?</FormLabel>
                         <FormControl>
-                          <RadioGroup onValueChange={field.onChange} value={field.value}>
-                            <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
-                              <RadioGroupItem value="sim" id="cont_mod_sim" />
-                              <FormLabel className="font-normal cursor-pointer">Sim</FormLabel>
-                            </div>
-                            <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
-                              <RadioGroupItem value="nao" id="cont_mod_nao" />
-                              <FormLabel className="font-normal cursor-pointer">Não</FormLabel>
-                            </div>
-                          </RadioGroup>
+                        <RadioGroup onValueChange={field.onChange} value={field.value}>
+                          <div className="flex items-center space-x-2" onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}>
+                            <RadioGroupItem value="sim" id="cont_mod_sim" />
+                            <FormLabel className="font-normal cursor-pointer">Sim</FormLabel>
+                          </div>
+                          <div className="flex items-center space-x-2" onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}>
+                            <RadioGroupItem value="nao" id="cont_mod_nao" />
+                            <FormLabel className="font-normal cursor-pointer">Não</FormLabel>
+                          </div>
+                        </RadioGroup>
                         </FormControl>
                       </FormItem>
                     )}
@@ -511,7 +538,10 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
                                   control={form.control}
                                   name="conteudo_tipos"
                                   render={({ field }) => (
-                                    <FormItem className="flex items-center space-x-2">
+                                    <FormItem 
+                                      className="flex items-center space-x-2"
+                                      onClick={(e) => e.stopPropagation()}
+                                    >
                                       <FormControl>
                                         <Checkbox
                                           checked={field.value?.includes(item.id)}
@@ -612,7 +642,10 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
                                   control={form.control}
                                   name="metodologia_tipos"
                                   render={({ field }) => (
-                                    <FormItem className="flex items-center space-x-2">
+                                    <FormItem 
+                                      className="flex items-center space-x-2"
+                                      onClick={(e) => e.stopPropagation()}
+                                    >
                                       <FormControl>
                                         <Checkbox
                                           checked={field.value?.includes(item.id)}
@@ -670,23 +703,38 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
                       <FormLabel>Frequência dos reforços</FormLabel>
                       <FormControl>
                         <RadioGroup onValueChange={field.onChange} value={field.value}>
-                          <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
+                          <div className="flex items-center space-x-2" onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}>
                             <RadioGroupItem value="constante" id="ref_constante" />
                             <FormLabel className="font-normal cursor-pointer">Constante</FormLabel>
                           </div>
-                          <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
+                          <div className="flex items-center space-x-2" onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}>
                             <RadioGroupItem value="frequente" id="ref_frequente" />
                             <FormLabel className="font-normal cursor-pointer">Frequente</FormLabel>
                           </div>
-                          <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
+                          <div className="flex items-center space-x-2" onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}>
                             <RadioGroupItem value="periodica" id="ref_periodica" />
                             <FormLabel className="font-normal cursor-pointer">Periódica</FormLabel>
                           </div>
-                          <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
+                          <div className="flex items-center space-x-2" onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}>
                             <RadioGroupItem value="esporadica" id="ref_esporadica" />
                             <FormLabel className="font-normal cursor-pointer">Esporádica</FormLabel>
                           </div>
-                          <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
+                          <div className="flex items-center space-x-2" onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}>
                             <RadioGroupItem value="nao_necessita" id="ref_nao_necessita" />
                             <FormLabel className="font-normal cursor-pointer">Não necessita</FormLabel>
                           </div>
@@ -716,7 +764,10 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
                             control={form.control}
                             name="reforcos_tipos"
                             render={({ field }) => (
-                              <FormItem className="flex items-center space-x-2">
+                              <FormItem 
+                                className="flex items-center space-x-2"
+                                onClick={(e) => e.stopPropagation()}
+                              >
                                 <FormControl>
                                   <Checkbox
                                     checked={field.value?.includes(item.id)}
@@ -847,7 +898,10 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
                             control={form.control}
                             name="estrategias_escrita"
                             render={({ field }) => (
-                              <FormItem className="flex items-center space-x-2">
+                              <FormItem 
+                                className="flex items-center space-x-2"
+                                onClick={(e) => e.stopPropagation()}
+                              >
                                 <FormControl>
                                   <Checkbox
                                     checked={field.value?.includes(item.id)}
@@ -927,7 +981,10 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
                             control={form.control}
                             name="recursos_comunicacao"
                             render={({ field }) => (
-                              <FormItem className="flex items-center space-x-2">
+                              <FormItem 
+                                className="flex items-center space-x-2"
+                                onClick={(e) => e.stopPropagation()}
+                              >
                                 <FormControl>
                                   <Checkbox
                                     checked={field.value?.includes(item.id)}
@@ -967,11 +1024,17 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
                       <FormLabel>Há ou haverá alterações nos materiais didáticos?</FormLabel>
                       <FormControl>
                         <RadioGroup onValueChange={field.onChange} value={field.value}>
-                          <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
+                          <div className="flex items-center space-x-2" onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}>
                             <RadioGroupItem value="sim" id="mat_alt_sim" />
                             <FormLabel className="font-normal cursor-pointer">Sim</FormLabel>
                           </div>
-                          <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
+                          <div className="flex items-center space-x-2" onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}>
                             <RadioGroupItem value="nao" id="mat_alt_nao" />
                             <FormLabel className="font-normal cursor-pointer">Não</FormLabel>
                           </div>
@@ -1004,7 +1067,10 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
                                 control={form.control}
                                 name="materiais_tipos"
                                 render={({ field }) => (
-                                  <FormItem className="flex items-center space-x-2">
+                                  <FormItem 
+                                    className="flex items-center space-x-2"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
                                     <FormControl>
                                       <Checkbox
                                         checked={field.value?.includes(item.id)}
@@ -1048,24 +1114,36 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
                         <FormItem>
                           <FormLabel>Frequência de uso dos materiais adaptados</FormLabel>
                           <FormControl>
-                            <RadioGroup onValueChange={field.onChange} value={field.value}>
-                              <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
-                                <RadioGroupItem value="sempre" id="freq_sempre" />
-                                <FormLabel className="font-normal cursor-pointer">Sempre</FormLabel>
-                              </div>
-                              <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
-                                <RadioGroupItem value="frequentemente" id="freq_frequentemente" />
-                                <FormLabel className="font-normal cursor-pointer">Frequentemente</FormLabel>
-                              </div>
-                              <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
-                                <RadioGroupItem value="ocasionalmente" id="freq_ocasionalmente" />
-                                <FormLabel className="font-normal cursor-pointer">Ocasionalmente</FormLabel>
-                              </div>
-                              <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
-                                <RadioGroupItem value="raramente" id="freq_raramente" />
-                                <FormLabel className="font-normal cursor-pointer">Raramente</FormLabel>
-                              </div>
-                            </RadioGroup>
+                          <RadioGroup onValueChange={field.onChange} value={field.value}>
+                            <div className="flex items-center space-x-2" onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                            }}>
+                              <RadioGroupItem value="sempre" id="freq_sempre" />
+                              <FormLabel className="font-normal cursor-pointer">Sempre</FormLabel>
+                            </div>
+                            <div className="flex items-center space-x-2" onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                            }}>
+                              <RadioGroupItem value="frequentemente" id="freq_frequentemente" />
+                              <FormLabel className="font-normal cursor-pointer">Frequentemente</FormLabel>
+                            </div>
+                            <div className="flex items-center space-x-2" onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                            }}>
+                              <RadioGroupItem value="ocasionalmente" id="freq_ocasionalmente" />
+                              <FormLabel className="font-normal cursor-pointer">Ocasionalmente</FormLabel>
+                            </div>
+                            <div className="flex items-center space-x-2" onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                            }}>
+                              <RadioGroupItem value="raramente" id="freq_raramente" />
+                              <FormLabel className="font-normal cursor-pointer">Raramente</FormLabel>
+                            </div>
+                          </RadioGroup>
                           </FormControl>
                         </FormItem>
                       )}
@@ -1078,44 +1156,71 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
                         <FormItem>
                           <FormLabel>Procedência do material adaptado</FormLabel>
                           <FormControl>
-                            <RadioGroup onValueChange={field.onChange} value={field.value}>
-                              <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
-                                <RadioGroupItem value="instituicao" id="proc_instituicao" />
-                                <FormLabel className="font-normal cursor-pointer">Instituição de ensino</FormLabel>
-                              </div>
-                              <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
-                                <RadioGroupItem value="familia" id="proc_familia" />
-                                <FormLabel className="font-normal cursor-pointer">Família</FormLabel>
-                              </div>
-                              <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
-                                <RadioGroupItem value="professor" id="proc_professor" />
-                                <FormLabel className="font-normal cursor-pointer">Professor</FormLabel>
-                              </div>
-                              <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
-                                <RadioGroupItem value="clai" id="proc_clai" />
-                                <FormLabel className="font-normal cursor-pointer">CLAI</FormLabel>
-                              </div>
-                              <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
-                                <RadioGroupItem value="saude" id="proc_saude" />
-                                <FormLabel className="font-normal cursor-pointer">Serviço de saúde</FormLabel>
-                              </div>
-                              <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
-                                <RadioGroupItem value="assistencia_social" id="proc_assistencia" />
-                                <FormLabel className="font-normal cursor-pointer">Assistência social</FormLabel>
-                              </div>
-                              <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
-                                <RadioGroupItem value="ong" id="proc_ong" />
-                                <FormLabel className="font-normal cursor-pointer">ONG</FormLabel>
-                              </div>
-                              <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
-                                <RadioGroupItem value="doacao" id="proc_doacao" />
-                                <FormLabel className="font-normal cursor-pointer">Doação</FormLabel>
-                              </div>
-                              <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
-                                <RadioGroupItem value="comprado" id="proc_comprado" />
-                                <FormLabel className="font-normal cursor-pointer">Comprado pela família</FormLabel>
-                              </div>
-                            </RadioGroup>
+                          <RadioGroup onValueChange={field.onChange} value={field.value}>
+                            <div className="flex items-center space-x-2" onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                            }}>
+                              <RadioGroupItem value="instituicao" id="proc_instituicao" />
+                              <FormLabel className="font-normal cursor-pointer">Instituição de ensino</FormLabel>
+                            </div>
+                            <div className="flex items-center space-x-2" onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                            }}>
+                              <RadioGroupItem value="familia" id="proc_familia" />
+                              <FormLabel className="font-normal cursor-pointer">Família</FormLabel>
+                            </div>
+                            <div className="flex items-center space-x-2" onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                            }}>
+                              <RadioGroupItem value="professor" id="proc_professor" />
+                              <FormLabel className="font-normal cursor-pointer">Professor</FormLabel>
+                            </div>
+                            <div className="flex items-center space-x-2" onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                            }}>
+                              <RadioGroupItem value="clai" id="proc_clai" />
+                              <FormLabel className="font-normal cursor-pointer">CLAI</FormLabel>
+                            </div>
+                            <div className="flex items-center space-x-2" onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                            }}>
+                              <RadioGroupItem value="saude" id="proc_saude" />
+                              <FormLabel className="font-normal cursor-pointer">Serviço de saúde</FormLabel>
+                            </div>
+                            <div className="flex items-center space-x-2" onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                            }}>
+                              <RadioGroupItem value="assistencia_social" id="proc_assistencia" />
+                              <FormLabel className="font-normal cursor-pointer">Assistência social</FormLabel>
+                            </div>
+                            <div className="flex items-center space-x-2" onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                            }}>
+                              <RadioGroupItem value="ong" id="proc_ong" />
+                              <FormLabel className="font-normal cursor-pointer">ONG</FormLabel>
+                            </div>
+                            <div className="flex items-center space-x-2" onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                            }}>
+                              <RadioGroupItem value="doacao" id="proc_doacao" />
+                              <FormLabel className="font-normal cursor-pointer">Doação</FormLabel>
+                            </div>
+                            <div className="flex items-center space-x-2" onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                            }}>
+                              <RadioGroupItem value="comprado" id="proc_comprado" />
+                              <FormLabel className="font-normal cursor-pointer">Comprado pela família</FormLabel>
+                            </div>
+                          </RadioGroup>
                           </FormControl>
                         </FormItem>
                       )}
@@ -1167,7 +1272,10 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
                             control={form.control}
                             name="recursos_existentes"
                             render={({ field }) => (
-                              <FormItem className="flex items-center space-x-2">
+                              <FormItem 
+                                className="flex items-center space-x-2"
+                                onClick={(e) => e.stopPropagation()}
+                              >
                                 <FormControl>
                                   <Checkbox
                                     checked={field.value?.includes(item.id)}
@@ -1212,11 +1320,17 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
                       <FormLabel>Demanda algum recurso que não existe na instituição?</FormLabel>
                       <FormControl>
                         <RadioGroup onValueChange={field.onChange} value={field.value}>
-                          <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
+                          <div className="flex items-center space-x-2" onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}>
                             <RadioGroupItem value="sim" id="rec_novos_sim" />
                             <FormLabel className="font-normal cursor-pointer">Sim</FormLabel>
                           </div>
-                          <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
+                          <div className="flex items-center space-x-2" onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}>
                             <RadioGroupItem value="nao" id="rec_novos_nao" />
                             <FormLabel className="font-normal cursor-pointer">Não</FormLabel>
                           </div>
@@ -1300,27 +1414,45 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
                       <FormLabel>Frequência do estudante</FormLabel>
                       <FormControl>
                         <RadioGroup onValueChange={field.onChange} value={field.value}>
-                          <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
+                          <div className="flex items-center space-x-2" onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}>
                             <RadioGroupItem value="assiduo" id="freq_assiduo" />
                             <FormLabel className="font-normal cursor-pointer">Assíduo</FormLabel>
                           </div>
-                          <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
+                          <div className="flex items-center space-x-2" onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}>
                             <RadioGroupItem value="falta_pouco" id="freq_pouco" />
                             <FormLabel className="font-normal cursor-pointer">Falta pouco</FormLabel>
                           </div>
-                          <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
+                          <div className="flex items-center space-x-2" onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}>
                             <RadioGroupItem value="falta_muito" id="freq_muito" />
                             <FormLabel className="font-normal cursor-pointer">Falta muito</FormLabel>
                           </div>
-                          <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
+                          <div className="flex items-center space-x-2" onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}>
                             <RadioGroupItem value="irregular" id="freq_irregular" />
                             <FormLabel className="font-normal cursor-pointer">Irregular</FormLabel>
                           </div>
-                          <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
+                          <div className="flex items-center space-x-2" onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}>
                             <RadioGroupItem value="evadiu" id="freq_evadiu" />
                             <FormLabel className="font-normal cursor-pointer">Evadiu-se</FormLabel>
                           </div>
-                          <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
+                          <div className="flex items-center space-x-2" onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}>
                             <RadioGroupItem value="outros" id="freq_outros" />
                             <FormLabel className="font-normal cursor-pointer">Outros</FormLabel>
                           </div>
@@ -1353,23 +1485,38 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
                       <FormLabel>O desempenho do estudante corresponde às suas expectativas?</FormLabel>
                       <FormControl>
                         <RadioGroup onValueChange={field.onChange} value={field.value}>
-                          <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
+                          <div className="flex items-center space-x-2" onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}>
                             <RadioGroupItem value="sim" id="desemp_sim" />
                             <FormLabel className="font-normal cursor-pointer">Sim</FormLabel>
                           </div>
-                          <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
+                          <div className="flex items-center space-x-2" onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}>
                             <RadioGroupItem value="nao" id="desemp_nao" />
                             <FormLabel className="font-normal cursor-pointer">Não</FormLabel>
                           </div>
-                          <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
+                          <div className="flex items-center space-x-2" onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}>
                             <RadioGroupItem value="parcialmente" id="desemp_parcial" />
                             <FormLabel className="font-normal cursor-pointer">Parcialmente</FormLabel>
                           </div>
-                          <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
+                          <div className="flex items-center space-x-2" onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}>
                             <RadioGroupItem value="supera" id="desemp_supera" />
                             <FormLabel className="font-normal cursor-pointer">Supera</FormLabel>
                           </div>
-                          <div className="flex items-center space-x-2" onClick={(e) => e.preventDefault()}>
+                          <div className="flex items-center space-x-2" onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}>
                             <RadioGroupItem value="outros" id="desemp_outros" />
                             <FormLabel className="font-normal cursor-pointer">Outros</FormLabel>
                           </div>
@@ -1418,7 +1565,10 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
                             control={form.control}
                             name="avaliacao_alteracoes"
                             render={({ field }) => (
-                              <FormItem className="flex items-center space-x-2">
+                              <FormItem 
+                                className="flex items-center space-x-2"
+                                onClick={(e) => e.stopPropagation()}
+                              >
                                 <FormControl>
                                   <Checkbox
                                     checked={field.value?.includes(item.id)}
@@ -1481,7 +1631,10 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
                             control={form.control}
                             name="avaliacao_escritas_modificacoes"
                             render={({ field }) => (
-                              <FormItem className="flex items-center space-x-2">
+                              <FormItem 
+                                className="flex items-center space-x-2"
+                                onClick={(e) => e.stopPropagation()}
+                              >
                                 <FormControl>
                                   <Checkbox
                                     checked={field.value?.includes(item.id)}
@@ -1546,7 +1699,10 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
                             control={form.control}
                             name="servicos_extraclasse"
                             render={({ field }) => (
-                              <FormItem className="flex items-center space-x-2">
+                              <FormItem 
+                                className="flex items-center space-x-2"
+                                onClick={(e) => e.stopPropagation()}
+                              >
                                 <FormControl>
                                   <Checkbox
                                     checked={field.value?.includes(item.id)}

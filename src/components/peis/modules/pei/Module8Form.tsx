@@ -143,7 +143,10 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
             <CardContent>
               <div className="space-y-2">
                 {disciplines
-                  .filter(cd => selectedDisciplines.includes(cd.id))
+                  .filter(cd => {
+                    const discipline = cd.discipline as any;
+                    return selectedDisciplines.includes(discipline.id);
+                  })
                   .sort((a, b) => {
                     const periodA = a.period_info?.period_number || 0;
                     const periodB = b.period_info?.period_number || 0;
@@ -177,7 +180,8 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
                           onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
-                            toggleDiscipline(cd.id);
+                            const discipline = cd.discipline as any;
+                            toggleDiscipline(discipline.id);
                           }}
                           className="text-red-600 hover:text-red-700 hover:bg-red-50"
                         >
@@ -234,12 +238,13 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
                     <div
                       key={courseDiscipline.id}
                       className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-accent transition-colors"
+                      onClick={(e) => e.stopPropagation()}
                     >
                       <Checkbox
                         id={courseDiscipline.id}
-                        checked={selectedDisciplines.includes(courseDiscipline.id)}
+                        checked={selectedDisciplines.includes(discipline.id)}
                         onCheckedChange={(checked) => {
-                          toggleDiscipline(courseDiscipline.id);
+                          toggleDiscipline(discipline.id);
                         }}
                       />
                       <label 

@@ -165,7 +165,10 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
                             <div 
                               key={opcao} 
                               className="flex items-center space-x-2"
-                              onClick={(e) => e.preventDefault()}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                              }}
                             >
                               <RadioGroupItem value={opcao} id={opcao} />
                               <FormLabel className="font-normal cursor-pointer">{opcao}</FormLabel>

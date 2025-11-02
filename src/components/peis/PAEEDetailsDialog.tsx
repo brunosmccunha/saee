@@ -1398,7 +1398,14 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
           <div className="bg-muted/50 p-6 rounded-lg space-y-4">
             <div className="grid grid-cols-2 gap-6">
               <div>
-                <h3 className="font-semibold text-lg mb-2">{paeeData.student.name}</h3>
+                <h3 className="font-semibold text-lg mb-2">
+                  {paeeData.student.name}
+                  {paeeData.student.identifier && (
+                    <span className="text-sm text-muted-foreground ml-2">
+                      (Matrícula: {paeeData.student.identifier})
+                    </span>
+                  )}
+                </h3>
                 <div className="space-y-2 text-sm">
                   <p><span className="text-muted-foreground">E-mail:</span> {paeeData.student.email}</p>
                   <p><span className="text-muted-foreground">Data de Nascimento:</span> {formatDate(paeeData.student.birth_date)}</p>
