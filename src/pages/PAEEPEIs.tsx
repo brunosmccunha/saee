@@ -27,25 +27,20 @@ const PAEEPEIs: React.FC = () => {
         .from('paees')
         .select(`
           *,
-          student:users!paees_student_id_fkey(name, identifier),
-          course_semester:course_semesters(
-            semester,
-            course_year:course_years(
-              year,
-              course:courses(name)
-            )
-          )
+          student:users!paees_student_id_fkey(name, identifier)
         `)
         .eq('id', paee_id)
         .single();
 
       if (paeeError) {
+        console.error('Erro ao buscar PAEE:', paeeError);
         toast({
           variant: "destructive",
-          title: "Erro ao carregar PAEE",
+          title: "Erro ao carregar dados do estudante",
           description: paeeError.message
         });
-        throw paeeError;
+        setLoading(false);
+        return;
       }
 
       setPaeeData(paee);
@@ -141,7 +136,8 @@ const PAEEPEIs: React.FC = () => {
                 {paeeData?.student?.identifier ? 
                   ` (${paeeData.student.identifier})` : 
                   ' (Matrícula não cadastrada)'
-                } - {paeeData?.course_semester?.course_year?.course?.name}
+                }
+                {peis.length > 0 && ` - ${peis.length} PEI${peis.length > 1 ? 's' : ''} cadastrado${peis.length > 1 ? 's' : ''}`}
               </p>
             </div>
           </div>
@@ -296,6 +292,14 @@ const PAEEPEIs: React.FC = () => {
             );
           })}
         </div>
+
+        {loading && (
+          <Card>
+            <CardContent className="py-8 text-center">
+              <p className="text-muted-foreground">Carregando dados do PAEE...</p>
+            </CardContent>
+          </Card>
+        )}
 
         {peis.length === 0 && !loading && (
           <Card>
