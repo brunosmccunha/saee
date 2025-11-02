@@ -79,7 +79,7 @@ const PEIView: React.FC = () => {
   }, [currentModule]);
 
   const renderModuleContent = () => {
-    const moduleData = modules.find(m => m.module_number === currentModule)?.module_data || {};
+    const moduleData = modules?.modules[currentModule]?.data || {};
     
     switch (currentModule) {
       case 7:

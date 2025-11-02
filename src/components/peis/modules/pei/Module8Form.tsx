@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { useForm, FormProvider } from 'react-hook-form';
-import { FormField } from '@/components/ui/form';
+import { useForm } from 'react-hook-form';
+import { Form, FormField } from '@/components/ui/form';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { InfoIcon } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -25,14 +25,6 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
       disciplinas_selecionadas: []
     }
   });
-
-  // Re-hidratar form quando data mudar
-  useEffect(() => {
-    if (data && Object.keys(data).length > 0) {
-      console.log('[Module8] Resetting form with data:', data);
-      form.reset(data);
-    }
-  }, [data]); // Remover 'form' das dependências para evitar loop
 
   // Auto-save quando form mudar
   useEffect(() => {
@@ -79,8 +71,8 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
   const selectedDisciplines = form.watch('disciplinas_selecionadas') || [];
 
   return (
-    <FormProvider {...form}>
-      <div className="space-y-6" onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}>
+    <Form {...form}>
+      <div className="space-y-6">
         <Alert>
           <InfoIcon className="h-4 w-4" />
           <AlertDescription>
@@ -164,6 +156,6 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
         </Card>
         )}
       </div>
-    </FormProvider>
+    </Form>
   );
 };

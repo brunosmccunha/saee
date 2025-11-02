@@ -114,7 +114,7 @@ const PEIModulesPage: React.FC = () => {
   const handleFinalizePEI = async () => {
     try {
       // 1. Buscar disciplinas selecionadas do Módulo 8 (IDs de disciplines, não pei_disciplines)
-      const module8Data = modules.find(m => m.module_number === 8)?.module_data;
+      const module8Data = modules?.modules[8]?.data;
       const rawSelectedIds = module8Data?.disciplinas_selecionadas || [];
       
       // Limpar IDs inválidos (null, undefined, vazios)
@@ -246,7 +246,7 @@ const PEIModulesPage: React.FC = () => {
   }, [currentModule]);
 
   const renderModuleContent = () => {
-    const moduleData = modules.find(m => m.module_number === currentModule)?.module_data || {};
+    const moduleData = modules?.modules[currentModule]?.data || {};
     
     console.log('[PEI] Rendering module:', currentModule);
     console.log('[PEI] Module data from DB:', moduleData);

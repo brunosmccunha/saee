@@ -1,10 +1,20 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { PEIModule } from '@/types/peiTypes';
+
+interface PEIModulesData {
+  pei_id: string;
+  modules: {
+    [key: number]: {
+      data: any;
+      completed: boolean;
+      updated_at: string;
+    };
+  };
+}
 
 export const usePEIModules = (peiId: string) => {
-  const [modules, setModules] = useState<PEIModule[]>([]);
+  const [modules, setModules] = useState<PEIModulesData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const { toast } = useToast();
@@ -21,7 +31,18 @@ export const usePEIModules = (peiId: string) => {
         .order('module_number');
 
       if (error) throw error;
-      setModules((data || []) as PEIModule[]);
+      
+      // Transformar array em objeto (padrão PAEE)
+      const modulesMap = (data || []).reduce((acc, mod) => ({
+        ...acc,
+        [mod.module_number]: {
+          data: mod.module_data,
+          completed: mod.completed,
+          updated_at: mod.updated_at
+        }
+      }), {});
+
+      setModules({ pei_id: peiId, modules: modulesMap });
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -118,7 +139,19 @@ export const usePEIModules = (peiId: string) => {
         description: `Módulo ${moduleNumber} foi atualizado.`
       });
 
-      fetchModules();
+      // Atualizar estado local (padrão PAEE)
+      setModules(prev => ({
+        ...prev!,
+        modules: {
+          ...prev!.modules,
+          [moduleNumber]: { 
+            data: enrichedModuleData, 
+            completed, 
+            updated_at: new Date().toISOString() 
+          }
+        }
+      }));
+      
       return data;
     } catch (error: any) {
       toast({

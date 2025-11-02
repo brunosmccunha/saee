@@ -72,7 +72,7 @@ export default function PEIConsolidatedView() {
   }, [pei_id, toast]);
 
   const getModuleData = (moduleNum: number) => {
-    return modules.find(m => m.module_number === moduleNum)?.module_data || {};
+    return modules?.modules[moduleNum]?.data || {};
   };
 
   const mod7 = getModuleData(7);
@@ -390,9 +390,9 @@ export default function PEIConsolidatedView() {
           </ConsolidatedSection>
 
           <SignatureSection
-            signatures={modules.find(m => m.completed)?.module_data?.assinaturas}
-            completedAt={modules.find(m => m.completed)?.module_data?.data_conclusao}
-            completedBy={modules.find(m => m.completed)?.module_data?.concluido_por}
+            signatures={Object.values(modules?.modules || {}).find(m => m.completed)?.data?.assinaturas}
+            completedAt={Object.values(modules?.modules || {}).find(m => m.completed)?.data?.data_conclusao}
+            completedBy={Object.values(modules?.modules || {}).find(m => m.completed)?.data?.concluido_por}
           />
         </main>
       </div>
