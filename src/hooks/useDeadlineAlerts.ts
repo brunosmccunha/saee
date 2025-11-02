@@ -64,7 +64,7 @@ export const useDeadlineAlerts = () => {
               .select(`
                 *,
                 paee:paees!peis_paee_id_fkey(
-                  student:users(id, name, identifier)
+                  student:users!paees_student_id_fkey(id, name)
                 ),
                 course_period:course_periods!peis_course_period_id_fkey(
                   period_number,
@@ -91,7 +91,7 @@ export const useDeadlineAlerts = () => {
                   pei:peis!pei_disciplines_pei_id_fkey(
                     turno,
                     paee:paees!peis_paee_id_fkey(
-                      student:users(id, name, identifier)
+                      student:users!paees_student_id_fkey(id, name)
                     ),
                     course_period:course_periods!peis_course_period_id_fkey(
                       period_number,
@@ -124,7 +124,7 @@ export const useDeadlineAlerts = () => {
                     pei:peis!pei_disciplines_pei_id_fkey(
                       turno,
                       paee:paees!peis_paee_id_fkey(
-                        student:users(id, name, identifier)
+                        student:users!paees_student_id_fkey(id, name)
                       ),
                       course_period:course_periods!peis_course_period_id_fkey(
                         period_number,
@@ -161,6 +161,33 @@ export const useDeadlineAlerts = () => {
           return enriched as DeadlineAlert;
         })
       );
+
+      // Buscar identifiers dos estudantes de user_bonds
+      const studentIds = enrichedAlerts
+        .map(alert => alert.estudante?.id)
+        .filter(Boolean) as string[];
+      
+      if (studentIds.length > 0) {
+        const { data: bondsData } = await supabase
+          .from('user_bonds')
+          .select('user_id, identifier')
+          .in('user_id', studentIds)
+          .eq('type', 'Estudante')
+          .eq('active', true);
+        
+        const identifierMap = new Map(
+          (bondsData || []).map(bond => [bond.user_id, bond.identifier])
+        );
+        
+        enrichedAlerts.forEach(alert => {
+          if (alert.estudante?.id) {
+            const identifier = identifierMap.get(alert.estudante.id);
+            if (identifier && !alert.estudante.identifier) {
+              alert.estudante.identifier = identifier;
+            }
+          }
+        });
+      }
 
       setAlerts(enrichedAlerts);
     } catch (error: any) {

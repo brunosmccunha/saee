@@ -971,7 +971,7 @@ export const generateCoursePDF = (courseData: any) => {
   if (tableData.length > 0) {
     doc.setFontSize(12);
     doc.setFont('helvetica', 'bold');
-    doc.text('Estudantes PAEE matriculados', 14, yPos);
+    doc.text('Planos Educacionais Individualizados (PEIs)', 14, yPos);
     yPos += 8;
     
     autoTable(doc, {
@@ -986,7 +986,7 @@ export const generateCoursePDF = (courseData: any) => {
   } else {
     doc.setFontSize(10);
     doc.setFont('helvetica', 'normal');
-    doc.text('Nenhum estudante PAEE encontrado neste curso.', 14, yPos);
+    doc.text('Nenhum PEI encontrado neste curso.', 14, yPos);
   }
   
   // Save
@@ -1107,8 +1107,42 @@ export const exportStudentCompleteReportToPDF = async (reportData: any) => {
           }
           
           const disciplineName = disc.discipline?.name || 'N/A';
+          doc.setFont('helvetica', 'bold');
           doc.text(`  ${discIndex + 1}. ${disciplineName}`, 18, yPos);
           yPos += 5;
+          
+          // Período
+          doc.setFont('helvetica', 'normal');
+          const periodText = pei.course_period 
+            ? `${pei.course_period.period_number}º ${pei.course_period.period_type === 'year' ? 'Ano' : 'Período'}`
+            : 'Período não identificado';
+          doc.text(`     Período: ${periodText}`, 18, yPos);
+          yPos += 5;
+          
+          // Adaptação
+          if (disc.needs_adaptation) {
+            doc.setTextColor(0, 156, 59);
+            doc.text('     ✓ Necessita adaptação', 18, yPos);
+            doc.setTextColor(0, 0, 0);
+            yPos += 5;
+            
+            if (disc.justification) {
+              const justificationLines = doc.splitTextToSize(`     Justificativa: ${disc.justification}`, 170);
+              justificationLines.forEach((line: string) => {
+                if (yPos > 270) {
+                  doc.addPage();
+                  yPos = 20;
+                }
+                doc.text(line, 18, yPos);
+                yPos += 4;
+              });
+            }
+          } else {
+            doc.setTextColor(128, 128, 128);
+            doc.text('     ✗ Não necessita adaptação', 18, yPos);
+            doc.setTextColor(0, 0, 0);
+            yPos += 5;
+          }
           
           // PEAs da disciplina
           if (disc.pea && disc.pea.length > 0) {
@@ -1118,7 +1152,7 @@ export const exportStudentCompleteReportToPDF = async (reportData: any) => {
                 yPos = 20;
               }
               
-              const teacherName = pea.teacher?.name || 'N/A';
+              const teacherName = pea.teacher?.name || 'Docente não identificado';
               doc.text(`     PEA: ${teacherName} - ${pea.status}`, 20, yPos);
               yPos += 5;
               
