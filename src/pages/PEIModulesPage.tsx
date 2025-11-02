@@ -464,7 +464,7 @@ const PEIModulesPage: React.FC = () => {
         )}
 
         <div className="flex-1">
-          <div ref={moduleHeaderRef} className="fixed top-16 left-0 right-0 z-40 bg-background w-full px-6">
+          <div ref={moduleHeaderRef} className="sticky top-16 z-40 bg-background">
             <div className="flex items-center gap-4 pb-4">
               <Button
                 variant="ghost"
@@ -488,7 +488,7 @@ const PEIModulesPage: React.FC = () => {
             {studentInfo && <StudentInfoHeader {...studentInfo} />}
           </div>
 
-          <div className="space-y-4 pt-[200px]">
+          <div className="space-y-4">
             <Card>
               <CardContent className="p-6">
                 {renderModuleContent()}
