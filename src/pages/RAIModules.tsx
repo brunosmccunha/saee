@@ -194,21 +194,23 @@ const RAIModules: React.FC = () => {
         )}
 
         <div className="flex-1 space-y-4">
-          <div ref={moduleHeaderRef} className="flex items-center gap-4">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleBack}
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-            <div className="flex-1">
-              <h1 className="text-2xl font-bold">
-                Relatório de Avaliação da Implementação (RAI)
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                Módulo 1: Relatório de avaliação
-              </p>
+          <div ref={moduleHeaderRef} className="sticky top-16 z-40 bg-background pb-4">
+            <div className="flex items-center gap-4">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleBack}
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </Button>
+              <div className="flex-1">
+                <h1 className="text-2xl font-bold">
+                  Relatório de Avaliação da Implementação (RAI)
+                </h1>
+                <p className="text-sm text-muted-foreground">
+                  Módulo 1: Relatório de avaliação
+                </p>
+              </div>
             </div>
           </div>
 
