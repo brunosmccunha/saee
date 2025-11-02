@@ -36,7 +36,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
         />
         <main 
           className={cn(
-            "flex-1 transition-all duration-300 pt-16 overflow-y-auto h-screen",
+            "flex-1 transition-all duration-300 pt-16",
             isMobile 
               ? "ml-0 w-full" 
               : sidebarCollapsed 
