@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { usePEIModules } from '@/hooks/usePEIModules';
@@ -24,11 +24,22 @@ import { useIsMobile } from '@/hooks/use-mobile';
 export default function PEIConsolidatedView() {
   const { pei_id } = useParams<{ pei_id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const { toast } = useToast();
   const isMobile = useIsMobile();
   const [peiInfo, setPeiInfo] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const { modules } = usePEIModules(pei_id || '');
+
+  const handleBack = () => {
+    if (location.state?.from) {
+      navigate(location.state.from);
+    } else if (peiInfo?.paee_id) {
+      navigate(`/paee-peis/${peiInfo.paee_id}`);
+    } else {
+      navigate('/peis');
+    }
+  };
 
   useEffect(() => {
     const fetchPEIInfo = async () => {
@@ -121,6 +132,7 @@ export default function PEIConsolidatedView() {
           period={peiInfo.school_semester}
           turno={peiInfo.turno}
           onEdit={() => navigate(`/pei-view/${pei_id}`)}
+          onBack={handleBack}
         />
 
         <div className={`${isMobile ? 'space-y-4' : 'grid grid-cols-[280px_1fr] gap-8'}`}>

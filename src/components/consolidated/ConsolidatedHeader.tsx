@@ -16,6 +16,7 @@ interface ConsolidatedHeaderProps {
   period?: string;
   turno?: string;
   onEdit?: () => void;
+  onBack?: () => void;
 }
 
 export const ConsolidatedHeader: React.FC<ConsolidatedHeaderProps> = ({
@@ -26,10 +27,19 @@ export const ConsolidatedHeader: React.FC<ConsolidatedHeaderProps> = ({
   status,
   period,
   turno,
-  onEdit
+  onEdit,
+  onBack
 }) => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
+
+  const handleBack = () => {
+    if (onBack) {
+      onBack();
+    } else {
+      navigate(-1);
+    }
+  };
 
   const getStatusColor = (status?: string) => {
     switch (status) {
@@ -63,7 +73,7 @@ export const ConsolidatedHeader: React.FC<ConsolidatedHeaderProps> = ({
               <Button
                 variant="ghost"
                 size="icon"
-                onClick={() => navigate(-1)}
+                onClick={handleBack}
                 className="shrink-0"
               >
                 <ArrowLeft className="h-4 w-4" />
