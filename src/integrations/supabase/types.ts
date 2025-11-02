@@ -1395,6 +1395,18 @@ export type Database = {
         Args: { _group_id: string; _profile_name: string; _user_email: string }
         Returns: boolean
       }
+      user_is_course_coordinator: {
+        Args: { _course_id: string; _user_id: string }
+        Returns: boolean
+      }
+      user_is_discipline_teacher: {
+        Args: { _pei_discipline_id: string; _user_id: string }
+        Returns: boolean
+      }
+      user_is_pea_discipline_teacher: {
+        Args: { _pea_id: string; _user_id: string }
+        Returns: boolean
+      }
       user_is_student_in_course: {
         Args: { p_course_id: string; p_user_id: string }
         Returns: boolean
