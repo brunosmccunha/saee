@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Form, FormControl, FormField } from '@/components/ui/form';
+import { Form, FormField } from '@/components/ui/form';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { InfoIcon } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 interface Module8FormProps {
@@ -36,28 +36,22 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const peiResult: any = await supabase.from('peis').select('course_id').eq('id', peiId).single();
-        if (!peiResult.data?.course_id) return;
+        // @ts-ignore - Evitar erro de inferência de tipo profunda do Supabase
+        const { data: peiData } = await supabase.from('peis').select('course_id').eq('id', peiId).single();
+        if (!peiData?.course_id) return;
 
-        const cdsResult = await (supabase
-          .from('course_disciplines')
-          .select('id, discipline_id, course_period_id')
-          .eq('course_id', peiResult.data.course_id) as any);
-        
-        const cds = cdsResult.data;
-
+        // @ts-ignore - Evitar erro de inferência de tipo profunda do Supabase
+        const { data: cds } = await supabase.from('course_disciplines').select('id, discipline_id, course_period_id').eq('course_id', peiData.course_id);
         if (!cds) return;
 
-        const disciplineIds = cds.map((cd: any) => cd.discipline_id);
-        const periodIds = cds.map((cd: any) => cd.course_period_id);
+        const disciplineIds = [...new Set(cds.map((cd: any) => cd.discipline_id).filter(Boolean))] as string[];
+        const periodIds = [...new Set(cds.map((cd: any) => cd.course_period_id).filter(Boolean))] as string[];
 
-        const [discsResult, periodsResult]: any = await Promise.all([
+        // @ts-ignore - Evitar erro de inferência de tipo profunda do Supabase
+        const [{ data: discs }, { data: periods }] = await Promise.all([
           supabase.from('disciplines').select('id, name').in('id', disciplineIds),
           supabase.from('course_periods').select('id, period_number, period_type').in('id', periodIds)
         ]);
-        
-        const discs = discsResult.data;
-        const periods = periodsResult.data;
 
         setDisciplines(cds.map((cd: any) => ({
           ...cd,
