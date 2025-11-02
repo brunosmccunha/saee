@@ -33,8 +33,13 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
     console.log('[Module8] Form values:', form.getValues());
   }, [data]);
 
-  // Marcar mudanças sem auto-save
-  // Auto-save removido - salvamento agora é controlado pelo PEIModulesPage
+  // Auto-save ao detectar mudanças
+  useEffect(() => {
+    const subscription = form.watch((values) => {
+      onSave(values);
+    });
+    return () => subscription.unsubscribe();
+  }, [form, onSave]);
 
   useEffect(() => {
     const fetchData = async () => {

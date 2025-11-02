@@ -29,8 +29,13 @@ export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave, peiId })
     }
   });
 
-  // Marcar mudanças sem auto-save
-  // Auto-save removido - salvamento agora é controlado pelo PEIModulesPage
+  // Auto-save ao detectar mudanças
+  useEffect(() => {
+    const subscription = form.watch((values) => {
+      onSave(values);
+    });
+    return () => subscription.unsubscribe();
+  }, [form, onSave]);
 
   const estrategiasOptions = [
     'Ensino colaborativo – Coensino/Professor de apoio/Bidocência',

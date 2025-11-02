@@ -521,8 +521,8 @@ const PEIModulesPage: React.FC = () => {
       />
       <div className="flex gap-6">
         {!isMobile && (
-          <div className="w-72 shrink-0 relative" style={{ position: 'relative' }}>
-            <Card className="relative">
+          <div className="w-72 shrink-0">
+            <Card>
               <CardContent className="p-4">
               <ModuleSidebar
                 currentModule={currentModule}
