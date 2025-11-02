@@ -212,7 +212,6 @@ const PAEEPEIs: React.FC = () => {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="flex-1 justify-start"
                       onClick={() => navigate(`/pei-consolidated/${pei.id}`)}
                     >
                       <Eye className="mr-2 h-4 w-4" />
@@ -220,7 +219,6 @@ const PAEEPEIs: React.FC = () => {
                     </Button>
                     <Button
                       size="sm"
-                      className="flex-1 justify-start"
                       onClick={() => navigate(`/pei-modules/${pei.id}`)}
                     >
                       <Pencil className="mr-2 h-4 w-4" />
