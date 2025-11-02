@@ -25,7 +25,21 @@ export const StatusCharts = ({ peisByStatus, topTeachers, topCourses }: StatusCh
     Finalizado: { label: "Finalizado", color: "hsl(var(--chart-1))" },
     "Em elaboração": { label: "Em elaboração", color: "hsl(var(--chart-2))" },
     "Em revisão": { label: "Em revisão", color: "hsl(var(--chart-3))" },
+    "Cancelado": { label: "Cancelado", color: "hsl(var(--chart-4))" },
   };
+
+  // Calcular distribuição global por status (todos os documentos)
+  const totalEmElaboracao = (peisByStatus.find(s => s.status === 'Em elaboração')?.count || 0);
+  const totalEmRevisao = (peisByStatus.find(s => s.status === 'Em revisão')?.count || 0);
+  const totalFinalizados = (peisByStatus.find(s => s.status === 'Finalizado')?.count || 0);
+  const totalCancelados = (peisByStatus.find(s => s.status === 'Cancelado')?.count || 0);
+
+  const statusDistribution = [
+    { status: 'Em elaboração', quantidade: totalEmElaboracao },
+    { status: 'Em revisão', quantidade: totalEmRevisao },
+    { status: 'Finalizado', quantidade: totalFinalizados },
+    { status: 'Cancelado', quantidade: totalCancelados }
+  ];
 
   return (
     <div className="grid gap-4 md:grid-cols-2">
@@ -59,24 +73,16 @@ export const StatusCharts = ({ peisByStatus, topTeachers, topCourses }: StatusCh
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Docentes - Quantidade de PEAs Elaborados</CardTitle>
+          <CardTitle className="text-lg">Distribuição de Documentos por Status</CardTitle>
         </CardHeader>
         <CardContent>
           <ChartContainer config={chartConfig} className="h-[300px]">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={topTeachers} layout="horizontal">
-                <XAxis type="number" />
-                <YAxis 
-                  dataKey="name" 
-                  type="category" 
-                  width={150} 
-                  tick={{ fontSize: 10 }}
-                  tickFormatter={(value) => {
-                    return value.length > 20 ? value.substring(0, 20) + '...' : value;
-                  }}
-                />
+              <BarChart data={statusDistribution}>
+                <XAxis dataKey="status" />
+                <YAxis />
                 <ChartTooltip content={<ChartTooltipContent />} />
-                <Bar dataKey="totalPeas" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
+                <Bar dataKey="quantidade" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </ChartContainer>

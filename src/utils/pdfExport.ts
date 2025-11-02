@@ -34,19 +34,32 @@ export const exportPAEEToPDF = async (paeeData: any) => {
   if (paeeData.student) {
     doc.text(`Nome: ${paeeData.student.name}`, 14, yPos);
     yPos += 6;
-    doc.text(`Identificador: ${paeeData.student.identifier}`, 14, yPos);
+    doc.text(`Identificador: ${paeeData.student.identifier || 'N/A'}`, 14, yPos);
     yPos += 6;
   }
   
   doc.text(`Status: ${paeeData.status}`, 14, yPos);
-  yPos += 6;
-  doc.text(`Criado em: ${new Date(paeeData.created_at).toLocaleDateString('pt-BR')}`, 14, yPos);
   yPos += 6;
   
   if (paeeData.updated_at) {
     doc.text(`Última atualização: ${new Date(paeeData.updated_at).toLocaleDateString('pt-BR')}`, 14, yPos);
     yPos += 6;
   }
+  
+  // Buscar último responsável das assinaturas dos módulos
+  if (paeeData.modules && paeeData.modules.length > 0) {
+    const lastModule = paeeData.modules
+      .sort((a: any, b: any) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())[0];
+    
+    if (lastModule?.module_data?.assinaturas && lastModule.module_data.assinaturas.length > 0) {
+      const lastSignature = lastModule.module_data.assinaturas[lastModule.module_data.assinaturas.length - 1];
+      doc.text(`Último responsável: ${lastSignature.user_name}`, 14, yPos);
+      yPos += 6;
+    }
+  }
+  
+  doc.text(`Criado em: ${new Date(paeeData.created_at).toLocaleDateString('pt-BR')}`, 14, yPos);
+  yPos += 6;
   
   yPos += 6;
   

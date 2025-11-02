@@ -27,7 +27,7 @@ export const useReports = () => {
         .from('peis')
         .select(`
           *,
-          course_period:course_periods(
+          course_period:course_periods!peis_course_period_id_fkey(
             period_number,
             period_type,
             course:courses(name)
@@ -98,18 +98,17 @@ export const useReports = () => {
       
       if (periodsError) throw periodsError;
 
-      // Buscar PEIs de cada período
-      const periodIds = (periodsData || []).map(p => p.id);
+      // Buscar PEIs pelo course_id diretamente
       const { data: peisData, error: peisError } = await supabase
         .from('peis')
         .select(`
           *,
           course_period_id,
           paee:paees(
-            student:users!paees_student_id_fkey(id, name, identifier)
+            student:users!paees_student_id_fkey(id, name)
           )
         `)
-        .in('course_period_id', periodIds);
+        .eq('course_id', courseId);
       
       if (peisError) throw peisError;
 

@@ -73,7 +73,7 @@ const Reports: React.FC = () => {
                 id, student_id,
                 student:users!paees_student_id_fkey(id, name)
               ),
-              course_period:course_periods(
+              course_period:course_periods!peis_course_period_id_fkey(
                 id, period_number, period_type,
                 course:courses(id, name)
               ),
@@ -125,7 +125,7 @@ const Reports: React.FC = () => {
               pei_discipline:pei_disciplines(
                 id, needs_adaptation,
                 discipline:disciplines(id, name),
-                pei:peis(
+                pei:peis!pei_disciplines_pei_id_fkey(
                   id, school_year, school_semester,
                   paee:paees(
                     id, student_id,
@@ -179,7 +179,7 @@ const Reports: React.FC = () => {
                 pei_discipline:pei_disciplines(
                   id, needs_adaptation,
                   discipline:disciplines(id, name),
-                  pei:peis(
+                  pei:peis!pei_disciplines_pei_id_fkey(
                     id, school_year, school_semester,
                     paee:paees(
                       id, student_id,
