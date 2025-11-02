@@ -445,65 +445,50 @@ const PEIModulesPage: React.FC = () => {
 
   return (
     <MainLayout>
-      {/* Sticky header FORA do wrapper com padding */}
-      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b pb-4 px-4">
-        <div className="flex items-center gap-4 pb-4">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => navigate(`/paee-peis/${studentInfo?.paeeId}`)}
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div className="flex-1">
-            <h1 className="text-2xl font-bold">
-              Módulo {currentModule}: {getModuleTitle(currentModule)}
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              PEI · {saving ? 'Salvando...' : 'Salvo automaticamente'}
-            </p>
-          </div>
-          <div className="w-64">
-            <ModuleProgress modules={modules} totalModules={5} currentModule={currentModule} />
-          </div>
-        </div>
-        {studentInfo && <StudentInfoHeader {...studentInfo} />}
-      </div>
-
-      {/* Conteúdo COM padding */}
-      <div className="flex gap-6 px-4 py-6">
-        {!isMobile && (
-          <div className="w-72 shrink-0">
-            <div className="sticky top-[100px] self-start">
-            <Card>
-              <CardContent className="p-4">
-              <ModuleSidebar
-                currentModule={currentModule}
-                onModuleChange={handleModuleChange}
-                modules={modules}
-                type="pei"
-              />
-              </CardContent>
-            </Card>
+      {/* Header sticky */}
+      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b">
+        <div className="px-4">
+          <div className="max-w-5xl mx-auto">
+            <div className="flex items-center gap-4 py-4">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => navigate(`/paee-peis/${studentInfo?.paeeId}`)}
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </Button>
+              <div className="flex-1">
+                <h1 className="text-2xl font-bold">
+                  Módulo {currentModule}: {getModuleTitle(currentModule)}
+                </h1>
+                <p className="text-sm text-muted-foreground">
+                  PEI · {saving ? 'Salvando...' : 'Salvo automaticamente'}
+                </p>
+              </div>
+            </div>
+            <div className="pb-4">
+              <ModuleProgress modules={modules} totalModules={5} currentModule={currentModule} />
+            </div>
+            <div className="pb-4">
+              {studentInfo && <StudentInfoHeader {...studentInfo} />}
             </div>
           </div>
-        )}
+        </div>
+      </div>
 
-        <div className="flex-1">
+      {/* Conteúdo com padding consistente */}
+      <div className="px-4 pt-6 pb-6">
+        <div className="max-w-5xl mx-auto space-y-6">
+          <Card>
+            <CardContent className="p-6">
+              {renderModuleContent()}
+            </CardContent>
+          </Card>
 
-          <div className="space-y-4">
-            <Card>
-              <CardContent className="p-6">
-                {renderModuleContent()}
-              </CardContent>
-            </Card>
-          </div>
-
-          <div className="flex justify-between items-center">
+          <div className="flex justify-between">
             <Button
-              type="button"
               variant="outline"
-              onClick={() => handleModuleChange(Math.max(7, currentModule - 1))}
+              onClick={() => setCurrentModule(Math.max(7, currentModule - 1))}
               disabled={currentModule === 7}
             >
               <ArrowLeft className="mr-2 h-4 w-4" />
@@ -511,59 +496,34 @@ const PEIModulesPage: React.FC = () => {
             </Button>
 
             {currentModule === 11 ? (
-                isPeiFinalized ? (
-                  <Button
-                    type="button"
-                    onClick={handleUpdatePEI}
-                    className="bg-blue-600 hover:bg-blue-700 text-white"
-                  >
-                    <Bell className="mr-2 h-4 w-4" />
-                    Atualizar PEI e Notificar Docentes
-                  </Button>
-                ) : (
-                  <Button
-                    type="button"
-                    onClick={handleFinalizePEI}
-                    className="bg-green-600 hover:bg-green-700 text-white"
-                  >
-                    Concluir PEI e Criar PEAs
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  </Button>
-                )
+              isPeiFinalized ? (
+                <Button
+                  onClick={handleUpdatePEI}
+                  className="bg-blue-600 hover:bg-blue-700 text-white"
+                >
+                  <Bell className="mr-2 h-4 w-4" />
+                  Atualizar PEI e Notificar Docentes
+                </Button>
               ) : (
                 <Button
-                  type="button"
-                  onClick={() => handleModuleChange(Math.min(11, currentModule + 1))}
-                  disabled={currentModule === 11}
+                  onClick={handleFinalizePEI}
+                  className="bg-green-600 hover:bg-green-700 text-white"
                 >
-                  Próximo Módulo
+                  Concluir PEI e Criar PEAs
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+              )
+            ) : (
+              <Button
+                onClick={() => handleModuleChange(Math.min(11, currentModule + 1))}
+                disabled={currentModule === 11}
+              >
+                Próximo Módulo
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             )}
           </div>
         </div>
-
-        {isMobile && (
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button
-                variant="outline"
-                size="icon"
-                className="fixed bottom-4 right-4"
-              >
-                <Menu className="h-4 w-4" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left">
-              <ModuleSidebar
-                currentModule={currentModule}
-                onModuleChange={handleModuleChange}
-                modules={modules}
-                type="pei"
-              />
-            </SheetContent>
-          </Sheet>
-        )}
       </div>
     </MainLayout>
   );
