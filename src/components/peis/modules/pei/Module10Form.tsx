@@ -28,12 +28,7 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
   });
 
   // Marcar mudanças sem auto-save
-  useEffect(() => {
-    const subscription = form.watch((value) => {
-      onSave(value);
-    });
-    return () => subscription.unsubscribe();
-  }, [form, onSave]);
+  // Auto-save removido - salvamento agora é controlado pelo PEIModulesPage
 
   const participacaoOpcoes = [
     'Não participa das atividades da sala',

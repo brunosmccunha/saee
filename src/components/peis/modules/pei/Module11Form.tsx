@@ -95,12 +95,7 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
   });
 
   // Marcar mudanças sem auto-save
-  useEffect(() => {
-    const subscription = form.watch((value) => {
-      onSave(value);
-    });
-    return () => subscription.unsubscribe();
-  }, [form, onSave]);
+  // Auto-save removido - salvamento agora é controlado pelo PEIModulesPage
 
   return (
     <Form {...form}>

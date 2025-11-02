@@ -41,6 +41,7 @@ const PEIModulesPage: React.FC = () => {
   const moduleHeaderRef = React.useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [currentModuleData, setCurrentModuleData] = useState<any>(null);
   const [isPeiFinalized, setIsPeiFinalized] = useState(false);
 
   useEffect(() => {
@@ -127,6 +128,12 @@ const PEIModulesPage: React.FC = () => {
   }, [pei_id]);
 
   const handleFinalizePEI = async () => {
+    // Salvar dados atuais antes de finalizar
+    if (hasUnsavedChanges && currentModuleData) {
+      await saveModule(currentModule, currentModuleData);
+      setHasUnsavedChanges(false);
+    }
+
     try {
       // 1. Buscar disciplinas selecionadas do Módulo 8 (IDs de disciplines, não pei_disciplines)
       const module8Data = modules?.modules[8]?.data;
@@ -256,6 +263,12 @@ const PEIModulesPage: React.FC = () => {
   };
 
   const handleUpdatePEI = async () => {
+    // Salvar dados atuais antes de atualizar
+    if (hasUnsavedChanges && currentModuleData) {
+      await saveModule(currentModule, currentModuleData);
+      setHasUnsavedChanges(false);
+    }
+
     try {
       // 1. Buscar disciplinas do Módulo 8
       const module8Data = modules?.modules[8]?.data;
@@ -376,11 +389,12 @@ const PEIModulesPage: React.FC = () => {
   };
 
   const handleModuleChange = async (newModule: number) => {
-    if (hasUnsavedChanges && modules?.modules[currentModule]?.data) {
-      await saveModule(currentModule, modules.modules[currentModule].data);
+    if (hasUnsavedChanges && currentModuleData) {
+      await saveModule(currentModule, currentModuleData);
     }
     setCurrentModule(newModule);
     setHasUnsavedChanges(false);
+    setCurrentModuleData(null);
   };
 
   // Salvar ao sair da página
@@ -422,7 +436,7 @@ const PEIModulesPage: React.FC = () => {
           data={moduleData} 
           onSave={(data) => {
             setHasUnsavedChanges(true);
-            saveModule(currentModule, data);
+            setCurrentModuleData(data);
           }}
           peiId={pei_id!}
         />;
@@ -431,7 +445,7 @@ const PEIModulesPage: React.FC = () => {
           data={moduleData} 
           onSave={(data) => {
             setHasUnsavedChanges(true);
-            saveModule(currentModule, data);
+            setCurrentModuleData(data);
           }}
           peiId={pei_id!}
         />;
@@ -440,7 +454,7 @@ const PEIModulesPage: React.FC = () => {
           data={moduleData} 
           onSave={(data) => {
             setHasUnsavedChanges(true);
-            saveModule(currentModule, data);
+            setCurrentModuleData(data);
           }}
         />;
       case 10:
@@ -448,7 +462,7 @@ const PEIModulesPage: React.FC = () => {
           data={moduleData} 
           onSave={(data) => {
             setHasUnsavedChanges(true);
-            saveModule(currentModule, data);
+            setCurrentModuleData(data);
           }}
         />;
       case 11:
@@ -456,7 +470,7 @@ const PEIModulesPage: React.FC = () => {
           data={moduleData} 
           onSave={(data) => {
             setHasUnsavedChanges(true);
-            saveModule(currentModule, data);
+            setCurrentModuleData(data);
           }}
         />;
       default:
@@ -488,12 +502,12 @@ const PEIModulesPage: React.FC = () => {
           <div className="w-72 shrink-0">
             <Card>
               <CardContent className="p-4">
-                <ModuleSidebar
-                  currentModule={currentModule}
-                  onModuleChange={setCurrentModule}
-                  modules={modules}
-                  type="pei"
-                />
+              <ModuleSidebar
+                currentModule={currentModule}
+                onModuleChange={handleModuleChange}
+                modules={modules}
+                type="pei"
+              />
               </CardContent>
             </Card>
           </div>
@@ -587,7 +601,7 @@ const PEIModulesPage: React.FC = () => {
             <SheetContent side="left">
               <ModuleSidebar
                 currentModule={currentModule}
-                onModuleChange={setCurrentModule}
+                onModuleChange={handleModuleChange}
                 modules={modules}
                 type="pei"
               />
