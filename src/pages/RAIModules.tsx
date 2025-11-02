@@ -175,10 +175,33 @@ const RAIModules: React.FC = () => {
 
   return (
     <MainLayout>
+      {/* Sticky header FORA do wrapper com padding */}
+      <div className="sticky top-16 z-30 bg-background/95 backdrop-blur-sm border-b pb-4 px-4">
+        <div className="flex items-center gap-4 pb-4">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={handleBack}
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <div className="flex-1">
+            <h1 className="text-2xl font-bold">
+              Relatório de Avaliação da Implementação (RAI)
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Módulo 1: Relatório de avaliação
+            </p>
+          </div>
+        </div>
+        {studentInfo && <StudentInfoHeader {...studentInfo} />}
+      </div>
+
+      {/* Conteúdo COM padding */}
       <div className="flex gap-6 px-4 py-6">
         {!isMobile && (
           <div className="w-72 shrink-0">
-            <div className="sticky top-24 self-start">
+            <div className="sticky top-[180px] self-start">
             <Card>
               <CardContent className="p-4">
                 <ModuleSidebar
@@ -194,26 +217,6 @@ const RAIModules: React.FC = () => {
         )}
 
         <div className="flex-1">
-          <div className="sticky top-16 z-30 bg-background/95 backdrop-blur-sm border-b pb-4 mb-4">
-            <div className="flex items-center gap-4 pb-4">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={handleBack}
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </Button>
-              <div className="flex-1">
-                <h1 className="text-2xl font-bold">
-                  Relatório de Avaliação da Implementação (RAI)
-                </h1>
-                <p className="text-sm text-muted-foreground">
-                  Módulo 1: Relatório de avaliação
-                </p>
-              </div>
-            </div>
-            {studentInfo && <StudentInfoHeader {...studentInfo} />}
-          </div>
 
           <div className="space-y-4">
             <ModuleContributors moduleType="rai" moduleId={module?.id} />
