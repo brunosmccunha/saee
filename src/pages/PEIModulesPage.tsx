@@ -395,6 +395,8 @@ const PEIModulesPage: React.FC = () => {
     setCurrentModule(newModule);
     setHasUnsavedChanges(false);
     setCurrentModuleData(null);
+    // Rolar para o topo ao trocar de módulo
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   // Salvar ao sair da página
