@@ -83,22 +83,24 @@ const PAEEPEIs: React.FC = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data, isLoading: loading } = useQuery({
+  const { data, isLoading: loading, error } = useQuery({
     queryKey: ['paee-peis', paee_id],
     queryFn: () => fetchPAEEData(paee_id),
     enabled: !!paee_id,
     staleTime: 5 * 60 * 1000, // 5 minutos
     gcTime: 15 * 60 * 1000, // 15 minutos
     refetchOnWindowFocus: false,
-    onError: (error: any) => {
-      console.error('Erro ao buscar dados:', error);
-      toast({
-        variant: "destructive",
-        title: "Erro",
-        description: error.message || "Não foi possível carregar os dados."
-      });
-    }
   });
+
+  // Exibir erro via toast se houver
+  if (error) {
+    console.error('Erro ao buscar dados:', error);
+    toast({
+      variant: "destructive",
+      title: "Erro",
+      description: (error as Error).message || "Não foi possível carregar os dados."
+    });
+  }
 
   const paeeData = data?.paee;
   const peis = data?.peis || [];

@@ -325,7 +325,7 @@ export const useDeadlineAlerts = () => {
     gcTime: 30 * 60 * 1000, // 30 minutos
   });
 
-  const { data: alerts = [], isLoading: loading } = useQuery({
+  const { data: alerts = [], isLoading: loading, error } = useQuery({
     queryKey: ['deadline-alerts', userData?.id],
     queryFn: () => fetchAlertsData(user?.email, userData?.id, userData?.type),
     enabled: !!userData?.id,
@@ -333,15 +333,17 @@ export const useDeadlineAlerts = () => {
     gcTime: 30 * 60 * 1000, // 30 minutos - mantém em cache por 30 min
     refetchOnWindowFocus: false, // Não refetch ao focar na janela
     refetchOnMount: false, // Não refetch ao montar se ainda está fresh
-    onError: (error: any) => {
-      console.error('Erro ao carregar alertas:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Erro ao carregar alertas',
-        description: error.message
-      });
-    }
   });
+
+  // Exibir erro via toast se houver
+  if (error) {
+    console.error('Erro ao carregar alertas:', error);
+    toast({
+      variant: 'destructive',
+      title: 'Erro ao carregar alertas',
+      description: (error as Error).message
+    });
+  }
 
   const urgentes = alerts.filter(a => a.dias_ate_vencimento >= 0 && a.dias_ate_vencimento <= 3).length;
   const vencidos = alerts.filter(a => a.dias_ate_vencimento < 0).length;
