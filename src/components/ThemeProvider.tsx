@@ -1,13 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import * as React from 'react';
 
 interface ThemeProviderProps {
   children: React.ReactNode;
 }
 
-export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
-  const [mounted, setMounted] = useState(false);
+export const ThemeProvider = ({ children }: ThemeProviderProps) => {
+  const [mounted, setMounted] = React.useState(false);
 
-  useEffect(() => {
+  React.useEffect(() => {
     setMounted(true);
     
     // Load settings directly from localStorage to avoid hook dependencies
@@ -76,7 +76,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   }, []);
 
   // Listen for localStorage changes from Settings page
-  useEffect(() => {
+  React.useEffect(() => {
     if (!mounted) return;
 
     const handleStorageChange = () => {
