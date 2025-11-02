@@ -31,10 +31,11 @@ export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave, peiId })
 
   // Re-hidratar form quando data mudar
   useEffect(() => {
-    if (data) {
+    if (data && Object.keys(data).length > 0) {
+      console.log('[Module7] Resetting form with data:', data);
       form.reset(data);
     }
-  }, [data, form]);
+  }, [data]);
 
   // Auto-save quando form mudar
   useEffect(() => {
@@ -76,8 +77,7 @@ export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave, peiId })
   const acessibilidadeValue = form.watch('condicoes_acessibilidade') || [];
 
   return (
-    <FormProvider {...form}>
-      <div className="space-y-6">
+    <div className="space-y-6">
         <Alert>
           <InfoIcon className="h-4 w-4" />
           <AlertDescription>
@@ -319,7 +319,6 @@ export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave, peiId })
             />
           </TabsContent>
         </Tabs>
-      </div>
-    </FormProvider>
+    </div>
   );
 };

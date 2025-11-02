@@ -34,6 +34,13 @@ export const usePEIModules = (peiId: string) => {
   }, [peiId, toast]);
 
   const saveModule = useCallback(async (moduleNumber: number, moduleData: any, completed: boolean = false) => {
+    console.log('[usePEIModules] Saving module:', {
+      moduleNumber,
+      moduleData,
+      completed,
+      peiId
+    });
+    
     setSaving(true);
     try {
       const { data: userData } = await supabase.auth.getUser();
@@ -104,6 +111,8 @@ export const usePEIModules = (peiId: string) => {
           .in('pei_discipline_id', disciplineIds);
       }
 
+      console.log('[usePEIModules] Module saved successfully:', data);
+      
       toast({
         title: "Módulo salvo com sucesso",
         description: `Módulo ${moduleNumber} foi atualizado.`

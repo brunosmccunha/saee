@@ -26,6 +26,17 @@ export function StudentInfoHeader({
   schoolSemester
 }: StudentInfoHeaderProps) {
   const isMobile = useIsMobile();
+  
+  console.log('[StudentInfoHeader] Received props:', {
+    studentName,
+    studentIdentifier,
+    courseName,
+    periodNumber,
+    periodType,
+    turno,
+    schoolYear,
+    schoolSemester
+  });
 
   return (
     <Card className="mb-4 bg-muted/30">

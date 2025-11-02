@@ -248,6 +248,10 @@ const PEIModulesPage: React.FC = () => {
   const renderModuleContent = () => {
     const moduleData = modules.find(m => m.module_number === currentModule)?.module_data || {};
     
+    console.log('[PEI] Rendering module:', currentModule);
+    console.log('[PEI] Module data from DB:', moduleData);
+    console.log('[PEI] All modules:', modules);
+    
     switch (currentModule) {
       case 7:
         return <Module7Form 

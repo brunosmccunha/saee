@@ -28,10 +28,11 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
 
   // Re-hidratar form quando data mudar
   useEffect(() => {
-    if (data) {
+    if (data && Object.keys(data).length > 0) {
+      console.log('[Module8] Resetting form with data:', data);
       form.reset(data);
     }
-  }, [data, form]);
+  }, [data]); // Remover 'form' das dependências para evitar loop
 
   // Auto-save quando form mudar
   useEffect(() => {
@@ -78,8 +79,7 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
   const selectedDisciplines = form.watch('disciplinas_selecionadas') || [];
 
   return (
-    <FormProvider {...form}>
-      <div className="space-y-6">
+    <div className="space-y-6">
         <Alert>
           <InfoIcon className="h-4 w-4" />
           <AlertDescription>
@@ -160,9 +160,8 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
                 )}
               />
             </CardContent>
-          </Card>
+        </Card>
         )}
       </div>
-    </FormProvider>
   );
 };

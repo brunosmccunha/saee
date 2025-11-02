@@ -29,10 +29,11 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
 
   // Re-hidratar form quando data mudar
   useEffect(() => {
-    if (data) {
+    if (data && Object.keys(data).length > 0) {
+      console.log('[Module10] Resetting form with data:', data);
       form.reset(data);
     }
-  }, [data, form]);
+  }, [data]);
 
   // Auto-save quando form mudar
   useEffect(() => {
@@ -115,8 +116,7 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
   ];
 
   return (
-    <FormProvider {...form}>
-      <div className="space-y-6">
+    <div className="space-y-6">
         <Alert>
           <InfoIcon className="h-4 w-4" />
           <AlertDescription>
@@ -283,7 +283,6 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
             </Card>
           </TabsContent>
         </Tabs>
-      </div>
-    </FormProvider>
+    </div>
   );
 };
