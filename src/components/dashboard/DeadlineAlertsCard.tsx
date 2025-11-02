@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -7,47 +7,11 @@ import { useDeadlineAlerts } from '@/hooks/useDeadlineAlerts';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { useAuth } from '@/context/AuthContext';
-import { supabase } from '@/integrations/supabase/client';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export function DeadlineAlertsCard() {
   const { alerts, loading } = useDeadlineAlerts();
   const navigate = useNavigate();
-  const { user } = useAuth();
-  const [filteredAlerts, setFilteredAlerts] = useState<any[]>([]);
-
-  useEffect(() => {
-    const filterAlertsByUser = async () => {
-      if (!user?.email || !alerts.length) {
-        setFilteredAlerts(alerts);
-        return;
-      }
-
-      const { data: userData } = await supabase
-        .from('users')
-        .select('id, type')
-        .eq('email', user.email)
-        .single();
-
-      if (!userData) {
-        setFilteredAlerts(alerts);
-        return;
-      }
-
-      // Estudantes e responsáveis veem apenas alertas relacionados a eles
-      if (userData.type === 'Estudante' || userData.type === 'Responsável') {
-        const userAlerts = alerts.filter(alert => 
-          alert.responsavel_id === userData.id
-        );
-        setFilteredAlerts(userAlerts);
-      } else {
-        // Outros usuários veem todos os alertas
-        setFilteredAlerts(alerts);
-      }
-    };
-
-    filterAlertsByUser();
-  }, [alerts, user?.email]);
 
   const getAlertColor = (diasAteVencimento: number) => {
     if (diasAteVencimento < 0) return 'destructive';
@@ -77,10 +41,13 @@ export function DeadlineAlertsCard() {
     }
   };
 
-  // Mostrar apenas os 5 mais urgentes
-  const urgentAlerts = filteredAlerts
-    .sort((a, b) => (a.dias_ate_vencimento || 0) - (b.dias_ate_vencimento || 0))
-    .slice(0, 5);
+  // Mostrar apenas os 5 mais urgentes (otimizado com useMemo)
+  const urgentAlerts = useMemo(() => 
+    alerts
+      .sort((a, b) => (a.dias_ate_vencimento || 0) - (b.dias_ate_vencimento || 0))
+      .slice(0, 5),
+    [alerts]
+  );
 
   return (
     <Card>
@@ -96,8 +63,10 @@ export function DeadlineAlertsCard() {
       
       <CardContent>
         {loading ? (
-          <div className="text-center py-8 text-muted-foreground">
-            Carregando alertas...
+          <div className="space-y-3">
+            {[1, 2, 3].map(i => (
+              <Skeleton key={i} className="h-20 w-full" />
+            ))}
           </div>
         ) : urgentAlerts.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">

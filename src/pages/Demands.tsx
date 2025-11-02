@@ -62,26 +62,13 @@ const Demands: React.FC = () => {
     }
   };
 
-  if (loading) {
-    return (
-      <MainLayout>
-        <div className="container mx-auto py-6 space-y-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <Skeleton className="h-8 w-64 mb-2" />
-              <Skeleton className="h-4 w-96" />
-            </div>
-          </div>
-          <Skeleton className="h-12 w-full" />
-          <div className="grid gap-4">
-            {[1, 2, 3].map(i => (
-              <Skeleton key={i} className="h-48 w-full" />
-            ))}
-          </div>
-        </div>
-      </MainLayout>
-    );
-  }
+  const LoadingContent = () => (
+    <div className="space-y-3">
+      {[1, 2, 3, 4, 5].map(i => (
+        <Skeleton key={i} className="h-48 w-full" />
+      ))}
+    </div>
+  );
 
   return (
     <MainLayout>
@@ -141,7 +128,9 @@ const Demands: React.FC = () => {
           </TabsList>
 
           <TabsContent value="todos" className="space-y-4">
-            {filteredAlerts.length === 0 ? (
+            {loading ? (
+              <LoadingContent />
+            ) : filteredAlerts.length === 0 ? (
               <Card>
                 <CardContent className="py-12 text-center text-muted-foreground">
                   Nenhuma demanda encontrada
@@ -197,7 +186,9 @@ const Demands: React.FC = () => {
           </TabsContent>
 
           <TabsContent value="pei" className="space-y-4">
-            {filterByTipo.PEI.map(alert => (
+            {loading ? (
+              <LoadingContent />
+            ) : filterByTipo.PEI.map(alert => (
               <Card key={alert.id}>
                 <CardHeader>
                   <div className="flex items-center justify-between">
@@ -240,7 +231,9 @@ const Demands: React.FC = () => {
           </TabsContent>
 
           <TabsContent value="pea" className="space-y-4">
-            {filterByTipo.PEA.map(alert => (
+            {loading ? (
+              <LoadingContent />
+            ) : filterByTipo.PEA.map(alert => (
               <Card key={alert.id}>
                 <CardHeader>
                   <div className="flex items-center justify-between">
@@ -283,7 +276,9 @@ const Demands: React.FC = () => {
           </TabsContent>
 
           <TabsContent value="rai" className="space-y-4">
-            {filterByTipo.RAI.map(alert => (
+            {loading ? (
+              <LoadingContent />
+            ) : filterByTipo.RAI.map(alert => (
               <Card key={alert.id}>
                 <CardHeader>
                   <div className="flex items-center justify-between">
@@ -326,7 +321,9 @@ const Demands: React.FC = () => {
           </TabsContent>
 
           <TabsContent value="vencidos" className="space-y-4">
-            {vencidosAlerts.map(alert => (
+            {loading ? (
+              <LoadingContent />
+            ) : vencidosAlerts.map(alert => (
               <Card key={alert.id} className="border-destructive">
                 <CardHeader>
                   <div className="flex items-center justify-between">

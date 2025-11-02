@@ -1,121 +1,107 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import MainLayout from '@/components/layout/MainLayout';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, Eye, Pencil, RefreshCw } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Skeleton } from '@/components/ui/skeleton';
+
+const fetchPAEEData = async (paeeId?: string) => {
+  if (!paeeId) throw new Error('PAEE ID não fornecido');
+
+  // Buscar PAEE
+  const { data: paee, error: paeeError } = await supabase
+    .from('paees')
+    .select(`
+      *,
+      student:users!paees_student_id_fkey(name, identifier)
+    `)
+    .eq('id', paeeId)
+    .single();
+
+  if (paeeError) throw paeeError;
+
+  // OTIMIZADO: Buscar dados essenciais dos PEIs primeiro
+  const { data: peisData, error: peisError } = await supabase
+    .from('peis')
+    .select(`
+      id,
+      status,
+      turno,
+      school_semester,
+      course:courses!peis_course_id_fkey(
+        name,
+        coordenador:users!courses_coordenador_id_fkey(name)
+      )
+    `)
+    .eq('paee_id', paeeId);
+
+  if (peisError) throw peisError;
+  if (!peisData || peisData.length === 0) {
+    return { paee, peis: [] };
+  }
+
+  // OTIMIZADO: Buscar disciplinas e PEAs em batch usando IN
+  const peiIds = peisData.map(p => p.id);
+  
+  const { data: peiDisciplinesData, error: disciplinesError } = await supabase
+    .from('pei_disciplines')
+    .select(`
+      id,
+      pei_id,
+      discipline:disciplines(id, name),
+      peas(
+        id,
+        status,
+        pei_updated_at,
+        updated_at,
+        teacher:users!peas_teacher_id_fkey(name, email)
+      )
+    `)
+    .in('pei_id', peiIds);
+
+  if (disciplinesError) {
+    console.error('Erro ao buscar disciplinas:', disciplinesError);
+  }
+
+  // Montar estrutura de dados manualmente
+  const enrichedPeis = peisData.map(pei => ({
+    ...pei,
+    pei_disciplines: (peiDisciplinesData || []).filter(d => d.pei_id === pei.id)
+  }));
+
+  return { paee, peis: enrichedPeis };
+};
 
 const PAEEPEIs: React.FC = () => {
   const { paee_id } = useParams();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const [loading, setLoading] = useState(true);
-  const [paeeData, setPaeeData] = useState<any>(null);
-  const [peis, setPeis] = useState<any[]>([]);
+  const queryClient = useQueryClient();
 
-  useEffect(() => {
-    fetchData();
-  }, [paee_id]);
-
-  const fetchData = async () => {
-    try {
-      // Buscar PAEE
-      const { data: paee, error: paeeError } = await supabase
-        .from('paees')
-        .select(`
-          *,
-          student:users!paees_student_id_fkey(name, identifier)
-        `)
-        .eq('id', paee_id)
-        .single();
-
-      if (paeeError) {
-        console.error('Erro ao buscar PAEE:', paeeError);
-        toast({
-          variant: "destructive",
-          title: "Erro ao carregar dados do estudante",
-          description: paeeError.message
-        });
-        setLoading(false);
-        return;
-      }
-
-      setPaeeData(paee);
-
-      // OTIMIZADO: Buscar apenas dados essenciais dos PEIs primeiro
-      const { data: peisData, error: peisError } = await supabase
-        .from('peis')
-        .select(`
-          id,
-          status,
-          turno,
-          school_semester,
-          course:courses!peis_course_id_fkey(
-            name,
-            coordenador:users!courses_coordenador_id_fkey(name)
-          )
-        `)
-        .eq('paee_id', paee_id);
-
-      if (peisError) {
-        toast({
-          variant: "destructive",
-          title: "Erro ao carregar PEIs",
-          description: peisError.message
-        });
-        throw peisError;
-      }
-
-      if (!peisData || peisData.length === 0) {
-        setPeis([]);
-        setLoading(false);
-        return;
-      }
-
-      // OTIMIZADO: Buscar disciplinas e PEAs em batch usando IN
-      const peiIds = peisData.map(p => p.id);
-      
-      const { data: peiDisciplinesData, error: disciplinesError } = await supabase
-        .from('pei_disciplines')
-        .select(`
-          id,
-          pei_id,
-          discipline:disciplines(id, name),
-          peas(
-            id,
-            status,
-            pei_updated_at,
-            updated_at,
-            teacher:users!peas_teacher_id_fkey(name, email)
-          )
-        `)
-        .in('pei_id', peiIds);
-
-      if (disciplinesError) {
-        console.error('Erro ao buscar disciplinas:', disciplinesError);
-      }
-
-      // Montar estrutura de dados manualmente
-      const enrichedPeis = peisData.map(pei => ({
-        ...pei,
-        pei_disciplines: (peiDisciplinesData || []).filter(d => d.pei_id === pei.id)
-      }));
-
-      setPeis(enrichedPeis);
-    } catch (error: any) {
+  const { data, isLoading: loading } = useQuery({
+    queryKey: ['paee-peis', paee_id],
+    queryFn: () => fetchPAEEData(paee_id),
+    enabled: !!paee_id,
+    staleTime: 5 * 60 * 1000, // 5 minutos
+    gcTime: 15 * 60 * 1000, // 15 minutos
+    refetchOnWindowFocus: false,
+    onError: (error: any) => {
       console.error('Erro ao buscar dados:', error);
       toast({
         variant: "destructive",
         title: "Erro",
-        description: "Não foi possível carregar os dados. Tente novamente."
+        description: error.message || "Não foi possível carregar os dados."
       });
-    } finally {
-      setLoading(false);
     }
-  };
+  });
+
+  const paeeData = data?.paee;
+  const peis = data?.peis || [];
 
   const handleRequestReauthorization = async () => {
     try {
@@ -136,7 +122,7 @@ const PAEEPEIs: React.FC = () => {
       });
 
       // Recarregar dados
-      fetchData();
+      queryClient.invalidateQueries({ queryKey: ['paee-peis', paee_id] });
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -325,11 +311,23 @@ const PAEEPEIs: React.FC = () => {
         </div>
 
         {loading && (
-          <Card>
-            <CardContent className="py-8 text-center">
-              <p className="text-muted-foreground">Carregando dados do PAEE...</p>
-            </CardContent>
-          </Card>
+          <div className="space-y-6">
+            {[1, 2].map(i => (
+              <Card key={i}>
+                <CardHeader>
+                  <Skeleton className="h-6 w-3/4 mb-2" />
+                  <Skeleton className="h-4 w-1/2" />
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex gap-2">
+                    <Skeleton className="h-10 w-32" />
+                    <Skeleton className="h-10 w-32" />
+                  </div>
+                  <Skeleton className="h-32 w-full" />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
         )}
 
         {peis.length === 0 && !loading && (
