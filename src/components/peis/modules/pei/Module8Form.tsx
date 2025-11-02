@@ -79,7 +79,9 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
   const selectedDisciplines = form.watch('disciplinas_selecionadas') || [];
 
   return (
-    <div className="space-y-6">
+    <FormProvider {...form}>
+      <form onSubmit={(e) => e.preventDefault()}>
+        <div className="space-y-6">
         <Alert>
           <InfoIcon className="h-4 w-4" />
           <AlertDescription>
@@ -163,5 +165,7 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
         </Card>
         )}
       </div>
+      </form>
+    </FormProvider>
   );
 };
