@@ -78,8 +78,7 @@ export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave, peiId })
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={(e) => e.preventDefault()}>
-        <div className="space-y-6">
+      <div className="space-y-6" onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}>
         <Alert>
           <InfoIcon className="h-4 w-4" />
           <AlertDescription>
@@ -321,8 +320,7 @@ export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave, peiId })
             />
           </TabsContent>
         </Tabs>
-        </div>
-      </form>
+      </div>
     </FormProvider>
   );
 };

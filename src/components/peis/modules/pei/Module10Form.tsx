@@ -117,8 +117,7 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={(e) => e.preventDefault()}>
-        <div className="space-y-6">
+      <div className="space-y-6" onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}>
         <Alert>
           <InfoIcon className="h-4 w-4" />
           <AlertDescription>
@@ -285,8 +284,7 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
             </Card>
           </TabsContent>
         </Tabs>
-        </div>
-      </form>
+      </div>
     </FormProvider>
   );
 };

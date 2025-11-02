@@ -80,8 +80,7 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={(e) => e.preventDefault()}>
-        <div className="space-y-6">
+      <div className="space-y-6" onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}>
         <Alert>
           <InfoIcon className="h-4 w-4" />
           <AlertDescription>
@@ -165,7 +164,6 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
         </Card>
         )}
       </div>
-      </form>
     </FormProvider>
   );
 };
