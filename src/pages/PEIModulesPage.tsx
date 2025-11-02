@@ -265,7 +265,7 @@ const PEIModulesPage: React.FC = () => {
   const handleUpdatePEI = async () => {
     // Salvar dados atuais antes de atualizar
     if (hasUnsavedChanges && currentModuleData) {
-      await saveModule(currentModule, currentModuleData);
+      await saveModule(currentModule, currentModuleData, false);
       setHasUnsavedChanges(false);
     }
 
@@ -390,13 +390,33 @@ const PEIModulesPage: React.FC = () => {
 
   const handleModuleChange = async (newModule: number) => {
     if (hasUnsavedChanges && currentModuleData) {
-      await saveModule(currentModule, currentModuleData);
+      await saveModule(currentModule, currentModuleData, false); // não marcar como concluído
     }
     setCurrentModule(newModule);
     setHasUnsavedChanges(false);
     setCurrentModuleData(null);
     // Rolar para o topo ao trocar de módulo
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSaveModule = async (markAsCompleted: boolean = false) => {
+    if (!currentModuleData) {
+      toast({
+        variant: "destructive",
+        title: "Nenhuma alteração para salvar"
+      });
+      return;
+    }
+    
+    await saveModule(currentModule, currentModuleData, markAsCompleted);
+    setHasUnsavedChanges(false);
+    
+    toast({
+      title: markAsCompleted ? "Módulo concluído!" : "Módulo salvo",
+      description: markAsCompleted 
+        ? "O módulo foi marcado como concluído com sucesso." 
+        : "As alterações foram salvas com sucesso."
+    });
   };
 
   // Salvar ao sair da página
@@ -501,8 +521,8 @@ const PEIModulesPage: React.FC = () => {
       />
       <div className="flex gap-6">
         {!isMobile && (
-          <div className="w-72 shrink-0">
-            <Card>
+          <div className="w-72 shrink-0 relative" style={{ position: 'relative' }}>
+            <Card className="relative">
               <CardContent className="p-4">
               <ModuleSidebar
                 currentModule={currentModule}
@@ -545,47 +565,71 @@ const PEIModulesPage: React.FC = () => {
             </CardContent>
           </Card>
 
-          <div className="flex justify-between">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => handleModuleChange(Math.max(7, currentModule - 1))}
-              disabled={currentModule === 7}
-            >
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Módulo Anterior
-            </Button>
+          <div className="flex flex-col gap-3">
+            <div className="flex justify-between items-center">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => handleModuleChange(Math.max(7, currentModule - 1))}
+                disabled={currentModule === 7}
+              >
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Módulo Anterior
+              </Button>
 
-            {currentModule === 11 ? (
-              isPeiFinalized ? (
+              <div className="flex gap-2">
                 <Button
                   type="button"
-                  onClick={handleUpdatePEI}
-                  className="bg-blue-600 hover:bg-blue-700 text-white"
+                  variant="outline"
+                  onClick={() => handleSaveModule(false)}
+                  disabled={!hasUnsavedChanges || saving}
                 >
-                  <Bell className="mr-2 h-4 w-4" />
-                  Atualizar PEI e Notificar Docentes
+                  {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                  Salvar
                 </Button>
+                
+                <Button
+                  type="button"
+                  onClick={() => handleSaveModule(true)}
+                  disabled={!hasUnsavedChanges || saving}
+                  className="bg-primary"
+                >
+                  {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                  Marcar como Concluído
+                </Button>
+              </div>
+
+              {currentModule === 11 ? (
+                isPeiFinalized ? (
+                  <Button
+                    type="button"
+                    onClick={handleUpdatePEI}
+                    className="bg-blue-600 hover:bg-blue-700 text-white"
+                  >
+                    <Bell className="mr-2 h-4 w-4" />
+                    Atualizar PEI e Notificar Docentes
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    onClick={handleFinalizePEI}
+                    className="bg-green-600 hover:bg-green-700 text-white"
+                  >
+                    Concluir PEI e Criar PEAs
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </Button>
+                )
               ) : (
                 <Button
                   type="button"
-                  onClick={handleFinalizePEI}
-                  className="bg-green-600 hover:bg-green-700 text-white"
+                  onClick={() => handleModuleChange(Math.min(11, currentModule + 1))}
+                  disabled={currentModule === 11}
                 >
-                  Concluir PEI e Criar PEAs
+                  Próximo Módulo
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
-              )
-            ) : (
-              <Button
-                type="button"
-                onClick={() => handleModuleChange(Math.min(11, currentModule + 1))}
-                disabled={currentModule === 11}
-              >
-                Próximo Módulo
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            )}
+              )}
+            </div>
           </div>
         </div>
 

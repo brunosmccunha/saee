@@ -134,10 +134,7 @@ export const usePEIModules = (peiId: string) => {
 
       console.log('[usePEIModules] Module saved successfully:', data);
       
-      toast({
-        title: "Módulo salvo com sucesso",
-        description: `Módulo ${moduleNumber} foi atualizado.`
-      });
+      // Não mostrar toast aqui - será mostrado no PEIModulesPage
 
       // Atualizar estado local (padrão PAEE)
       setModules(prev => ({
