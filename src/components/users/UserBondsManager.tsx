@@ -102,11 +102,15 @@ export const UserBondsManager: React.FC<UserBondsManagerProps> = ({ userId }) =>
           <Button
             size="sm"
             variant="ghost"
-            onClick={() => fetchBonds()}
+            onClick={async () => {
+              setIsSubmitting(true);
+              await fetchBonds();
+              setIsSubmitting(false);
+            }}
             disabled={isSubmitting || loading}
             className="text-xs"
           >
-            🔄 Atualizar
+            {isSubmitting ? '🔄 Atualizando...' : '🔄 Atualizar'}
           </Button>
           <Button
             size="sm"
@@ -190,9 +194,9 @@ export const UserBondsManager: React.FC<UserBondsManagerProps> = ({ userId }) =>
                         size="sm"
                         variant="outline"
                         onClick={() => handleEditClick(bond)}
-                        disabled={isSubmitting || bond.is_in_use}
+                        disabled={isSubmitting || bond.used_in_history}
                         className="h-8"
-                        title={bond.is_in_use ? "Não é possível editar vínculo em uso" : "Editar vínculo"}
+                        title={bond.used_in_history ? "Não é possível editar vínculo usado em documentos" : "Editar vínculo"}
                       >
                         <Pencil className="h-3 w-3 mr-1" />
                         Editar
