@@ -204,32 +204,32 @@ const PEAModules: React.FC = () => {
   return (
     <MainLayout>
       {/* Header sticky simples */}
-      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b">
-        <div className="px-4">
-          <div className="max-w-5xl mx-auto">
+        <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b">
+          <div className="max-w-5xl mx-auto px-4">
             <div className="flex items-center gap-4 py-4">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={handleBack}
-              >
-                <ArrowLeft className="h-4 w-4" />
+              <Button variant="ghost" size="sm" onClick={handleBack}>
+                <ArrowLeft className="h-4 w-4 mr-2" />
+                Voltar
               </Button>
-              <div className="flex-1">
-                <h1 className="text-2xl font-bold">
-                  Plano Educacional Adaptado (PEA)
-                </h1>
-                <p className="text-sm text-muted-foreground">
-                  Módulo 1: Plano de ensino adaptado
-                </p>
-              </div>
+              <StickyModuleHeader
+                moduleNumber={1}
+                moduleTitle="Plano Educacional Adaptado"
+                type="PEA"
+              />
             </div>
             <div className="pb-4">
-              {studentInfo && <StudentInfoHeader {...studentInfo} />}
+              <StudentInfoHeader
+                studentName={studentInfo.studentName}
+                studentIdentifier={studentInfo.studentIdentifier}
+                courseName={studentInfo.courseName}
+                periodNumber={studentInfo.periodNumber}
+                periodType={studentInfo.periodType}
+                turno={studentInfo.turno}
+                schoolSemester={studentInfo.schoolSemester}
+              />
             </div>
           </div>
         </div>
-      </div>
 
       {/* Conteúdo com padding consistente */}
       <div className="px-4 pt-6 pb-6">
