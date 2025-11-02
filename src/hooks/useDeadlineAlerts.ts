@@ -165,7 +165,9 @@ export const useDeadlineAlerts = () => {
           if (pei && !('code' in pei)) {
             enriched.estudante = pei.paee?.student;
             enriched.curso = pei.course_period?.course?.name;
-            enriched.periodo = `${pei.course_period?.period_number}º ${pei.course_period?.period_type === 'year' ? 'Ano' : 'Período'}`;
+            enriched.periodo = pei.course_period 
+              ? `${pei.course_period.period_number}º ${pei.course_period.period_type === 'year' ? 'Ano' : 'Período'}`
+              : 'Geral';
             enriched.turno = pei.turno;
           }
         } else if (alert.tipo === 'PEA') {
@@ -173,7 +175,9 @@ export const useDeadlineAlerts = () => {
           if (pea && !('code' in pea)) {
             enriched.estudante = pea.pei_discipline?.pei?.paee?.student;
             enriched.curso = pea.pei_discipline?.pei?.course_period?.course?.name;
-            enriched.periodo = `${pea.pei_discipline?.pei?.course_period?.period_number}º ${pea.pei_discipline?.pei?.course_period?.period_type === 'year' ? 'Ano' : 'Período'}`;
+            enriched.periodo = pea.pei_discipline?.pei?.course_period 
+              ? `${pea.pei_discipline.pei.course_period.period_number}º ${pea.pei_discipline.pei.course_period.period_type === 'year' ? 'Ano' : 'Período'}`
+              : 'Geral';
             enriched.turno = pea.pei_discipline?.pei?.turno;
             enriched.disciplina = pea.pei_discipline?.discipline?.name;
             enriched.responsavel = pea.teacher;
@@ -183,7 +187,9 @@ export const useDeadlineAlerts = () => {
           if (rai && !('code' in rai)) {
             enriched.estudante = rai.pea?.pei_discipline?.pei?.paee?.student;
             enriched.curso = rai.pea?.pei_discipline?.pei?.course_period?.course?.name;
-            enriched.periodo = `${rai.pea?.pei_discipline?.pei?.course_period?.period_number}º ${rai.pea?.pei_discipline?.pei?.course_period?.period_type === 'year' ? 'Ano' : 'Período'}`;
+            enriched.periodo = rai.pea?.pei_discipline?.pei?.course_period 
+              ? `${rai.pea.pei_discipline.pei.course_period.period_number}º ${rai.pea.pei_discipline.pei.course_period.period_type === 'year' ? 'Ano' : 'Período'}`
+              : 'Geral';
             enriched.turno = rai.pea?.pei_discipline?.pei?.turno;
             enriched.disciplina = rai.pea?.pei_discipline?.discipline?.name;
             enriched.responsavel = rai.pea?.teacher;
