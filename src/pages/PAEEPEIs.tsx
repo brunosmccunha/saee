@@ -50,8 +50,10 @@ const PAEEPEIs: React.FC = () => {
         .from('peis')
         .select(`
           *,
-          course:courses!peis_course_id_fkey(name),
-          coordinator:users!peis_coordinator_id_fkey(name),
+          course:courses!peis_course_id_fkey(
+            name,
+            coordenador:users!courses_coordenador_id_fkey(name)
+          ),
           pei_disciplines(
             id,
             discipline:disciplines(id, name),
@@ -184,7 +186,7 @@ const PAEEPEIs: React.FC = () => {
                         {pei.turno} · {pei.school_semester}
                       </p>
                       <p className="text-xs text-muted-foreground mt-1">
-                        Coordenador: {pei.coordinator?.name || 'Não atribuído'}
+                        Coordenador: {pei.course?.coordenador?.name || 'Não atribuído'}
                       </p>
                     </div>
                     <div className="flex flex-col gap-1 shrink-0">
