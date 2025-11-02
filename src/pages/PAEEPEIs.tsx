@@ -162,13 +162,16 @@ const PAEEPEIs: React.FC = () => {
           {peis.map(pei => {
             const peiDisciplines = (pei as any).pei_disciplines || [];
             const totalPEAs = peiDisciplines.reduce((acc: number, disc: any) => {
-              return acc + (disc.peas?.length || 0);
+              const peasArray = Array.isArray(disc.peas) ? disc.peas : [];
+              return acc + peasArray.length;
             }, 0);
             const emElaboracao = peiDisciplines.reduce((acc: number, disc: any) => {
-              return acc + (disc.peas?.filter((p: any) => p.status === 'Em elaboração').length || 0);
+              const peasArray = Array.isArray(disc.peas) ? disc.peas : [];
+              return acc + peasArray.filter((p: any) => p.status === 'Em elaboração').length;
             }, 0);
             const concluidos = peiDisciplines.reduce((acc: number, disc: any) => {
-              return acc + (disc.peas?.filter((p: any) => p.status === 'concluído').length || 0);
+              const peasArray = Array.isArray(disc.peas) ? disc.peas : [];
+              return acc + peasArray.filter((p: any) => p.status === 'concluído').length;
             }, 0);
 
             return (
@@ -231,9 +234,10 @@ const PAEEPEIs: React.FC = () => {
                       </p>
                       <div className="space-y-2">
                         {peiDisciplines.map((disc: any) => {
-                          if (!disc.peas || disc.peas.length === 0) return null;
+                          const peasArray = Array.isArray(disc.peas) ? disc.peas : [];
+                          if (peasArray.length === 0) return null;
                           
-                          return disc.peas.map((pea: any) => {
+                          return peasArray.map((pea: any) => {
                             const needsReview = pea.pei_updated_at && 
                               new Date(pea.pei_updated_at) > new Date(pea.updated_at);
 
