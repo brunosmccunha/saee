@@ -198,8 +198,8 @@ const RAIModules: React.FC = () => {
       </div>
 
       {/* Conteúdo COM padding */}
-      <div className="px-4 pt-4 pb-6">
-        <div className="max-w-5xl mx-auto">
+      <div className="px-4 pt-6 pb-6">
+        <div className="max-w-5xl mx-auto space-y-6">
 
           <div className="space-y-4">
             <ModuleContributors moduleType="rai" moduleId={module?.id} />
