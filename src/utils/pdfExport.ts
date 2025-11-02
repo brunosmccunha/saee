@@ -961,7 +961,12 @@ export const generateCoursePDF = (courseData: any) => {
         period.peis.forEach((pei: any) => {
           const studentName = pei.paee?.student?.name || 'N/A';
           const studentIdentifier = pei.paee?.student?.identifier || 'N/A';
-          const periodLabel = `${period.period_number}º ${period.period_type === 'year' ? 'Ano' : 'Período'}`;
+          
+          // Tratar período "sem período específico"
+          const periodLabel = period.id === 'sem-periodo' 
+            ? 'Geral' 
+            : `${period.period_number}º ${period.period_type === 'year' ? 'Ano' : 'Período'}`;
+          
           const status = pei.status || 'N/A';
           
           tableData.push([studentName, studentIdentifier, periodLabel, status]);

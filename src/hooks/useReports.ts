@@ -142,10 +142,24 @@ export const useReports = () => {
       // Combinar dados
       const result = {
         ...courseData,
-        course_periods: (periodsData || []).map(period => ({
-          ...period,
-          peis: (peisData || []).filter(pei => pei.course_period_id === period.id)
-        }))
+        course_periods: [
+          // PEIs sem período específico (course_period_id = null)
+          {
+            id: 'sem-periodo',
+            period_number: 0,
+            period_type: 'geral',
+            course_id: courseId,
+            active: true,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            peis: (peisData || []).filter(pei => !pei.course_period_id)
+          },
+          // Períodos regulares
+          ...(periodsData || []).map(period => ({
+            ...period,
+            peis: (peisData || []).filter(pei => pei.course_period_id === period.id)
+          }))
+        ]
       };
       
       return result;
