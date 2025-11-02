@@ -206,25 +206,27 @@ const PEAModules: React.FC = () => {
       {/* Header sticky simples */}
       <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b">
         <div className="px-4">
-          <div className="flex items-center gap-4 py-4">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleBack}
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-            <div className="flex-1">
-              <h1 className="text-2xl font-bold">
-                Plano Educacional Adaptado (PEA)
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                Módulo 1: Plano de ensino adaptado
-              </p>
+          <div className="max-w-5xl mx-auto">
+            <div className="flex items-center gap-4 py-4">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleBack}
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </Button>
+              <div className="flex-1">
+                <h1 className="text-2xl font-bold">
+                  Plano Educacional Adaptado (PEA)
+                </h1>
+                <p className="text-sm text-muted-foreground">
+                  Módulo 1: Plano de ensino adaptado
+                </p>
+              </div>
             </div>
-          </div>
-          <div className="pb-4">
-            {studentInfo && <StudentInfoHeader {...studentInfo} />}
+            <div className="pb-4">
+              {studentInfo && <StudentInfoHeader {...studentInfo} />}
+            </div>
           </div>
         </div>
       </div>
@@ -232,9 +234,7 @@ const PEAModules: React.FC = () => {
       {/* Conteúdo com padding consistente */}
       <div className="px-4 pt-6 pb-6">
         <div className="max-w-5xl mx-auto space-y-6">
-
-          <div className="space-y-4">
-            {peiNeedsReview && (
+          {peiNeedsReview && (
             <div className="bg-orange-50 dark:bg-orange-950/20 border border-orange-500 rounded-lg p-4">
               <div className="flex items-start gap-3">
                 <div className="flex-shrink-0">
@@ -266,8 +266,7 @@ const PEAModules: React.FC = () => {
             </CardContent>
           </Card>
 
-            {pea_id && <CommentsSection type="pea" id={pea_id} />}
-          </div>
+          {pea_id && <CommentsSection type="pea" id={pea_id} />}
 
           <div className="flex justify-between">
             <Button

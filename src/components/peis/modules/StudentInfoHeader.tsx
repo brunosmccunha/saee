@@ -39,9 +39,8 @@ export function StudentInfoHeader({
   });
 
   return (
-    <div className="bg-background">
-      <Card className="bg-muted/30">
-        <CardContent className={isMobile ? "p-3" : "p-4"}>
+    <Card className="bg-muted/30">
+      <CardContent className={isMobile ? "p-3" : "p-4"}>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <div className="flex items-start gap-2 sm:gap-3">
             <div className={`p-2 rounded-lg bg-primary/10 ${isMobile ? 'p-1.5' : 'p-2'}`}>
@@ -99,6 +98,5 @@ export function StudentInfoHeader({
         </div>
       </CardContent>
     </Card>
-    </div>
   );
 }
