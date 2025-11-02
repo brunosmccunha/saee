@@ -45,27 +45,56 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
       try {
         // @ts-ignore - Evitar erro de inferência de tipo profunda do Supabase
         const { data: peiData } = await supabase.from('peis').select('course_id').eq('id', peiId).single();
+        console.log('[Module8] PEI Course ID:', peiData?.course_id);
         if (!peiData?.course_id) return;
 
         // @ts-ignore - Evitar erro de inferência de tipo profunda do Supabase
-        const { data: cds } = await supabase.from('course_disciplines').select('id, discipline_id, course_period_id').eq('course_id', peiData.course_id);
+        const { data: cds } = await supabase
+          .from('course_disciplines')
+          .select(`
+            id, 
+            discipline_id, 
+            course_period_id,
+            course_periods!inner(
+              id,
+              course_id,
+              period_number,
+              period_type
+            )
+          `)
+          .eq('course_periods.course_id', peiData.course_id)
+          .eq('active', true);
+        
+        console.log('[Module8] Course disciplines fetched:', cds?.length || 0);
+        console.log('[Module8] Raw course_disciplines:', cds);
+        
         if (!cds) return;
 
         const disciplineIds = [...new Set(cds.map((cd: any) => cd.discipline_id).filter(Boolean))] as string[];
-        const periodIds = [...new Set(cds.map((cd: any) => cd.course_period_id).filter(Boolean))] as string[];
 
         // @ts-ignore - Evitar erro de inferência de tipo profunda do Supabase
-        const [{ data: discs }, { data: periods }] = await Promise.all([
-          supabase.from('disciplines').select('id, name').in('id', disciplineIds),
-          supabase.from('course_periods').select('id, period_number, period_type').in('id', periodIds)
-        ]);
+        const { data: discs } = await supabase
+          .from('disciplines')
+          .select('id, name')
+          .in('id', disciplineIds);
 
-        setDisciplines(cds.map((cd: any) => ({
-          ...cd,
+        const mappedDisciplines = cds.map((cd: any) => ({
+          id: cd.id,
+          discipline_id: cd.discipline_id,
+          course_period_id: cd.course_period_id,
           discipline: discs?.find((d: any) => d.id === cd.discipline_id),
-          period: periods?.find((p: any) => p.id === cd.course_period_id)
-        })));
+          period: {
+            id: cd.course_periods.id,
+            period_number: cd.course_periods.period_number,
+            period_type: cd.course_periods.period_type
+          }
+        }));
+
+        setDisciplines(mappedDisciplines);
+        console.log('[Module8] Disciplines array:', mappedDisciplines);
+        console.log('[Module8] Periods extracted:', Array.from(new Set(mappedDisciplines.map(cd => cd.period?.period_number))));
       } catch (error: any) {
+        console.error('[Module8] Error fetching data:', error);
         toast({ variant: "destructive", title: "Erro", description: error.message });
       }
     };
@@ -77,7 +106,7 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
   const selectedDisciplines = form.watch('disciplinas_selecionadas') || [];
 
   return (
-    <Form {...form}>
+    <div>
       <form onSubmit={(e) => e.preventDefault()}>
         <div className="space-y-6">
           <Alert>
@@ -164,6 +193,6 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
         )}
         </div>
       </form>
-    </Form>
+    </div>
   );
 };

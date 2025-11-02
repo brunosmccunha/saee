@@ -103,8 +103,9 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
   }, [form.watch, onSave]);
 
   return (
-    <Form {...form}>
-      <div className="space-y-6">
+    <div>
+      <form onSubmit={(e) => e.preventDefault()}>
+        <div className="space-y-6">
         <Alert>
           <InfoIcon className="h-4 w-4" />
           <AlertDescription>
@@ -1801,7 +1802,8 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
             </Card>
           </TabsContent>
         </Tabs>
-      </div>
-    </Form>
+        </div>
+      </form>
+    </div>
   );
 };
