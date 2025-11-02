@@ -499,7 +499,7 @@ const PEIModulesPage: React.FC = () => {
       />
       <div className="flex gap-6">
         {!isMobile && (
-          <div className="w-72 shrink-0 sticky top-20 self-start">
+          <div className="w-72 shrink-0">
             <Card>
               <CardContent className="p-4">
               <ModuleSidebar
