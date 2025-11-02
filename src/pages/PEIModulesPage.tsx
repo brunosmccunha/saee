@@ -115,10 +115,16 @@ const PEIModulesPage: React.FC = () => {
     try {
       // 1. Buscar disciplinas selecionadas do Módulo 8 (IDs de disciplines, não pei_disciplines)
       const module8Data = modules.find(m => m.module_number === 8)?.module_data;
-      const selectedDisciplineIds = module8Data?.disciplinas_selecionadas || [];
+      const rawSelectedIds = module8Data?.disciplinas_selecionadas || [];
+      
+      // Limpar IDs inválidos (null, undefined, vazios)
+      const selectedDisciplineIds = rawSelectedIds.filter(
+        (id: string) => id && typeof id === 'string' && id.trim().length > 0
+      );
 
       console.log('[PEIModules] Module 8 data:', module8Data);
-      console.log('[PEIModules] Disciplinas selecionadas:', selectedDisciplineIds);
+      console.log('[PEIModules] Raw selected IDs:', rawSelectedIds);
+      console.log('[PEIModules] Cleaned selected discipline IDs:', selectedDisciplineIds);
 
       if (selectedDisciplineIds.length === 0) {
         toast({

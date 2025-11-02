@@ -94,7 +94,7 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
-                {disciplines.filter(cd => selectedDisciplines.includes(cd.discipline?.id)).map(cd => (
+                {disciplines.filter(cd => selectedDisciplines.includes(cd.discipline_id)).map(cd => (
                   <div key={cd.id} className="p-3 bg-white dark:bg-gray-900 rounded-lg border">
                     <p className="font-medium">{cd.discipline?.name}</p>
                   </div>
@@ -109,7 +109,13 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
             <CardTitle>Selecionar Período</CardTitle>
           </CardHeader>
           <CardContent>
-            <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
+            <Select 
+              value={selectedPeriod} 
+              onValueChange={(value) => {
+                console.log('[Module8] Period selected:', value);
+                setSelectedPeriod(value);
+              }}
+            >
               <SelectTrigger><SelectValue placeholder="Selecione um período" /></SelectTrigger>
               <SelectContent>
                 {periods.map((num: any) => (
@@ -134,13 +140,14 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
                     {filteredDisciplines.map(cd => (
                       <div key={cd.id} className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-accent">
                         <Checkbox
-                          checked={field.value?.includes(cd.discipline?.id)}
+                          checked={field.value?.includes(cd.discipline_id)}
                           onCheckedChange={(checked) => {
+                            const disciplineId = cd.discipline_id;
                             const newValue = checked
-                              ? [...(field.value || []), cd.discipline?.id]
-                              : (field.value || []).filter((id: string) => id !== cd.discipline?.id);
+                              ? [...(field.value || []), disciplineId]
+                              : (field.value || []).filter((id: string) => id !== disciplineId);
                             
-                            console.log('[Module8] Discipline toggled:', cd.discipline?.name, cd.discipline?.id);
+                            console.log('[Module8] Discipline toggled:', cd.discipline?.name, disciplineId);
                             console.log('[Module8] New selected IDs:', newValue);
                             
                             field.onChange(newValue);
