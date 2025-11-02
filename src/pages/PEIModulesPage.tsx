@@ -18,6 +18,7 @@ import { Module11Form } from '@/components/peis/modules/pei/Module11Form';
 import { supabase } from '@/integrations/supabase/client';
 import { StudentInfoHeader } from '@/components/peis/modules/StudentInfoHeader';
 import { StickyModuleHeader } from '@/components/peis/modules/StickyModuleHeader';
+import { useToast } from '@/hooks/use-toast';
 
 const getModuleTitle = (moduleNumber: number): string => {
   const titles: { [key: number]: string } = {
@@ -38,6 +39,7 @@ const PEIModulesPage: React.FC = () => {
   const isMobile = useIsMobile();
   const [studentInfo, setStudentInfo] = useState<any>(null);
   const moduleHeaderRef = React.useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
 
   useEffect(() => {
     const fetchStudentInfo = async () => {
@@ -105,6 +107,83 @@ const PEIModulesPage: React.FC = () => {
 
     fetchStudentInfo();
   }, [pei_id]);
+
+  const handleFinalizePEI = async () => {
+    try {
+      // 1. Buscar disciplinas selecionadas do Módulo 8
+      const module8Data = modules.find(m => m.module_number === 8)?.module_data;
+      const selectedDisciplineIds = module8Data?.disciplinas_selecionadas || [];
+
+      if (selectedDisciplineIds.length === 0) {
+        toast({
+          variant: "destructive",
+          title: "Nenhuma disciplina selecionada",
+          description: "Selecione pelo menos uma disciplina no Módulo 8"
+        });
+        return;
+      }
+
+      // 2. Marcar PEI como concluído
+      const { error: peiError } = await supabase
+        .from('peis')
+        .update({ status: 'concluído' })
+        .eq('id', pei_id);
+
+      if (peiError) throw peiError;
+
+      // 3. Buscar pei_discipline_ids para as disciplinas selecionadas
+      const { data: peiDisciplines, error: peiDiscError } = await supabase
+        .from('pei_disciplines')
+        .select('id, discipline_id')
+        .eq('pei_id', pei_id)
+        .in('id', selectedDisciplineIds);
+
+      if (peiDiscError) throw peiDiscError;
+
+      // 4. Criar PEAs para cada disciplina selecionada
+      let peasCreated = 0;
+      for (const peiDiscipline of peiDisciplines || []) {
+        // Buscar professores ativos da disciplina
+        const { data: teachers } = await supabase
+          .from('user_disciplines')
+          .select('user_id')
+          .eq('discipline_id', peiDiscipline.discipline_id)
+          .eq('active', true)
+          .limit(1);
+
+        if (teachers && teachers.length > 0) {
+          // Criar PEA com o primeiro professor ativo
+          const { error: peaError } = await supabase
+            .from('peas')
+            .insert({
+              pei_discipline_id: peiDiscipline.id,
+              teacher_id: teachers[0].user_id,
+              status: 'Em elaboração'
+            });
+
+          if (!peaError) {
+            peasCreated++;
+          }
+        }
+      }
+
+      toast({
+        title: "PEI concluído com sucesso!",
+        description: `${peasCreated} PEA(s) criado(s) para as disciplinas selecionadas.`
+      });
+
+      // 5. Redirecionar para a tela de visualização do PEI
+      navigate(`/paee-peis/${studentInfo?.paeeId}`);
+
+    } catch (error: any) {
+      console.error('Erro ao finalizar PEI:', error);
+      toast({
+        variant: "destructive",
+        title: "Erro ao finalizar PEI",
+        description: error.message
+      });
+    }
+  };
 
   // Scroll to top when module changes
   useEffect(() => {
@@ -223,14 +302,25 @@ const PEIModulesPage: React.FC = () => {
               Módulo Anterior
             </Button>
 
-            <Button
-              type="button"
-              onClick={() => setCurrentModule(Math.min(11, currentModule + 1))}
-              disabled={currentModule === 11}
-            >
-              Próximo Módulo
-              <ArrowRight className="ml-2 h-4 w-4" />
-            </Button>
+            {currentModule === 11 ? (
+              <Button
+                type="button"
+                onClick={handleFinalizePEI}
+                className="bg-green-600 hover:bg-green-700 text-white"
+              >
+                Concluir PEI e Criar PEAs
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                onClick={() => setCurrentModule(Math.min(11, currentModule + 1))}
+                disabled={currentModule === 11}
+              >
+                Próximo Módulo
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            )}
           </div>
         </div>
 

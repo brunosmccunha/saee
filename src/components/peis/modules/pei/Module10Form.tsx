@@ -116,7 +116,7 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
 
   return (
     <Form {...form}>
-      <div 
+      <form 
         className="space-y-6"
         onSubmit={(e) => {
           e.preventDefault();
@@ -290,7 +290,7 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
             </Card>
           </TabsContent>
         </Tabs>
-      </div>
+      </form>
     </Form>
   );
 };

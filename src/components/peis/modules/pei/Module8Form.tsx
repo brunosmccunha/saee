@@ -114,7 +114,7 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
 
   return (
     <Form {...form}>
-      <div 
+      <form 
         className="space-y-6"
         onSubmit={(e) => {
           e.preventDefault();
@@ -264,7 +264,7 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
             </AlertDescription>
           </Alert>
         )}
-      </div>
+      </form>
     </Form>
   );
 };

@@ -77,7 +77,7 @@ export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave, peiId })
 
   return (
     <Form {...form}>
-      <div 
+      <form 
         className="space-y-6"
         onSubmit={(e) => {
           e.preventDefault();
@@ -312,7 +312,7 @@ export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave, peiId })
             />
           </TabsContent>
         </Tabs>
-      </div>
+      </form>
     </Form>
   );
 };
