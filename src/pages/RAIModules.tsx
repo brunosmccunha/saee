@@ -176,14 +176,9 @@ const RAIModules: React.FC = () => {
 
   return (
     <MainLayout>
-      {/* Fixed header que respeita a sidebar */}
-      <div className={cn(
-        "fixed top-16 z-30 bg-background/95 backdrop-blur-sm border-b px-4",
-        isMobile 
-          ? "left-0 right-0" 
-          : "left-16 right-0"
-      )}>
-        <div className="flex items-center gap-4 pb-4">
+      {/* Header sticky simples */}
+      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b px-4">
+        <div className="flex items-center gap-4 py-4">
           <Button
             variant="ghost"
             size="icon"
@@ -205,11 +200,8 @@ const RAIModules: React.FC = () => {
         </div>
       </div>
 
-      {/* Conteúdo COM padding */}
+      {/* Conteúdo com padding consistente */}
       <div className="px-4 pb-6">
-        {/* Spacer para compensar o header fixo */}
-        <div className="h-40" aria-hidden="true"></div>
-        
         <div className="max-w-5xl mx-auto space-y-6">
 
           <div className="space-y-4">
