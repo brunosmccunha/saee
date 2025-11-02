@@ -8,6 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
 
 interface Module8FormProps {
   data: any;
@@ -113,13 +114,82 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
 
   return (
     <Form {...form}>
-      <div className="space-y-6">
+      <div 
+        className="space-y-6"
+        onSubmit={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          return false;
+        }}
+      >
         <Alert>
           <InfoIcon className="h-4 w-4" />
           <AlertDescription>
             Selecione as disciplinas que necessitam de adaptação curricular para este estudante.
           </AlertDescription>
         </Alert>
+
+        {selectedDisciplines.length > 0 && (
+          <Card className="bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <InfoIcon className="h-5 w-5 text-blue-600" />
+                Disciplinas Selecionadas ({selectedDisciplines.length})
+              </CardTitle>
+              <CardDescription>
+                Resumo de todas as disciplinas marcadas para adaptação curricular
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {disciplines
+                  .filter(cd => selectedDisciplines.includes(cd.id))
+                  .sort((a, b) => {
+                    const periodA = a.period_info?.period_number || 0;
+                    const periodB = b.period_info?.period_number || 0;
+                    return periodA - periodB;
+                  })
+                  .map(cd => {
+                    const discipline = cd.discipline as any;
+                    const periodNum = cd.period_info?.period_number;
+                    const periodType = cd.period_info?.period_type === 'year' ? 'Ano' : 'Período';
+                    
+                    return (
+                      <div 
+                        key={cd.id} 
+                        className="flex items-center justify-between p-3 bg-white dark:bg-gray-900 rounded-lg border shadow-sm"
+                      >
+                        <div className="flex items-center gap-3">
+                          <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 text-sm font-semibold">
+                            {periodNum}
+                          </span>
+                          <div>
+                            <p className="font-medium">{discipline.name}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {periodNum}º {periodType}
+                            </p>
+                          </div>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            toggleDiscipline(cd.id);
+                          }}
+                          className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                        >
+                          Remover
+                        </Button>
+                      </div>
+                    );
+                  })}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         <Card>
           <CardHeader>
@@ -163,12 +233,7 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
                   return (
                     <div
                       key={courseDiscipline.id}
-                      className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-accent transition-colors cursor-pointer"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        toggleDiscipline(courseDiscipline.id);
-                      }}
+                      className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-accent transition-colors"
                     >
                       <Checkbox
                         id={courseDiscipline.id}
@@ -177,9 +242,12 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
                           toggleDiscipline(courseDiscipline.id);
                         }}
                       />
-                      <div className="flex-1">
+                      <label 
+                        htmlFor={courseDiscipline.id}
+                        className="flex-1 cursor-pointer"
+                      >
                         <p className="font-medium">{discipline.name}</p>
-                      </div>
+                      </label>
                     </div>
                   );
                 })}

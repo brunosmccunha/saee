@@ -77,7 +77,14 @@ export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave, peiId })
 
   return (
     <Form {...form}>
-      <div className="space-y-6">
+      <div 
+        className="space-y-6"
+        onSubmit={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          return false;
+        }}
+      >
         <Alert>
           <InfoIcon className="h-4 w-4" />
           <AlertDescription>
