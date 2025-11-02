@@ -138,19 +138,22 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
                           return (
                             <div
                               key={courseDiscipline.id}
-                              className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-accent transition-colors"
+                              className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-accent transition-colors cursor-pointer"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                toggleDiscipline(courseDiscipline.id);
+                              }}
                             >
                               <Checkbox
                                 id={courseDiscipline.id}
                                 checked={selectedDisciplines.includes(courseDiscipline.id)}
-                                onCheckedChange={() => toggleDiscipline(courseDiscipline.id)}
+                                onCheckedChange={(checked) => {
+                                  toggleDiscipline(courseDiscipline.id);
+                                }}
                               />
-                              <label
-                                htmlFor={courseDiscipline.id}
-                                className="flex-1 cursor-pointer"
-                              >
+                              <div className="flex-1">
                                 <p className="font-medium">{discipline.name}</p>
-                              </label>
+                              </div>
                             </div>
                           );
                         })}
