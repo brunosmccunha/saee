@@ -155,9 +155,13 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
                       <FormControl>
                         <RadioGroup onValueChange={field.onChange} value={field.value}>
                           {participacaoOpcoes.map((opcao) => (
-                            <div key={opcao} className="flex items-center space-x-2">
+                            <div 
+                              key={opcao} 
+                              className="flex items-center space-x-2"
+                              onClick={(e) => e.preventDefault()}
+                            >
                               <RadioGroupItem value={opcao} id={opcao} />
-                              <FormLabel htmlFor={opcao} className="font-normal">{opcao}</FormLabel>
+                              <FormLabel className="font-normal cursor-pointer">{opcao}</FormLabel>
                             </div>
                           ))}
                         </RadioGroup>
@@ -194,7 +198,10 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
                             control={form.control}
                             name="interacao_estudantes"
                             render={({ field }) => (
-                              <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                              <FormItem 
+                                className="flex flex-row items-start space-x-3 space-y-0"
+                                onClick={(e) => e.stopPropagation()}
+                              >
                                 <FormControl>
                                   <Checkbox
                                     checked={field.value?.includes(item)}
@@ -249,7 +256,10 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
                             control={form.control}
                             name="caracteristicas_estudante"
                             render={({ field }) => (
-                              <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                              <FormItem 
+                                className="flex flex-row items-start space-x-3 space-y-0"
+                                onClick={(e) => e.stopPropagation()}
+                              >
                                 <FormControl>
                                   <Checkbox
                                     checked={field.value?.includes(item)}

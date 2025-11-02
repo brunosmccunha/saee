@@ -45,7 +45,7 @@ const PEIModulesPage: React.FC = () => {
 
       const { data: peiData } = await supabase
         .from('peis')
-        .select('id, turno, school_semester, paee_id, course_period_id')
+        .select('id, turno, school_semester, paee_id, course_period_id, course_id')
         .eq('id', pei_id)
         .single();
 
@@ -57,20 +57,46 @@ const PEIModulesPage: React.FC = () => {
         .eq('id', peiData.paee_id)
         .single();
 
-      const { data: coursePeriodData } = await supabase
-        .from('course_periods')
-        .select('period_number, period_type, course:courses(name)')
-        .eq('id', peiData.course_period_id)
-        .maybeSingle();
+      // Tentar buscar via course_period_id primeiro
+      let courseName = 'N/A';
+      let periodNumber = undefined;
+      let periodType = undefined;
+
+      if (peiData.course_period_id) {
+        const { data: coursePeriodData } = await supabase
+          .from('course_periods')
+          .select('period_number, period_type, course:courses(name)')
+          .eq('id', peiData.course_period_id)
+          .maybeSingle();
+        
+        if (coursePeriodData) {
+          courseName = (coursePeriodData as any)?.course?.name || 'N/A';
+          periodNumber = coursePeriodData?.period_number;
+          periodType = coursePeriodData?.period_type as 'year' | 'period';
+        }
+      }
+
+      // Se não houver course_period_id ou não encontrou o nome, buscar pelo course_id
+      if (courseName === 'N/A' && peiData.course_id) {
+        const { data: courseData } = await supabase
+          .from('courses')
+          .select('name')
+          .eq('id', peiData.course_id)
+          .single();
+        
+        if (courseData) {
+          courseName = courseData.name;
+        }
+      }
 
       if (peiData) {
         setStudentInfo({
           paeeId: peiData.paee_id,
           studentName: (studentData as any)?.student?.name || 'N/A',
           studentIdentifier: (studentData as any)?.student?.identifier || 'N/A',
-          courseName: (coursePeriodData as any)?.course?.name || 'N/A',
-          periodNumber: coursePeriodData?.period_number,
-          periodType: coursePeriodData?.period_type as 'year' | 'period',
+          courseName: courseName,
+          periodNumber: periodNumber,
+          periodType: periodType,
           turno: peiData.turno,
           schoolSemester: peiData.school_semester
         });

@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
+import { Form } from '@/components/ui/form';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { InfoIcon } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 interface Module8FormProps {
   data: any;
@@ -17,6 +18,7 @@ interface Module8FormProps {
 export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId }) => {
   const [disciplines, setDisciplines] = useState<any[]>([]);
   const [selectedDisciplines, setSelectedDisciplines] = useState<string[]>([]);
+  const [selectedPeriod, setSelectedPeriod] = useState<string | null>(null);
   const { toast } = useToast();
 
   const form = useForm({
@@ -98,6 +100,17 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
     onSave({ disciplinas_selecionadas: newSelected });
   };
 
+  // Obter períodos únicos
+  const periods = Array.from(new Set(disciplines.map(d => d.period_info?.period_number)))
+    .sort((a, b) => (a || 0) - (b || 0));
+
+  // Filtrar disciplinas pelo período selecionado
+  const filteredDisciplines = selectedPeriod
+    ? disciplines.filter(d => String(d.period_info?.period_number) === selectedPeriod)
+    : [];
+
+  const periodType = filteredDisciplines[0]?.period_info?.period_type === 'year' ? 'Ano' : 'Período';
+
   return (
     <Form {...form}>
       <div className="space-y-6">
@@ -110,68 +123,79 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
 
         <Card>
           <CardHeader>
-            <CardTitle>Componentes Curriculares</CardTitle>
+            <CardTitle>Selecionar Período</CardTitle>
             <CardDescription>
-              Marque as disciplinas que precisam de PEA (Plano Educacional de Adaptação) - Todas as disciplinas do curso
+              Escolha um período para visualizar e selecionar suas disciplinas
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {disciplines.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Nenhuma disciplina encontrada para este curso.
-              </p>
-            ) : (
-              <div className="space-y-6">
-                {/* Agrupar disciplinas por período */}
-                {Array.from(new Set(disciplines.map(d => d.period_info?.period_number))).sort((a, b) => (a || 0) - (b || 0)).map(periodNum => {
+            <Select value={selectedPeriod || ''} onValueChange={setSelectedPeriod}>
+              <SelectTrigger>
+                <SelectValue placeholder="Selecione um período" />
+              </SelectTrigger>
+              <SelectContent>
+                {periods.map(periodNum => {
                   const periodDisciplines = disciplines.filter(d => d.period_info?.period_number === periodNum);
-                  const periodType = periodDisciplines[0]?.period_info?.period_type === 'year' ? 'Ano' : 'Período';
-                  
+                  const type = periodDisciplines[0]?.period_info?.period_type === 'year' ? 'Ano' : 'Período';
                   return (
-                    <div key={periodNum} className="space-y-3">
-                      <h4 className="font-semibold text-sm text-muted-foreground border-b pb-2">
-                        {periodNum}º {periodType}
-                      </h4>
-                      <div className="grid gap-3">
-                        {periodDisciplines.map((courseDiscipline) => {
-                          const discipline = courseDiscipline.discipline as any;
-                          return (
-                            <div
-                              key={courseDiscipline.id}
-                              className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-accent transition-colors cursor-pointer"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                toggleDiscipline(courseDiscipline.id);
-                              }}
-                            >
-                              <Checkbox
-                                id={courseDiscipline.id}
-                                checked={selectedDisciplines.includes(courseDiscipline.id)}
-                                onCheckedChange={(checked) => {
-                                  toggleDiscipline(courseDiscipline.id);
-                                }}
-                              />
-                              <div className="flex-1">
-                                <p className="font-medium">{discipline.name}</p>
-                              </div>
-                            </div>
-                          );
-                        })}
+                    <SelectItem key={periodNum} value={String(periodNum)}>
+                      {periodNum}º {type}
+                    </SelectItem>
+                  );
+                })}
+              </SelectContent>
+            </Select>
+          </CardContent>
+        </Card>
+
+        {selectedPeriod && filteredDisciplines.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Disciplinas do {selectedPeriod}º {periodType}</CardTitle>
+              <CardDescription>
+                Marque as disciplinas que precisam de PEA (Plano Educacional de Adaptação)
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-3">
+                {filteredDisciplines.map((courseDiscipline) => {
+                  const discipline = courseDiscipline.discipline as any;
+                  return (
+                    <div
+                      key={courseDiscipline.id}
+                      className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-accent transition-colors cursor-pointer"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        toggleDiscipline(courseDiscipline.id);
+                      }}
+                    >
+                      <Checkbox
+                        id={courseDiscipline.id}
+                        checked={selectedDisciplines.includes(courseDiscipline.id)}
+                        onCheckedChange={(checked) => {
+                          toggleDiscipline(courseDiscipline.id);
+                        }}
+                      />
+                      <div className="flex-1">
+                        <p className="font-medium">{discipline.name}</p>
                       </div>
                     </div>
                   );
                 })}
               </div>
-            )}
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        )}
 
-        <Alert>
-          <InfoIcon className="h-4 w-4" />
-          <AlertDescription>
-            {selectedDisciplines.length} disciplina(s) selecionada(s) para adaptação
-          </AlertDescription>
-        </Alert>
+        {selectedDisciplines.length > 0 && (
+          <Alert>
+            <InfoIcon className="h-4 w-4" />
+            <AlertDescription>
+              {selectedDisciplines.length} disciplina(s) selecionada(s) para adaptação no total
+            </AlertDescription>
+          </Alert>
+        )}
       </div>
     </Form>
   );
