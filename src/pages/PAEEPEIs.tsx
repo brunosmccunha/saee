@@ -127,7 +127,7 @@ const PAEEPEIs: React.FC = () => {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => navigate(`/paees/${paee_id}`)}
+              onClick={() => navigate('/peis')}
             >
               <ArrowLeft className="h-4 w-4" />
             </Button>
