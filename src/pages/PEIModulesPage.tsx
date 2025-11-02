@@ -246,7 +246,16 @@ const PEIModulesPage: React.FC = () => {
   }, [currentModule]);
 
   const renderModuleContent = () => {
-    const moduleData = modules?.modules[currentModule]?.data || {};
+    // Aguardar módulos carregarem antes de renderizar
+    if (!modules || !modules.modules) {
+      return (
+        <div className="flex items-center justify-center p-8">
+          <Loader2 className="h-6 w-6 animate-spin" />
+        </div>
+      );
+    }
+
+    const moduleData = modules.modules[currentModule]?.data || {};
     
     console.log('[PEI] Rendering module:', currentModule);
     console.log('[PEI] Module data from DB:', moduleData);
