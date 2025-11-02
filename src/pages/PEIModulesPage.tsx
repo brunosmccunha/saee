@@ -464,15 +464,7 @@ const PEIModulesPage: React.FC = () => {
         )}
 
         <div className="flex-1">
-          <StickyModuleHeader 
-            moduleNumber={currentModule}
-            moduleTitle={getModuleTitle(currentModule)}
-            saving={saving}
-            type="PEI"
-            targetRef={moduleHeaderRef}
-          />
-
-          <div ref={moduleHeaderRef}>
+          <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b pb-4 -mx-4 px-4 mb-4">
             <div className="flex items-center gap-4 pb-4">
               <Button
                 variant="ghost"
