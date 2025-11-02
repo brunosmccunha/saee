@@ -62,7 +62,7 @@ export interface PEAModuleData {
   avaliacao?: string;
   bibliografia_basica?: string;
   bibliografia_complementar?: string;
-  periodicidade_avaliacao?: string;
+  periodicidade_avaliacao?: string; // Periodicidade de avaliação do PEA
   
   // Campos de conclusão automática
   assinaturas?: Array<{
