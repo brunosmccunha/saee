@@ -36,8 +36,9 @@ export const usePEIs = (paeeId?: string) => {
   const { data: peis = [], isLoading: loading } = useQuery({
     queryKey: ['peis', paeeId],
     queryFn: () => fetchPEIsData(paeeId),
-    staleTime: 2 * 60 * 1000, // 2 minutos
-    gcTime: 10 * 60 * 1000, // 10 minutos
+    staleTime: 5 * 60 * 1000, // 5 minutos
+    gcTime: 30 * 60 * 1000, // 30 minutos
+    refetchOnWindowFocus: false,
   });
 
   const createMutation = useMutation({

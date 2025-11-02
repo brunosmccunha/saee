@@ -45,117 +45,111 @@ export const helpTopics: HelpTopic[] = [
     id: 'paee-create',
     title: 'Como Criar um PAEE',
     category: 'paee-pei',
-    description: 'O PAEE (Plano de Atendimento Educacional Especializado) é o documento inicial para estudantes que necessitam de apoio especializado.',
+    description: 'Aprenda a criar um PAEE (Plano de Atendimento Educacional Especializado) para um estudante.',
     steps: [
-      'Acesse o menu "PAEE/PEI" no sidebar',
-      'Clique no botão "Adicionar PAEE"',
-      'Selecione o estudante (deve ser do tipo "Estudante" e ter vínculo ativo)',
-      'Escolha o curso e semestre',
-      'Preencha os 6 módulos do PAEE:',
-      '  • Módulo 1: Identificação do Estudante',
-      '  • Módulo 2: Contexto Familiar',
-      '  • Módulo 3: Histórico Escolar',
-      '  • Módulo 4: Desenvolvimento',
-      '  • Módulo 5: Necessidades Específicas',
-      '  • Módulo 6: Plano de Ação',
-      'Marque como concluído após preencher todos os campos obrigatórios',
-      'Anexe documentos se necessário (laudo médico, relatórios, etc.)'
+      'No menu lateral, clique em "PAEE/PEI"',
+      'Clique no botão "Novo PAEE"',
+      'Preencha os dados do estudante ou selecione um existente',
+      'Defina o status inicial (geralmente "Em elaboração")',
+      'O sistema solicitará autorização automaticamente:',
+      '  • Se o estudante for maior de 18 anos, ele deve autorizar',
+      '  • Se o estudante for menor de 18 anos, o responsável deve autorizar',
+      'Salve o PAEE',
+      'Você poderá adicionar PEIs após a autorização'
     ],
     tips: [
-      'Os módulos são sequenciais - complete um antes de passar ao próximo',
-      'Você pode salvar rascunhos e continuar depois',
-      'Apenas Coordenadores e CLAI podem criar PAEEs',
-      'Um estudante pode ter apenas 1 PAEE ativo por curso/semestre'
+      'Certifique-se de que o estudante está cadastrado no sistema',
+      'O PAEE é o documento "guarda-chuva" que contém todos os PEIs do estudante',
+      'Um estudante pode ter apenas 1 PAEE ativo',
+      'PAEEs não autorizados não podem ter PEIs criados'
     ],
-    relatedTopics: ['pei-create', 'paee-modules'],
-    keywords: ['paee', 'criar', 'estudante', 'atendimento especializado']
+    relatedTopics: ['pei-create', 'student-management', 'paee-authorization'],
+    keywords: ['paee', 'criar', 'novo', 'estudante', 'atendimento especializado', 'autorização']
   },
 
   {
     id: 'pei-create',
     title: 'Como Criar um PEI',
     category: 'paee-pei',
-    description: 'O PEI (Plano Educacional Individualizado) é criado após o PAEE e define estratégias específicas para cada disciplina.',
+    description: 'Instruções para criar um Plano Educacional Individualizado.',
     steps: [
-      'Acesse o PAEE do estudante',
-      'Clique em "Ver PEIs" no card do PAEE',
-      'Clique em "Criar PEI"',
-      'Selecione o coordenador responsável',
-      'Escolha a periodicidade de avaliação (mensal, bimestral, trimestral, semestral, anual)',
-      'Adicione as disciplinas que o estudante cursa',
-      'Para cada disciplina, preencha os módulos do PEI:',
-      '  • Módulo 7: Objetivos Educacionais',
-      '  • Módulo 8: Estratégias Pedagógicas',
-      '  • Módulo 9: Recursos Necessários',
-      '  • Módulo 10: Avaliação',
-      '  • Módulo 11: Observações',
-      'Salve e compartilhe com os docentes'
+      'Certifique-se de que o PAEE do estudante já existe e está autorizado',
+      'Navegue até a lista de PEIs',
+      'Clique em "Novo PEI"',
+      'Selecione o PAEE (estudante) correspondente',
+      'Escolha o curso',
+      'Defina o ano letivo e semestre',
+      'O PEI ficará vinculado ao vínculo ativo do estudante (matrícula, SIAPE, etc.)',
+      'Defina a periodicidade de avaliação (mensal, bimestral, trimestral, semestral ou anual)',
+      'Adicione disciplinas conforme necessário',
+      'Configure os módulos do PEI',
+      'Salve as alterações'
     ],
     tips: [
-      'Um PAEE pode ter múltiplos PEIs (um por ano/semestre)',
-      'O coordenador deve estar no perfil "Coordenadores de Cursos"',
-      'As disciplinas disponíveis são as do curso do estudante',
-      'A periodicidade do PEI não pode ser maior que 1 ano'
+      'Cada PEI é vinculado a um PAEE específico',
+      'Um estudante pode ter múltiplos PEIs para diferentes cursos ou períodos',
+      'A periodicidade de avaliação do PEI determina o prazo máximo para PEAs e RAIs',
+      'PEAs devem ter periodicidade ≤ PEI, e RAIs devem ter periodicidade ≤ PEI',
+      'Coordenadores de curso têm acesso aos PEIs dos seus cursos'
     ],
-    relatedTopics: ['pea-create', 'rai-create'],
-    keywords: ['pei', 'criar', 'plano individualizado', 'disciplinas']
+    relatedTopics: ['paee-create', 'pea-create', 'disciplines-management', 'deadline-alerts'],
+    keywords: ['pei', 'plano educacional', 'criar', 'módulos', 'disciplinas', 'periodicidade']
   },
 
   {
     id: 'pea-create',
     title: 'Como Criar um PEA',
     category: 'paee-pei',
-    description: 'O PEA (Plano de Ensino Adaptado) é criado pelo docente para adaptar o conteúdo da disciplina às necessidades do estudante.',
+    description: 'Como criar um Plano Educacional Adaptado para uma disciplina específica.',
     steps: [
       'Acesse o PEI do estudante',
-      'Localize a disciplina que você leciona',
-      'Clique em "Criar PEA"',
-      'ATENÇÃO: A disciplina precisa ter pelo menos 1 docente ativo cadastrado',
-      'Preencha o Módulo 1 do PEA com:',
-      '  • Objetivos de aprendizagem adaptados',
-      '  • Metodologias e recursos',
-      '  • Critérios de avaliação adaptados',
-      '  • Cronograma de atividades',
-      'Defina a periodicidade de avaliação (deve ser ≤ periodicidade do PEI)',
-      'Salve e marque como concluído',
-      'O sistema registrará automaticamente que você é o docente responsável'
+      'Na seção de disciplinas, clique em "Adicionar PEA"',
+      'O PEA é criado automaticamente para uma disciplina específica do PEI',
+      'Cada disciplina pode ter apenas 1 PEA',
+      'Atribua um docente responsável',
+      'Preencha os módulos do PEA com as adaptações necessárias',
+      'Configure objetivos, metodologias e avaliações adaptadas',
+      'Use o sistema de comentários para comunicação com o coordenador',
+      'Salve o documento'
     ],
     tips: [
-      'Apenas docentes da disciplina podem criar PEAs',
-      'Se houver substituição de docente, o novo docente pode editar o PEA existente',
-      'O histórico de edições é mantido - todos os docentes que contribuíram ficam registrados',
-      'Periodicidade do PEA não pode ser maior que a do PEI'
+      'O PEA detalha as adaptações específicas para cada disciplina',
+      'Professores são responsáveis por preencher os PEAs das suas disciplinas',
+      'O coordenador pode revisar e aprovar os PEAs',
+      'Use comentários para dúvidas, sugestões ou esclarecimentos com o coordenador'
     ],
-    relatedTopics: ['rai-create', 'pei-create'],
-    keywords: ['pea', 'criar', 'docente', 'ensino adaptado']
+    relatedTopics: ['pei-create', 'rai-create', 'teacher-management', 'pea-rai-comments'],
+    keywords: ['pea', 'plano educacional adaptado', 'disciplina', 'professor', 'adaptações', 'comentários']
   },
 
   {
     id: 'rai-create',
     title: 'Como Criar um RAI',
     category: 'paee-pei',
-    description: 'O RAI (Relatório de Acompanhamento Individual) é criado periodicamente pelo docente para avaliar o progresso do estudante.',
+    description: 'Instruções para criar um Relatório de Acompanhamento Individual.',
     steps: [
-      'Acesse o PEA da disciplina',
-      'Clique em "Criar RAI"',
-      'Preencha o Módulo 1 do RAI com:',
-      '  • Avaliação do desempenho',
-      '  • Participação e frequência',
-      '  • Dificuldades encontradas',
+      'Acesse o PEA correspondente',
+      'Clique em "Novo RAI"',
+      'O RAI é vinculado a um PEA específico',
+      'Cada PEA pode ter múltiplos RAIs ao longo do tempo',
+      'Registre o período de acompanhamento',
+      'Documente:',
       '  • Progressos observados',
-      '  • Necessidade de ajustes no PEA',
-      'Defina a periodicidade de avaliação (deve ser ≤ periodicidade do PEI)',
-      'Anexe evidências se necessário (fotos de atividades, trabalhos, etc.)',
-      'Salve e compartilhe com o coordenador'
+      '  • Dificuldades enfrentadas',
+      '  • Ajustes necessários nas estratégias',
+      '  • Observações relevantes',
+      'Use comentários para comunicação rápida com coordenadores e docentes',
+      'Salve o relatório'
     ],
     tips: [
-      'RAIs devem ser criados conforme a periodicidade definida',
-      'O sistema gera alertas de prazos próximos ao vencimento',
-      'Múltiplos docentes podem contribuir com o mesmo RAI se houver substituição',
-      'Coordenadores recebem notificações de RAIs atrasados'
+      'RAIs devem ser criados periodicamente conforme definido no PEI',
+      'Use linguagem clara e objetiva',
+      'Registre tanto sucessos quanto desafios',
+      'Os RAIs ajudam a acompanhar a evolução do estudante ao longo do tempo',
+      'Use o sistema de comentários para comunicação com o coordenador e outros professores'
     ],
-    relatedTopics: ['pea-create', 'demandas'],
-    keywords: ['rai', 'criar', 'relatório', 'acompanhamento']
+    relatedTopics: ['pea-create', 'pei-monitoring', 'pea-rai-comments'],
+    keywords: ['rai', 'relatório', 'acompanhamento', 'progresso', 'avaliação', 'comentários']
   },
 
   // ============= USUÁRIOS =============
@@ -334,31 +328,111 @@ export const helpTopics: HelpTopic[] = [
   // ============= RELATÓRIOS =============
   {
     id: 'reports-overview',
-    title: 'Gerar Relatórios',
+    title: 'Visão Geral dos Relatórios',
     category: 'relatorios',
-    description: 'Extraia relatórios gerenciais e operacionais do sistema.',
+    description: 'Entenda os diferentes tipos de relatórios disponíveis no sistema.',
     steps: [
-      'Acesse "Relatórios" no sidebar',
-      'Escolha o tipo de relatório:',
-      '  • Estatísticas gerais (visão consolidada)',
-      '  • Relatório por curso',
-      '  • Relatório de docentes',
-      '  • Relatório completo de estudante (PAEE + PEIs + PEAs + RAIs)',
-      'Selecione os filtros:',
-      '  • Período (data inicial e final)',
-      '  • Grupo de permissão',
-      '  • Curso',
-      '  • Status (Em andamento, Concluído, Atrasado)',
-      'Clique em "Gerar Relatório"',
-      'Exporte em PDF ou visualize na tela'
+      'Acesse o menu "Relatórios"',
+      'Escolha o tipo de relatório desejado:',
+      '  • Estatísticas Gerais: Visão geral do sistema',
+      '  • Por Curso: Dados agregados por curso',
+      '  • Por Docente: Informações sobre professores',
+      '  • Prazos: Alertas de vencimento',
+      'Configure os filtros (período, status, etc.)',
+      'Visualize ou exporte os dados'
     ],
     tips: [
-      'Relatórios respeitam as permissões do usuário',
-      'Use o relatório completo para documentação oficial',
-      'PDFs podem ser compartilhados com famílias e profissionais externos'
+      'Relatórios podem ser filtrados por diferentes critérios',
+      'Use os gráficos para análise visual rápida',
+      'Exporte dados para análises mais detalhadas'
     ],
-    relatedTopics: ['dashboard-overview'],
-    keywords: ['relatório', 'exportar', 'pdf', 'estatísticas']
+    relatedTopics: ['dashboard-overview', 'export-pdf'],
+    keywords: ['relatórios', 'estatísticas', 'dados', 'análise', 'exportar']
+  },
+  {
+    id: 'paee-authorization',
+    title: 'Sistema de Autorização de PAEE',
+    category: 'paee-pei',
+    description: 'Como funciona o processo de autorização de PAEEs por estudantes e responsáveis.',
+    steps: [
+      'Ao criar um PAEE, o sistema verifica a idade do estudante',
+      'Se o estudante for maior de 18 anos, ele mesmo deve autorizar',
+      'Se o estudante for menor de 18 anos, o responsável deve autorizar',
+      'A autorização pode ser "Autorizado", "Pendente" ou "Negado"',
+      'Se negada, o coordenador pode solicitar novamente',
+      'Quando o estudante completa 18 anos durante um PAEE ativo, é necessária re-autorização'
+    ],
+    tips: [
+      'Estudantes e responsáveis recebem notificação para autorizar',
+      'PAEEs não autorizados não podem ter PEIs criados',
+      'A re-autorização é obrigatória quando o estudante fica maior de idade'
+    ],
+    relatedTopics: ['paee-create'],
+    keywords: ['autorização', 'responsável', 'maior', 'menor', 'idade', 'pendente', 'negado']
+  },
+  {
+    id: 'pea-rai-comments',
+    title: 'Sistema de Comentários em PEA/RAI',
+    category: 'paee-pei',
+    description: 'Como usar comentários para comunicação entre docentes, coordenadores e CLAI.',
+    steps: [
+      'Acesse o PEA ou RAI',
+      'Role até a seção de comentários no final da página',
+      'Digite seu comentário',
+      'Clique em "Enviar Comentário"',
+      'Todos os comentários ficam registrados com nome do autor e data'
+    ],
+    tips: [
+      'Use comentários para dúvidas, sugestões ou esclarecimentos',
+      'Comentários não substituem o preenchimento formal dos módulos',
+      'Coordenadores recebem notificação de novos comentários'
+    ],
+    relatedTopics: ['pea-create', 'rai-create'],
+    keywords: ['comentário', 'comunicação', 'dúvida', 'mensagem', 'professor', 'coordenador']
+  },
+  {
+    id: 'deadline-alerts',
+    title: 'Alertas de Prazos',
+    category: 'dashboard',
+    description: 'Como funcionam os alertas automáticos de prazos próximos ao vencimento.',
+    steps: [
+      'Acesse "Demandas e Prazos" no sidebar',
+      'Veja a lista de PEIs, PEAs e RAIs com prazos próximos',
+      'Alertas são gerados automaticamente com base na periodicidade definida',
+      'Alertas urgentes (3 dias ou menos) aparecem em destaque',
+      'Alertas vencidos aparecem em vermelho'
+    ],
+    tips: [
+      'Coordenadores veem alertas de todos os PEIs do seu curso',
+      'Docentes veem alertas apenas dos seus PEAs/RAIs',
+      'Prazos são calculados automaticamente com base na periodicidade'
+    ],
+    relatedTopics: ['dashboard-overview', 'pei-create', 'pea-create'],
+    keywords: ['alerta', 'prazo', 'vencimento', 'demanda', 'urgente', 'vencido']
+  },
+  {
+    id: 'export-pdf',
+    title: 'Exportar Documentos em PDF',
+    category: 'relatorios',
+    description: 'Como exportar PAEEs, PEIs, PEAs e RAIs em formato PDF para impressão ou compartilhamento.',
+    steps: [
+      'Acesse o documento que deseja exportar (PAEE, PEI, PEA ou RAI)',
+      'Clique no botão "Exportar PDF" no canto superior direito',
+      'O sistema gerará um PDF formatado com todas as informações',
+      'O PDF incluirá:',
+      '  • Dados do estudante',
+      '  • Todos os módulos preenchidos',
+      '  • Assinaturas dos responsáveis',
+      '  • Data de geração',
+      'Salve ou imprima o PDF conforme necessário'
+    ],
+    tips: [
+      'PDFs podem ser compartilhados com famílias e profissionais externos',
+      'O layout é otimizado para impressão em folha A4',
+      'Todos os PDFs incluem o logo e nome do Sistema SAEE'
+    ],
+    relatedTopics: ['reports-overview'],
+    keywords: ['pdf', 'exportar', 'imprimir', 'relatório', 'documento', 'salvar']
   },
 
   // ============= CONFIGURAÇÕES =============

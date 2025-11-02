@@ -45,25 +45,17 @@ const PAEEPEIs: React.FC = () => {
 
       setPaeeData(paee);
 
-      // Buscar PEIs com PEAs relacionados
+      // OTIMIZADO: Buscar apenas dados essenciais dos PEIs primeiro
       const { data: peisData, error: peisError } = await supabase
         .from('peis')
         .select(`
-          *,
+          id,
+          status,
+          turno,
+          school_semester,
           course:courses!peis_course_id_fkey(
             name,
             coordenador:users!courses_coordenador_id_fkey(name)
-          ),
-          pei_disciplines(
-            id,
-            discipline:disciplines(id, name),
-            peas(
-              id,
-              status,
-              pei_updated_at,
-              updated_at,
-              teacher:users!peas_teacher_id_fkey(name, email)
-            )
           )
         `)
         .eq('paee_id', paee_id);
@@ -77,7 +69,42 @@ const PAEEPEIs: React.FC = () => {
         throw peisError;
       }
 
-      setPeis(peisData || []);
+      if (!peisData || peisData.length === 0) {
+        setPeis([]);
+        setLoading(false);
+        return;
+      }
+
+      // OTIMIZADO: Buscar disciplinas e PEAs em batch usando IN
+      const peiIds = peisData.map(p => p.id);
+      
+      const { data: peiDisciplinesData, error: disciplinesError } = await supabase
+        .from('pei_disciplines')
+        .select(`
+          id,
+          pei_id,
+          discipline:disciplines(id, name),
+          peas(
+            id,
+            status,
+            pei_updated_at,
+            updated_at,
+            teacher:users!peas_teacher_id_fkey(name, email)
+          )
+        `)
+        .in('pei_id', peiIds);
+
+      if (disciplinesError) {
+        console.error('Erro ao buscar disciplinas:', disciplinesError);
+      }
+
+      // Montar estrutura de dados manualmente
+      const enrichedPeis = peisData.map(pei => ({
+        ...pei,
+        pei_disciplines: (peiDisciplinesData || []).filter(d => d.pei_id === pei.id)
+      }));
+
+      setPeis(enrichedPeis);
     } catch (error: any) {
       console.error('Erro ao buscar dados:', error);
       toast({

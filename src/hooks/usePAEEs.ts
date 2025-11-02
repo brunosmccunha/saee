@@ -64,8 +64,9 @@ export const usePAEEs = () => {
   const { data: paees = [], isLoading: loading } = useQuery({
     queryKey: ['paees'],
     queryFn: fetchPAEEsData,
-    staleTime: 2 * 60 * 1000, // 2 minutos
-    gcTime: 10 * 60 * 1000, // 10 minutos
+    staleTime: 5 * 60 * 1000, // 5 minutos
+    gcTime: 30 * 60 * 1000, // 30 minutos
+    refetchOnWindowFocus: false,
   });
 
   const deleteMutation = useMutation({
