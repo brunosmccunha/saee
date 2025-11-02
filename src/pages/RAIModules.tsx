@@ -178,7 +178,7 @@ const RAIModules: React.FC = () => {
       <div className="flex gap-6">
         {!isMobile && (
           <div className="w-72 shrink-0">
-            <div className="sticky top-20">
+            <div className="sticky top-24 self-start">
             <Card>
               <CardContent className="p-4">
                 <ModuleSidebar
