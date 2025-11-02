@@ -892,3 +892,159 @@ export const generateCoursePDF = (courseData: any) => {
   const fileName = `relatorio-curso-${courseData.name.replace(/\s+/g, '-').toLowerCase()}-${Date.now()}.pdf`;
   doc.save(fileName);
 };
+
+export const exportStudentCompleteReportToPDF = async (reportData: any) => {
+  const doc = new jsPDF();
+  
+  // Header com fundo azul
+  doc.setFillColor(41, 128, 185);
+  doc.rect(0, 0, 210, 35, 'F');
+  
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(18);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Relatório Completo do Estudante', 105, 15, { align: 'center' });
+  
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  doc.text(`Data de geração: ${new Date().toLocaleDateString('pt-BR')}`, 105, 25, { align: 'center' });
+  
+  doc.setTextColor(0, 0, 0);
+  let yPos = 45;
+  
+  // ========== SEÇÃO 1: Dados do Estudante ==========
+  doc.setFillColor(240, 240, 240);
+  doc.rect(12, yPos - 3, 186, 8, 'F');
+  
+  doc.setFontSize(12);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Dados do Estudante', 14, yPos + 3);
+  yPos += 12;
+  
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  
+  const student = reportData.paee?.student;
+  if (student) {
+    doc.text(`Nome: ${student.name || 'N/A'}`, 14, yPos);
+    yPos += 6;
+    doc.text(`Matrícula: ${student.identifier || 'N/A'}`, 14, yPos);
+    yPos += 6;
+  }
+  
+  doc.text(`Status PAEE: ${reportData.paee?.status || 'N/A'}`, 14, yPos);
+  yPos += 6;
+  doc.text(`Data de criação: ${new Date(reportData.paee?.created_at).toLocaleDateString('pt-BR')}`, 14, yPos);
+  yPos += 12;
+  
+  // ========== SEÇÃO 2: PEIs do Estudante ==========
+  if (reportData.peis && reportData.peis.length > 0) {
+    doc.setFillColor(240, 240, 240);
+    doc.rect(12, yPos - 3, 186, 8, 'F');
+    
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.text(`Total de PEIs: ${reportData.peis.length}`, 14, yPos + 3);
+    yPos += 12;
+    
+    // Iterar por cada PEI
+    reportData.peis.forEach((pei: any, peiIndex: number) => {
+      if (yPos > 260) {
+        doc.addPage();
+        yPos = 20;
+      }
+      
+      // Separador visual
+      if (peiIndex > 0) {
+        doc.setDrawColor(100, 100, 100);
+        doc.setLineWidth(0.5);
+        doc.line(14, yPos, 196, yPos);
+        yPos += 6;
+      }
+      
+      // Título do PEI com borda
+      doc.setDrawColor(41, 128, 185);
+      doc.setLineWidth(0.8);
+      doc.rect(12, yPos - 2, 186, 8);
+      
+      doc.setFontSize(11);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(41, 128, 185);
+      doc.text(`PEI ${peiIndex + 1} - ${pei.school_semester || 'N/A'}`, 14, yPos + 3);
+      doc.setTextColor(0, 0, 0);
+      yPos += 12;
+      
+      // Dados do PEI
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'normal');
+      
+      const courseName = pei.course_period?.course?.name || 'N/A';
+      const periodLabel = pei.course_period 
+        ? `${pei.course_period.period_number}º ${pei.course_period.period_type === 'year' ? 'Ano' : 'Período'}`
+        : 'N/A';
+      
+      doc.text(`Curso: ${courseName}`, 16, yPos);
+      yPos += 5;
+      doc.text(`Período: ${periodLabel}`, 16, yPos);
+      yPos += 5;
+      doc.text(`Status: ${pei.status}`, 16, yPos);
+      yPos += 5;
+      doc.text(`Turno: ${pei.turno || 'N/A'}`, 16, yPos);
+      yPos += 8;
+      
+      // Disciplinas do PEI
+      if (pei.disciplines && pei.disciplines.length > 0) {
+        doc.setFont('helvetica', 'bold');
+        doc.text(`Disciplinas (${pei.disciplines.length}):`, 16, yPos);
+        yPos += 6;
+        doc.setFont('helvetica', 'normal');
+        
+        pei.disciplines.forEach((disc: any, discIndex: number) => {
+          if (yPos > 270) {
+            doc.addPage();
+            yPos = 20;
+          }
+          
+          const disciplineName = disc.discipline?.name || 'N/A';
+          doc.text(`  ${discIndex + 1}. ${disciplineName}`, 18, yPos);
+          yPos += 5;
+          
+          // PEAs da disciplina
+          if (disc.pea && disc.pea.length > 0) {
+            disc.pea.forEach((pea: any) => {
+              if (yPos > 270) {
+                doc.addPage();
+                yPos = 20;
+              }
+              
+              const teacherName = pea.teacher?.name || 'N/A';
+              doc.text(`     PEA: ${teacherName} - ${pea.status}`, 20, yPos);
+              yPos += 5;
+              
+              // RAIs do PEA
+              if (pea.rai && pea.rai.length > 0) {
+                pea.rai.forEach((rai: any) => {
+                  if (yPos > 270) {
+                    doc.addPage();
+                    yPos = 20;
+                  }
+                  doc.text(`       RAI: ${rai.status}`, 22, yPos);
+                  yPos += 5;
+                });
+              }
+            });
+          }
+        });
+      }
+      
+      yPos += 6;
+    });
+  } else {
+    doc.setFontSize(10);
+    doc.text('Nenhum PEI encontrado para este estudante.', 14, yPos);
+  }
+  
+  // Salvar
+  const fileName = `relatorio-completo-${reportData.paee?.student?.name?.replace(/\s+/g, '-').toLowerCase() || 'estudante'}-${Date.now()}.pdf`;
+  doc.save(fileName);
+};

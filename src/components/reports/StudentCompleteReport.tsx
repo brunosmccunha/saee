@@ -7,6 +7,7 @@ import { usePAEEs } from '@/hooks/usePAEEs';
 import { useReports } from '@/hooks/useReports';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
+import { exportStudentCompleteReportToPDF } from '@/utils/pdfExport';
 
 export function StudentCompleteReport() {
   const [selectedPaeeId, setSelectedPaeeId] = useState<string>('');
@@ -26,11 +27,19 @@ export function StudentCompleteReport() {
 
     const data = await fetchStudentCompleteReport(selectedPaeeId);
     if (data) {
-      console.log('Relatório completo do estudante:', data);
-      toast({
-        title: "Relatório gerado",
-        description: "Dados do estudante carregados com sucesso."
-      });
+      try {
+        await exportStudentCompleteReportToPDF(data);
+        toast({
+          title: "PDF gerado com sucesso!",
+          description: "O relatório completo do estudante foi baixado."
+        });
+      } catch (error: any) {
+        toast({
+          variant: "destructive",
+          title: "Erro ao gerar PDF",
+          description: error.message
+        });
+      }
     }
   };
 

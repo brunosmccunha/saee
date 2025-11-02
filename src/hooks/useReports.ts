@@ -113,6 +113,33 @@ export const useReports = () => {
       
       if (peisError) throw peisError;
 
+      // Buscar identifiers dos estudantes de user_bonds
+      if (peisData && peisData.length > 0) {
+        const studentIds = [...new Set(peisData
+          .map(pei => pei.paee?.student?.id)
+          .filter(Boolean))];
+        
+        const { data: bondsData } = await supabase
+          .from('user_bonds')
+          .select('user_id, identifier')
+          .in('user_id', studentIds)
+          .eq('type', 'Estudante')
+          .eq('active', true);
+        
+        // Criar mapa de identifier por user_id
+        const identifierMap = new Map(
+          (bondsData || []).map(bond => [bond.user_id, bond.identifier])
+        );
+        
+        // Atribuir identifier aos estudantes
+        peisData.forEach(pei => {
+          if (pei.paee?.student) {
+            const identifier = identifierMap.get(pei.paee.student.id);
+            (pei.paee.student as any).identifier = identifier || 'N/A';
+          }
+        });
+      }
+
       // Combinar dados
       const result = {
         ...courseData,

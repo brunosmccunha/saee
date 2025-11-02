@@ -59,14 +59,22 @@ export const StatusCharts = ({ peisByStatus, topTeachers, topCourses }: StatusCh
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Top 10 Docentes com mais PEAs</CardTitle>
+          <CardTitle className="text-lg">Docentes - Quantidade de PEAs Elaborados</CardTitle>
         </CardHeader>
         <CardContent>
           <ChartContainer config={chartConfig} className="h-[300px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={topTeachers} layout="horizontal">
                 <XAxis type="number" />
-                <YAxis dataKey="name" type="category" width={100} tick={{ fontSize: 12 }} />
+                <YAxis 
+                  dataKey="name" 
+                  type="category" 
+                  width={150} 
+                  tick={{ fontSize: 10 }}
+                  tickFormatter={(value) => {
+                    return value.length > 20 ? value.substring(0, 20) + '...' : value;
+                  }}
+                />
                 <ChartTooltip content={<ChartTooltipContent />} />
                 <Bar dataKey="totalPeas" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
               </BarChart>
