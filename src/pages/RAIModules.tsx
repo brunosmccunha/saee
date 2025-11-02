@@ -176,64 +176,73 @@ const RAIModules: React.FC = () => {
 
   return (
     <MainLayout>
-      <div className="container max-w-5xl mx-auto p-6 space-y-6">
-        {/* Header sticky simples */}
-        <div ref={moduleHeaderRef} className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b -mx-6 px-6 -mt-6 pt-6 pb-4">
-          <div className="flex items-center gap-4 mb-4">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleBack}
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-            <div className="flex-1">
-              <h1 className="text-2xl font-bold">
-                Relatório de Avaliação da Implementação (RAI)
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                Módulo 1: Relatório de avaliação
-              </p>
+      {/* Header sticky IGUAL ao PEA */}
+      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b">
+        <div className="px-4">
+          <div className="max-w-5xl mx-auto">
+            <div className="flex items-center gap-4 py-3">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleBack}
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </Button>
+              <div className="flex-1">
+                <h1 className="text-xl font-bold">
+                  Relatório de Avaliação da Implementação (RAI)
+                </h1>
+                <p className="text-xs text-muted-foreground">
+                  Módulo 1: Relatório de avaliação
+                </p>
+              </div>
+            </div>
+            <div className="pb-3">
+              {studentInfo && <StudentInfoHeader {...studentInfo} />}
             </div>
           </div>
-          {studentInfo && <StudentInfoHeader {...studentInfo} />}
         </div>
+      </div>
 
-        <ModuleContributors moduleType="rai" moduleId={module?.id} />
+      {/* Conteúdo com padding consistente */}
+      <div className="px-4 pt-6 pb-6">
+        <div className="max-w-5xl mx-auto space-y-6">
+          <ModuleContributors moduleType="rai" moduleId={module?.id} />
 
-        <Card>
-          <CardContent className="p-6">
-            <Module1Form 
-              data={formData} 
-              onSave={handleFormChange}
-            />
-          </CardContent>
-        </Card>
+          <Card>
+            <CardContent className="p-6">
+              <Module1Form 
+                data={formData} 
+                onSave={handleFormChange}
+              />
+            </CardContent>
+          </Card>
 
-        {rai_id && <CommentsSection type="rai" id={rai_id} />}
+          {rai_id && <CommentsSection type="rai" id={rai_id} />}
 
-        <div className="flex justify-between">
-          <Button
-            variant="outline"
-            onClick={handleBack}
-          >
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Voltar
-          </Button>
-
-          <div className="flex gap-2">
+          <div className="flex justify-between">
             <Button
               variant="outline"
-              onClick={() => handleSave(false)}
+              onClick={handleBack}
             >
-              <Save className="mr-2 h-4 w-4" />
-              Salvar
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Voltar
             </Button>
-            <Button
-              onClick={() => handleSave(true)}
-            >
-              Salvar e Concluir
-            </Button>
+
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                onClick={() => handleSave(false)}
+              >
+                <Save className="mr-2 h-4 w-4" />
+                Salvar
+              </Button>
+              <Button
+                onClick={() => handleSave(true)}
+              >
+                Salvar e Concluir
+              </Button>
+            </div>
           </div>
         </div>
       </div>
