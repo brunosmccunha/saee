@@ -46,11 +46,13 @@ export const ModuleSidebar: React.FC<ModuleSidebarProps> = ({
   const modulesList = type === 'paee' ? paeeModules : type === 'pei' ? peiModules : type === 'pea' ? [{ number: 1, title: 'Plano de ensino adaptado', completed: false }] : [{ number: 1, title: 'Relatório de avaliação', completed: false }];
   
   const getCompletionStatus = (moduleNumber: number) => {
-    if (type === 'paee') {
+    if (type === 'paee' || type === 'pei') {
+      // Para PAEE e PEI, modules tem estrutura { modules: { [key]: ... } }
       return modules?.modules?.[moduleNumber]?.completed || false;
     } else {
-      // Para PEI, modules é um array
-      const module = modules?.find((m: any) => m.module_number === moduleNumber);
+      // Para PEA e RAI, modules é um array
+      if (!modules || !Array.isArray(modules)) return false;
+      const module = modules.find((m: any) => m.module_number === moduleNumber);
       return module?.completed || false;
     }
   };
