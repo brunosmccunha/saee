@@ -454,7 +454,7 @@ const PEIModulesPage: React.FC = () => {
       />
       <div className="flex gap-6 overflow-y-auto">
         {!isMobile && (
-          <div className="w-72 shrink-0">
+          <aside className="w-72 shrink-0">
             <Card>
               <CardContent className="p-4">
               <ModuleSidebar
@@ -465,7 +465,7 @@ const PEIModulesPage: React.FC = () => {
               />
               </CardContent>
             </Card>
-          </div>
+          </aside>
         )}
 
         <div className="flex-1 space-y-4">

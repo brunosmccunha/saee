@@ -314,7 +314,7 @@ const PAEEModules: React.FC = () => {
       />
       <div className="flex gap-6">
         {!isMobile && (
-          <div className="w-72 shrink-0 sticky top-20 self-start">
+          <aside className="w-72 shrink-0">
             <Card>
               <CardContent className="p-4">
                 <ModuleSidebar
@@ -326,7 +326,7 @@ const PAEEModules: React.FC = () => {
                 />
               </CardContent>
             </Card>
-          </div>
+          </aside>
         )}
 
         <div className="flex-1 space-y-4">
