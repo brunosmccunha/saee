@@ -26,6 +26,12 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
     }
   });
 
+  // Debug: verificar dados carregados
+  useEffect(() => {
+    console.log('[Module8] Props data:', data);
+    console.log('[Module8] Form values:', form.getValues());
+  }, [data]);
+
   // Auto-save quando form mudar
   useEffect(() => {
     const subscription = form.watch((value) => {
@@ -72,13 +78,14 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
 
   return (
     <Form {...form}>
-      <div className="space-y-6">
-        <Alert>
-          <InfoIcon className="h-4 w-4" />
-          <AlertDescription>
-            Selecione as disciplinas que necessitam de adaptação curricular para este estudante.
-          </AlertDescription>
-        </Alert>
+      <form onSubmit={(e) => e.preventDefault()}>
+        <div className="space-y-6">
+          <Alert>
+            <InfoIcon className="h-4 w-4" />
+            <AlertDescription>
+              Selecione as disciplinas que necessitam de adaptação curricular para este estudante.
+            </AlertDescription>
+          </Alert>
 
         {selectedDisciplines.length > 0 && (
           <Card className="bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
@@ -155,7 +162,8 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
             </CardContent>
         </Card>
         )}
-      </div>
+        </div>
+      </form>
     </Form>
   );
 };
