@@ -39,7 +39,7 @@ export function StudentInfoHeader({
   });
 
   return (
-    <Card className="mb-4 bg-muted/30 sticky top-16 z-10 shadow-md">
+    <Card className="mb-4 bg-muted/30">
       <CardContent className={isMobile ? "p-3" : "p-4"}>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <div className="flex items-start gap-2 sm:gap-3">
