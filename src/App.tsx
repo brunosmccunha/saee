@@ -61,7 +61,7 @@ const App = () => (
       <Route path="/paee-authorization/:paee_id" element={<ProtectedRoute><PAEEAuthorization /></ProtectedRoute>} />
       <Route path="/paees/:paee_id/peis" element={<ProtectedRoute><PAEEPEIs /></ProtectedRoute>} />
       <Route path="/paee-peis/:paee_id" element={<ProtectedRoute><PAEEPEIs /></ProtectedRoute>} />
-      <Route path="/peis/:pei_id" element={<ProtectedRoute><PEIModulesPage /></ProtectedRoute>} />
+      <Route path="/pei-modules/:pei_id" element={<ProtectedRoute><PEIModulesPage /></ProtectedRoute>} />
       <Route path="/pei-view/:pei_id" element={<ProtectedRoute><PEIView /></ProtectedRoute>} />
       <Route path="/pea-modules/:pea_id" element={<ProtectedRoute><PEAModules /></ProtectedRoute>} />
       <Route path="/pea-view/:pea_id" element={<ProtectedRoute><PEAView /></ProtectedRoute>} />

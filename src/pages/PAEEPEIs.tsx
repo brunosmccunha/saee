@@ -41,13 +41,24 @@ const PAEEPEIs: React.FC = () => {
 
       setPaeeData(paee);
 
-      // Buscar PEIs
+      // Buscar PEIs com PEAs relacionados
       const { data: peisData } = await supabase
         .from('peis')
         .select(`
           *,
           course:courses!peis_course_id_fkey(name),
-          coordinator:users!peis_coordinator_id_fkey(name)
+          coordinator:users!peis_coordinator_id_fkey(name),
+          pei_disciplines(
+            id,
+            discipline:disciplines(id, name),
+            peas(
+              id,
+              status,
+              pei_updated_at,
+              updated_at,
+              teacher:users!peas_teacher_id_fkey(name, email)
+            )
+          )
         `)
         .eq('paee_id', paee_id);
 
@@ -124,55 +135,137 @@ const PAEEPEIs: React.FC = () => {
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {peis.map(pei => (
-            <Card key={pei.id} className="hover:shadow-md transition-shadow flex flex-col overflow-hidden">
-              <CardHeader className="pb-3">
-                <div className="flex items-start justify-between gap-2 mb-2">
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-base line-clamp-2">{pei.course?.name}</p>
-                    <p className="text-sm text-muted-foreground truncate">
-                      {pei.turno} · {pei.school_semester}
-                    </p>
-                  </div>
-                  <Badge 
-                    variant={
-                      pei.status === 'Finalizado' ? 'default' :
-                      pei.status === 'Em elaboração' ? 'secondary' :
-                      'outline'
-                    }
-                    className="shrink-0"
-                  >
-                    {pei.status}
-                  </Badge>
-                </div>
-              </CardHeader>
-              <CardContent className="flex-1 flex flex-col justify-between space-y-3">
-                <div className="text-sm">
-                  <p className="text-muted-foreground text-xs">Coordenador</p>
-                  <p className="font-medium truncate">{pei.coordinator?.name || 'Não atribuído'}</p>
-                </div>
+        <div className="space-y-6">
+          {peis.map(pei => {
+            const peiDisciplines = (pei as any).pei_disciplines || [];
+            const totalPEAs = peiDisciplines.reduce((acc: number, disc: any) => {
+              return acc + (disc.peas?.length || 0);
+            }, 0);
+            const emElaboracao = peiDisciplines.reduce((acc: number, disc: any) => {
+              return acc + (disc.peas?.filter((p: any) => p.status === 'Em elaboração').length || 0);
+            }, 0);
+            const concluidos = peiDisciplines.reduce((acc: number, disc: any) => {
+              return acc + (disc.peas?.filter((p: any) => p.status === 'concluído').length || 0);
+            }, 0);
 
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    className="flex-1"
-                    onClick={() => navigate(`/pei-consolidated/${pei.id}`)}
-                  >
-                    <Eye className="mr-2 h-4 w-4" />
-                    Visualizar
-                  </Button>
-                  <Button
-                    className="flex-1"
-                    onClick={() => navigate(`/pei-modules/${pei.id}`)}
-                  >
-                    <Pencil className="mr-2 h-4 w-4" />
-                    Editar
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+            return (
+              <Card key={pei.id} className="hover:shadow-md transition-shadow overflow-hidden">
+                <CardHeader className="pb-3">
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-lg line-clamp-2">{pei.course?.name}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {pei.turno} · {pei.school_semester}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Coordenador: {pei.coordinator?.name || 'Não atribuído'}
+                      </p>
+                    </div>
+                    <div className="flex flex-col gap-1 shrink-0">
+                      <Badge 
+                        variant={
+                          pei.status === 'concluído' ? 'default' :
+                          pei.status === 'Em elaboração' ? 'secondary' :
+                          'outline'
+                        }
+                      >
+                        {pei.status}
+                      </Badge>
+                      {totalPEAs > 0 && (
+                        <Badge variant="outline" className="text-xs">
+                          {totalPEAs} PEA{totalPEAs > 1 ? 's' : ''}
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      className="flex-1"
+                      onClick={() => navigate(`/pei-consolidated/${pei.id}`)}
+                    >
+                      <Eye className="mr-2 h-4 w-4" />
+                      Visualizar PEI
+                    </Button>
+                    <Button
+                      className="flex-1"
+                      onClick={() => navigate(`/pei-modules/${pei.id}`)}
+                    >
+                      <Pencil className="mr-2 h-4 w-4" />
+                      Editar PEI
+                    </Button>
+                  </div>
+
+                  {/* Listagem de PEAs */}
+                  {totalPEAs > 0 && (
+                    <div className="border-t pt-3">
+                      <p className="text-sm font-semibold mb-2">
+                        PEAs das Disciplinas ({emElaboracao} em elaboração, {concluidos} concluídos)
+                      </p>
+                      <div className="space-y-2">
+                        {peiDisciplines.map((disc: any) => {
+                          if (!disc.peas || disc.peas.length === 0) return null;
+                          
+                          return disc.peas.map((pea: any) => {
+                            const needsReview = pea.pei_updated_at && 
+                              new Date(pea.pei_updated_at) > new Date(pea.updated_at);
+
+                            return (
+                              <div 
+                                key={pea.id} 
+                                className={`flex items-center justify-between p-2 rounded-md border ${
+                                  needsReview ? 'border-orange-500 bg-orange-50 dark:bg-orange-950/20' : 'bg-muted/50'
+                                }`}
+                              >
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-sm font-medium truncate">
+                                    {disc.discipline?.name}
+                                  </p>
+                                  <p className="text-xs text-muted-foreground truncate">
+                                    Docente: {pea.teacher?.name || 'Não atribuído'}
+                                  </p>
+                                  <div className="flex gap-1 mt-1">
+                                    <Badge 
+                                      variant={pea.status === 'concluído' ? 'default' : 'secondary'}
+                                      className="text-xs"
+                                    >
+                                      {pea.status}
+                                    </Badge>
+                                    {needsReview && (
+                                      <Badge variant="destructive" className="text-xs">
+                                        PEI atualizado
+                                      </Badge>
+                                    )}
+                                  </div>
+                                </div>
+                                <div className="flex gap-1 ml-2">
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => navigate(`/pea-view/${pea.id}`)}
+                                  >
+                                    <Eye className="h-3 w-3" />
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    onClick={() => navigate(`/pea-modules/${pea.id}`)}
+                                  >
+                                    <Pencil className="h-3 w-3" />
+                                  </Button>
+                                </div>
+                              </div>
+                            );
+                          });
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
 
         {peis.length === 0 && !loading && (

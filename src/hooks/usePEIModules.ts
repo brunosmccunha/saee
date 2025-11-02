@@ -84,6 +84,26 @@ export const usePEIModules = (peiId: string) => {
 
       if (error) throw error;
 
+      // Atualizar timestamp do PEI e marcar PEAs para revisão
+      await supabase
+        .from('peis')
+        .update({ updated_at: new Date().toISOString() })
+        .eq('id', peiId);
+
+      // Atualizar timestamp nos PEAs relacionados para notificar docentes
+      const { data: peiDisciplines } = await supabase
+        .from('pei_disciplines')
+        .select('id')
+        .eq('pei_id', peiId);
+
+      if (peiDisciplines && peiDisciplines.length > 0) {
+        const disciplineIds = peiDisciplines.map(d => d.id);
+        await supabase
+          .from('peas')
+          .update({ pei_updated_at: new Date().toISOString() })
+          .in('pei_discipline_id', disciplineIds);
+      }
+
       toast({
         title: "Módulo salvo com sucesso",
         description: `Módulo ${moduleNumber} foi atualizado.`

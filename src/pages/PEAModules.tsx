@@ -30,6 +30,7 @@ const PEAModules: React.FC = () => {
   const [peiId, setPeiId] = useState<string | null>(null);
   const [paeeId, setPaeeId] = useState<string | null>(null);
   const [studentInfo, setStudentInfo] = useState<any>(null);
+  const [peiNeedsReview, setPeiNeedsReview] = useState(false);
   const moduleHeaderRef = React.useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -38,7 +39,7 @@ const PEAModules: React.FC = () => {
 
       const { data: peaData, error: peaError } = await supabase
         .from('peas')
-        .select('id, pei_discipline_id')
+        .select('id, pei_discipline_id, pei_updated_at, updated_at')
         .eq('id', pea_id)
         .maybeSingle();
 
@@ -83,8 +84,13 @@ const PEAModules: React.FC = () => {
 
       setPeiId(peiData.id);
       setPaeeId(peiData.paee_id);
-      console.log('✅ PAEE ID capturado:', peiData.paee_id);
-      console.log('✅ PEI ID capturado:', peiData.id);
+      
+      // Verificar se PEI foi atualizado após a última edição do PEA
+      if (peaData?.pei_updated_at && peaData?.updated_at) {
+        const peiUpdated = new Date(peaData.pei_updated_at);
+        const peaUpdated = new Date(peaData.updated_at);
+        setPeiNeedsReview(peiUpdated > peaUpdated);
+      }
       
       setStudentInfo({
         studentName: (studentData as any)?.student?.name || 'N/A',
@@ -109,6 +115,15 @@ const PEAModules: React.FC = () => {
   const handleSave = async (completed: boolean = false) => {
     const result = await saveModule(formData, completed);
     if (result) {
+      // Limpar flag de "PEI atualizado" ao salvar
+      if (pea_id && peiNeedsReview) {
+        await supabase
+          .from('peas')
+          .update({ pei_updated_at: null })
+          .eq('id', pea_id);
+        setPeiNeedsReview(false);
+      }
+
       if (completed && pea_id) {
         // Verificar se já existe RAI para este PEA
         const { data: existingRai } = await supabase
@@ -130,7 +145,7 @@ const PEAModules: React.FC = () => {
         
         // SEMPRE voltar para detalhes do PAEE após conclusão
         if (paeeId) {
-          navigate(`/paees/${paeeId}/peis`);
+          navigate(`/paee-peis/${paeeId}`);
         } else {
           console.error('❌ PAEE ID não encontrado');
           toast({
@@ -152,7 +167,7 @@ const PEAModules: React.FC = () => {
 
   const handleBack = () => {
     if (paeeId) {
-      navigate(`/paees/${paeeId}/peis`);
+      navigate(`/paee-peis/${paeeId}`);
     } else {
       navigate(-1);
     }
@@ -220,6 +235,27 @@ const PEAModules: React.FC = () => {
           </div>
 
           {studentInfo && <StudentInfoHeader {...studentInfo} />}
+
+          {peiNeedsReview && (
+            <div className="bg-orange-50 dark:bg-orange-950/20 border border-orange-500 rounded-lg p-4">
+              <div className="flex items-start gap-3">
+                <div className="flex-shrink-0">
+                  <svg className="h-5 w-5 text-orange-600" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                  </svg>
+                </div>
+                <div className="flex-1">
+                  <h3 className="text-sm font-semibold text-orange-800 dark:text-orange-200">
+                    PEI foi atualizado
+                  </h3>
+                  <p className="text-sm text-orange-700 dark:text-orange-300 mt-1">
+                    O Plano Educacional Individualizado (PEI) foi modificado após a última edição deste PEA. 
+                    Revise as informações e atualize o PEA conforme necessário.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
 
           <ModuleContributors moduleType="pea" moduleId={module?.id} />
 

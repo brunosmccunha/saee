@@ -681,6 +681,7 @@ export type Database = {
           dias_aviso_antecipado: number | null
           id: string
           pei_discipline_id: string
+          pei_updated_at: string | null
           periodicidade_avaliacao: string | null
           prazo_conclusao: string | null
           status: string
@@ -693,6 +694,7 @@ export type Database = {
           dias_aviso_antecipado?: number | null
           id?: string
           pei_discipline_id: string
+          pei_updated_at?: string | null
           periodicidade_avaliacao?: string | null
           prazo_conclusao?: string | null
           status?: string
@@ -705,6 +707,7 @@ export type Database = {
           dias_aviso_antecipado?: number | null
           id?: string
           pei_discipline_id?: string
+          pei_updated_at?: string | null
           periodicidade_avaliacao?: string | null
           prazo_conclusao?: string | null
           status?: string

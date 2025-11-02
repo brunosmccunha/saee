@@ -123,10 +123,13 @@ const PEIModulesPage: React.FC = () => {
         return;
       }
 
-      // 2. Marcar PEI como concluído
+      // 2. Marcar PEI como concluído e atualizar timestamp
       const { error: peiError } = await supabase
         .from('peis')
-        .update({ status: 'concluído' })
+        .update({ 
+          status: 'concluído',
+          updated_at: new Date().toISOString()
+        })
         .eq('id', pei_id);
 
       if (peiError) throw peiError;
