@@ -1,24 +1,50 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import MainLayout from '@/components/layout/MainLayout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useSettings } from '@/hooks/useSettings';
 import { usePasswordChange } from '@/hooks/usePasswordChange';
 import { useAuth } from '@/context/AuthContext';
-import { useUsers } from '@/hooks/useUsers';
 import { useActiveSessions } from '@/hooks/useActiveSessions';
 import { ProfileTab } from '@/components/settings/ProfileTab';
 import { AccountTab } from '@/components/settings/AccountTab';
 import { NotificationsTab } from '@/components/settings/NotificationsTab';
 import { AppearanceTab } from '@/components/settings/AppearanceTab';
+import { supabase } from '@/integrations/supabase/client';
 
 const Settings: React.FC = () => {
   const { settings, loading, saveSettings, updateSetting } = useSettings();
   const { changePassword, loading: passwordLoading } = usePasswordChange();
   const { user } = useAuth();
-  const { users, updateUser, loading: usersLoading } = useUsers();
   const { sessions, loading: sessionsLoading, terminateSession } = useActiveSessions();
-  
-  const currentUser = users.find(u => u.email === user?.email);
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [usersLoading, setUsersLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchCurrentUser = async () => {
+      if (!user?.email) {
+        setUsersLoading(false);
+        return;
+      }
+
+      try {
+        const { data, error } = await supabase
+          .from('users')
+          .select('*')
+          .eq('email', user.email)
+          .single();
+
+        if (!error && data) {
+          setCurrentUser(data);
+        }
+      } catch (error) {
+        console.error('Erro ao buscar usuário:', error);
+      } finally {
+        setUsersLoading(false);
+      }
+    };
+
+    fetchCurrentUser();
+  }, [user?.email]);
 
   const handleProfileSave = async (profileData: { name: string }) => {
     if (!currentUser) {
@@ -26,12 +52,18 @@ const Settings: React.FC = () => {
       return;
     }
 
-    const success = await updateUser(currentUser.id, {
-      name: profileData.name,
-    });
+    try {
+      const { error } = await supabase
+        .from('users')
+        .update({ name: profileData.name })
+        .eq('id', currentUser.id);
 
-    if (success) {
-      saveSettings({ name: profileData.name });
+      if (!error) {
+        setCurrentUser({ ...currentUser, name: profileData.name });
+        saveSettings({ name: profileData.name });
+      }
+    } catch (error) {
+      console.error('Erro ao atualizar perfil:', error);
     }
   };
 

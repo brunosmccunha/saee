@@ -94,18 +94,36 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
     try {
       setCreatingPEI(true);
       
+      // Buscar dados do usuário logado
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user?.email) throw new Error('Usuário não autenticado');
+      
+      const { data: currentUserData, error: userError } = await supabase
+        .from('users')
+        .select('id')
+        .eq('email', user.email)
+        .single();
+      
+      if (userError || !currentUserData?.id) {
+        console.error('Erro ao buscar usuário:', userError);
+        throw new Error('Usuário não encontrado');
+      }
+      
       // Buscar dados do vínculo selecionado
       const bond = studentBonds.find(b => b.id === selectedBondId);
       if (!bond) throw new Error('Vínculo não encontrado');
       
       // Buscar course_id do bond
-      const { data: bondData } = await supabase
+      const { data: bondData, error: bondError } = await supabase
         .from('user_bonds')
         .select('course_id')
         .eq('id', selectedBondId)
         .single();
       
-      if (!bondData?.course_id) throw new Error('Curso não encontrado no vínculo');
+      if (bondError || !bondData?.course_id) {
+        console.error('Erro ao buscar curso:', bondError);
+        throw new Error('Curso não encontrado no vínculo');
+      }
       
       const { data, error } = await supabase
         .from('peis')
@@ -116,12 +134,23 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
           turno: bond.turno,
           school_semester: schoolSemester,
           school_year: parseInt(schoolSemester.split('.')[0]),
+          coordinator_id: currentUserData.id,
+          created_by: currentUserData.id,
           status: 'Em elaboração'
         })
         .select()
         .single();
       
-      if (error) throw error;
+      if (error) {
+        console.error('Erro detalhado ao criar PEI:', {
+          error,
+          message: error.message,
+          details: error.details,
+          hint: error.hint,
+          code: error.code
+        });
+        throw error;
+      }
       
       toast({
         title: "Sucesso",
@@ -137,10 +166,10 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
       navigate(`/peis/${data.id}`);
       onOpenChange(false);
     } catch (error: any) {
-      console.error('Error creating PEI:', error);
+      console.error('Erro completo ao criar PEI:', error);
       toast({
-        title: "Erro",
-        description: error.message || "Erro ao criar PEI",
+        title: "Erro ao criar PEI",
+        description: error.message || error.hint || "Erro desconhecido. Verifique o console.",
         variant: "destructive"
       });
     } finally {

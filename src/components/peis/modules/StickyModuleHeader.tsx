@@ -19,7 +19,7 @@ export const StickyModuleHeader: React.FC<StickyModuleHeaderProps> = ({
   const isMobile = useIsMobile();
 
   return (
-    <div className="sticky top-16 z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b">
+    <div className={`${isMobile ? 'relative' : 'sticky top-0'} z-30 mt-16 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b`}>
       <div className="container py-2 sm:py-3 px-3 sm:px-4 flex items-center gap-2 sm:gap-3">
         <FileText className={isMobile ? "h-4 w-4 text-primary" : "h-5 w-5 text-primary"} />
         <span className={`font-semibold ${isMobile ? 'text-sm' : 'text-base'} line-clamp-1`}>

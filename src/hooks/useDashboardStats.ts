@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/context/AuthContext';
 
 export interface DashboardStats {
   totalPaees: number;
@@ -8,9 +9,77 @@ export interface DashboardStats {
   totalCourses: number;
   totalDisciplines: number;
   loading: boolean;
+  userType?: string;
 }
 
-const fetchDashboardStats = async (): Promise<Omit<DashboardStats, 'loading'>> => {
+const fetchDashboardStats = async (userEmail?: string): Promise<Omit<DashboardStats, 'loading'>> => {
+  // Buscar tipo de usuário
+  let userType = 'staff';
+  let userId: string | null = null;
+  
+  if (userEmail) {
+    const { data: userData } = await supabase
+      .from('users')
+      .select('id, type')
+      .eq('email', userEmail)
+      .single();
+    
+    if (userData) {
+      userType = userData.type;
+      userId = userData.id;
+    }
+  }
+  // Estudantes e Responsáveis veem apenas seus próprios dados
+  if (userType === 'Estudante' || userType === 'Responsável') {
+    const { count: paeeCount } = await supabase
+      .from('paees')
+      .select('*', { count: 'exact', head: true })
+      .eq('student_id', userId);
+    
+    const { data: peiData } = await supabase
+      .from('peis')
+      .select('id, paee:paees!inner(student_id)')
+      .eq('paee.student_id', userId);
+    
+    return {
+      totalPaees: paeeCount || 0,
+      totalPeis: peiData?.length || 0,
+      totalUsers: 0,
+      totalCourses: 0,
+      totalDisciplines: 0,
+      userType
+    };
+  }
+
+  // Docentes veem estatísticas de suas disciplinas e PEAs/RAIs
+  if (userType === 'Docente') {
+    const { data: userDisciplines } = await supabase
+      .from('user_disciplines')
+      .select('discipline_id')
+      .eq('user_id', userId)
+      .eq('active', true);
+    
+    const { data: peas } = await supabase
+      .from('peas')
+      .select('id')
+      .eq('teacher_id', userId);
+    
+    const { data: rais } = await supabase
+      .from('rais')
+      .select('id, pea:peas!inner(teacher_id)')
+      .eq('pea.teacher_id', userId);
+    
+    return {
+      totalPaees: 0,
+      totalPeis: 0,
+      totalUsers: 0,
+      totalCourses: 0,
+      totalDisciplines: userDisciplines?.length || 0,
+      userType
+    };
+  }
+
+  // Coordenadores, CLAI e Admins veem todos os dados
   const [
     { count: paeeCount },
     { count: peiCount },
@@ -22,7 +91,6 @@ const fetchDashboardStats = async (): Promise<Omit<DashboardStats, 'loading'>> =
     supabase.from('peis').select('*', { count: 'exact', head: true }),
     supabase.from('users').select('*', { count: 'exact', head: true }),
     supabase.from('courses').select('*', { count: 'exact', head: true }).eq('active', true),
-    // Contar apenas disciplinas vinculadas a cursos ativos e períodos ativos
     supabase
       .from('course_disciplines')
       .select(`
@@ -50,15 +118,18 @@ const fetchDashboardStats = async (): Promise<Omit<DashboardStats, 'loading'>> =
     totalUsers: userCount || 0,
     totalCourses: courseCount || 0,
     totalDisciplines: uniqueDisciplineIds.size,
+    userType
   };
 };
 
 export const useDashboardStats = () => {
+  const { user } = useAuth();
+  
   const { data, isLoading } = useQuery({
-    queryKey: ['dashboard-stats'],
-    queryFn: fetchDashboardStats,
-    staleTime: 5 * 60 * 1000, // 5 minutos - dados ficam "fresh" por 5 min
-    gcTime: 10 * 60 * 1000, // 10 minutos - cache fica na memória por 10 min
+    queryKey: ['dashboard-stats', user?.email],
+    queryFn: () => fetchDashboardStats(user?.email),
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
   });
 
   return {
@@ -67,6 +138,7 @@ export const useDashboardStats = () => {
     totalUsers: data?.totalUsers || 0,
     totalCourses: data?.totalCourses || 0,
     totalDisciplines: data?.totalDisciplines || 0,
+    userType: data?.userType,
     loading: isLoading
   };
 };

@@ -124,7 +124,7 @@ const PEIs: React.FC = () => {
               Gerencie os Planos de Atendimento Educacional Especializado dos estudantes.
             </p>
           </div>
-          <RoleBasedAccess allowedActions={['create']} fallback={null}>
+          <RoleBasedAccess requiredPermission="add_pei" fallback={null}>
             <Button 
               onClick={() => setShowPEIForm(true)}
               className={`bg-brasil-green hover:bg-brasil-green/90 ${isMobile ? 'w-full text-sm' : ''}`}
@@ -210,7 +210,7 @@ const PEIs: React.FC = () => {
                         >
                           <Eye className="h-4 w-4" />
                         </Button>
-                        <RoleBasedAccess allowedActions={['edit']} fallback={null}>
+                        <RoleBasedAccess requiredPermission="edit_pei" fallback={null}>
                           <Button 
                             variant="outline" 
                             size="icon"
@@ -220,7 +220,7 @@ const PEIs: React.FC = () => {
                             <Pencil className="h-4 w-4" />
                           </Button>
                         </RoleBasedAccess>
-                        <RoleBasedAccess allowedActions={['edit']} fallback={null}>
+                        <RoleBasedAccess requiredPermission="edit_pei" fallback={null}>
                           <Button 
                             variant="outline" 
                             size="icon"
@@ -234,7 +234,7 @@ const PEIs: React.FC = () => {
                             )}
                           </Button>
                         </RoleBasedAccess>
-                        <RoleBasedAccess allowedActions={['delete']} fallback={null}>
+                        <RoleBasedAccess requiredPermission="delete_pei" fallback={null}>
                           <Button 
                             variant="outline" 
                             size="icon"

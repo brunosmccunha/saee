@@ -1,61 +1,47 @@
-import React, { useEffect, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { ShieldAlert } from 'lucide-react';
+import React from 'react';
+import { useUserPermissions } from '@/hooks/useUserPermissions';
+import { PermissionType } from '@/types/permissionGroups';
 
 interface RoleBasedAccessProps {
   children: React.ReactNode;
-  allowedActions?: ('view' | 'edit' | 'create' | 'delete')[];
-  entityType?: 'paee' | 'pei' | 'pea' | 'rai';
+  requiredPermission?: PermissionType;
+  requiredPermissions?: PermissionType[];
+  requireAll?: boolean;
   fallback?: React.ReactNode;
 }
 
 export const RoleBasedAccess: React.FC<RoleBasedAccessProps> = ({
   children,
-  allowedActions = ['view'],
-  entityType,
-  fallback
+  requiredPermission,
+  requiredPermissions,
+  requireAll = false,
+  fallback = null
 }) => {
-  const [userType, setUserType] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchUserType = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        setLoading(false);
-        return;
-      }
-
-      const { data } = await supabase
-        .from('users')
-        .select('type')
-        .eq('email', user.email)
-        .single();
-
-      setUserType(data?.type || null);
-      setLoading(false);
-    };
-
-    fetchUserType();
-  }, []);
+  const { hasPermission, hasAnyPermission, loading } = useUserPermissions();
 
   if (loading) return null;
 
-  // Estudantes e Responsáveis: apenas visualização e autorização
-  if (userType === 'Estudante' || userType === 'Responsável') {
-    const canPerformAction = allowedActions.includes('view');
-    
-    if (!canPerformAction) {
-      return fallback || (
-        <Alert variant="destructive">
-          <ShieldAlert className="h-4 w-4" />
-          <AlertDescription>
-            Você não tem permissão para {allowedActions.join(', ')} este conteúdo.
-            Estudantes e responsáveis podem apenas visualizar e autorizar.
-          </AlertDescription>
-        </Alert>
-      );
+  // Se nenhuma permissão foi especificada, mostrar conteúdo
+  if (!requiredPermission && (!requiredPermissions || requiredPermissions.length === 0)) {
+    return <>{children}</>;
+  }
+
+  // Verificar permissão única
+  if (requiredPermission && !hasPermission(requiredPermission)) {
+    return <>{fallback}</>;
+  }
+
+  // Verificar múltiplas permissões
+  if (requiredPermissions && requiredPermissions.length > 0) {
+    if (requireAll) {
+      // Requer todas as permissões
+      const hasAll = requiredPermissions.every(p => hasPermission(p));
+      if (!hasAll) return <>{fallback}</>;
+    } else {
+      // Requer pelo menos uma permissão
+      if (!hasAnyPermission(requiredPermissions)) {
+        return <>{fallback}</>;
+      }
     }
   }
 

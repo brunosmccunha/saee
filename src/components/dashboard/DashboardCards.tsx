@@ -42,7 +42,7 @@ const DashboardCard: React.FC<DashboardCardProps> = ({
 };
 
 const DashboardCards: React.FC = () => {
-  const { totalPaees, totalPeis, totalUsers, totalCourses, totalDisciplines, loading } = useDashboardStats();
+  const { totalPaees, totalPeis, totalUsers, totalCourses, totalDisciplines, userType, loading } = useDashboardStats();
 
   if (loading) {
     return (
@@ -54,6 +54,75 @@ const DashboardCards: React.FC = () => {
     );
   }
 
+  // Dashboard para Estudantes e Responsáveis
+  if (userType === 'Estudante' || userType === 'Responsável') {
+    const cardData = [
+      {
+        title: "Meus PAEEs",
+        count: totalPaees,
+        description: "Planos de atendimento",
+        icon: <FileText className="h-4 w-4 text-white" />,
+        linkTo: "/peis",
+        color: "bg-brasil-green"
+      },
+      {
+        title: "Meus PEIs",
+        count: totalPeis,
+        description: "Planos educacionais",
+        icon: <GraduationCap className="h-4 w-4 text-white" />,
+        linkTo: "/peis",
+        color: "bg-blue-500"
+      }
+    ];
+
+    return (
+      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
+        {cardData.map((card, index) => (
+          <DashboardCard
+            key={index}
+            title={card.title}
+            count={card.count}
+            description={card.description}
+            icon={card.icon}
+            linkTo={card.linkTo}
+            color={card.color}
+          />
+        ))}
+      </div>
+    );
+  }
+
+  // Dashboard para Docentes
+  if (userType === 'Docente') {
+    const cardData = [
+      {
+        title: "Minhas Disciplinas",
+        count: totalDisciplines,
+        description: "Disciplinas que leciono",
+        icon: <BookOpen className="h-4 w-4 text-white" />,
+        linkTo: "/cursos",
+        color: "bg-rose-500"
+      }
+    ];
+
+    return (
+      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
+        {cardData.map((card, index) => (
+          <DashboardCard
+            key={index}
+            title={card.title}
+            count={card.count}
+            description={card.description}
+            icon={card.icon}
+            linkTo={card.linkTo}
+            color={card.color}
+          />
+        ))}
+      </div>
+    );
+  }
+
+  // Dashboard completo para Coordenadores, CLAI e Admins
   const cardData = [
     {
       title: "PAEEs Cadastrados",

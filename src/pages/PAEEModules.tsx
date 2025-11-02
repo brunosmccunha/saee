@@ -236,7 +236,7 @@ const PAEEModules: React.FC = () => {
     switch (currentModule) {
       case 1:
         return (
-          <RoleBasedAccess allowedActions={['edit']}>
+          <RoleBasedAccess requiredPermission="edit_pei">
             <Module1Form 
               data={moduleData} 
               onSave={(data) => saveModule(currentModule, data)}
@@ -252,7 +252,7 @@ const PAEEModules: React.FC = () => {
         />;
       case 3:
         return (
-          <RoleBasedAccess allowedActions={['edit']}>
+          <RoleBasedAccess requiredPermission="edit_pei">
             <Module3Form 
               data={moduleData} 
               onSave={(data) => saveModule(currentModule, data)}
@@ -262,7 +262,7 @@ const PAEEModules: React.FC = () => {
         );
       case 4:
         return (
-          <RoleBasedAccess allowedActions={['edit']}>
+          <RoleBasedAccess requiredPermission="edit_pei">
             <Module4Form 
               data={moduleData} 
               onSave={(data) => saveModule(currentModule, data)}
@@ -271,7 +271,7 @@ const PAEEModules: React.FC = () => {
         );
       case 5:
         return (
-          <RoleBasedAccess allowedActions={['edit']}>
+          <RoleBasedAccess requiredPermission="edit_pei">
             <Module5Form 
               data={moduleData} 
               onSave={(data) => saveModule(currentModule, data)}
@@ -280,7 +280,7 @@ const PAEEModules: React.FC = () => {
         );
       case 6:
         return (
-          <RoleBasedAccess allowedActions={['edit']}>
+          <RoleBasedAccess requiredPermission="edit_pei">
             <Module6Form 
               data={moduleData} 
               onSave={(data) => saveModule(currentModule, data)}
