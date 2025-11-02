@@ -68,6 +68,7 @@ export const ModuleSidebar: React.FC<ModuleSidebarProps> = ({
         
         return (
           <button
+            type="button"
             key={module.number}
             onClick={() => canAccess && onModuleChange(module.number)}
             disabled={!canAccess}

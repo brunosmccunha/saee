@@ -188,6 +188,7 @@ const PEIModulesPage: React.FC = () => {
 
           <div className="flex justify-between">
             <Button
+              type="button"
               variant="outline"
               onClick={() => setCurrentModule(Math.max(7, currentModule - 1))}
               disabled={currentModule === 7}
@@ -197,6 +198,7 @@ const PEIModulesPage: React.FC = () => {
             </Button>
 
             <Button
+              type="button"
               onClick={() => setCurrentModule(Math.min(11, currentModule + 1))}
               disabled={currentModule === 11}
             >
