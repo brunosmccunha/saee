@@ -37,6 +37,7 @@ const PEIModulesPage: React.FC = () => {
   const { modules, loading, saving, saveModule } = usePEIModules(pei_id!);
   const isMobile = useIsMobile();
   const [studentInfo, setStudentInfo] = useState<any>(null);
+  const moduleHeaderRef = React.useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const fetchStudentInfo = async () => {
@@ -137,6 +138,7 @@ const PEIModulesPage: React.FC = () => {
         moduleTitle={getModuleTitle(currentModule)}
         saving={saving}
         type="PEI"
+        targetRef={moduleHeaderRef}
       />
       <div className="flex gap-6">
         {!isMobile && (
@@ -155,7 +157,7 @@ const PEIModulesPage: React.FC = () => {
         )}
 
         <div className="flex-1 space-y-4">
-          <div className="flex items-center gap-4">
+          <div ref={moduleHeaderRef} className="flex items-center gap-4">
             <Button
               variant="ghost"
               size="icon"

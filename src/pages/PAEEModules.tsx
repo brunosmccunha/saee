@@ -44,6 +44,7 @@ const PAEEModules: React.FC = () => {
   const [requiresReauth, setRequiresReauth] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
+  const moduleHeaderRef = React.useRef<HTMLDivElement>(null);
 
   // Verificar requires_reauthorization
   useEffect(() => {
@@ -309,6 +310,7 @@ const PAEEModules: React.FC = () => {
         moduleTitle={getModuleTitle(currentModule)}
         saving={saving}
         type="PAEE"
+        targetRef={moduleHeaderRef}
       />
       <div className="flex gap-6">
         {!isMobile && (
@@ -328,7 +330,7 @@ const PAEEModules: React.FC = () => {
         )}
 
         <div className="flex-1 space-y-4">
-          <div className="flex items-center gap-4">
+          <div ref={moduleHeaderRef} className="flex items-center gap-4">
             <Button
               variant="ghost"
               size="icon"

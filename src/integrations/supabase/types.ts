@@ -1344,6 +1344,7 @@ export type Database = {
         Returns: boolean
       }
       f_unaccent: { Args: { "": string }; Returns: string }
+      get_bond_usage_info: { Args: { p_bond_id: string }; Returns: Json }
       get_user_active_bond: { Args: { user_email: string }; Returns: string }
       get_user_group_id: { Args: { user_email: string }; Returns: string }
       is_administracao_geral_admin: {

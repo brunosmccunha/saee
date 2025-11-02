@@ -35,6 +35,9 @@ export const EditBondDialog: React.FC<EditBondDialogProps> = ({
   const [courses, setCourses] = useState<Course[]>([]);
   const [availableTurnos, setAvailableTurnos] = useState<string[]>([]);
   const [loadingCourses, setLoadingCourses] = useState(false);
+  
+  // Verificar se pode editar curso (vínculo não usado)
+  const canEditCourse = bond && !bond.is_in_use && !bond.used_in_history;
 
   useEffect(() => {
     if (bond) {
@@ -143,7 +146,11 @@ export const EditBondDialog: React.FC<EditBondDialogProps> = ({
             <>
               <div className="space-y-2">
                 <Label>Curso</Label>
-                <Select value={courseId} onValueChange={setCourseId} disabled={loadingCourses}>
+                <Select 
+                  value={courseId} 
+                  onValueChange={setCourseId} 
+                  disabled={loadingCourses || !canEditCourse}
+                >
                   <SelectTrigger>
                     <SelectValue placeholder={loadingCourses ? "Carregando..." : "Selecione o curso"} />
                   </SelectTrigger>
@@ -155,12 +162,21 @@ export const EditBondDialog: React.FC<EditBondDialogProps> = ({
                     ))}
                   </SelectContent>
                 </Select>
+                {!canEditCourse && (
+                  <p className="text-xs text-muted-foreground">
+                    ⚠️ Curso não pode ser alterado pois este vínculo já foi usado em documentos.
+                  </p>
+                )}
               </div>
 
               {courseId && availableTurnos.length > 0 && (
                 <div className="space-y-2">
                   <Label>Turno</Label>
-                  <Select value={turno} onValueChange={setTurno}>
+                  <Select 
+                    value={turno} 
+                    onValueChange={setTurno}
+                    disabled={!canEditCourse}
+                  >
                     <SelectTrigger>
                       <SelectValue placeholder="Selecione o turno" />
                     </SelectTrigger>

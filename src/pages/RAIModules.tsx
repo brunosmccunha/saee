@@ -28,6 +28,7 @@ const RAIModules: React.FC = () => {
   const [peiId, setPeiId] = useState<string | null>(null);
   const [paeeId, setPaeeId] = useState<string | null>(null);
   const [studentInfo, setStudentInfo] = useState<any>(null);
+  const moduleHeaderRef = React.useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const fetchPEIInfo = async () => {
@@ -179,6 +180,7 @@ const RAIModules: React.FC = () => {
         moduleTitle="Relatório de avaliação"
         saving={false}
         type="RAI"
+        targetRef={moduleHeaderRef}
       />
       <div className="flex gap-6">
         {!isMobile && (
@@ -197,7 +199,7 @@ const RAIModules: React.FC = () => {
         )}
 
         <div className="flex-1 space-y-4">
-          <div className="flex items-center gap-4">
+          <div ref={moduleHeaderRef} className="flex items-center gap-4">
             <Button
               variant="ghost"
               size="icon"

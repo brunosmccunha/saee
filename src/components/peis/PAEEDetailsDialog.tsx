@@ -94,44 +94,46 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
     try {
       setCreatingPEI(true);
       
-      // Buscar dados do usuário logado
+      // 1. Buscar dados do vínculo selecionado
+      const { data: bondData, error: bondError } = await supabase
+        .from('user_bonds')
+        .select('id, course_id, turno')
+        .eq('id', selectedBondId)
+        .single();
+
+      if (bondError || !bondData) {
+        throw new Error('Vínculo não encontrado');
+      }
+
+      // 2. VALIDAR SE VÍNCULO TEM CURSO (essencial!)
+      if (!bondData.course_id || !bondData.turno) {
+        throw new Error(
+          'Este vínculo não possui curso associado. Edite o vínculo do estudante para adicionar um curso antes de criar o PEI.'
+        );
+      }
+
+      // 3. Buscar dados do usuário logado
       const { data: { user } } = await supabase.auth.getUser();
       if (!user?.email) throw new Error('Usuário não autenticado');
-      
+
       const { data: currentUserData, error: userError } = await supabase
         .from('users')
         .select('id')
         .eq('email', user.email)
         .single();
-      
-      if (userError || !currentUserData?.id) {
-        console.error('Erro ao buscar usuário:', userError);
-        throw new Error('Usuário não encontrado');
+
+      if (userError || !currentUserData) {
+        throw new Error('Dados do usuário não encontrados');
       }
-      
-      // Buscar dados do vínculo selecionado
-      const bond = studentBonds.find(b => b.id === selectedBondId);
-      if (!bond) throw new Error('Vínculo não encontrado');
-      
-      // Buscar course_id do bond
-      const { data: bondData, error: bondError } = await supabase
-        .from('user_bonds')
-        .select('course_id')
-        .eq('id', selectedBondId)
-        .single();
-      
-      if (bondError || !bondData?.course_id) {
-        console.error('Erro ao buscar curso:', bondError);
-        throw new Error('Curso não encontrado no vínculo');
-      }
-      
+
+      // 4. Criar PEI com course_id do vínculo
       const { data, error } = await supabase
         .from('peis')
         .insert({
           paee_id: paeeId,
           bond_id: selectedBondId,
-          course_id: bondData.course_id,
-          turno: bond.turno,
+          course_id: bondData.course_id, // ← Vem do vínculo
+          turno: bondData.turno,          // ← Vem do vínculo
           school_semester: schoolSemester,
           school_year: parseInt(schoolSemester.split('.')[0]),
           coordinator_id: currentUserData.id,
@@ -140,37 +142,37 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
         })
         .select()
         .single();
-      
+
       if (error) {
-        console.error('Erro detalhado ao criar PEI:', {
-          error,
-          message: error.message,
-          details: error.details,
-          hint: error.hint,
-          code: error.code
-        });
+        console.error('Erro ao criar PEI:', error);
         throw error;
       }
-      
+
+      // 5. Marcar vínculo como usado no histórico
+      await supabase
+        .from('user_bonds')
+        .update({ used_in_history: true })
+        .eq('id', selectedBondId);
+
       toast({
-        title: "Sucesso",
-        description: "PEI criado com sucesso!"
+        title: "PEI criado com sucesso",
+        description: `PEI para ${schoolSemester} foi criado.`
       });
-      
+
       setShowPEIForm(false);
       setSelectedBondId('');
       setSchoolSemester('');
       fetchPEIs();
-      
+
       // Navegar para módulos do PEI
       navigate(`/peis/${data.id}`);
       onOpenChange(false);
     } catch (error: any) {
-      console.error('Erro completo ao criar PEI:', error);
+      console.error('Erro detalhado:', error);
       toast({
+        variant: "destructive",
         title: "Erro ao criar PEI",
-        description: error.message || error.hint || "Erro desconhecido. Verifique o console.",
-        variant: "destructive"
+        description: error.message || "Ocorreu um erro inesperado"
       });
     } finally {
       setCreatingPEI(false);
@@ -1466,7 +1468,20 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
                     <SelectContent>
                       {studentBonds.map((bond) => (
                         <SelectItem key={bond.id} value={bond.id}>
-                          Mat. {bond.identifier} - {bond.course?.name} - {bond.turno}
+                          <div className="flex flex-col">
+                            <span className="font-medium">
+                              Mat. {bond.identifier}
+                            </span>
+                            {bond.course && bond.turno ? (
+                              <span className="text-xs text-muted-foreground">
+                                {bond.course.name} • {bond.turno}
+                              </span>
+                            ) : (
+                              <span className="text-xs text-destructive">
+                                ⚠️ Curso não definido - edite o vínculo
+                              </span>
+                            )}
+                          </div>
                         </SelectItem>
                       ))}
                     </SelectContent>
