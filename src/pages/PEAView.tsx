@@ -45,7 +45,14 @@ const PEAView: React.FC = () => {
 
       const { data: peiData } = await supabase
         .from('peis')
-        .select('id, turno, school_semester, paee_id, course_period_id, course_id')
+        .select(`
+          id, 
+          turno, 
+          school_semester, 
+          paee_id, 
+          course_period_id,
+          course:courses(id, name)
+        `)
         .eq('id', peiDisciplineData.pei_id)
         .maybeSingle();
 
@@ -57,13 +64,6 @@ const PEAView: React.FC = () => {
         .eq('id', peiData.paee_id)
         .maybeSingle();
 
-      // Buscar o curso diretamente da tabela courses usando course_id
-      const { data: courseData } = await supabase
-        .from('courses')
-        .select('name')
-        .eq('id', peiData.course_id)
-        .maybeSingle();
-
       const { data: coursePeriodData } = await supabase
         .from('course_periods')
         .select('period_number, period_type')
@@ -72,10 +72,13 @@ const PEAView: React.FC = () => {
 
       setPaeeId(peiData.paee_id);
       
+      console.log('[PEAView] Dados do PEI:', peiData);
+      console.log('[PEAView] Curso:', (peiData as any)?.course);
+      
       setStudentInfo({
         studentName: (studentData as any)?.student?.name || 'N/A',
         studentIdentifier: (studentData as any)?.student?.identifier || 'N/A',
-        courseName: courseData?.name || 'N/A',
+        courseName: (peiData as any)?.course?.name || 'N/A',
         periodNumber: coursePeriodData?.period_number,
         periodType: coursePeriodData?.period_type as 'year' | 'period',
         turno: peiData.turno,
