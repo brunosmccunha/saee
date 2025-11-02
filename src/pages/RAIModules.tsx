@@ -210,9 +210,6 @@ const RAIModules: React.FC = () => {
                 Módulo 1: Relatório de avaliação
               </p>
             </div>
-            <div className="w-64">
-              <ModuleProgress modules={module ? [module] : []} totalModules={1} currentModule={1} />
-            </div>
           </div>
 
           {studentInfo && <StudentInfoHeader {...studentInfo} />}
