@@ -221,7 +221,7 @@ const PEAModules: React.FC = () => {
         )}
 
         <div className="flex-1 space-y-4">
-          <div ref={moduleHeaderRef} className="sticky top-16 z-40 bg-background pb-4">
+          <div ref={moduleHeaderRef} className="sticky top-16 z-40 bg-background">
             <div className="flex items-center gap-4">
               <Button
                 variant="ghost"
