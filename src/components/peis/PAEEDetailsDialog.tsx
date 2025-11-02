@@ -180,7 +180,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
   };
 
   const handleEditPEI = (peiId: string) => {
-    navigate(`/peis/${peiId}`);
+    navigate(`/pei-modules/${peiId}`);
     onOpenChange(false);
   };
 
@@ -205,7 +205,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
         .from("paees")
         .select(`
           *,
-          student:users!paees_student_id_fkey(id, name, email, birth_date)
+          student:users!paees_student_id_fkey(id, name, email, birth_date, identifier)
         `)
         .eq("id", paeeId)
         .single();

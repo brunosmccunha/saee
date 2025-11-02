@@ -110,7 +110,7 @@ const PEIModulesPage: React.FC = () => {
 
   const handleFinalizePEI = async () => {
     try {
-      // 1. Buscar disciplinas selecionadas do Módulo 8
+      // 1. Buscar disciplinas selecionadas do Módulo 8 (IDs de disciplines, não pei_disciplines)
       const module8Data = modules.find(m => m.module_number === 8)?.module_data;
       const selectedDisciplineIds = module8Data?.disciplinas_selecionadas || [];
 
@@ -123,7 +123,36 @@ const PEIModulesPage: React.FC = () => {
         return;
       }
 
-      // 2. Marcar PEI como concluído e atualizar timestamp
+      // 2. Buscar dados do usuário logado
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user?.email) throw new Error('Usuário não autenticado');
+
+      const { data: currentUserData, error: userError } = await supabase
+        .from('users')
+        .select('id')
+        .eq('email', user.email)
+        .single();
+
+      if (userError || !currentUserData) {
+        throw new Error('Dados do usuário não encontrados');
+      }
+
+      // 3. CRIAR registros em pei_disciplines para cada disciplina selecionada
+      const peiDisciplinesToCreate = selectedDisciplineIds.map((disciplineId: string) => ({
+        pei_id: pei_id,
+        discipline_id: disciplineId,
+        needs_adaptation: true,
+        created_by: currentUserData.id
+      }));
+
+      const { data: createdPeiDisciplines, error: createError } = await supabase
+        .from('pei_disciplines')
+        .insert(peiDisciplinesToCreate)
+        .select();
+
+      if (createError) throw createError;
+
+      // 4. Marcar PEI como concluído
       const { error: peiError } = await supabase
         .from('peis')
         .update({ 
@@ -134,18 +163,9 @@ const PEIModulesPage: React.FC = () => {
 
       if (peiError) throw peiError;
 
-      // 3. Buscar pei_discipline_ids para as disciplinas selecionadas
-      const { data: peiDisciplines, error: peiDiscError } = await supabase
-        .from('pei_disciplines')
-        .select('id, discipline_id')
-        .eq('pei_id', pei_id)
-        .in('id', selectedDisciplineIds);
-
-      if (peiDiscError) throw peiDiscError;
-
-      // 4. Criar PEAs para cada disciplina selecionada
+      // 5. Criar PEAs usando os pei_disciplines recém-criados
       let peasCreated = 0;
-      for (const peiDiscipline of peiDisciplines || []) {
+      for (const peiDiscipline of createdPeiDisciplines || []) {
         // Buscar professores ativos da disciplina
         const { data: teachers } = await supabase
           .from('user_disciplines')
@@ -155,7 +175,7 @@ const PEIModulesPage: React.FC = () => {
           .limit(1);
 
         if (teachers && teachers.length > 0) {
-          // Criar PEA com o primeiro professor ativo
+          // Criar PEA com o ID correto do pei_discipline
           const { error: peaError } = await supabase
             .from('peas')
             .insert({
@@ -175,7 +195,7 @@ const PEIModulesPage: React.FC = () => {
         description: `${peasCreated} PEA(s) criado(s) para as disciplinas selecionadas.`
       });
 
-      // 5. Redirecionar para a tela de visualização do PEI
+      // 6. Redirecionar para a tela de visualização do PEI
       navigate(`/paee-peis/${studentInfo?.paeeId}`);
 
     } catch (error: any) {
