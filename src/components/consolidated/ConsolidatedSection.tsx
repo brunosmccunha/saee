@@ -29,11 +29,18 @@ export const ConsolidatedSection: React.FC<ConsolidatedSectionProps> = ({
   if (hideIfEmpty && !hasContent) return null;
 
   return (
-    <Card id={id} className="scroll-mt-4">
-      <CardHeader className={isMobile ? "pb-3" : ""}>
-        <CardTitle className={`flex items-center gap-2 ${isMobile ? "text-base" : "text-lg"}`}>
-          {Icon && <Icon className={isMobile ? "h-4 w-4" : "h-5 w-5"} />}
-          {title}
+    <Card 
+      id={id} 
+      className="scroll-mt-4 border-l-4 border-l-primary/30 shadow-sm hover:shadow-md transition-all duration-200"
+    >
+      <CardHeader className={`bg-gradient-to-r from-primary/5 to-transparent ${isMobile ? "pb-3" : "pb-4"}`}>
+        <CardTitle className={`flex items-center gap-3 ${isMobile ? "text-base" : "text-xl"} font-semibold text-primary`}>
+          {Icon && (
+            <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center">
+              <Icon className={isMobile ? "h-4 w-4" : "h-5 w-5"} />
+            </div>
+          )}
+          <span className="flex-1">{title}</span>
         </CardTitle>
       </CardHeader>
       <CardContent className={`space-y-4 ${isMobile ? "text-sm" : ""}`}>

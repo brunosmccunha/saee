@@ -137,7 +137,11 @@ const PAEEPEIs: React.FC = () => {
             <div>
               <h1 className="text-2xl font-bold">PEIs do Estudante</h1>
               <p className="text-muted-foreground">
-                {paeeData?.student?.name} ({paeeData?.student?.identifier}) - {paeeData?.course_semester?.course_year?.course?.name}
+                {paeeData?.student?.name} 
+                {paeeData?.student?.identifier ? 
+                  ` (${paeeData.student.identifier})` : 
+                  ' (Matrícula não cadastrada)'
+                } - {paeeData?.course_semester?.course_year?.course?.name}
               </p>
             </div>
           </div>

@@ -110,26 +110,27 @@ export default function PEIConsolidatedView() {
   const course = peiInfo.course;
 
   return (
-    <div className="container mx-auto p-4 md:p-6 space-y-6">
-      <ConsolidatedHeader
-        title="Plano Educacional Individualizado (PEI)"
-        studentName={student?.name}
-        studentIdentifier={student?.identifier}
-        courseName={course?.name}
-        status={peiInfo.status}
-        period={peiInfo.school_semester}
-        turno={peiInfo.turno}
-        onEdit={() => navigate(`/pei-view/${pei_id}`)}
-      />
+    <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5">
+      <div className="container mx-auto p-4 md:p-6 lg:p-8 space-y-6 max-w-7xl">
+        <ConsolidatedHeader
+          title="Plano Educacional Individualizado (PEI)"
+          studentName={student?.name}
+          studentIdentifier={student?.identifier}
+          courseName={course?.name}
+          status={peiInfo.status}
+          period={peiInfo.school_semester}
+          turno={peiInfo.turno}
+          onEdit={() => navigate(`/pei-view/${pei_id}`)}
+        />
 
-      <div className={`${isMobile ? 'space-y-4' : 'grid grid-cols-[250px_1fr] gap-6'}`}>
+        <div className={`${isMobile ? 'space-y-4' : 'grid grid-cols-[280px_1fr] gap-8'}`}>
         {!isMobile && (
-          <aside>
+          <aside className="sticky top-6 self-start">
             <TableOfContents sections={sections} />
           </aside>
         )}
 
-        <main className="space-y-4">
+        <main className="space-y-6">
           {isMobile && <TableOfContents sections={sections} />}
 
           {/* MÓDULO 7 */}
@@ -396,6 +397,7 @@ export default function PEIConsolidatedView() {
           />
         </main>
       </div>
+    </div>
     </div>
   );
 }
