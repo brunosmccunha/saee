@@ -245,12 +245,12 @@ const PAEEModules: React.FC = () => {
             />
           </RoleBasedAccess>
         );
-      case 2:
-        return <Module2Form 
-          data={moduleData} 
-          onSave={(data, completed) => saveModule(currentModule, data, completed || false)}
-          paeeId={paee_id!}
-        />;
+        case 2:
+          return <Module2Form 
+            data={moduleData} 
+            onSave={(data, completed) => saveModule(currentModule, data, completed === true)}
+            paeeId={paee_id!}
+          />;
       case 3:
         return (
           <RoleBasedAccess requiredPermission="edit_pei">

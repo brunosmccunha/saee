@@ -51,6 +51,14 @@ export const usePAEEModules = (paeeId: string) => {
   
   const saveModule = useCallback(async (moduleNumber: number, data: any, completed: boolean = false) => {
     setSaving(true);
+    
+    // DEBUG: Log para rastrear o que está sendo salvo
+    console.log('[usePAEEModules] Salvando módulo:', {
+      moduleNumber,
+      completed,
+      hasData: !!data
+    });
+    
     try {
       const { data: userData } = await supabase.auth.getUser();
       const { data: userRecord } = await supabase

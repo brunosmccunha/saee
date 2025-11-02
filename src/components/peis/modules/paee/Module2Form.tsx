@@ -129,7 +129,8 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
   // Auto-save form changes
   useEffect(() => {
     const subscription = form.watch((value) => {
-      onSave(value);
+      // Auto-save NÃO marca como completo
+      onSave(value, false);
     });
     return () => subscription.unsubscribe();
   }, [form.watch]);
@@ -264,6 +265,7 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
 
       if (moduleError) {
         console.error('Erro ao marcar módulo como completo:', moduleError);
+        throw moduleError;
       }
 
       // Atualizar status do PAEE
