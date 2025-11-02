@@ -27,62 +27,69 @@ const PEAView: React.FC = () => {
     const fetchPEIInfo = async () => {
       if (!pea_id) return;
 
-      const { data: peaData } = await supabase
+      const { data: peaData, error } = await supabase
         .from('peas')
-        .select('id, pei_discipline_id')
+        .select(`
+          id,
+          pei_discipline:pei_disciplines(
+            id,
+            pei:peis(
+              id,
+              turno,
+              school_semester,
+              paee_id,
+              course_period_id,
+              course:courses(id, name),
+              paee:paees(
+                student:users!paees_student_id_fkey(id, name, identifier)
+              )
+            )
+          )
+        `)
         .eq('id', pea_id)
         .maybeSingle();
 
-      if (!peaData?.pei_discipline_id) return;
+      if (error) {
+        console.error('[PEAView] Erro ao buscar PEA:', error);
+        return;
+      }
 
-      const { data: peiDisciplineData } = await supabase
-        .from('pei_disciplines')
-        .select('id, pei_id')
-        .eq('id', peaData.pei_discipline_id)
-        .maybeSingle();
+      if (!peaData) return;
 
-      if (!peiDisciplineData?.pei_id) return;
+      const pei = (peaData as any)?.pei_discipline?.pei;
+      const student = pei?.paee?.student;
+      const course = pei?.course;
 
-      const { data: peiData } = await supabase
-        .from('peis')
-        .select(`
-          id, 
-          turno, 
-          school_semester, 
-          paee_id, 
-          course_period_id,
-          course:courses(id, name)
-        `)
-        .eq('id', peiDisciplineData.pei_id)
-        .maybeSingle();
+      console.log('[PEAView] PEA Data:', peaData);
+      console.log('[PEAView] PEI:', pei);
+      console.log('[PEAView] Student:', student);
+      console.log('[PEAView] Course:', course);
 
-      if (!peiData) return;
+      if (pei?.paee_id) {
+        setPaeeId(pei.paee_id);
+      }
 
-      const { data: studentData } = await supabase
-        .from('paees')
-        .select('student:users!paees_student_id_fkey(id, name, identifier)')
-        .eq('id', peiData.paee_id)
-        .maybeSingle();
-
-      const { data: coursePeriodData } = await supabase
-        .from('course_periods')
-        .select('period_number, period_type')
-        .eq('id', peiData.course_period_id)
-        .maybeSingle();
-
-      setPaeeId(peiData.paee_id);
-      
-      console.log('[PEAView] Dados do PEI:', peiData);
-      console.log('[PEAView] Curso:', (peiData as any)?.course);
+      // Buscar dados do período se existir
+      let periodNumber, periodType;
+      if (pei?.course_period_id) {
+        const { data: coursePeriodData } = await supabase
+          .from('course_periods')
+          .select('period_number, period_type')
+          .eq('id', pei.course_period_id)
+          .maybeSingle();
+        
+        periodNumber = coursePeriodData?.period_number;
+        periodType = coursePeriodData?.period_type;
+      }
       
       setStudentInfo({
-        studentName: (studentData as any)?.student?.name || 'N/A',
-        studentIdentifier: (studentData as any)?.student?.identifier || 'N/A',
-        courseName: (peiData as any)?.course?.name || 'N/A',
-        periodNumber: coursePeriodData?.period_number,
-        periodType: coursePeriodData?.period_type as 'year' | 'period',
-        turno: peiData.turno,
-        schoolSemester: peiData.school_semester
+        studentName: student?.name || 'N/A',
+        studentIdentifier: student?.identifier || 'N/A',
+        courseName: course?.name || 'N/A',
+        periodNumber: periodNumber,
+        periodType: periodType as 'year' | 'period',
+        turno: pei?.turno,
+        schoolSemester: pei?.school_semester
       });
     };
 

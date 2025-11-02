@@ -48,7 +48,7 @@ export function StudentInfoHeader({
             </div>
             <div className="min-w-0 flex-1">
               <p className={isMobile ? "text-[10px] text-muted-foreground" : "text-xs text-muted-foreground"}>Estudante</p>
-              <p className={`font-semibold truncate ${isMobile ? 'text-xs' : 'text-sm'}`}>{studentName}</p>
+              <p className={`font-semibold break-words ${isMobile ? 'text-xs' : 'text-sm'}`}>{studentName}</p>
               <p className={isMobile ? "text-[10px] text-muted-foreground" : "text-xs text-muted-foreground"}>Mat. {studentIdentifier}</p>
             </div>
           </div>
@@ -59,7 +59,7 @@ export function StudentInfoHeader({
             </div>
             <div className="min-w-0 flex-1">
               <p className={isMobile ? "text-[10px] text-muted-foreground" : "text-xs text-muted-foreground"}>Curso</p>
-              <p className={`font-semibold truncate ${isMobile ? 'text-xs' : 'text-sm'}`}>{courseName}</p>
+              <p className={`font-semibold break-words ${isMobile ? 'text-xs' : 'text-sm'}`}>{courseName || 'N/A'}</p>
               {periodNumber && (
                 <p className={isMobile ? "text-[10px] text-muted-foreground" : "text-xs text-muted-foreground"}>
                   {periodNumber}º {periodType === 'year' ? 'Ano' : 'Período'}
