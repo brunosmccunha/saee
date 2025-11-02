@@ -33,8 +33,23 @@ export function StudentDocumentSelector({
   const [open, setOpen] = useState(false);
 
   const getStudentInfo = (doc: any) => {
-    // Extract student name and identifier from the document structure
-    const student = doc.student || doc.pei?.paee?.student || doc.pea?.pei?.paee?.student;
+    // Estruturas diferentes para cada tipo de documento
+    let student = null;
+    
+    if (doc.student) {
+      // PAEE: doc.student
+      student = doc.student;
+    } else if (doc.paee?.student) {
+      // PEI: doc.paee.student
+      student = doc.paee.student;
+    } else if (doc.pei_discipline?.pei?.paee?.student) {
+      // PEA: doc.pei_discipline.pei.paee.student
+      student = doc.pei_discipline.pei.paee.student;
+    } else if (doc.pea?.pei_discipline?.pei?.paee?.student) {
+      // RAI: doc.pea.pei_discipline.pei.paee.student
+      student = doc.pea.pei_discipline.pei.paee.student;
+    }
+    
     return {
       name: student?.name || "Estudante desconhecido",
       identifier: student?.identifier || "",

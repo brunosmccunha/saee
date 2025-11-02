@@ -68,10 +68,10 @@ const Reports: React.FC = () => {
           const { data: peiData } = await supabase
             .from('peis')
             .select(`
-              id, paee_id, coordinator_id, school_year, school_semester, course_id, status, turno, created_at,
+              id, paee_id, coordinator_id, school_year, school_semester, course_id, status, turno, created_at, updated_at,
               paee:paees(
                 id, student_id,
-                student:users!paees_student_id_fkey(id, name, identifier)
+                student:users!paees_student_id_fkey(id, name)
               ),
               course_period:course_periods(
                 id, period_number, period_type,
@@ -85,6 +85,22 @@ const Reports: React.FC = () => {
             `)
             .eq('id', selectedId)
             .single();
+          
+          // Buscar identifier do estudante de user_bonds
+          if (peiData && peiData.paee?.student_id) {
+            const { data: bondData } = await supabase
+              .from('user_bonds')
+              .select('identifier')
+              .eq('user_id', peiData.paee.student_id)
+              .eq('type', 'Estudante')
+              .eq('active', true)
+              .maybeSingle();
+            
+            if (bondData && peiData.paee.student) {
+              (peiData.paee.student as any).identifier = bondData.identifier;
+            }
+          }
+          
           data = peiData;
           break;
           
@@ -93,7 +109,7 @@ const Reports: React.FC = () => {
           const { data: peaData } = await supabase
             .from('peas')
             .select(`
-              id, pei_discipline_id, teacher_id, status, prazo_conclusao, created_at,
+              id, pei_discipline_id, teacher_id, status, prazo_conclusao, created_at, updated_at,
               teacher:users!peas_teacher_id_fkey(id, name, email),
               pei_discipline:pei_disciplines(
                 id, needs_adaptation,
@@ -102,7 +118,7 @@ const Reports: React.FC = () => {
                   id, school_year, school_semester,
                   paee:paees(
                     id, student_id,
-                    student:users!paees_student_id_fkey(id, name, identifier)
+                    student:users!paees_student_id_fkey(id, name)
                   )
                 )
               ),
@@ -110,6 +126,22 @@ const Reports: React.FC = () => {
             `)
             .eq('id', selectedId)
             .single();
+          
+          // Buscar identifier do estudante de user_bonds
+          if (peaData && peaData.pei_discipline?.pei?.paee?.student_id) {
+            const { data: bondData } = await supabase
+              .from('user_bonds')
+              .select('identifier')
+              .eq('user_id', peaData.pei_discipline.pei.paee.student_id)
+              .eq('type', 'Estudante')
+              .eq('active', true)
+              .maybeSingle();
+            
+            if (bondData && peaData.pei_discipline.pei.paee.student) {
+              (peaData.pei_discipline.pei.paee.student as any).identifier = bondData.identifier;
+            }
+          }
+          
           data = peaData;
           break;
           
@@ -118,7 +150,7 @@ const Reports: React.FC = () => {
           const { data: raiData } = await supabase
             .from('rais')
             .select(`
-              id, pea_id, status, prazo_conclusao, created_at,
+              id, pea_id, status, prazo_conclusao, created_at, updated_at,
               pea:peas(
                 id, pei_discipline_id, teacher_id, status,
                 teacher:users!peas_teacher_id_fkey(id, name, email),
@@ -129,7 +161,7 @@ const Reports: React.FC = () => {
                     id, school_year, school_semester,
                     paee:paees(
                       id, student_id,
-                      student:users!paees_student_id_fkey(id, name, identifier)
+                      student:users!paees_student_id_fkey(id, name)
                     )
                   )
                 )
@@ -138,6 +170,22 @@ const Reports: React.FC = () => {
             `)
             .eq('id', selectedId)
             .single();
+          
+          // Buscar identifier do estudante de user_bonds
+          if (raiData && raiData.pea?.pei_discipline?.pei?.paee?.student_id) {
+            const { data: bondData } = await supabase
+              .from('user_bonds')
+              .select('identifier')
+              .eq('user_id', raiData.pea.pei_discipline.pei.paee.student_id)
+              .eq('type', 'Estudante')
+              .eq('active', true)
+              .maybeSingle();
+            
+            if (bondData && raiData.pea.pei_discipline.pei.paee.student) {
+              (raiData.pea.pei_discipline.pei.paee.student as any).identifier = bondData.identifier;
+            }
+          }
+          
           data = raiData;
           break;
       }

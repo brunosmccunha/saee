@@ -80,29 +80,29 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
           <div className="flex gap-2 flex-wrap sm:flex-nowrap">
             <Button
               variant="outline"
-              size={isMobile ? "sm" : "sm"}
+              size="sm"
               onClick={() => onViewModules?.(pei.id)}
-              className="flex-1 sm:flex-none"
+              className="flex-1 sm:flex-initial sm:min-w-[100px]"
             >
-              <Eye className="h-4 w-4 sm:mr-1" />
-              {!isMobile && "Visualizar"}
+              <Eye className="h-3.5 w-3.5 mr-1.5" />
+              Visualizar
             </Button>
             <Button
               variant="outline"
-              size={isMobile ? "sm" : "sm"}
+              size="sm"
               onClick={() => onEdit?.(pei.id)}
-              className="flex-1 sm:flex-none"
+              className="flex-1 sm:flex-initial sm:min-w-[80px]"
             >
-              <Pencil className="h-4 w-4 sm:mr-1" />
-              {!isMobile && "Editar"}
+              <Pencil className="h-3.5 w-3.5 mr-1.5" />
+              Editar
             </Button>
             <Button
               variant="outline"
-              size={isMobile ? "sm" : "sm"}
+              size="sm"
               onClick={() => onDelete?.(pei.id)}
-              className="text-destructive hover:text-destructive"
+              className="text-destructive hover:text-destructive sm:min-w-[40px]"
             >
-              <Trash2 className="h-4 w-4" />
+              <Trash2 className="h-3.5 w-3.5" />
             </Button>
           </div>
         </div>

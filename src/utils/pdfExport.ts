@@ -32,7 +32,14 @@ export const exportPAEEToPDF = async (paeeData: any) => {
   doc.text(`Status: ${paeeData.status}`, 14, yPos);
   yPos += 6;
   doc.text(`Criado em: ${new Date(paeeData.created_at).toLocaleDateString('pt-BR')}`, 14, yPos);
-  yPos += 10;
+  yPos += 6;
+  
+  if (paeeData.updated_at) {
+    doc.text(`Última atualização: ${new Date(paeeData.updated_at).toLocaleDateString('pt-BR')}`, 14, yPos);
+    yPos += 6;
+  }
+  
+  yPos += 4;
   
   // Modules
   if (paeeData.modules && paeeData.modules.length > 0) {
@@ -114,7 +121,16 @@ export const exportPEIToPDF = async (peiData: any) => {
   doc.text(`Semestre: ${peiData.school_semester}`, 14, yPos);
   yPos += 6;
   doc.text(`Status: ${peiData.status}`, 14, yPos);
-  yPos += 10;
+  yPos += 6;
+  doc.text(`Criado em: ${new Date(peiData.created_at).toLocaleDateString('pt-BR')}`, 14, yPos);
+  yPos += 6;
+  
+  if (peiData.updated_at) {
+    doc.text(`Última atualização: ${new Date(peiData.updated_at).toLocaleDateString('pt-BR')}`, 14, yPos);
+    yPos += 6;
+  }
+  
+  yPos += 4;
   
   // Modules
   if (peiData.modules && peiData.modules.length > 0) {
@@ -272,6 +288,14 @@ export const exportPEAToPDF = async (peaData: any) => {
   
   if (peaData.prazo_conclusao) {
     doc.text(`Prazo de Conclusão: ${new Date(peaData.prazo_conclusao).toLocaleDateString('pt-BR')}`, 14, yPos);
+    yPos += 6;
+  }
+  
+  doc.text(`Criado em: ${new Date(peaData.created_at).toLocaleDateString('pt-BR')}`, 14, yPos);
+  yPos += 6;
+  
+  if (peaData.updated_at) {
+    doc.text(`Última atualização: ${new Date(peaData.updated_at).toLocaleDateString('pt-BR')}`, 14, yPos);
     yPos += 6;
   }
   
@@ -451,6 +475,14 @@ export const exportRAIToPDF = async (raiData: any) => {
   
   if (raiData.periodicidade_avaliacao) {
     doc.text(`Periodicidade: ${raiData.periodicidade_avaliacao}`, 14, yPos);
+    yPos += 6;
+  }
+  
+  doc.text(`Criado em: ${new Date(raiData.created_at).toLocaleDateString('pt-BR')}`, 14, yPos);
+  yPos += 6;
+  
+  if (raiData.updated_at) {
+    doc.text(`Última atualização: ${new Date(raiData.updated_at).toLocaleDateString('pt-BR')}`, 14, yPos);
     yPos += 6;
   }
   
