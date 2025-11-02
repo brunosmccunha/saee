@@ -50,8 +50,8 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
 
   return (
     <Card className="hover:shadow-md transition-shadow">
-      <CardHeader className="pb-1">
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+      <CardHeader className="pb-2 pt-4">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
           <div className="flex-1">
             <CardTitle className="text-base sm:text-lg flex items-center gap-2">
               <FileText className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
@@ -108,7 +108,7 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
         </div>
       </CardHeader>
       
-      <CardContent className="pt-0">
+      <CardContent className="-mt-2">
         <Collapsible open={isOpen} onOpenChange={setIsOpen}>
           <CollapsibleTrigger asChild>
             <Button variant="ghost" className="w-full justify-start p-2 h-auto">
