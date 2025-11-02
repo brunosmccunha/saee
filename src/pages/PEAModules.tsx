@@ -60,7 +60,14 @@ const PEAModules: React.FC = () => {
 
       const { data: peiData, error: peiError } = await supabase
         .from('peis')
-        .select('id, turno, school_semester, paee_id, course_period_id')
+        .select(`
+          id, 
+          turno, 
+          school_semester, 
+          paee_id, 
+          course_period_id,
+          course:courses(id, name)
+        `)
         .eq('id', peiDisciplineData.pei_id)
         .maybeSingle();
 
@@ -75,11 +82,18 @@ const PEAModules: React.FC = () => {
         .eq('id', peiData.paee_id)
         .maybeSingle();
 
-      const { data: coursePeriodData } = await supabase
-        .from('course_periods')
-        .select('period_number, period_type, course:courses(name)')
-        .eq('id', peiData.course_period_id)
-        .maybeSingle();
+      // Buscar dados do período se existir
+      let periodNumber, periodType;
+      if (peiData.course_period_id) {
+        const { data: coursePeriodData } = await supabase
+          .from('course_periods')
+          .select('period_number, period_type')
+          .eq('id', peiData.course_period_id)
+          .maybeSingle();
+        
+        periodNumber = coursePeriodData?.period_number;
+        periodType = coursePeriodData?.period_type;
+      }
 
       setPeiId(peiData.id);
       setPaeeId(peiData.paee_id);
@@ -94,9 +108,9 @@ const PEAModules: React.FC = () => {
       setStudentInfo({
         studentName: (studentData as any)?.student?.name || 'N/A',
         studentIdentifier: (studentData as any)?.student?.identifier || 'N/A',
-        courseName: (coursePeriodData as any)?.course?.name || 'N/A',
-        periodNumber: coursePeriodData?.period_number,
-        periodType: coursePeriodData?.period_type as 'year' | 'period',
+        courseName: (peiData as any)?.course?.name || 'N/A',
+        periodNumber: periodNumber,
+        periodType: periodType as 'year' | 'period',
         turno: peiData.turno,
         schoolSemester: peiData.school_semester
       });
