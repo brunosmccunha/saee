@@ -127,7 +127,7 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
         </Alert>
 
         <Tabs defaultValue="aba1" className="w-full">
-          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-10 gap-1">
+          <TabsList className="grid w-full grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-10 gap-1">
             <TabsTrigger value="aba1">Adequações</TabsTrigger>
             <TabsTrigger value="aba2">Objetivos</TabsTrigger>
             <TabsTrigger value="aba3">Conteúdo</TabsTrigger>
@@ -196,10 +196,13 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
                               control={form.control}
                               name="adequacoes_organizacionais_tipos"
                               render={({ field }) => (
-                                <FormItem 
-                                  className="flex items-center space-x-2"
-                                  onClick={(e) => e.stopPropagation()}
-                                >
+                                  <FormItem 
+                                    className="flex items-center space-x-2"
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                    }}
+                                  >
                                   <FormControl>
                                     <Checkbox
                                       checked={field.value?.includes(item.id)}

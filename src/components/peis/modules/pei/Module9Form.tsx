@@ -124,7 +124,10 @@ export const Module9Form: React.FC<Module9FormProps> = ({ data, onSave }) => {
                             <FormItem
                               key={item}
                               className="flex flex-row items-start space-x-3 space-y-0"
-                              onClick={(e) => e.stopPropagation()}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                              }}
                             >
                               <FormControl>
                                 <Checkbox
@@ -188,7 +191,10 @@ export const Module9Form: React.FC<Module9FormProps> = ({ data, onSave }) => {
                             <FormItem
                               key={item}
                               className="flex flex-row items-start space-x-3 space-y-0"
-                              onClick={(e) => e.stopPropagation()}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                              }}
                             >
                               <FormControl>
                                 <Checkbox
@@ -252,7 +258,10 @@ export const Module9Form: React.FC<Module9FormProps> = ({ data, onSave }) => {
                             <FormItem
                               key={item}
                               className="flex flex-row items-start space-x-3 space-y-0"
-                              onClick={(e) => e.stopPropagation()}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                              }}
                             >
                               <FormControl>
                                 <Checkbox
@@ -316,7 +325,10 @@ export const Module9Form: React.FC<Module9FormProps> = ({ data, onSave }) => {
                             <FormItem
                               key={item}
                               className="flex flex-row items-start space-x-3 space-y-0"
-                              onClick={(e) => e.stopPropagation()}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                              }}
                             >
                               <FormControl>
                                 <Checkbox
@@ -380,7 +392,10 @@ export const Module9Form: React.FC<Module9FormProps> = ({ data, onSave }) => {
                             <FormItem
                               key={item}
                               className="flex flex-row items-start space-x-3 space-y-0"
-                              onClick={(e) => e.stopPropagation()}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                              }}
                             >
                               <FormControl>
                                 <Checkbox

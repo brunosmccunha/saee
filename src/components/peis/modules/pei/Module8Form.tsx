@@ -88,15 +88,20 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
 
   useEffect(() => {
     if (data?.disciplinas_selecionadas) {
+      console.log('[Module8] Inicializando disciplinas selecionadas:', data.disciplinas_selecionadas);
       setSelectedDisciplines(data.disciplinas_selecionadas);
     }
-  }, [data]);
+  }, [data, data?.disciplinas_selecionadas]);
 
   const toggleDiscipline = (disciplineId: string) => {
+    console.log('[Module8] Toggle discipline:', disciplineId);
+    console.log('[Module8] Estado atual:', selectedDisciplines);
+    
     const newSelected = selectedDisciplines.includes(disciplineId)
       ? selectedDisciplines.filter(id => id !== disciplineId)
       : [...selectedDisciplines, disciplineId];
     
+    console.log('[Module8] Novo estado:', newSelected);
     setSelectedDisciplines(newSelected);
     onSave({ disciplinas_selecionadas: newSelected });
   };
@@ -238,7 +243,10 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
                     <div
                       key={courseDiscipline.id}
                       className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-accent transition-colors"
-                      onClick={(e) => e.stopPropagation()}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                      }}
                     >
                       <Checkbox
                         id={courseDiscipline.id}

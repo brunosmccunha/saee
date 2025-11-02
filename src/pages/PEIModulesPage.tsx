@@ -114,6 +114,9 @@ const PEIModulesPage: React.FC = () => {
       const module8Data = modules.find(m => m.module_number === 8)?.module_data;
       const selectedDisciplineIds = module8Data?.disciplinas_selecionadas || [];
 
+      console.log('[PEIModules] Module 8 data:', module8Data);
+      console.log('[PEIModules] Disciplinas selecionadas:', selectedDisciplineIds);
+
       if (selectedDisciplineIds.length === 0) {
         toast({
           variant: "destructive",
@@ -122,6 +125,14 @@ const PEIModulesPage: React.FC = () => {
         });
         return;
       }
+
+      // Validar que são IDs de disciplines (não course_disciplines)
+      const { data: disciplineDetails } = await supabase
+        .from('disciplines')
+        .select('id, name')
+        .in('id', selectedDisciplineIds);
+
+      console.log('[PEIModules] Detalhes das disciplinas:', disciplineDetails);
 
       // 2. Buscar dados do usuário logado
       const { data: { user } } = await supabase.auth.getUser();

@@ -116,7 +116,13 @@ export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave, peiId })
                         control={form.control}
                         name="estrategias_universalistas"
                         render={({ field }) => (
-                          <FormItem className="flex items-start space-x-3 space-y-0">
+                          <FormItem 
+                            className="flex items-start space-x-3 space-y-0"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                            }}
+                          >
                             <FormControl>
                               <Checkbox
                                 checked={field.value?.includes(option)}
@@ -129,7 +135,7 @@ export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave, peiId })
                                 }}
                               />
                             </FormControl>
-                            <FormLabel className="font-normal cursor-pointer">
+                            <FormLabel className="font-normal">
                               {option}
                             </FormLabel>
                           </FormItem>
@@ -174,7 +180,13 @@ export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave, peiId })
                         control={form.control}
                         name="condicoes_acessibilidade"
                         render={({ field }) => (
-                          <FormItem className="flex items-start space-x-3 space-y-0">
+                          <FormItem 
+                            className="flex items-start space-x-3 space-y-0"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                            }}
+                          >
                             <FormControl>
                               <Checkbox
                                 checked={field.value?.includes(option)}
@@ -187,7 +199,7 @@ export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave, peiId })
                                 }}
                               />
                             </FormControl>
-                            <FormLabel className="font-normal cursor-pointer">
+                            <FormLabel className="font-normal">
                               {option}
                             </FormLabel>
                           </FormItem>
