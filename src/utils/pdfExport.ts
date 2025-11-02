@@ -4,23 +4,32 @@ import autoTable from 'jspdf-autotable';
 export const exportPAEEToPDF = async (paeeData: any) => {
   const doc = new jsPDF();
   
-  // Header
+  // Header com fundo azul
+  doc.setFillColor(41, 128, 185);
+  doc.rect(0, 0, 210, 35, 'F');
+  
+  doc.setTextColor(255, 255, 255);
   doc.setFontSize(18);
   doc.setFont('helvetica', 'bold');
-  doc.text('PAEE - Plano de Atendimento Educacional Especializado', 14, 20);
+  doc.text('PAEE - Plano de Atendimento Educacional Especializado', 105, 15, { align: 'center' });
   
   doc.setFontSize(10);
   doc.setFont('helvetica', 'normal');
-  doc.text(`Data de geração: ${new Date().toLocaleDateString('pt-BR')}`, 14, 28);
+  doc.text(`Data de geração: ${new Date().toLocaleDateString('pt-BR')}`, 105, 25, { align: 'center' });
   
-  // Student info
+  doc.setTextColor(0, 0, 0);
+  
+  // Seção "Dados do Estudante" com fundo
+  doc.setFillColor(240, 240, 240);
+  doc.rect(12, 35, 186, 8, 'F');
+  
   doc.setFontSize(12);
   doc.setFont('helvetica', 'bold');
-  doc.text('Dados do Estudante', 14, 38);
+  doc.text('Dados do Estudante', 14, 41);
   
   doc.setFontSize(10);
   doc.setFont('helvetica', 'normal');
-  let yPos = 45;
+  let yPos = 48;
   
   if (paeeData.student) {
     doc.text(`Nome: ${paeeData.student.name}`, 14, yPos);
@@ -39,44 +48,144 @@ export const exportPAEEToPDF = async (paeeData: any) => {
     yPos += 6;
   }
   
-  yPos += 4;
+  yPos += 6;
   
-  // Modules
+  // Modules - Ordenados por module_number
   if (paeeData.modules && paeeData.modules.length > 0) {
+    // Seção "Módulos Preenchidos" com fundo
+    doc.setFillColor(240, 240, 240);
+    doc.rect(12, yPos - 3, 186, 8, 'F');
+    
     doc.setFontSize(12);
     doc.setFont('helvetica', 'bold');
-    doc.text('Módulos Preenchidos', 14, yPos);
-    yPos += 8;
+    doc.text('Módulos Preenchidos', 14, yPos + 3);
+    yPos += 10;
     
-    paeeData.modules.forEach((module: any, index: number) => {
-      if (yPos > 270) {
+    // Ordenar módulos por module_number
+    const sortedModules = [...paeeData.modules].sort((a, b) => 
+      a.module_number - b.module_number
+    );
+    
+    sortedModules.forEach((module: any, index: number) => {
+      // Separador visual antes de cada módulo (exceto o primeiro)
+      if (index > 0) {
+        if (yPos > 265) {
+          doc.addPage();
+          yPos = 20;
+        }
+        doc.setDrawColor(100, 100, 100);
+        doc.setLineWidth(0.5);
+        doc.line(14, yPos, 196, yPos);
+        yPos += 6;
+      }
+      
+      if (yPos > 265) {
         doc.addPage();
         yPos = 20;
       }
       
+      // Caixa ao redor do título do módulo
+      doc.setDrawColor(41, 128, 185);
+      doc.setLineWidth(0.8);
+      doc.rect(12, yPos - 2, 186, 8);
+      
       doc.setFontSize(11);
       doc.setFont('helvetica', 'bold');
-      doc.text(`Módulo ${module.module_number}`, 14, yPos);
-      yPos += 6;
+      doc.setTextColor(41, 128, 185);
+      doc.text(`Módulo ${module.module_number}`, 14, yPos + 3);
+      doc.setTextColor(0, 0, 0);
+      yPos += 12;
       
       doc.setFontSize(9);
       doc.setFont('helvetica', 'normal');
       
       const moduleData = module.module_data || {};
-      Object.entries(moduleData).forEach(([key, value]) => {
+      
+      // Ignorar campos de assinaturas e conclusão aqui
+      const fieldsToDisplay = Object.entries(moduleData).filter(
+        ([key]) => !['assinaturas', 'data_conclusao', 'concluido_por'].includes(key)
+      );
+      
+      fieldsToDisplay.forEach(([key, value]) => {
         if (yPos > 270) {
           doc.addPage();
           yPos = 20;
         }
         
+        // Título do campo em negrito
         const formattedKey = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-        const text = `${formattedKey}: ${Array.isArray(value) ? value.join(', ') : value}`;
-        const splitText = doc.splitTextToSize(text, 180);
-        doc.text(splitText, 14, yPos);
-        yPos += splitText.length * 5;
+        doc.setFont('helvetica', 'bold');
+        doc.text(`${formattedKey}:`, 16, yPos);
+        yPos += 5;
+        
+        // Valor do campo normal, com indentação
+        doc.setFont('helvetica', 'normal');
+        const valueText = Array.isArray(value) ? value.join(', ') : String(value);
+        const splitText = doc.splitTextToSize(valueText, 176);
+        doc.text(splitText, 20, yPos);
+        yPos += splitText.length * 5 + 3;
       });
       
-      yPos += 4;
+      // Informações de conclusão e assinaturas
+      if (moduleData.data_conclusao) {
+        if (yPos > 260) {
+          doc.addPage();
+          yPos = 20;
+        }
+        
+        // Separador visual
+        doc.setDrawColor(200, 200, 200);
+        doc.line(14, yPos, 196, yPos);
+        yPos += 6;
+        
+        doc.setFontSize(10);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Informações de Conclusão:', 14, yPos);
+        yPos += 6;
+        
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'normal');
+        doc.text(`Data de conclusão: ${new Date(moduleData.data_conclusao).toLocaleDateString('pt-BR')}`, 14, yPos);
+        yPos += 5;
+        
+        if (moduleData.concluido_por) {
+          doc.text(`Concluído por: ${moduleData.concluido_por}`, 14, yPos);
+          yPos += 5;
+        }
+      }
+      
+      // Assinaturas
+      if (moduleData.assinaturas && moduleData.assinaturas.length > 0) {
+        if (yPos > 250) {
+          doc.addPage();
+          yPos = 20;
+        }
+        
+        yPos += 3;
+        doc.setFontSize(10);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Assinaturas:', 14, yPos);
+        yPos += 6;
+        
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'normal');
+        
+        moduleData.assinaturas.forEach((assinatura: any) => {
+          if (yPos > 270) {
+            doc.addPage();
+            yPos = 20;
+          }
+          
+          doc.text(`• ${assinatura.user_name}`, 14, yPos);
+          yPos += 4;
+          doc.text(`  ${assinatura.user_email}`, 14, yPos);
+          yPos += 4;
+          doc.text(`  Assinado em: ${new Date(assinatura.signed_at).toLocaleDateString('pt-BR')}`, 14, yPos);
+          yPos += 6;
+        });
+      }
+      
+      yPos += 6;
     });
   }
   

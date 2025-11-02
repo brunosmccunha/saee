@@ -65,7 +65,7 @@ const Reports: React.FC = () => {
           
         case 'peis':
           // OTIMIZADO: SELECT específico ao invés de *
-          const { data: peiData } = await supabase
+          const { data: peiData, error: peiError } = await supabase
             .from('peis')
             .select(`
               id, paee_id, coordinator_id, school_year, school_semester, course_id, status, turno, created_at, updated_at,
@@ -84,7 +84,18 @@ const Reports: React.FC = () => {
               )
             `)
             .eq('id', selectedId)
-            .single();
+            .maybeSingle();
+          
+          if (peiError) throw peiError;
+          if (!peiData) {
+            toast({
+              variant: 'destructive',
+              title: 'PEI não encontrado',
+              description: 'O PEI selecionado não foi encontrado'
+            });
+            setLoading(false);
+            return;
+          }
           
           // Buscar identifier do estudante de user_bonds
           if (peiData && peiData.paee?.student_id) {
@@ -106,7 +117,7 @@ const Reports: React.FC = () => {
           
         case 'peas':
           // OTIMIZADO: SELECT específico ao invés de *
-          const { data: peaData } = await supabase
+          const { data: peaData, error: peaError } = await supabase
             .from('peas')
             .select(`
               id, pei_discipline_id, teacher_id, status, prazo_conclusao, created_at, updated_at,
@@ -125,7 +136,18 @@ const Reports: React.FC = () => {
               modules:pea_modules(id, module_number, module_data, completed)
             `)
             .eq('id', selectedId)
-            .single();
+            .maybeSingle();
+          
+          if (peaError) throw peaError;
+          if (!peaData) {
+            toast({
+              variant: 'destructive',
+              title: 'PEA não encontrado',
+              description: 'O PEA selecionado não foi encontrado'
+            });
+            setLoading(false);
+            return;
+          }
           
           // Buscar identifier do estudante de user_bonds
           if (peaData && peaData.pei_discipline?.pei?.paee?.student_id) {
@@ -147,7 +169,7 @@ const Reports: React.FC = () => {
           
         case 'rais':
           // OTIMIZADO: SELECT específico ao invés de *
-          const { data: raiData } = await supabase
+          const { data: raiData, error: raiError } = await supabase
             .from('rais')
             .select(`
               id, pea_id, status, prazo_conclusao, created_at, updated_at,
@@ -169,7 +191,18 @@ const Reports: React.FC = () => {
               modules:rai_modules(id, module_number, module_data, completed)
             `)
             .eq('id', selectedId)
-            .single();
+            .maybeSingle();
+          
+          if (raiError) throw raiError;
+          if (!raiData) {
+            toast({
+              variant: 'destructive',
+              title: 'RAI não encontrado',
+              description: 'O RAI selecionado não foi encontrado'
+            });
+            setLoading(false);
+            return;
+          }
           
           // Buscar identifier do estudante de user_bonds
           if (raiData && raiData.pea?.pei_discipline?.pei?.paee?.student_id) {
