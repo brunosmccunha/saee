@@ -184,7 +184,7 @@ const RAIModules: React.FC = () => {
       />
       <div className="flex gap-6">
         {!isMobile && (
-          <aside className="w-72 shrink-0">
+          <div className="w-72 shrink-0">
             <Card>
               <CardContent className="p-4">
                 <ModuleSidebar
@@ -195,7 +195,7 @@ const RAIModules: React.FC = () => {
                 />
               </CardContent>
             </Card>
-          </aside>
+          </div>
         )}
 
         <div className="flex-1 space-y-4">
