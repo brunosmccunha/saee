@@ -193,9 +193,9 @@ const RAIModules: React.FC = () => {
           </div>
         )}
 
-        <div className="flex-1 space-y-4">
+        <div className="flex-1">
           <div ref={moduleHeaderRef} className="sticky top-16 z-40 bg-background">
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-4 pb-4">
               <Button
                 variant="ghost"
                 size="icon"
@@ -212,11 +212,11 @@ const RAIModules: React.FC = () => {
                 </p>
               </div>
             </div>
+            {studentInfo && <StudentInfoHeader {...studentInfo} />}
           </div>
 
-          {studentInfo && <StudentInfoHeader {...studentInfo} />}
-
-          <ModuleContributors moduleType="rai" moduleId={module?.id} />
+          <div className="space-y-4">
+            <ModuleContributors moduleType="rai" moduleId={module?.id} />
 
           <Card>
             <CardContent className="p-6">
@@ -227,7 +227,8 @@ const RAIModules: React.FC = () => {
             </CardContent>
           </Card>
 
-          {rai_id && <CommentsSection type="rai" id={rai_id} />}
+            {rai_id && <CommentsSection type="rai" id={rai_id} />}
+          </div>
 
           <div className="flex justify-between">
             <Button

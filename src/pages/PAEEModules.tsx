@@ -324,8 +324,8 @@ const PAEEModules: React.FC = () => {
           </div>
         )}
 
-        <div className="flex-1 space-y-4">
-          <div ref={moduleHeaderRef} className="sticky top-16 z-40 bg-background">
+        <div className="flex-1">
+          <div ref={moduleHeaderRef} className="sticky top-16 z-40 bg-background pb-4">
             <div className="flex items-center gap-4">
               <Button
                 variant="ghost"
@@ -348,11 +348,13 @@ const PAEEModules: React.FC = () => {
             </div>
           </div>
 
-          <Card>
-            <CardContent className="p-6">
-              {renderModuleContent()}
-            </CardContent>
-          </Card>
+          <div className="space-y-4">
+            <Card>
+              <CardContent className="p-6">
+                {renderModuleContent()}
+              </CardContent>
+            </Card>
+          </div>
 
           <div className="flex justify-between">
             <Button

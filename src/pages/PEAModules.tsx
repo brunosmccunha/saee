@@ -220,9 +220,9 @@ const PEAModules: React.FC = () => {
           </div>
         )}
 
-        <div className="flex-1 space-y-4">
+        <div className="flex-1">
           <div ref={moduleHeaderRef} className="sticky top-16 z-40 bg-background">
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-4 pb-4">
               <Button
                 variant="ghost"
                 size="icon"
@@ -239,11 +239,11 @@ const PEAModules: React.FC = () => {
                 </p>
               </div>
             </div>
+            {studentInfo && <StudentInfoHeader {...studentInfo} />}
           </div>
 
-          {studentInfo && <StudentInfoHeader {...studentInfo} />}
-
-          {peiNeedsReview && (
+          <div className="space-y-4">
+            {peiNeedsReview && (
             <div className="bg-orange-50 dark:bg-orange-950/20 border border-orange-500 rounded-lg p-4">
               <div className="flex items-start gap-3">
                 <div className="flex-shrink-0">
@@ -275,7 +275,8 @@ const PEAModules: React.FC = () => {
             </CardContent>
           </Card>
 
-          {pea_id && <CommentsSection type="pea" id={pea_id} />}
+            {pea_id && <CommentsSection type="pea" id={pea_id} />}
+          </div>
 
           <div className="flex justify-between">
             <Button

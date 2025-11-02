@@ -463,9 +463,9 @@ const PEIModulesPage: React.FC = () => {
           </div>
         )}
 
-        <div className="flex-1 space-y-4">
+        <div className="flex-1">
           <div ref={moduleHeaderRef} className="sticky top-16 z-40 bg-background">
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-4 pb-4">
               <Button
                 variant="ghost"
                 size="icon"
@@ -485,15 +485,16 @@ const PEIModulesPage: React.FC = () => {
                 <ModuleProgress modules={modules} totalModules={5} currentModule={currentModule} />
               </div>
             </div>
+            {studentInfo && <StudentInfoHeader {...studentInfo} />}
           </div>
 
-          {studentInfo && <StudentInfoHeader {...studentInfo} />}
-
-          <Card>
-            <CardContent className="p-6">
-              {renderModuleContent()}
-            </CardContent>
-          </Card>
+          <div className="space-y-4">
+            <Card>
+              <CardContent className="p-6">
+                {renderModuleContent()}
+              </CardContent>
+            </Card>
+          </div>
 
           <div className="flex justify-between items-center">
             <Button
