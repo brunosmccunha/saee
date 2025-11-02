@@ -45,7 +45,7 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
 
   const courseName = pei.course?.name || 'Curso não definido';
   const turno = pei.turno || '-';
-  const enrollment = pei.user_bond?.identifier || '-';
+  const enrollment = pei.paee?.student?.identifier || 'Não cadastrada';
   const semester = pei.school_semester || '-';
 
   return (
