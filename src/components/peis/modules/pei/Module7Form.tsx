@@ -133,6 +133,7 @@ export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave, peiId })
                                     : currentValue.filter((val: string) => val !== option);
                                   field.onChange(newValue);
                                 }}
+                                onClick={(e) => e.stopPropagation()}
                               />
                             </FormControl>
                             <FormLabel className="font-normal">
@@ -197,6 +198,7 @@ export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave, peiId })
                                     : currentValue.filter((val: string) => val !== option);
                                   field.onChange(newValue);
                                 }}
+                                onClick={(e) => e.stopPropagation()}
                               />
                             </FormControl>
                             <FormLabel className="font-normal">

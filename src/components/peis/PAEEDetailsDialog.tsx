@@ -212,6 +212,8 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
 
       if (paeeError) throw paeeError;
       setPaeeData(paee);
+      console.log('[PAEEDetails] Student data:', paee.student);
+      console.log('[PAEEDetails] Identifier:', paee.student?.identifier);
 
       // Fetch student bonds
       if (paee?.student_id) {

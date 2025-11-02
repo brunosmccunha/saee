@@ -240,28 +240,27 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
                 {filteredDisciplines.map((courseDiscipline) => {
                   const discipline = courseDiscipline.discipline as any;
                   return (
-                    <div
-                      key={courseDiscipline.id}
-                      className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-accent transition-colors"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                      }}
-                    >
-                      <Checkbox
-                        id={courseDiscipline.id}
-                        checked={selectedDisciplines.includes(discipline.id)}
-                        onCheckedChange={(checked) => {
-                          toggleDiscipline(discipline.id);
-                        }}
-                      />
-                      <label 
-                        htmlFor={courseDiscipline.id}
-                        className="flex-1 cursor-pointer"
-                      >
-                        <p className="font-medium">{discipline.name}</p>
-                      </label>
-                    </div>
+        <div
+          key={courseDiscipline.id}
+          className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-accent transition-colors cursor-pointer"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleDiscipline(discipline.id);
+          }}
+        >
+          <Checkbox
+            id={`checkbox-${discipline.id}`}
+            checked={selectedDisciplines.includes(discipline.id)}
+            onCheckedChange={(checked) => {
+              toggleDiscipline(discipline.id);
+            }}
+            onClick={(e) => e.stopPropagation()}
+          />
+          <div className="flex-1">
+            <p className="font-medium">{discipline.name}</p>
+          </div>
+        </div>
                   );
                 })}
               </div>

@@ -170,7 +170,11 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
                                 e.stopPropagation();
                               }}
                             >
-                              <RadioGroupItem value={opcao} id={opcao} />
+                              <RadioGroupItem 
+                                value={opcao} 
+                                id={opcao}
+                                onClick={(e) => e.stopPropagation()}
+                              />
                               <FormLabel className="font-normal cursor-pointer">{opcao}</FormLabel>
                             </div>
                           ))}
@@ -223,6 +227,7 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
                                         ? field.onChange([...(field.value || []), item])
                                         : field.onChange((field.value || []).filter((value: string) => value !== item))
                                     }}
+                                    onClick={(e) => e.stopPropagation()}
                                   />
                                 </FormControl>
                                 <FormLabel className="font-normal">{item}</FormLabel>
@@ -284,6 +289,7 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
                                         ? field.onChange([...(field.value || []), item])
                                         : field.onChange((field.value || []).filter((value: string) => value !== item))
                                     }}
+                                    onClick={(e) => e.stopPropagation()}
                                   />
                                 </FormControl>
                                 <FormLabel className="font-normal">{item}</FormLabel>

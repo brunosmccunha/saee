@@ -121,32 +121,33 @@ export const Module9Form: React.FC<Module9FormProps> = ({ data, onSave }) => {
                         name="equipe_docente"
                         render={({ field }) => {
                           return (
-                            <FormItem
-                              key={item}
-                              className="flex flex-row items-start space-x-3 space-y-0"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                              }}
-                            >
-                              <FormControl>
-                                <Checkbox
-                                  checked={field.value?.includes(item)}
-                                  onCheckedChange={(checked) => {
-                                    return checked
-                                      ? field.onChange([...(field.value || []), item])
-                                      : field.onChange(
-                                          (field.value || []).filter(
-                                            (value: string) => value !== item
-                                          )
-                                        )
-                                  }}
-                                />
-                              </FormControl>
-                              <FormLabel className="font-normal">
-                                {item}
-                              </FormLabel>
-                            </FormItem>
+                <FormItem
+                  key={item}
+                  className="flex flex-row items-start space-x-3 space-y-0"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                >
+                  <FormControl>
+                    <Checkbox
+                      checked={field.value?.includes(item)}
+                      onCheckedChange={(checked) => {
+                        return checked
+                          ? field.onChange([...(field.value || []), item])
+                          : field.onChange(
+                              (field.value || []).filter(
+                                (value: string) => value !== item
+                              )
+                            )
+                      }}
+                      onClick={(e) => e.stopPropagation()}
+                    />
+                  </FormControl>
+                  <FormLabel className="font-normal">
+                    {item}
+                  </FormLabel>
+                </FormItem>
                           )
                         }}
                       />
@@ -188,32 +189,33 @@ export const Module9Form: React.FC<Module9FormProps> = ({ data, onSave }) => {
                         name="equipe_gestao"
                         render={({ field }) => {
                           return (
-                            <FormItem
-                              key={item}
-                              className="flex flex-row items-start space-x-3 space-y-0"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                              }}
-                            >
-                              <FormControl>
-                                <Checkbox
-                                  checked={field.value?.includes(item)}
-                                  onCheckedChange={(checked) => {
-                                    return checked
-                                      ? field.onChange([...(field.value || []), item])
-                                      : field.onChange(
-                                          (field.value || []).filter(
-                                            (value: string) => value !== item
-                                          )
-                                        )
-                                  }}
-                                />
-                              </FormControl>
-                              <FormLabel className="font-normal">
-                                {item}
-                              </FormLabel>
-                            </FormItem>
+                <FormItem
+                  key={item}
+                  className="flex flex-row items-start space-x-3 space-y-0"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                >
+                  <FormControl>
+                    <Checkbox
+                      checked={field.value?.includes(item)}
+                      onCheckedChange={(checked) => {
+                        return checked
+                          ? field.onChange([...(field.value || []), item])
+                          : field.onChange(
+                              (field.value || []).filter(
+                                (value: string) => value !== item
+                              )
+                            )
+                      }}
+                      onClick={(e) => e.stopPropagation()}
+                    />
+                  </FormControl>
+                  <FormLabel className="font-normal">
+                    {item}
+                  </FormLabel>
+                </FormItem>
                           )
                         }}
                       />
@@ -255,32 +257,33 @@ export const Module9Form: React.FC<Module9FormProps> = ({ data, onSave }) => {
                         name="equipe_multidisciplinar"
                         render={({ field }) => {
                           return (
-                            <FormItem
-                              key={item}
-                              className="flex flex-row items-start space-x-3 space-y-0"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                              }}
-                            >
-                              <FormControl>
-                                <Checkbox
-                                  checked={field.value?.includes(item)}
-                                  onCheckedChange={(checked) => {
-                                    return checked
-                                      ? field.onChange([...(field.value || []), item])
-                                      : field.onChange(
-                                          (field.value || []).filter(
-                                            (value: string) => value !== item
-                                          )
-                                        )
-                                  }}
-                                />
-                              </FormControl>
-                              <FormLabel className="font-normal">
-                                {item}
-                              </FormLabel>
-                            </FormItem>
+                <FormItem
+                  key={item}
+                  className="flex flex-row items-start space-x-3 space-y-0"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                >
+                  <FormControl>
+                    <Checkbox
+                      checked={field.value?.includes(item)}
+                      onCheckedChange={(checked) => {
+                        return checked
+                          ? field.onChange([...(field.value || []), item])
+                          : field.onChange(
+                              (field.value || []).filter(
+                                (value: string) => value !== item
+                              )
+                            )
+                      }}
+                      onClick={(e) => e.stopPropagation()}
+                    />
+                  </FormControl>
+                  <FormLabel className="font-normal">
+                    {item}
+                  </FormLabel>
+                </FormItem>
                           )
                         }}
                       />
@@ -322,32 +325,33 @@ export const Module9Form: React.FC<Module9FormProps> = ({ data, onSave }) => {
                         name="equipe_apoio"
                         render={({ field }) => {
                           return (
-                            <FormItem
-                              key={item}
-                              className="flex flex-row items-start space-x-3 space-y-0"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                              }}
-                            >
-                              <FormControl>
-                                <Checkbox
-                                  checked={field.value?.includes(item)}
-                                  onCheckedChange={(checked) => {
-                                    return checked
-                                      ? field.onChange([...(field.value || []), item])
-                                      : field.onChange(
-                                          (field.value || []).filter(
-                                            (value: string) => value !== item
-                                          )
-                                        )
-                                  }}
-                                />
-                              </FormControl>
-                              <FormLabel className="font-normal">
-                                {item}
-                              </FormLabel>
-                            </FormItem>
+                <FormItem
+                  key={item}
+                  className="flex flex-row items-start space-x-3 space-y-0"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                >
+                  <FormControl>
+                    <Checkbox
+                      checked={field.value?.includes(item)}
+                      onCheckedChange={(checked) => {
+                        return checked
+                          ? field.onChange([...(field.value || []), item])
+                          : field.onChange(
+                              (field.value || []).filter(
+                                (value: string) => value !== item
+                              )
+                            )
+                      }}
+                      onClick={(e) => e.stopPropagation()}
+                    />
+                  </FormControl>
+                  <FormLabel className="font-normal">
+                    {item}
+                  </FormLabel>
+                </FormItem>
                           )
                         }}
                       />
@@ -389,32 +393,33 @@ export const Module9Form: React.FC<Module9FormProps> = ({ data, onSave }) => {
                         name="familia_responsaveis"
                         render={({ field }) => {
                           return (
-                            <FormItem
-                              key={item}
-                              className="flex flex-row items-start space-x-3 space-y-0"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                              }}
-                            >
-                              <FormControl>
-                                <Checkbox
-                                  checked={field.value?.includes(item)}
-                                  onCheckedChange={(checked) => {
-                                    return checked
-                                      ? field.onChange([...(field.value || []), item])
-                                      : field.onChange(
-                                          (field.value || []).filter(
-                                            (value: string) => value !== item
-                                          )
-                                        )
-                                  }}
-                                />
-                              </FormControl>
-                              <FormLabel className="font-normal">
-                                {item}
-                              </FormLabel>
-                            </FormItem>
+                <FormItem
+                  key={item}
+                  className="flex flex-row items-start space-x-3 space-y-0"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                >
+                  <FormControl>
+                    <Checkbox
+                      checked={field.value?.includes(item)}
+                      onCheckedChange={(checked) => {
+                        return checked
+                          ? field.onChange([...(field.value || []), item])
+                          : field.onChange(
+                              (field.value || []).filter(
+                                (value: string) => value !== item
+                              )
+                            )
+                      }}
+                      onClick={(e) => e.stopPropagation()}
+                    />
+                  </FormControl>
+                  <FormLabel className="font-normal">
+                    {item}
+                  </FormLabel>
+                </FormItem>
                           )
                         }}
                       />
