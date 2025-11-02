@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { Form, FormField } from '@/components/ui/form';
+import { useForm, FormProvider } from 'react-hook-form';
+import { FormField } from '@/components/ui/form';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { InfoIcon } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -26,6 +26,14 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
     }
   });
 
+  // Re-hidratar form quando data mudar
+  useEffect(() => {
+    if (data) {
+      form.reset(data);
+    }
+  }, [data, form]);
+
+  // Auto-save quando form mudar
   useEffect(() => {
     const subscription = form.watch((value) => {
       onSave(value);
@@ -70,7 +78,7 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
   const selectedDisciplines = form.watch('disciplinas_selecionadas') || [];
 
   return (
-    <Form {...form}>
+    <FormProvider {...form}>
       <div className="space-y-6">
         <Alert>
           <InfoIcon className="h-4 w-4" />
@@ -131,6 +139,10 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
                             const newValue = checked
                               ? [...(field.value || []), cd.discipline?.id]
                               : (field.value || []).filter((id: string) => id !== cd.discipline?.id);
+                            
+                            console.log('[Module8] Discipline toggled:', cd.discipline?.name, cd.discipline?.id);
+                            console.log('[Module8] New selected IDs:', newValue);
+                            
                             field.onChange(newValue);
                           }}
                         />
@@ -144,6 +156,6 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
           </Card>
         )}
       </div>
-    </Form>
+    </FormProvider>
   );
 };

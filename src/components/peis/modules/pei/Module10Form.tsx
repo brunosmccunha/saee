@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
-import { useForm } from 'react-hook-form';
-import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
+import { useForm, FormProvider } from 'react-hook-form';
+import { FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -27,6 +27,14 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
     }
   });
 
+  // Re-hidratar form quando data mudar
+  useEffect(() => {
+    if (data) {
+      form.reset(data);
+    }
+  }, [data, form]);
+
+  // Auto-save quando form mudar
   useEffect(() => {
     const subscription = form.watch((value) => {
       onSave(value);
@@ -107,7 +115,7 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
   ];
 
   return (
-    <Form {...form}>
+    <FormProvider {...form}>
       <div className="space-y-6">
         <Alert>
           <InfoIcon className="h-4 w-4" />
@@ -276,6 +284,6 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
           </TabsContent>
         </Tabs>
       </div>
-    </Form>
+    </FormProvider>
   );
 };

@@ -92,10 +92,13 @@ const PEIModulesPage: React.FC = () => {
       }
 
       if (peiData) {
+        console.log('[PEI] Student data:', studentData);
+        console.log('[PEI] Identifier:', (studentData as any)?.student?.identifier);
+        
         setStudentInfo({
           paeeId: peiData.paee_id,
           studentName: (studentData as any)?.student?.name || 'N/A',
-          studentIdentifier: (studentData as any)?.student?.identifier || 'N/A',
+          studentIdentifier: (studentData as any)?.student?.identifier || 'Sem matrícula',
           courseName: courseName,
           periodNumber: periodNumber,
           periodType: periodType,
@@ -126,13 +129,25 @@ const PEIModulesPage: React.FC = () => {
         return;
       }
 
-      // Validar que são IDs de disciplines (não course_disciplines)
-      const { data: disciplineDetails } = await supabase
+      // Validar que são IDs de disciplines VÁLIDOS
+      const { data: disciplineDetails, error: validateError } = await supabase
         .from('disciplines')
         .select('id, name')
         .in('id', selectedDisciplineIds);
 
-      console.log('[PEIModules] Detalhes das disciplinas:', disciplineDetails);
+      if (validateError) throw validateError;
+
+      if (!disciplineDetails || disciplineDetails.length === 0) {
+        throw new Error('Nenhuma disciplina válida foi encontrada. Verifique as disciplinas selecionadas no Módulo 8.');
+      }
+
+      if (disciplineDetails.length !== selectedDisciplineIds.length) {
+        console.error('[PEI] IDs selecionados:', selectedDisciplineIds);
+        console.error('[PEI] Disciplinas encontradas:', disciplineDetails.map(d => d.id));
+        throw new Error(`Algumas disciplinas selecionadas não existem no sistema. Encontradas: ${disciplineDetails.length} de ${selectedDisciplineIds.length}`);
+      }
+
+      console.log('[PEIModules] Disciplinas validadas:', disciplineDetails);
 
       // 2. Buscar dados do usuário logado
       const { data: { user } } = await supabase.auth.getUser();

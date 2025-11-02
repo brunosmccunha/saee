@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
-import { useForm } from 'react-hook-form';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormDescription } from '@/components/ui/form';
+import { useForm, FormProvider } from 'react-hook-form';
+import { FormControl, FormField, FormItem, FormLabel, FormDescription } from '@/components/ui/form';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -29,6 +29,14 @@ export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave, peiId })
     }
   });
 
+  // Re-hidratar form quando data mudar
+  useEffect(() => {
+    if (data) {
+      form.reset(data);
+    }
+  }, [data, form]);
+
+  // Auto-save quando form mudar
   useEffect(() => {
     const subscription = form.watch((value) => {
       onSave(value);
@@ -68,7 +76,7 @@ export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave, peiId })
   const acessibilidadeValue = form.watch('condicoes_acessibilidade') || [];
 
   return (
-    <Form {...form}>
+    <FormProvider {...form}>
       <div className="space-y-6">
         <Alert>
           <InfoIcon className="h-4 w-4" />
@@ -312,6 +320,6 @@ export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave, peiId })
           </TabsContent>
         </Tabs>
       </div>
-    </Form>
+    </FormProvider>
   );
 };
