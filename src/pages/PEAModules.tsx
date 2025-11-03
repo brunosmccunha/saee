@@ -173,7 +173,7 @@ const PEAModules: React.FC = () => {
               </Button>
               <div className="flex-1">
                 <h1 className="text-2xl font-bold">
-                  Plano Educacional Adaptado (PEA)
+                  Plano de Ensino Adaptado (PEA)
                 </h1>
                 <p className="text-sm text-muted-foreground">
                   Módulo 1: Plano de ensino adaptado

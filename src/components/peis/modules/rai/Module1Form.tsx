@@ -22,13 +22,23 @@ const satisfactionOptions = [
 
 export function Module1Form({ data, onSave }: Module1FormProps) {
   const form = useForm({
-    defaultValues: data || {}
+    defaultValues: data || {},
+    values: data // FORÇAR re-render quando data mudar
   });
 
   useEffect(() => {
     if (data && Object.keys(data).length > 0) {
-      console.log('[Module1Form] Resetando form com:', data);
-      form.reset(data);
+      console.log('[Module1Form] Populando form com:', data);
+      
+      // FORÇAR setValue em cada campo para garantir que os RadioGroups sejam atualizados
+      Object.keys(data).forEach((key) => {
+        if (data[key] !== undefined && data[key] !== null) {
+          form.setValue(key, data[key], { 
+            shouldValidate: false,
+            shouldDirty: false
+          });
+        }
+      });
     }
   }, [data, form]);
 

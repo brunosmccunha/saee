@@ -23,9 +23,9 @@ export const useModuleContributors = (moduleType: 'pea' | 'rai', moduleId: strin
       try {
         setLoading(true);
         
-        // Buscar histórico com timeout reduzido e limit agressivo
+        // Buscar histórico com timeout aumentado
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 3000); // 3s timeout
+        const timeoutId = setTimeout(() => controller.abort(), 10000); // 10s timeout
         
         const { data: historyData, error: historyError } = await supabase
           .from('module_edit_history')

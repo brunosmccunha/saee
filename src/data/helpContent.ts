@@ -100,7 +100,7 @@ export const helpTopics: HelpTopic[] = [
     id: 'pea-create',
     title: 'Como Criar um PEA',
     category: 'paee-pei',
-    description: 'Como criar um Plano Educacional Adaptado para uma disciplina específica.',
+    description: 'Como criar um Plano de Ensino Adaptado para uma disciplina específica.',
     steps: [
       'Acesse o PEI do estudante',
       'Na seção de disciplinas, clique em "Adicionar PEA"',
@@ -119,7 +119,7 @@ export const helpTopics: HelpTopic[] = [
       'Use comentários para dúvidas, sugestões ou esclarecimentos com o coordenador'
     ],
     relatedTopics: ['pei-create', 'rai-create', 'teacher-management', 'pea-rai-comments'],
-    keywords: ['pea', 'plano educacional adaptado', 'disciplina', 'professor', 'adaptações', 'comentários']
+    keywords: ['pea', 'plano de ensino adaptado', 'disciplina', 'professor', 'adaptações', 'comentários']
   },
 
   {
