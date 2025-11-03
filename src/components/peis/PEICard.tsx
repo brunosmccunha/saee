@@ -33,13 +33,15 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
     switch (status) {
       case "Ativo":
       case "Finalizado":
-        return "bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/20";
+      case "Concluído":
+      case "concluído":
+        return "bg-green-50 text-green-700 border-green-200 hover:bg-green-50 hover:text-green-700";
       case "Em elaboração":
-        return "bg-yellow-500/10 text-yellow-700 dark:text-yellow-400 border-yellow-500/20";
+        return "bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-50 hover:text-gray-700";
       case "Em revisão":
-        return "bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20";
+        return "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-50 hover:text-blue-700";
       default:
-        return "bg-gray-500/10 text-gray-700 dark:text-gray-400 border-gray-500/20";
+        return "bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-50 hover:text-gray-700";
     }
   };
 
@@ -168,9 +170,9 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
                                 );
                               } else if (rai && rai.status === 'Finalizado') {
                                 return (
-                                  <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200 text-xs">
-                                    RAI Concluído
-                                  </Badge>
+                                   <Badge className="bg-green-50 text-green-700 border-green-200 hover:bg-green-50 hover:text-green-700 text-xs">
+                                     RAI Concluído
+                                   </Badge>
                                 );
                               } else if (!rai) {
                                 return (

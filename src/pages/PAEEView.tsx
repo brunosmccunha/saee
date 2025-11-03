@@ -108,10 +108,9 @@ const PAEEView: React.FC = () => {
                   <div>
                     <p className="text-sm font-medium">Status</p>
                       <Badge 
-                        variant="outline" 
                         className={paee.status === 'concluído' 
-                          ? 'bg-green-50 text-green-700 border-green-200' 
-                          : 'bg-gray-50 text-gray-700 border-gray-200'}
+                          ? 'bg-green-50 text-green-700 border-green-200 hover:bg-green-50 hover:text-green-700' 
+                          : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-50 hover:text-gray-700'}
                       >
                         {paee.status}
                       </Badge>
@@ -159,10 +158,9 @@ const PAEEView: React.FC = () => {
                         </p>
                       </div>
                       <Badge 
-                        variant="outline" 
                         className={pei.status === 'concluído' 
-                          ? 'bg-green-50 text-green-700 border-green-200' 
-                          : 'bg-gray-50 text-gray-700 border-gray-200'}
+                          ? 'bg-green-50 text-green-700 border-green-200 hover:bg-green-50 hover:text-green-700' 
+                          : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-50 hover:text-gray-700'}
                       >
                         {pei.status}
                       </Badge>
@@ -215,10 +213,9 @@ const PAEEView: React.FC = () => {
                         </p>
                       </div>
                       <Badge 
-                        variant="outline" 
                         className={pea.status?.toLowerCase() === 'concluído' 
-                          ? 'bg-green-50 text-green-700 border-green-200' 
-                          : 'bg-gray-50 text-gray-700 border-gray-200'}
+                          ? 'bg-green-50 text-green-700 border-green-200 hover:bg-green-50 hover:text-green-700' 
+                          : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-50 hover:text-gray-700'}
                       >
                         {pea.status}
                       </Badge>
@@ -268,10 +265,9 @@ const PAEEView: React.FC = () => {
                         </p>
                       </div>
                       <Badge 
-                        variant="outline" 
                         className={rai.status === 'concluído' 
-                          ? 'bg-green-50 text-green-700 border-green-200' 
-                          : 'bg-gray-50 text-gray-700 border-gray-200'}
+                          ? 'bg-green-50 text-green-700 border-green-200 hover:bg-green-50 hover:text-green-700' 
+                          : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-50 hover:text-gray-700'}
                       >
                         {rai.status}
                       </Badge>

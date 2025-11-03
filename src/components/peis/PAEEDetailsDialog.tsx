@@ -246,11 +246,11 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
       case "Ativo":
       case "concluído":
       case "Concluído":
-        return "bg-green-50 text-green-700 border-green-200 border";
+        return "bg-green-50 text-green-700 border-green-200 border hover:bg-green-50 hover:text-green-700";
       case "Em elaboração":
-        return "bg-gray-50 text-gray-700 border-gray-200 border";
+        return "bg-gray-50 text-gray-700 border-gray-200 border hover:bg-gray-50 hover:text-gray-700";
       default:
-        return "bg-gray-50 text-gray-700 border-gray-200 border";
+        return "bg-gray-50 text-gray-700 border-gray-200 border hover:bg-gray-50 hover:text-gray-700";
     }
   };
 
