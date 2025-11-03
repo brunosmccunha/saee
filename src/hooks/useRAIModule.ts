@@ -20,6 +20,7 @@ export const useRAIModule = (raiId: string) => {
         .select('id, rai_id, module_number, module_data, completed, last_updated_by, created_at, updated_at')
         .eq('rai_id', raiId)
         .eq('module_number', 1)
+        .abortSignal(AbortSignal.timeout(30000))
         .maybeSingle();
 
       if (moduleError && moduleError.code !== 'PGRST116') throw moduleError;
@@ -29,6 +30,7 @@ export const useRAIModule = (raiId: string) => {
         .from('rais')
         .select('id, status, prazo_conclusao, created_at, pea_id')
         .eq('id', raiId)
+        .abortSignal(AbortSignal.timeout(30000))
         .maybeSingle();
 
       if (raiError && raiError.code !== 'PGRST116') throw raiError;
