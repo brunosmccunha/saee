@@ -23,16 +23,28 @@ export const useModuleContributors = (moduleType: 'pea' | 'rai', moduleId: strin
       try {
         setLoading(true);
         
-        // Buscar histórico de edições (limite de 100 registros para evitar timeout)
+        // Buscar histórico com timeout reduzido e limit agressivo
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 3000); // 3s timeout
+        
         const { data: historyData, error: historyError } = await supabase
           .from('module_edit_history')
           .select('editor_id, edited_at')
           .eq('module_type', moduleType)
           .eq('module_id', moduleId)
           .order('edited_at', { ascending: false })
-          .limit(100);
+          .limit(10) // Reduzido de 100 para 10
+          .abortSignal(controller.signal);
 
-        if (historyError) throw historyError;
+        clearTimeout(timeoutId);
+
+        if (historyError) {
+          // Se der timeout ou erro, falha silenciosa
+          console.warn('Histórico de colaboradores indisponível');
+          setContributors([]);
+          setLoading(false);
+          return;
+        }
 
         // Agrupar por editor
         const editorMap = new Map<string, { last_edit: string; count: number }>();
@@ -76,9 +88,14 @@ export const useModuleContributors = (moduleType: 'pea' | 'rai', moduleId: strin
         );
 
         setContributors(contributorsData);
-      } catch (error) {
-        console.warn('Erro ao buscar colaboradores (falha silenciosa):', error);
-        setContributors([]); // Falha silenciosa - não bloqueia UI
+      } catch (error: any) {
+        // Timeout ou erro - falha silenciosa
+        if (error.name === 'AbortError') {
+          console.warn('Busca de colaboradores cancelada por timeout');
+        } else {
+          console.warn('Erro ao buscar colaboradores:', error);
+        }
+        setContributors([]);
       } finally {
         setLoading(false);
       }
