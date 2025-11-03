@@ -308,7 +308,7 @@ const PAEEModules: React.FC = () => {
       {/* Header sticky */}
       <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b">
         <div className="px-4">
-          <div className="max-w-5xl mx-auto">
+          <div className="max-w-7xl mx-auto">
             <div className="flex items-center gap-4 py-4">
               <Button
                 variant="ghost"
@@ -318,10 +318,10 @@ const PAEEModules: React.FC = () => {
                 <ArrowLeft className="h-4 w-4" />
               </Button>
               <div className="flex-1">
-                <h1 className="text-2xl font-bold">
+                <h1 className="text-3xl font-bold">
                   Módulo {currentModule}: {getModuleTitle(currentModule)}
                 </h1>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-base text-muted-foreground">
                   PAEE · {saving ? 'Salvando...' : 'Salvo automaticamente'}
                 </p>
               </div>
@@ -335,7 +335,7 @@ const PAEEModules: React.FC = () => {
 
       {/* Conteúdo com padding consistente */}
       <div className="px-4 pt-6 pb-6">
-        <div className="max-w-5xl mx-auto space-y-6">
+        <div className="max-w-7xl mx-auto space-y-6">
           <Card>
             <CardContent className="p-6">
               {renderModuleContent()}
