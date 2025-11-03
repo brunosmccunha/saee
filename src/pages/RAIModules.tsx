@@ -9,7 +9,6 @@ import { Module1Form } from '@/components/peis/modules/rai/Module1Form';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { StudentInfoHeader } from '@/components/peis/modules/StudentInfoHeader';
-import { ModuleContributors } from '@/components/peis/modules/ModuleContributors';
 
 const RAIModules: React.FC = () => {
   const { rai_id } = useParams<{ rai_id: string }>();
@@ -111,8 +110,14 @@ const RAIModules: React.FC = () => {
   if (loading) {
     return (
       <MainLayout>
-        <div className="flex items-center justify-center h-64">
-          <Loader2 className="h-8 w-8 animate-spin" />
+        <div className="flex flex-col items-center justify-center h-64 space-y-4">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <div className="text-center">
+            <p className="text-sm font-medium">Carregando módulo RAI...</p>
+            <p className="text-xs text-muted-foreground">
+              Buscando dados do estudante e disciplina
+            </p>
+          </div>
         </div>
       </MainLayout>
     );
@@ -145,8 +150,6 @@ const RAIModules: React.FC = () => {
 
       <div className="px-4 pt-6 pb-6">
         <div className="max-w-7xl mx-auto space-y-6">
-          <ModuleContributors moduleType="rai" moduleId={module?.id} />
-
           <Card>
             <CardContent className="p-6">
               <Module1Form data={formData} onSave={handleFormChange} />

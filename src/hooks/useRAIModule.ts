@@ -43,38 +43,48 @@ export const useRAIModule = (raiId: string) => {
         return;
       }
 
-      // Query 3: Buscar PEI Discipline + Disciplina
-      const { data: peiDisciplineData, error: peiDisciplineError } = await supabase
-        .from('pei_disciplines')
-        .select('id, pei_id, discipline:disciplines(id, name)')
-        .eq('id', peaData.pei_discipline_id)
-        .maybeSingle();
+      // Queries 3 e 4: Executar em paralelo
+      const [peiDisciplineResult, peiResult] = await Promise.all([
+        // Query 3: PEI Discipline + Disciplina
+        supabase
+          .from('pei_disciplines')
+          .select('id, pei_id, discipline:disciplines(id, name)')
+          .eq('id', peaData.pei_discipline_id)
+          .maybeSingle(),
+        
+        // Query 4: Buscar pei_id primeiro e depois PEI completo
+        (async () => {
+          const { data: tempPeiDisc } = await supabase
+            .from('pei_disciplines')
+            .select('pei_id')
+            .eq('id', peaData.pei_discipline_id)
+            .maybeSingle();
+          
+          if (!tempPeiDisc?.pei_id) return { data: null, error: null };
+          
+          return supabase
+            .from('peis')
+            .select(`
+              id,
+              school_year,
+              school_semester,
+              turno,
+              course:courses(id, name),
+              course_period:course_periods(period_number, period_type),
+              paee:paees!inner(
+                id,
+                student:users!paees_student_id_fkey(id, name, identifier)
+              )
+            `)
+            .eq('id', tempPeiDisc.pei_id)
+            .maybeSingle();
+        })()
+      ]);
+
+      const { data: peiDisciplineData, error: peiDisciplineError } = peiDisciplineResult;
+      const { data: peiData, error: peiError } = peiResult;
 
       if (peiDisciplineError && peiDisciplineError.code !== 'PGRST116') throw peiDisciplineError;
-      
-      if (!peiDisciplineData) {
-        setModule(null);
-        return;
-      }
-
-      // Query 4: Buscar PEI completo
-      const { data: peiData, error: peiError } = await supabase
-        .from('peis')
-        .select(`
-          id,
-          school_year,
-          school_semester,
-          turno,
-          course:courses(id, name),
-          course_period:course_periods(period_number, period_type),
-          paee:paees!inner(
-            id,
-            student:users!paees_student_id_fkey(id, name, identifier)
-          )
-        `)
-        .eq('id', peiDisciplineData.pei_id)
-        .maybeSingle();
-
       if (peiError && peiError.code !== 'PGRST116') throw peiError;
 
       // Combinar manualmente os dados
