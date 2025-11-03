@@ -10,7 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 
 interface CommentsSectionProps {
-  type: 'pea' | 'rai';
+  type: 'paee' | 'pei' | 'pea' | 'rai';
   id: string;
 }
 
@@ -72,7 +72,11 @@ export function CommentsSection({ type, id }: CommentsSectionProps) {
           Comentários entre Docentes
         </CardTitle>
         <CardDescription>
-          Compartilhe observações e sugestões com outros docentes sobre este {type === 'pea' ? 'PEA' : 'RAI'}
+          Compartilhe observações e sugestões com outros docentes sobre este {
+            type === 'pea' ? 'PEA' : 
+            type === 'rai' ? 'RAI' : 
+            type === 'pei' ? 'PEI' : 'PAEE'
+          }
         </CardDescription>
       </CardHeader>
       

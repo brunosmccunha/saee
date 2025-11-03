@@ -6,7 +6,7 @@ import { ModuleProgress } from '@/components/peis/modules/ModuleProgress';
 import { useRAIModule } from '@/hooks/useRAIModule';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Loader2, Pencil } from 'lucide-react';
+import { ArrowLeft, Loader2, Pencil, Eye } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Module1Form } from '@/components/peis/modules/rai/Module1Form';
 import { supabase } from '@/integrations/supabase/client';
@@ -143,10 +143,18 @@ const RAIView: React.FC = () => {
                 Módulo 1: Relatório de avaliação · Modo somente leitura
               </p>
             </div>
-            <Button onClick={() => navigate(`/rai-modules/${rai_id}`)}>
-              <Pencil className="h-4 w-4 mr-2" />
-              Editar RAI
-            </Button>
+            <div className="flex gap-2">
+              {paeeId && (
+                <Button variant="outline" onClick={() => navigate(`/paee-view/${paeeId}`)}>
+                  <Eye className="h-4 w-4 mr-2" />
+                  Ver Estudante Completo
+                </Button>
+              )}
+              <Button onClick={() => navigate(`/rai-modules/${rai_id}`)}>
+                <Pencil className="h-4 w-4 mr-2" />
+                Editar RAI
+              </Button>
+            </div>
           </div>
 
           {studentInfo && <StudentInfoHeader {...studentInfo} />}

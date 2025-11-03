@@ -4,8 +4,8 @@ import { useToast } from '@/hooks/use-toast';
 
 interface Comment {
   id: string;
-  pea_id: string | null;
-  rai_id: string | null;
+  document_type: 'paee' | 'pei' | 'pea' | 'rai';
+  document_id: string;
   user_id: string;
   comment: string;
   created_at: string;
@@ -18,7 +18,7 @@ interface Comment {
   };
 }
 
-export const useComments = (type: 'pea' | 'rai', id: string) => {
+export const useComments = (type: 'paee' | 'pei' | 'pea' | 'rai', id: string) => {
   const [comments, setComments] = useState<Comment[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
@@ -29,12 +29,13 @@ export const useComments = (type: 'pea' | 'rai', id: string) => {
     try {
       setLoading(true);
       const { data, error } = await supabase
-        .from('pea_rai_comments')
+        .from('document_comments')
         .select(`
           *,
           user:users(id, name, identifier, email)
         `)
-        .eq(type === 'pea' ? 'pea_id' : 'rai_id', id)
+        .eq('document_type', type)
+        .eq('document_id', id)
         .order('created_at', { ascending: false });
       
       if (error) throw error;
@@ -62,13 +63,14 @@ export const useComments = (type: 'pea' | 'rai', id: string) => {
         .single();
 
       const payload = {
-        [type === 'pea' ? 'pea_id' : 'rai_id']: id,
+        document_type: type,
+        document_id: id,
         user_id: userRecord?.id,
         comment: comment.trim()
       };
 
       const { error } = await supabase
-        .from('pea_rai_comments')
+        .from('document_comments')
         .insert(payload);
 
       if (error) throw error;
@@ -92,7 +94,7 @@ export const useComments = (type: 'pea' | 'rai', id: string) => {
   const deleteComment = useCallback(async (commentId: string) => {
     try {
       const { error } = await supabase
-        .from('pea_rai_comments')
+        .from('document_comments')
         .delete()
         .eq('id', commentId);
 

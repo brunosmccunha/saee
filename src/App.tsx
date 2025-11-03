@@ -33,6 +33,8 @@ import RequiresPasswordChangeRoute from "./components/auth/RequiresPasswordChang
 import PEIConsolidatedView from "./pages/PEIConsolidatedView";
 import PEAConsolidatedView from "./pages/PEAConsolidatedView";
 import RAIConsolidatedView from "./pages/RAIConsolidatedView";
+import PAEEView from "./pages/PAEEView";
+import PEICompleteView from "./pages/PEICompleteView";
 
 const App = () => (
   <TooltipProvider>
@@ -61,8 +63,9 @@ const App = () => (
       <Route path="/paee-authorization/:paee_id" element={<ProtectedRoute><PAEEAuthorization /></ProtectedRoute>} />
       <Route path="/paees/:paee_id/peis" element={<ProtectedRoute><PAEEPEIs /></ProtectedRoute>} />
       <Route path="/paee-peis/:paee_id" element={<ProtectedRoute><PAEEPEIs /></ProtectedRoute>} />
+      <Route path="/paee-view/:paee_id" element={<ProtectedRoute><PAEEView /></ProtectedRoute>} />
       <Route path="/pei-modules/:pei_id" element={<ProtectedRoute><PEIModulesPage /></ProtectedRoute>} />
-      <Route path="/pei-view/:pei_id" element={<ProtectedRoute><PEIView /></ProtectedRoute>} />
+      <Route path="/pei-view/:pei_id" element={<ProtectedRoute><PEICompleteView /></ProtectedRoute>} />
       <Route path="/pea-modules/:pea_id" element={<ProtectedRoute><PEAModules /></ProtectedRoute>} />
       <Route path="/pea-view/:pea_id" element={<ProtectedRoute><PEAView /></ProtectedRoute>} />
       <Route path="/rai-modules/:rai_id" element={<ProtectedRoute><RAIModules /></ProtectedRoute>} />

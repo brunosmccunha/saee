@@ -14,6 +14,7 @@ import AppLogo from '../AppLogo';
 import { useAuth } from '@/context/AuthContext';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useUsers } from '@/hooks/useUsers';
+import { NotificationBell } from './NotificationBell';
 
 
 interface HeaderProps {
@@ -71,6 +72,7 @@ const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
         </div>
         
         <div className="flex items-center gap-2 sm:gap-3">
+          <NotificationBell />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" className="flex items-center gap-2 h-8 sm:h-10 px-2 sm:px-4 text-xs sm:text-sm">

@@ -138,25 +138,34 @@ const PAEEPEIs: React.FC = () => {
     <MainLayout>
       <div className="space-y-6">
         <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => navigate('/peis')}
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-            <div>
-              <h1 className="text-2xl font-bold">PEIs do Estudante</h1>
-              <p className="text-muted-foreground">
-                {paeeData?.student?.name} 
-                {paeeData?.student?.identifier ? 
-                  ` (${paeeData.student.identifier})` : 
-                  ' (Matrícula não cadastrada)'
-                }
-                {peis.length > 0 && ` - ${peis.length} PEI${peis.length > 1 ? 's' : ''} cadastrado${peis.length > 1 ? 's' : ''}`}
-              </p>
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => navigate('/peis')}
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </Button>
+              <div>
+                <h1 className="text-2xl font-bold">PEIs do Estudante</h1>
+                <p className="text-muted-foreground">
+                  {paeeData?.student?.name} 
+                  {paeeData?.student?.identifier ? 
+                    ` (${paeeData.student.identifier})` : 
+                    ' (Matrícula não cadastrada)'
+                  }
+                  {peis.length > 0 && ` - ${peis.length} PEI${peis.length > 1 ? 's' : ''} cadastrado${peis.length > 1 ? 's' : ''}`}
+                </p>
+              </div>
             </div>
+
+            {paee_id && (
+              <Button variant="outline" onClick={() => navigate(`/paee-view/${paee_id}`)}>
+                <Eye className="mr-2 h-4 w-4" />
+                Visualização Completa
+              </Button>
+            )}
           </div>
 
           {/* Botão de re-solicitação se autorização foi negada */}
