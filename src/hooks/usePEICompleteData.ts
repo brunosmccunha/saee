@@ -29,90 +29,151 @@ export const usePEICompleteData = (peiId: string | undefined) => {
       if (!peiId) return;
 
       try {
-        // CARREGAR TUDO EM PARALELO para melhor performance
-        const [peiResult, disciplinesResult] = await Promise.all([
-          // 1. Buscar PEI com relacionamentos
+        // ============================================
+        // FASE 2: OTIMIZAÇÃO - Queries sem JOINs aninhados
+        // ============================================
+        
+        // 1. BUSCAR PEI BÁSICO (sem nested JOINs)
+        const { data: peiBasic, error: peiError } = await supabase
+          .from('peis')
+          .select('id, paee_id, course_id, course_period_id, coordinator_id, status, school_year, school_semester, turno, created_at')
+          .eq('id', peiId)
+          .single();
+
+        if (peiError) throw peiError;
+        if (!peiBasic) throw new Error('PEI não encontrado');
+
+        // 2. BUSCAR DADOS RELACIONADOS EM PARALELO
+        const [
+          paeeResult,
+          courseResult,
+          periodResult,
+          coordinatorResult,
+          disciplinesResult
+        ] = await Promise.all([
+          // PAEE
           supabase
-            .from('peis')
-            .select(`
-              *,
-              course:courses(id, name),
-              course_period:course_periods(id, period_number, period_type),
-              coordinator:users!peis_coordinator_id_fkey(id, name, email),
-              paee:paees(
-                *,
-                student:users!paees_student_id_fkey(id, name, identifier, email, birth_date)
-              )
-            `)
-            .eq('id', peiId)
+            .from('paees')
+            .select('id, student_id, group_id, status, authorization_status, created_at')
+            .eq('id', peiBasic.paee_id)
             .single(),
           
-          // 2. Buscar disciplinas do PEI em paralelo
+          // Course
+          supabase
+            .from('courses')
+            .select('id, name')
+            .eq('id', peiBasic.course_id)
+            .single(),
+          
+          // Period (se existir)
+          peiBasic.course_period_id
+            ? supabase
+                .from('course_periods')
+                .select('id, period_number, period_type')
+                .eq('id', peiBasic.course_period_id)
+                .single()
+            : Promise.resolve({ data: null }),
+          
+          // Coordinator (se existir)
+          peiBasic.coordinator_id
+            ? supabase
+                .from('users')
+                .select('id, name, email')
+                .eq('id', peiBasic.coordinator_id)
+                .single()
+            : Promise.resolve({ data: null }),
+          
+          // Disciplines
           supabase
             .from('pei_disciplines')
-            .select(`
-              *,
-              discipline:disciplines(id, name)
-            `)
+            .select('id, pei_id, discipline_id, needs_adaptation, justification')
             .eq('pei_id', peiId)
         ]);
 
-        if (peiResult.error) throw peiResult.error;
-        if (disciplinesResult.error) throw disciplinesResult.error;
+        // 3. BUSCAR STUDENT
+        const { data: student } = paeeResult.data?.student_id
+          ? await supabase
+              .from('users')
+              .select('id, name, identifier, email, birth_date')
+              .eq('id', paeeResult.data.student_id)
+              .single()
+          : { data: null };
 
-        const disciplineIds = (disciplinesResult.data || []).map(d => d.id);
+        // 4. ENRIQUECER DISCIPLINES COM NOMES
+        const disciplineIds = (disciplinesResult.data || []).map(d => d.discipline_id);
+        const { data: disciplineNames } = disciplineIds.length > 0
+          ? await supabase
+              .from('disciplines')
+              .select('id, name')
+              .in('id', disciplineIds)
+          : { data: [] };
 
-        // 3. Se houver disciplinas, buscar PEAs e RAIs em paralelo
+        const enrichedDisciplines = (disciplinesResult.data || []).map(d => ({
+          ...d,
+          discipline: disciplineNames?.find(dn => dn.id === d.discipline_id)
+        }));
+
+        // 5. BUSCAR PEAs (se houver disciplinas)
         let peasData: any[] = [];
         let raisData: any[] = [];
 
-        if (disciplineIds.length > 0) {
-          const [peasResult, raisPromise] = await Promise.all([
-            // Buscar PEAs das disciplinas
-            supabase
-              .from('peas')
-              .select(`
-                *,
-                teacher:users!peas_teacher_id_fkey(id, name, email),
-                pei_discipline:pei_disciplines(
-                  id,
-                  discipline:disciplines(id, name)
-                )
-              `)
-              .in('pei_discipline_id', disciplineIds),
-            
-            // Preparar promise para RAIs (será resolvida após termos os IDs dos PEAs)
-            Promise.resolve()
-          ]);
+        if (enrichedDisciplines.length > 0) {
+          const peiDisciplineIds = enrichedDisciplines.map(d => d.id);
+          
+          // PEAs básicos
+          const { data: peasBasic } = await supabase
+            .from('peas')
+            .select('id, pei_discipline_id, teacher_id, status, created_at')
+            .in('pei_discipline_id', peiDisciplineIds);
 
-          peasData = peasResult.data || [];
+          if (peasBasic && peasBasic.length > 0) {
+            // Buscar teachers
+            const teacherIds = [...new Set(peasBasic.map(p => p.teacher_id))];
+            const { data: teachers } = await supabase
+              .from('users')
+              .select('id, name, email')
+              .in('id', teacherIds);
 
-          // 4. Buscar RAIs dos PEAs
-          const peaIds = peasData.map(p => p.id);
-          if (peaIds.length > 0) {
-            const { data: raisResult } = await supabase
-              .from('rais')
-              .select(`
-                *,
-                pea:peas(
-                  id,
-                  teacher:users!peas_teacher_id_fkey(name),
-                  pei_discipline:pei_disciplines(
-                    discipline:disciplines(name)
-                  )
-                )
-              `)
-              .in('pea_id', peaIds);
-            
-            raisData = raisResult || [];
+            // Enriquecer PEAs
+            peasData = peasBasic.map(pea => ({
+              ...pea,
+              teacher: teachers?.find(t => t.id === pea.teacher_id),
+              pei_discipline: enrichedDisciplines.find(d => d.id === pea.pei_discipline_id)
+            }));
+
+            // Buscar RAIs
+            const peaIds = peasData.map(p => p.id);
+            if (peaIds.length > 0) {
+              const { data: raisBasic } = await supabase
+                .from('rais')
+                .select('id, pea_id, status, created_at')
+                .in('pea_id', peaIds);
+
+              raisData = (raisBasic || []).map(rai => ({
+                ...rai,
+                pea: peasData.find(p => p.id === rai.pea_id)
+              }));
+            }
           }
         }
 
+        // 6. MONTAR OBJETO FINAL
+        const enrichedPei = {
+          ...peiBasic,
+          course: courseResult.data,
+          course_period: periodResult.data,
+          coordinator: coordinatorResult.data,
+          paee: {
+            ...paeeResult.data,
+            student
+          }
+        };
+
         setData({
-          pei: peiResult.data,
-          paee: peiResult.data.paee,
-          student: peiResult.data.paee?.student,
-          disciplines: disciplinesResult.data || [],
+          pei: enrichedPei,
+          paee: enrichedPei.paee,
+          student,
+          disciplines: enrichedDisciplines,
           peas: peasData,
           rais: raisData,
           loading: false

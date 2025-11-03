@@ -1482,6 +1482,10 @@ export type Database = {
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
       unaccent: { Args: { "": string }; Returns: string }
+      user_can_access_pei: {
+        Args: { _pei_id: string; _user_email: string }
+        Returns: boolean
+      }
       user_has_dependencies: { Args: { user_uuid: string }; Returns: Json }
       user_has_profile_in_group: {
         Args: { _group_id: string; _profile_name: string; _user_email: string }
