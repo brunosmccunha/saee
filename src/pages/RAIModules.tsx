@@ -136,7 +136,7 @@ const RAIModules: React.FC = () => {
                 </p>
               </div>
             </div>
-            <div className="pb-3">
+            <div className="pb-4">
               {studentInfo && <StudentInfoHeader {...studentInfo} />}
             </div>
           </div>
