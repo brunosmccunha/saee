@@ -131,7 +131,7 @@ export default function PEIConsolidatedView() {
           status={peiInfo.status}
           period={peiInfo.school_semester}
           turno={peiInfo.turno}
-          onEdit={() => navigate(`/pei-view/${pei_id}`)}
+          onEdit={() => navigate(`/pei-modules/${pei_id}`)}
           onBack={handleBack}
         />
 

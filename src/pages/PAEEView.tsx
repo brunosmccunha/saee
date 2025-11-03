@@ -163,9 +163,9 @@ const PAEEView: React.FC = () => {
                       <span className="font-medium">Coordenador:</span> {pei.coordinator?.name || 'Não atribuído'}
                     </p>
                     <div className="flex gap-2">
-                      <Button variant="outline" size="sm" onClick={() => navigate(`/pei-view/${pei.id}`)}>
+                      <Button variant="outline" size="sm" onClick={() => navigate(`/pei-consolidated/${pei.id}`)}>
                         <Eye className="mr-2 h-4 w-4" />
-                        Visualizar Completo
+                        Ver PEI Consolidado
                       </Button>
                       <Button size="sm" onClick={() => navigate(`/pei-modules/${pei.id}`)}>
                         <Pencil className="mr-2 h-4 w-4" />
