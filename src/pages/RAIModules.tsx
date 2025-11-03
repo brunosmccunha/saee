@@ -144,7 +144,7 @@ const RAIModules: React.FC = () => {
       </div>
 
       <div className="px-4 pt-6 pb-6">
-        <div className="max-w-5xl mx-auto space-y-6">
+        <div className="max-w-7xl mx-auto space-y-6">
           <ModuleContributors moduleType="rai" moduleId={module?.id} />
 
           <Card>
