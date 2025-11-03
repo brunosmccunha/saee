@@ -45,14 +45,13 @@ export const usePEAModule = (peaId: string) => {
       let enrichedModuleData = { ...moduleData };
 
       if (completed && userRecord) {
-        // Buscar o role do usuário (titular ou substituto) na disciplina
         const { data: peaData } = await supabase
           .from('peas')
-          .select('id, pei_discipline_id')
+          .select('pei_discipline_id')
           .eq('id', peaId)
           .single();
 
-        const { data: disciplineData } = await supabase
+        const { data: peiDisciplineData } = await supabase
           .from('pei_disciplines')
           .select('discipline_id')
           .eq('id', peaData?.pei_discipline_id)
@@ -62,7 +61,7 @@ export const usePEAModule = (peaId: string) => {
           .from('user_disciplines')
           .select('role')
           .eq('user_id', userRecord?.id)
-          .eq('discipline_id', disciplineData?.discipline_id)
+          .eq('discipline_id', peiDisciplineData?.discipline_id)
           .maybeSingle();
 
         const existingSignatures = enrichedModuleData.assinaturas || [];
@@ -103,22 +102,13 @@ export const usePEAModule = (peaId: string) => {
 
       if (error) throw error;
 
-      // Atualizar também a tabela peas com periodicidade_avaliacao
-      // Isso permite que o trigger validar_prazo_pea funcione corretamente
       if (moduleData.periodicidade_avaliacao) {
-        const { error: peaUpdateError } = await supabase
+        await supabase
           .from('peas')
-          .update({
-            periodicidade_avaliacao: moduleData.periodicidade_avaliacao
-          })
+          .update({ periodicidade_avaliacao: moduleData.periodicidade_avaliacao })
           .eq('id', peaId);
-
-        if (peaUpdateError) {
-          console.warn('Erro ao atualizar periodicidade na tabela peas:', peaUpdateError);
-        }
       }
 
-      // Registrar no histórico de edições
       const { error: historyError } = await supabase
         .from('module_edit_history')
         .insert({

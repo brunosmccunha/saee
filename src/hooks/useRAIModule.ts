@@ -45,7 +45,6 @@ export const useRAIModule = (raiId: string) => {
       let enrichedModuleData = { ...moduleData };
 
       if (completed && userRecord) {
-        // Buscar o role do usuário através da cadeia RAI -> PEA -> discipline
         const { data: raiData } = await supabase
           .from('rais')
           .select('pea_id')
@@ -109,7 +108,6 @@ export const useRAIModule = (raiId: string) => {
 
       if (error) throw error;
 
-      // Registrar no histórico de edições
       const { error: historyError } = await supabase
         .from('module_edit_history')
         .insert({

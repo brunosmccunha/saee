@@ -1,42 +1,32 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import MainLayout from '@/components/layout/MainLayout';
-import { ModuleSidebar } from '@/components/peis/modules/ModuleSidebar';
 import { usePEAModule } from '@/hooks/usePEAModule';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Loader2, Save } from 'lucide-react';
-import { useIsMobile } from '@/hooks/use-mobile';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-import { Menu } from 'lucide-react';
 import { Module1Form } from '@/components/peis/modules/pea/Module1Form';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { StudentInfoHeader } from '@/components/peis/modules/StudentInfoHeader';
-import { StickyModuleHeader } from '@/components/peis/modules/StickyModuleHeader';
 import { ModuleContributors } from '@/components/peis/modules/ModuleContributors';
-
-import { cn } from '@/lib/utils';
 
 const PEAModules: React.FC = () => {
   const { pea_id } = useParams<{ pea_id: string }>();
   const navigate = useNavigate();
   const { module, loading, saveModule } = usePEAModule(pea_id!);
-  const isMobile = useIsMobile();
   const { toast } = useToast();
-  
   const [formData, setFormData] = useState(module?.module_data || {});
   const [peiId, setPeiId] = useState<string | null>(null);
   const [paeeId, setPaeeId] = useState<string | null>(null);
   const [studentInfo, setStudentInfo] = useState<any>(null);
   const [peiNeedsReview, setPeiNeedsReview] = useState(false);
-  const moduleHeaderRef = React.useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const fetchPEIInfo = async () => {
       if (!pea_id) return;
 
-      // ✅ UMA ÚNICA CONSULTA otimizada
+      // ✅ UMA ÚNICA CONSULTA via RPC
       const { data, error } = await supabase
         .rpc('get_pea_editing_data', { p_pea_id: pea_id })
         .maybeSingle();
@@ -91,7 +81,7 @@ const PEAModules: React.FC = () => {
       }
 
       if (completed && pea_id) {
-        // Verificar se já existe RAI para este PEA
+        // Verificar se já existe RAI
         const { data: existingRai } = await supabase
           .from('rais')
           .select('id')
@@ -99,30 +89,31 @@ const PEAModules: React.FC = () => {
           .maybeSingle();
         
         if (!existingRai) {
-          // Buscar dados do PEA para herdar periodicidade
+          // Buscar periodicidade do PEA
           const { data: peaData } = await supabase
             .from('peas')
             .select('periodicidade_avaliacao, prazo_conclusao, dias_aviso_antecipado')
             .eq('id', pea_id)
-            .single();
+            .maybeSingle();
 
-          // Criar RAI automaticamente
+          // Buscar usuário atual
           const { data: userData } = await supabase.auth.getUser();
           const { data: userRecord } = await supabase
             .from('users')
             .select('id')
             .eq('email', userData.user?.email)
-            .single();
+            .maybeSingle();
 
+          // Criar RAI
           const { error: raiError } = await supabase
             .from('rais')
             .insert({
               pea_id: pea_id,
               status: 'Em elaboração',
-              created_by: userRecord?.id,
               periodicidade_avaliacao: peaData?.periodicidade_avaliacao,
               prazo_conclusao: peaData?.prazo_conclusao,
-              dias_aviso_antecipado: peaData?.dias_aviso_antecipado || 7
+              dias_aviso_antecipado: peaData?.dias_aviso_antecipado || 7,
+              created_by: userRecord?.id
             });
 
           if (!raiError) {
@@ -137,12 +128,6 @@ const PEAModules: React.FC = () => {
         if (paeeId) {
           navigate(`/paee-peis/${paeeId}`);
         } else {
-          console.error('❌ PAEE ID não encontrado');
-          toast({
-            title: "Erro de navegação",
-            description: "Não foi possível retornar aos detalhes do PAEE.",
-            variant: "destructive"
-          });
           navigate(-1);
         }
         return;
@@ -179,16 +164,11 @@ const PEAModules: React.FC = () => {
 
   return (
     <MainLayout>
-      {/* Header sticky simples */}
       <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b">
         <div className="px-4">
           <div className="max-w-5xl mx-auto">
             <div className="flex items-center gap-4 py-4">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={handleBack}
-              >
+              <Button variant="ghost" size="icon" onClick={handleBack}>
                 <ArrowLeft className="h-4 w-4" />
               </Button>
               <div className="flex-1">
@@ -207,7 +187,6 @@ const PEAModules: React.FC = () => {
         </div>
       </div>
 
-      {/* Conteúdo com padding consistente */}
       <div className="px-4 pt-6 pb-6">
         <div className="max-w-5xl mx-auto space-y-6">
           {peiNeedsReview && (
@@ -235,33 +214,22 @@ const PEAModules: React.FC = () => {
 
           <Card>
             <CardContent className="p-6">
-              <Module1Form 
-                data={formData} 
-                onSave={handleFormChange}
-              />
+              <Module1Form data={formData} onSave={handleFormChange} />
             </CardContent>
           </Card>
 
           <div className="flex justify-between">
-            <Button
-              variant="outline"
-              onClick={handleBack}
-            >
+            <Button variant="outline" onClick={handleBack}>
               <ArrowLeft className="mr-2 h-4 w-4" />
               Voltar
             </Button>
 
             <div className="flex gap-2">
-              <Button
-                variant="outline"
-                onClick={() => handleSave(false)}
-              >
+              <Button variant="outline" onClick={() => handleSave(false)}>
                 <Save className="mr-2 h-4 w-4" />
                 Salvar
               </Button>
-              <Button
-                onClick={() => handleSave(true)}
-              >
+              <Button onClick={() => handleSave(true)}>
                 Salvar e Concluir
               </Button>
             </div>
