@@ -16,11 +16,13 @@ export const useModuleContributors = (moduleType: 'pea' | 'rai', moduleId: strin
   useEffect(() => {
     const fetchContributors = async () => {
       if (!moduleId) {
-        setLoading(false);
+        setLoading(true);
+        setContributors([]);
         return;
       }
 
       try {
+        console.log('[useModuleContributors] Buscando colaboradores:', { moduleType, moduleId });
         setLoading(true);
         
         // Buscar histórico com timeout aumentado
