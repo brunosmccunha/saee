@@ -13,43 +13,60 @@ export const useRAIModule = (raiId: string) => {
     
     try {
       setLoading(true);
-      const { data, error } = await supabase
+      
+      // Query 1: Buscar módulo RAI com dados básicos
+      const { data: moduleData, error: moduleError } = await supabase
         .from('rai_modules')
-        .select(`
-          *,
-          rai:rais!inner(
-            id,
-            status,
-            prazo_conclusao,
-            created_at,
-            pea:peas!inner(
-              id,
-              teacher:users!peas_teacher_id_fkey(id, name, email),
-              pei_discipline:pei_disciplines!inner(
-                id,
-                discipline:disciplines(id, name),
-                pei:peis!inner(
-                  id,
-                  school_year,
-                  school_semester,
-                  turno,
-                  course:courses(id, name),
-                  course_period:course_periods(period_number, period_type),
-                  paee:paees!inner(
-                    id,
-                    student:users!paees_student_id_fkey(id, name, identifier)
-                  )
-                )
-              )
-            )
-          )
-        `)
+        .select('*, rai:rais!inner(id, status, prazo_conclusao, created_at, pea_id)')
         .eq('rai_id', raiId)
         .eq('module_number', 1)
         .maybeSingle();
 
-      if (error && error.code !== 'PGRST116') throw error;
-      setModule(data as any);
+      if (moduleError && moduleError.code !== 'PGRST116') throw moduleError;
+      
+      if (!moduleData) {
+        setModule(null);
+        return;
+      }
+
+      // Query 2: Buscar dados relacionados do PEA/PEI
+      const { data: peaData, error: peaError } = await supabase
+        .from('peas')
+        .select(`
+          id,
+          teacher:users!peas_teacher_id_fkey(id, name, email),
+          pei_discipline:pei_disciplines!inner(
+            id,
+            discipline:disciplines(id, name),
+            pei:peis!inner(
+              id,
+              school_year,
+              school_semester,
+              turno,
+              course:courses(id, name),
+              course_period:course_periods(period_number, period_type),
+              paee:paees!inner(
+                id,
+                student:users!paees_student_id_fkey(id, name, identifier)
+              )
+            )
+          )
+        `)
+        .eq('id', moduleData.rai.pea_id)
+        .maybeSingle();
+
+      if (peaError && peaError.code !== 'PGRST116') throw peaError;
+
+      // Combinar os dados
+      const enrichedModule = {
+        ...moduleData,
+        rai: {
+          ...moduleData.rai,
+          pea: peaData
+        }
+      };
+
+      setModule(enrichedModule as any);
     } catch (error: any) {
       toast({
         variant: "destructive",
