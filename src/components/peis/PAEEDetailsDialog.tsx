@@ -126,7 +126,32 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
         throw new Error('Dados do usuário não encontrados');
       }
 
-      // 4. Criar PEI com course_id do vínculo
+      // 4. VALIDAÇÃO DE SEGURANÇA: Verificar se o usuário coordena este curso E pertence ao grupo correto
+      const { data: courseData, error: courseError } = await supabase
+        .from('courses')
+        .select('id, coordenador_id, group_id')
+        .eq('id', bondData.course_id)
+        .single();
+
+      if (courseError || !courseData) {
+        throw new Error('Curso não encontrado');
+      }
+
+      // Buscar group_id do usuário
+      const { data: userGroupData } = await supabase.rpc('get_user_group_id', {
+        user_email: user.email
+      });
+
+      // Verificar se o usuário é coordenador deste curso E pertence ao grupo do curso
+      if (courseData.coordenador_id !== currentUserData.id) {
+        throw new Error('Você não é coordenador deste curso');
+      }
+
+      if (courseData.group_id !== userGroupData) {
+        throw new Error('Este curso não pertence ao seu grupo');
+      }
+
+      // 5. Criar PEI com course_id do vínculo
       const { data, error } = await supabase
         .from('peis')
         .insert({
