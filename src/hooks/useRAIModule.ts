@@ -29,40 +29,66 @@ export const useRAIModule = (raiId: string) => {
         return;
       }
 
-      // Query 2: Buscar dados relacionados do PEA/PEI
+      // Query 2: Buscar PEA básico (teacher + pei_discipline_id)
       const { data: peaData, error: peaError } = await supabase
         .from('peas')
-        .select(`
-          id,
-          teacher:users!peas_teacher_id_fkey(id, name, email),
-          pei_discipline:pei_disciplines!inner(
-            id,
-            discipline:disciplines(id, name),
-            pei:peis!inner(
-              id,
-              school_year,
-              school_semester,
-              turno,
-              course:courses(id, name),
-              course_period:course_periods(period_number, period_type),
-              paee:paees!inner(
-                id,
-                student:users!paees_student_id_fkey(id, name, identifier)
-              )
-            )
-          )
-        `)
+        .select('id, pei_discipline_id, teacher:users!peas_teacher_id_fkey(id, name, email)')
         .eq('id', moduleData.rai.pea_id)
         .maybeSingle();
 
       if (peaError && peaError.code !== 'PGRST116') throw peaError;
+      
+      if (!peaData) {
+        setModule(null);
+        return;
+      }
 
-      // Combinar os dados
+      // Query 3: Buscar PEI Discipline + Disciplina
+      const { data: peiDisciplineData, error: peiDisciplineError } = await supabase
+        .from('pei_disciplines')
+        .select('id, pei_id, discipline:disciplines(id, name)')
+        .eq('id', peaData.pei_discipline_id)
+        .maybeSingle();
+
+      if (peiDisciplineError && peiDisciplineError.code !== 'PGRST116') throw peiDisciplineError;
+      
+      if (!peiDisciplineData) {
+        setModule(null);
+        return;
+      }
+
+      // Query 4: Buscar PEI completo
+      const { data: peiData, error: peiError } = await supabase
+        .from('peis')
+        .select(`
+          id,
+          school_year,
+          school_semester,
+          turno,
+          course:courses(id, name),
+          course_period:course_periods(period_number, period_type),
+          paee:paees!inner(
+            id,
+            student:users!paees_student_id_fkey(id, name, identifier)
+          )
+        `)
+        .eq('id', peiDisciplineData.pei_id)
+        .maybeSingle();
+
+      if (peiError && peiError.code !== 'PGRST116') throw peiError;
+
+      // Combinar manualmente os dados
       const enrichedModule = {
         ...moduleData,
         rai: {
           ...moduleData.rai,
-          pea: peaData
+          pea: {
+            ...peaData,
+            pei_discipline: {
+              ...peiDisciplineData,
+              pei: peiData
+            }
+          }
         }
       };
 

@@ -25,6 +25,15 @@ export default function RAIConsolidatedView() {
 
   const moduleData = module?.module_data || {};
 
+  const handleBack = () => {
+    const paeeId = raiInfo?.pea?.pei_discipline?.pei?.paee?.id;
+    if (paeeId) {
+      navigate(`/paee-peis/${paeeId}`);
+    } else {
+      navigate(-1);
+    }
+  };
+
   const getLevelLabel = (level?: string) => {
     const labels: Record<string, string> = {
       'muito_satisfeito': 'Muito Satisfeito',
@@ -117,6 +126,7 @@ export default function RAIConsolidatedView() {
         period={raiInfo.pea?.pei_discipline?.pei?.school_semester}
         turno={raiInfo.pea?.pei_discipline?.pei?.turno}
         onEdit={() => navigate(`/rai-modules/${rai_id}`)}
+        onBack={handleBack}
       />
 
       <div className={`${isMobile ? 'space-y-4' : 'grid grid-cols-[250px_1fr] gap-6'}`}>
