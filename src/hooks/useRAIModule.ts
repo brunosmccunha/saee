@@ -25,7 +25,7 @@ export const useRAIModule = (raiId: string) => {
 
       if (moduleError && moduleError.code !== 'PGRST116') throw moduleError;
       
-      // Query 2: RAI básico (sem JOINs profundos) - apenas IDs
+      // Query 2: RAI básico (sem JOINs profundos) - apenas IDs - COM TIMEOUT
       const { data: raiData, error: raiError } = await supabase
         .from('rais')
         .select('id, status, prazo_conclusao, created_at, pea_id')
@@ -45,6 +45,7 @@ export const useRAIModule = (raiId: string) => {
         .from('peas')
         .select('id, pei_discipline_id, teacher_id')
         .eq('id', raiData.pea_id)
+        .abortSignal(AbortSignal.timeout(30000))
         .maybeSingle();
 
       if (peaError && peaError.code !== 'PGRST116') throw peaError;
@@ -61,6 +62,7 @@ export const useRAIModule = (raiId: string) => {
           .from('pei_disciplines')
           .select('id, pei_id, discipline_id')
           .eq('id', peaData.pei_discipline_id)
+          .abortSignal(AbortSignal.timeout(30000))
           .maybeSingle(),
         
         // Query 5: Teacher name
@@ -68,6 +70,7 @@ export const useRAIModule = (raiId: string) => {
           .from('users')
           .select('id, name, email')
           .eq('id', peaData.teacher_id)
+          .abortSignal(AbortSignal.timeout(30000))
           .maybeSingle(),
         
         // Query 6: Discipline name (vai ser buscado depois)
@@ -94,6 +97,7 @@ export const useRAIModule = (raiId: string) => {
           .from('disciplines')
           .select('id, name')
           .eq('id', peiDiscData.discipline_id)
+          .abortSignal(AbortSignal.timeout(30000))
           .maybeSingle(),
         
         // Query 9: PEI básico
@@ -101,6 +105,7 @@ export const useRAIModule = (raiId: string) => {
           .from('peis')
           .select('id, school_year, school_semester, turno, course_id, course_period_id, paee_id')
           .eq('id', peiDiscData.pei_id)
+          .abortSignal(AbortSignal.timeout(30000))
           .maybeSingle(),
         
         // Query 10: Course (placeholder)
@@ -127,6 +132,7 @@ export const useRAIModule = (raiId: string) => {
           .from('courses')
           .select('id, name')
           .eq('id', peiData.course_id)
+          .abortSignal(AbortSignal.timeout(30000))
           .maybeSingle(),
         
         // Query 13: Course period
@@ -135,6 +141,7 @@ export const useRAIModule = (raiId: string) => {
               .from('course_periods')
               .select('id, period_number, period_type')
               .eq('id', peiData.course_period_id)
+              .abortSignal(AbortSignal.timeout(30000))
               .maybeSingle()
           : Promise.resolve({ data: null, error: null }),
         
@@ -143,6 +150,7 @@ export const useRAIModule = (raiId: string) => {
           .from('paees')
           .select('id, student_id')
           .eq('id', peiData.paee_id)
+          .abortSignal(AbortSignal.timeout(30000))
           .maybeSingle(),
         
         // Query 15: Student (placeholder)
@@ -165,6 +173,7 @@ export const useRAIModule = (raiId: string) => {
         .from('users')
         .select('id, name, identifier')
         .eq('id', paeeData.student_id)
+        .abortSignal(AbortSignal.timeout(30000))
         .maybeSingle();
 
       if (studentError && studentError.code !== 'PGRST116') throw studentError;
