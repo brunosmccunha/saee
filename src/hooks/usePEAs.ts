@@ -11,6 +11,14 @@ export const usePEAs = () => {
   const fetchPEAs = useCallback(async () => {
     try {
       setLoading(true);
+
+      // DEBUG: Verificar sessão
+      const { data: { session } } = await supabase.auth.getSession();
+      console.log('🔐 [usePEAs] Sessão:', {
+        email: session?.user?.email,
+        hasSession: !!session
+      });
+
       const { data, error } = await supabase
         .from('peas')
         .select(`
@@ -31,6 +39,13 @@ export const usePEAs = () => {
           teacher:users!peas_teacher_id_fkey(id, name, email)
         `)
         .order('created_at', { ascending: false });
+
+      // DEBUG: Logar resultado
+      console.log('📊 [usePEAs] Resultado:', {
+        count: data?.length || 0,
+        hasError: !!error,
+        errorMessage: error?.message
+      });
       
       if (error) throw error;
 

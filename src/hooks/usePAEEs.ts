@@ -18,6 +18,14 @@ export interface PAEE {
 }
 
 const fetchPAEEsData = async (): Promise<PAEE[]> => {
+  // DEBUG: Verificar sessão do Supabase
+  const { data: { session } } = await supabase.auth.getSession();
+  console.log('🔐 [usePAEEs] Sessão:', {
+    email: session?.user?.email,
+    hasSession: !!session,
+    jwt: session?.access_token ? 'presente' : 'ausente'
+  });
+
   // OTIMIZADO: Single JOIN query ao invés de N+1 (busca PAEEs + vínculos em uma única query)
   const { data, error } = await supabase
     .from('paees')
@@ -36,6 +44,14 @@ const fetchPAEEsData = async (): Promise<PAEE[]> => {
       )
     `)
     .order('created_at', { ascending: false });
+
+  // DEBUG: Logar resultado
+  console.log('📊 [usePAEEs] Resultado:', {
+    count: data?.length || 0,
+    hasError: !!error,
+    errorMessage: error?.message,
+    errorDetails: error?.details
+  });
 
   if (error) throw error;
 
@@ -64,9 +80,10 @@ export const usePAEEs = () => {
   const { data: paees = [], isLoading: loading } = useQuery({
     queryKey: ['paees'],
     queryFn: fetchPAEEsData,
-    staleTime: 5 * 60 * 1000, // 5 minutos
-    gcTime: 30 * 60 * 1000, // 30 minutos
-    refetchOnWindowFocus: false,
+    staleTime: 0, // SEM CACHE - forçar refetch sempre
+    gcTime: 0, // SEM CACHE - limpar imediatamente
+    refetchOnWindowFocus: true, // REFETCH ao focar janela
+    refetchOnMount: true, // REFETCH ao montar componente
   });
 
   const deleteMutation = useMutation({

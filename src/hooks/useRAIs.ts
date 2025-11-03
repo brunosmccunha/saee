@@ -11,6 +11,14 @@ export const useRAIs = () => {
   const fetchRAIs = useCallback(async () => {
     try {
       setLoading(true);
+
+      // DEBUG: Verificar sessão
+      const { data: { session } } = await supabase.auth.getSession();
+      console.log('🔐 [useRAIs] Sessão:', {
+        email: session?.user?.email,
+        hasSession: !!session
+      });
+
     const { data, error } = await supabase
       .from('rais')
       .select(`
@@ -37,6 +45,13 @@ export const useRAIs = () => {
         )
       `)
       .order('created_at', { ascending: false });
+
+      // DEBUG: Logar resultado
+      console.log('📊 [useRAIs] Resultado:', {
+        count: data?.length || 0,
+        hasError: !!error,
+        errorMessage: error?.message
+      });
       
       if (error) throw error;
 

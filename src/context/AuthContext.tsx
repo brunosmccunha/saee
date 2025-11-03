@@ -112,7 +112,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // DEPOIS verifica sessão existente
     supabase.auth.getSession().then(({ data: { session } }) => {
-      console.log('Sessão existente:', session?.user?.email);
+      console.log('🔐 [AuthContext] Sessão existente:', {
+        email: session?.user?.email,
+        hasSession: !!session,
+        jwt: session?.access_token ? 'presente' : 'ausente'
+      });
       setSession(session);
       setUser(session?.user ?? null);
       

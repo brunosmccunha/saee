@@ -4,6 +4,14 @@ import { useToast } from '@/hooks/use-toast';
 import { PEI } from '@/types/peiTypes';
 
 const fetchPEIsData = async (paeeId?: string): Promise<PEI[]> => {
+  // DEBUG: Verificar sessão do Supabase
+  const { data: { session } } = await supabase.auth.getSession();
+  console.log('🔐 [usePEIs] Sessão:', {
+    email: session?.user?.email,
+    hasSession: !!session,
+    paeeId
+  });
+
   // OTIMIZADO: Single JOIN query ao invés de N+1 (busca PEIs + vínculos em uma única query)
   let query = supabase
     .from('peis')
@@ -23,6 +31,13 @@ const fetchPEIsData = async (paeeId?: string): Promise<PEI[]> => {
   }
   
   const { data, error } = await query;
+
+  // DEBUG: Logar resultado
+  console.log('📊 [usePEIs] Resultado:', {
+    count: data?.length || 0,
+    hasError: !!error,
+    errorMessage: error?.message
+  });
   
   if (error) throw error;
 
@@ -36,9 +51,10 @@ export const usePEIs = (paeeId?: string) => {
   const { data: peis = [], isLoading: loading } = useQuery({
     queryKey: ['peis', paeeId],
     queryFn: () => fetchPEIsData(paeeId),
-    staleTime: 5 * 60 * 1000, // 5 minutos
-    gcTime: 30 * 60 * 1000, // 30 minutos
-    refetchOnWindowFocus: false,
+    staleTime: 0, // SEM CACHE
+    gcTime: 0, // SEM CACHE
+    refetchOnWindowFocus: true,
+    refetchOnMount: true,
   });
 
   const createMutation = useMutation({
