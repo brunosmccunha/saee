@@ -365,7 +365,7 @@ const Reports: React.FC = () => {
                       <SelectItem value="paees">PAEE - Plano de Atendimento Educacional Especializado</SelectItem>
                       <SelectItem value="peis">PEI - Plano Educacional Individualizado</SelectItem>
                       <SelectItem value="peas">PEA - Plano de Ensino Adaptado</SelectItem>
-                      <SelectItem value="rais">RAI - Relatório de Avaliação Individual</SelectItem>
+                      <SelectItem value="rais">RAI - Relatório de Acompanhamento Individualizado</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

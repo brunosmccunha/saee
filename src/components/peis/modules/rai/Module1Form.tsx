@@ -26,7 +26,10 @@ export function Module1Form({ data, onSave }: Module1FormProps) {
   });
 
   useEffect(() => {
-    form.reset(data || {});
+    if (data && Object.keys(data).length > 0) {
+      console.log('[Module1Form] Resetando form com:', data);
+      form.reset(data);
+    }
   }, [data, form]);
 
   useEffect(() => {

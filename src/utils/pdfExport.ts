@@ -650,7 +650,7 @@ export const exportRAIToPDF = async (raiData: any) => {
   // Header
   doc.setFontSize(18);
   doc.setFont('helvetica', 'bold');
-  doc.text('RAI - Relatório de Avaliação Individual', 14, 20);
+  doc.text('RAI - Relatório de Acompanhamento Individualizado', 14, 20);
   
   doc.setFontSize(10);
   doc.setFont('helvetica', 'normal');

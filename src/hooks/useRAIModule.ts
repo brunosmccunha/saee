@@ -14,26 +14,35 @@ export const useRAIModule = (raiId: string) => {
     try {
       setLoading(true);
       
-      // Query 1: Buscar módulo RAI com dados básicos
+      // Query 1: RAI Module data (dados do formulário) - SEM JOINs
       const { data: moduleData, error: moduleError } = await supabase
         .from('rai_modules')
-        .select('*, rai:rais!inner(id, status, prazo_conclusao, created_at, pea_id)')
+        .select('id, rai_id, module_number, module_data, completed, last_updated_by, created_at, updated_at')
         .eq('rai_id', raiId)
         .eq('module_number', 1)
         .maybeSingle();
 
       if (moduleError && moduleError.code !== 'PGRST116') throw moduleError;
       
-      if (!moduleData) {
+      // Query 2: RAI básico (sem JOINs profundos) - apenas IDs
+      const { data: raiData, error: raiError } = await supabase
+        .from('rais')
+        .select('id, status, prazo_conclusao, created_at, pea_id')
+        .eq('id', raiId)
+        .maybeSingle();
+
+      if (raiError && raiError.code !== 'PGRST116') throw raiError;
+      
+      if (!raiData) {
         setModule(null);
         return;
       }
 
-      // Query 2: Buscar PEA básico (teacher + pei_discipline_id)
+      // Query 3: PEA básico (apenas IDs) - SEM JOINs
       const { data: peaData, error: peaError } = await supabase
         .from('peas')
-        .select('id, pei_discipline_id, teacher:users!peas_teacher_id_fkey(id, name, email)')
-        .eq('id', moduleData.rai.pea_id)
+        .select('id, pei_discipline_id, teacher_id')
+        .eq('id', raiData.pea_id)
         .maybeSingle();
 
       if (peaError && peaError.code !== 'PGRST116') throw peaError;
@@ -43,60 +52,141 @@ export const useRAIModule = (raiId: string) => {
         return;
       }
 
-      // Queries 3 e 4: Executar em paralelo
-      const [peiDisciplineResult, peiResult] = await Promise.all([
-        // Query 3: PEI Discipline + Disciplina
+      // Queries 4-7: EM PARALELO - buscar IDs necessários
+      const [peiDiscResult, teacherResult, disciplineResult, peiResult] = await Promise.all([
+        // Query 4: PEI Discipline (apenas IDs)
         supabase
           .from('pei_disciplines')
-          .select('id, pei_id, discipline:disciplines(id, name)')
+          .select('id, pei_id, discipline_id')
           .eq('id', peaData.pei_discipline_id)
           .maybeSingle(),
         
-        // Query 4: Buscar pei_id primeiro e depois PEI completo
-        (async () => {
-          const { data: tempPeiDisc } = await supabase
-            .from('pei_disciplines')
-            .select('pei_id')
-            .eq('id', peaData.pei_discipline_id)
-            .maybeSingle();
-          
-          if (!tempPeiDisc?.pei_id) return { data: null, error: null };
-          
-          return supabase
-            .from('peis')
-            .select(`
-              id,
-              school_year,
-              school_semester,
-              turno,
-              course:courses(id, name),
-              course_period:course_periods(period_number, period_type),
-              paee:paees!inner(
-                id,
-                student:users!paees_student_id_fkey(id, name, identifier)
-              )
-            `)
-            .eq('id', tempPeiDisc.pei_id)
-            .maybeSingle();
-        })()
+        // Query 5: Teacher name
+        supabase
+          .from('users')
+          .select('id, name, email')
+          .eq('id', peaData.teacher_id)
+          .maybeSingle(),
+        
+        // Query 6: Discipline name (vai ser buscado depois)
+        Promise.resolve({ data: null, error: null }),
+        
+        // Query 7: PEI data (vai ser buscado depois)
+        Promise.resolve({ data: null, error: null })
       ]);
 
-      const { data: peiDisciplineData, error: peiDisciplineError } = peiDisciplineResult;
-      const { data: peiData, error: peiError } = peiResult;
+      const { data: peiDiscData, error: peiDiscError } = peiDiscResult;
+      const { data: teacherData } = teacherResult;
 
-      if (peiDisciplineError && peiDisciplineError.code !== 'PGRST116') throw peiDisciplineError;
+      if (peiDiscError && peiDiscError.code !== 'PGRST116') throw peiDiscError;
+      
+      if (!peiDiscData) {
+        setModule(null);
+        return;
+      }
+
+      // Queries 8-11: EM PARALELO - buscar dados de exibição
+      const [disciplineNameResult, peiDataResult, courseResult, paeeResult] = await Promise.all([
+        // Query 8: Discipline name
+        supabase
+          .from('disciplines')
+          .select('id, name')
+          .eq('id', peiDiscData.discipline_id)
+          .maybeSingle(),
+        
+        // Query 9: PEI básico
+        supabase
+          .from('peis')
+          .select('id, school_year, school_semester, turno, course_id, course_period_id, paee_id')
+          .eq('id', peiDiscData.pei_id)
+          .maybeSingle(),
+        
+        // Query 10: Course (placeholder)
+        Promise.resolve({ data: null, error: null }),
+        
+        // Query 11: PAEE (placeholder)
+        Promise.resolve({ data: null, error: null })
+      ]);
+
+      const { data: disciplineData } = disciplineNameResult;
+      const { data: peiData, error: peiError } = peiDataResult;
+
       if (peiError && peiError.code !== 'PGRST116') throw peiError;
+      
+      if (!peiData) {
+        setModule(null);
+        return;
+      }
 
-      // Combinar manualmente os dados
+      // Queries 12-14: EM PARALELO - buscar course, course_period, paee, student
+      const [courseFinalResult, periodResult, paeeFinalResult, studentResult] = await Promise.all([
+        // Query 12: Course name
+        supabase
+          .from('courses')
+          .select('id, name')
+          .eq('id', peiData.course_id)
+          .maybeSingle(),
+        
+        // Query 13: Course period
+        peiData.course_period_id
+          ? supabase
+              .from('course_periods')
+              .select('id, period_number, period_type')
+              .eq('id', peiData.course_period_id)
+              .maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
+        
+        // Query 14: PAEE
+        supabase
+          .from('paees')
+          .select('id, student_id')
+          .eq('id', peiData.paee_id)
+          .maybeSingle(),
+        
+        // Query 15: Student (placeholder)
+        Promise.resolve({ data: null, error: null })
+      ]);
+
+      const { data: courseData } = courseFinalResult;
+      const { data: periodData } = periodResult;
+      const { data: paeeData, error: paeeError } = paeeFinalResult;
+
+      if (paeeError && paeeError.code !== 'PGRST116') throw paeeError;
+      
+      if (!paeeData) {
+        setModule(null);
+        return;
+      }
+
+      // Query 16: Student final
+      const { data: studentData, error: studentError } = await supabase
+        .from('users')
+        .select('id, name, identifier')
+        .eq('id', paeeData.student_id)
+        .maybeSingle();
+
+      if (studentError && studentError.code !== 'PGRST116') throw studentError;
+
+      // Combinar manualmente os dados (sem nested JOINs)
       const enrichedModule = {
         ...moduleData,
         rai: {
-          ...moduleData.rai,
+          ...raiData,
           pea: {
-            ...peaData,
+            id: peaData.id,
+            teacher: teacherData,
             pei_discipline: {
-              ...peiDisciplineData,
-              pei: peiData
+              id: peiDiscData.id,
+              discipline: disciplineData,
+              pei: {
+                ...peiData,
+                course: courseData,
+                course_period: periodData,
+                paee: {
+                  id: paeeData.id,
+                  student: studentData
+                }
+              }
             }
           }
         }
@@ -104,6 +194,7 @@ export const useRAIModule = (raiId: string) => {
 
       setModule(enrichedModule as any);
     } catch (error: any) {
+      console.error('[useRAIModule] Erro ao carregar:', error);
       toast({
         variant: "destructive",
         title: "Erro ao carregar módulo",
@@ -213,6 +304,7 @@ export const useRAIModule = (raiId: string) => {
       fetchModule();
       return data;
     } catch (error: any) {
+      console.error('[useRAIModule] Erro ao salvar:', error);
       toast({
         variant: "destructive",
         title: "Erro ao salvar módulo",

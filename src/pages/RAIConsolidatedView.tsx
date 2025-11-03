@@ -8,7 +8,7 @@ import { ConsolidatedSection } from '@/components/consolidated/ConsolidatedSecti
 import { TableOfContents } from '@/components/consolidated/TableOfContents';
 import { SignatureSection } from '@/components/consolidated/SignatureSection';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ThumbsUp, MessageSquare, Brain, FileText } from 'lucide-react';
+import { ThumbsUp, MessageSquare, Brain, FileText, Loader2 } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Badge } from '@/components/ui/badge';
 import { CommentsSection } from '@/components/peis/modules/CommentsSection';
@@ -90,9 +90,11 @@ export default function RAIConsolidatedView() {
     return (
       <MainLayout>
         <div className="container mx-auto p-4 md:p-6 space-y-6">
-          <Skeleton className="h-32 w-full" />
-          <div className="text-center text-muted-foreground">
-            Carregando dados do RAI...
+          <Skeleton className="h-40 w-full" />
+          <div className="text-center space-y-2">
+            <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto" />
+            <p className="text-sm font-medium">Carregando visualização do RAI...</p>
+            <p className="text-xs text-muted-foreground">Processando dados...</p>
           </div>
           <Skeleton className="h-96 w-full" />
         </div>
@@ -118,7 +120,7 @@ export default function RAIConsolidatedView() {
     <MainLayout>
       <div className="container mx-auto p-4 md:p-6 space-y-6">
       <ConsolidatedHeader
-        title={`Relatório de Avaliação da Implementação (RAI) - ${discipline?.name || 'Disciplina'}`}
+        title={`Relatório de Acompanhamento Individualizado (RAI) - ${discipline?.name || 'Disciplina'}`}
         studentName={student?.name}
         studentIdentifier={student?.identifier}
         courseName={course?.name}

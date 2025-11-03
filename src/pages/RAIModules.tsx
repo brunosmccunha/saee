@@ -15,7 +15,7 @@ const RAIModules: React.FC = () => {
   const navigate = useNavigate();
   const { module, loading, saveModule } = useRAIModule(rai_id!);
   const { toast } = useToast();
-  const [formData, setFormData] = useState(module?.module_data || {});
+  const [formData, setFormData] = useState({});
   const [peiId, setPeiId] = useState<string | null>(null);
   const [paeeId, setPaeeId] = useState<string | null>(null);
   const [studentInfo, setStudentInfo] = useState<any>(null);
@@ -41,8 +41,11 @@ const RAIModules: React.FC = () => {
   }, [module]);
 
   useEffect(() => {
-    if (module?.module_data) {
+    if (module?.module_data && Object.keys(module.module_data).length > 0) {
+      console.log('[RAIModules] Populando formData:', module.module_data);
       setFormData(module.module_data);
+    } else if (module && !module.module_data) {
+      console.warn('[RAIModules] module_data vazio ou indefinido');
     }
   }, [module]);
 
@@ -110,12 +113,21 @@ const RAIModules: React.FC = () => {
   if (loading) {
     return (
       <MainLayout>
-        <div className="flex flex-col items-center justify-center h-64 space-y-4">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          <div className="text-center">
-            <p className="text-sm font-medium">Carregando módulo RAI...</p>
-            <p className="text-xs text-muted-foreground">Buscando dados do estudante e disciplina</p>
-          </div>
+        <div className="container mx-auto p-4 md:p-6 space-y-6">
+          <Card>
+            <CardContent className="flex flex-col items-center justify-center py-16 space-y-4">
+              <Loader2 className="h-12 w-12 animate-spin text-primary" />
+              <div className="text-center space-y-2">
+                <p className="text-lg font-medium">Carregando RAI...</p>
+                <p className="text-sm text-muted-foreground">
+                  Buscando dados do módulo e informações do estudante
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Aguarde, isso pode levar alguns segundos...
+                </p>
+              </div>
+            </CardContent>
+          </Card>
         </div>
       </MainLayout>
     );
