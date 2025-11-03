@@ -297,7 +297,7 @@ const PAEEPEIs: React.FC = () => {
                                   <Button
                                     size="sm"
                                     variant="outline"
-                                    onClick={() => navigate(`/pea-view/${pea.id}`)}
+                                    onClick={() => navigate(`/pea-consolidated/${pea.id}`)}
                                   >
                                     <Eye className="h-3 w-3" />
                                   </Button>

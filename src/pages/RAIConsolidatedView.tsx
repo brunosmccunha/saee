@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ThumbsUp, MessageSquare, Brain, FileText } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Badge } from '@/components/ui/badge';
+import { CommentsSection } from '@/components/peis/modules/CommentsSection';
 
 export default function RAIConsolidatedView() {
   const { rai_id } = useParams<{ rai_id: string }>();
@@ -153,7 +154,7 @@ export default function RAIConsolidatedView() {
         status={raiInfo.status}
         period={raiInfo.pea?.pei_discipline?.pei?.school_semester}
         turno={raiInfo.pea?.pei_discipline?.pei?.turno}
-        onEdit={() => navigate(`/rai-view/${rai_id}`)}
+        onEdit={() => navigate(`/rai-modules/${rai_id}`)}
       />
 
       <div className={`${isMobile ? 'space-y-4' : 'grid grid-cols-[250px_1fr] gap-6'}`}>
@@ -306,6 +307,8 @@ export default function RAIConsolidatedView() {
             completedAt={moduleData.data_conclusao}
             completedBy={moduleData.concluido_por}
           />
+
+          {rai_id && <CommentsSection type="rai" id={rai_id} />}
         </main>
       </div>
     </div>

@@ -21,8 +21,6 @@ import PEAModules from "./pages/PEAModules";
 import RAIModules from "./pages/RAIModules";
 import PAEEPEIs from "./pages/PAEEPEIs";
 import PEIView from "./pages/PEIView";
-import PEAView from "./pages/PEAView";
-import RAIView from "./pages/RAIView";
 import Reports from "./pages/Reports";
 import Demands from "./pages/Demands";
 import Settings from "./pages/Settings";
@@ -67,9 +65,7 @@ const App = () => (
       <Route path="/pei-modules/:pei_id" element={<ProtectedRoute><PEIModulesPage /></ProtectedRoute>} />
       <Route path="/pei-view/:pei_id" element={<ProtectedRoute><PEICompleteView /></ProtectedRoute>} />
       <Route path="/pea-modules/:pea_id" element={<ProtectedRoute><PEAModules /></ProtectedRoute>} />
-      <Route path="/pea-view/:pea_id" element={<ProtectedRoute><PEAView /></ProtectedRoute>} />
       <Route path="/rai-modules/:rai_id" element={<ProtectedRoute><RAIModules /></ProtectedRoute>} />
-      <Route path="/rai-view/:rai_id" element={<ProtectedRoute><RAIView /></ProtectedRoute>} />
       <Route path="/pei-consolidated/:pei_id" element={<ProtectedRoute><PEIConsolidatedView /></ProtectedRoute>} />
       <Route path="/pea-consolidated/:pea_id" element={<ProtectedRoute><PEAConsolidatedView /></ProtectedRoute>} />
       <Route path="/rai-consolidated/:rai_id" element={<ProtectedRoute><RAIConsolidatedView /></ProtectedRoute>} />

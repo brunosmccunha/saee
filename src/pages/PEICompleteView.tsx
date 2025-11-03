@@ -197,7 +197,7 @@ const PEICompleteView: React.FC = () => {
                   </CardHeader>
                   <CardContent>
                     <div className="flex gap-2">
-                      <Button variant="outline" size="sm" onClick={() => navigate(`/pea-view/${pea.id}`)}>
+                      <Button variant="outline" size="sm" onClick={() => navigate(`/pea-consolidated/${pea.id}`)}>
                         <Eye className="mr-2 h-4 w-4" />
                         Visualizar
                       </Button>
@@ -242,7 +242,7 @@ const PEICompleteView: React.FC = () => {
                   </CardHeader>
                   <CardContent>
                     <div className="flex gap-2">
-                      <Button variant="outline" size="sm" onClick={() => navigate(`/rai-view/${rai.id}`)}>
+                      <Button variant="outline" size="sm" onClick={() => navigate(`/rai-consolidated/${rai.id}`)}>
                         <Eye className="mr-2 h-4 w-4" />
                         Visualizar
                       </Button>

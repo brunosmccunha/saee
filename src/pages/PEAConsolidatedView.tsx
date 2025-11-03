@@ -12,6 +12,7 @@ import { BookOpen, Target, FileText, Lightbulb, ClipboardCheck, Library, Calenda
 import { useIsMobile } from '@/hooks/use-mobile';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { CommentsSection } from '@/components/peis/modules/CommentsSection';
 
 export default function PEAConsolidatedView() {
   const { pea_id } = useParams<{ pea_id: string }>();
@@ -121,7 +122,7 @@ export default function PEAConsolidatedView() {
         status={peaInfo.status}
         period={peaInfo.pei_discipline?.pei?.school_semester}
         turno={peaInfo.pei_discipline?.pei?.turno}
-        onEdit={() => navigate(`/pea-view/${pea_id}`)}
+        onEdit={() => navigate(`/pea-modules/${pea_id}`)}
       />
 
       <div className={`${isMobile ? 'space-y-4' : 'grid grid-cols-[250px_1fr] gap-6'}`}>
@@ -219,6 +220,8 @@ export default function PEAConsolidatedView() {
             completedAt={moduleData.data_conclusao}
             completedBy={moduleData.concluido_por}
           />
+
+          {pea_id && <CommentsSection type="pea" id={pea_id} />}
         </main>
       </div>
     </div>
