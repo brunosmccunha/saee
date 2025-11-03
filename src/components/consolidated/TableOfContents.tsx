@@ -119,7 +119,7 @@ export const TableOfContents: React.FC<TableOfContentsProps> = ({ sections }) =>
   }
 
   return (
-    <Card className="sticky top-6 print:hidden border-primary/20 shadow-lg overflow-hidden">
+    <Card className="sticky top-6 print:hidden border-primary/20 shadow-lg overflow-hidden w-80 lg:w-96">
       <CardHeader className="bg-gradient-to-r from-primary/5 via-primary/10 to-primary/5 border-b border-primary/10">
         <CardTitle className="flex items-center gap-3 text-lg text-primary">
           <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
