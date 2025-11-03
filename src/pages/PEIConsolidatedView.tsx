@@ -17,10 +17,8 @@ import {
   ClipboardCheck, 
   Shield,
   Lightbulb,
-  FileText,
-  Eye
+  FileText
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { useIsMobile } from '@/hooks/use-mobile';
 
 export default function PEIConsolidatedView() {
@@ -135,16 +133,6 @@ export default function PEIConsolidatedView() {
           turno={peiInfo.turno}
           onEdit={() => navigate(`/pei-view/${pei_id}`)}
           onBack={handleBack}
-          customActions={
-            <Button
-              variant="outline"
-              onClick={() => navigate(`/pei-view/${pei_id}`)}
-              className="gap-2 border-primary/20 hover:bg-primary/5"
-            >
-              <Eye className="h-4 w-4" />
-              Visualização Completa
-            </Button>
-          }
         />
 
         <div className={`${isMobile ? 'space-y-4' : 'grid grid-cols-[280px_1fr] gap-8'}`}>

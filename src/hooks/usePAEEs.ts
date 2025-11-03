@@ -18,27 +18,7 @@ export interface PAEE {
 }
 
 const fetchPAEEsData = async (): Promise<PAEE[]> => {
-  console.log('🔍 [DEBUG] Iniciando fetchPAEEsData...');
-  
-  // Verificar usuário autenticado
-  const { data: { user } } = await supabase.auth.getUser();
-  console.log('👤 [DEBUG] Usuário autenticado:', user?.email);
-  
-  // Query simplificada SEM JOINs complexos para testar
-  console.log('🔎 [DEBUG] Testando query SIMPLES (sem JOINs)...');
-  const { data: simpleData, error: simpleError } = await supabase
-    .from('paees')
-    .select('id, group_id, student_id, status, created_at, updated_at, created_by')
-    .order('created_at', { ascending: false });
-  
-  console.log('✅ [DEBUG] Query SIMPLES retornou:', {
-    count: simpleData?.length || 0,
-    data: simpleData,
-    error: simpleError
-  });
-  
-  // Query completa com JOINs
-  console.log('🔎 [DEBUG] Executando query COMPLETA (com JOINs)...');
+  // OTIMIZADO: Single JOIN query ao invés de N+1 (busca PAEEs + vínculos em uma única query)
   const { data, error } = await supabase
     .from('paees')
     .select(`
@@ -57,22 +37,7 @@ const fetchPAEEsData = async (): Promise<PAEE[]> => {
     `)
     .order('created_at', { ascending: false });
 
-  console.log('✅ [DEBUG] Query COMPLETA retornou:', {
-    count: data?.length || 0,
-    data: data,
-    error: error,
-    errorDetails: error ? {
-      message: error.message,
-      details: error.details,
-      hint: error.hint,
-      code: error.code
-    } : null
-  });
-
-  if (error) {
-    console.error('❌ [DEBUG] ERRO na query completa:', error);
-    throw error;
-  }
+  if (error) throw error;
 
   // Enriquecer dados com identifier do vínculo ativo de estudante
   return (data || []).map(paee => {

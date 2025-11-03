@@ -3,9 +3,6 @@ import React from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { Button } from '@/components/ui/button';
-import { Eye } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 
 interface PEI {
   id: string;
@@ -31,8 +28,6 @@ export const PEIDetailsDialog: React.FC<PEIDetailsDialogProps> = ({
   onOpenChange,
   pei
 }) => {
-  const navigate = useNavigate();
-  
   if (!pei) return null;
 
   const getStatusColor = (status: string) => {
@@ -52,21 +47,7 @@ export const PEIDetailsDialog: React.FC<PEIDetailsDialogProps> = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <div className="flex items-center justify-between">
-            <DialogTitle>Detalhes do PEI</DialogTitle>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                navigate(`/pei-view/${pei.id}`);
-                onOpenChange(false);
-              }}
-              className="gap-2"
-            >
-              <Eye className="h-4 w-4" />
-              Ver Completo
-            </Button>
-          </div>
+          <DialogTitle>Detalhes do PEI</DialogTitle>
         </DialogHeader>
         
         <div className="space-y-6">
