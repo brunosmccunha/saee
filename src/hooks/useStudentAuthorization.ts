@@ -18,9 +18,12 @@ export const useStudentAuthorization = (studentId?: string) => {
 
     setLoading(true);
     try {
-      // Buscar dados do usuário atual
+      // Buscar informações do usuário atual
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user?.email) return;
+      if (!user?.email) {
+        setLoading(false);
+        return;
+      }
 
       const { data: currentUser, error: userError } = await supabase
         .from('users')
@@ -28,7 +31,11 @@ export const useStudentAuthorization = (studentId?: string) => {
         .eq('email', user.email)
         .single();
 
-      if (userError) throw userError;
+      if (userError || !currentUser) {
+        console.error('Erro ao buscar usuário:', userError);
+        setLoading(false);
+        return;
+      }
 
       let query = supabase
         .from('paees')
@@ -39,30 +46,35 @@ export const useStudentAuthorization = (studentId?: string) => {
           requires_reauthorization,
           student:users!paees_student_id_fkey(name, birth_date),
           group:groups(name)
-        `)
-        .in('authorization_status', ['pending', 'reauth_required']);
+        `);
 
-      // Se for Responsável, buscar PAEEs de todos os menores
+      // Se for Responsável, buscar PAEEs de todos os menores vinculados
       if (currentUser.type === 'Responsável') {
-        const { data: minors } = await supabase
+        const { data: minors, error: minorsError } = await supabase
           .from('users')
           .select('id')
           .eq('responsible_id', currentUser.id);
 
-        if (minors && minors.length > 0) {
-          const minorIds = minors.map(m => m.id);
-          query = query.in('student_id', minorIds);
-        } else {
-          // Responsável sem menores vinculados
-          setPendingAuthorizations([]);
+        if (minorsError) {
+          console.error('Erro ao buscar menores:', minorsError);
+          setLoading(false);
           return;
         }
+
+        const minorIds = minors?.map(m => m.id) || [];
+        if (minorIds.length === 0) {
+          setPendingAuthorizations([]);
+          setLoading(false);
+          return;
+        }
+
+        query = query.in('student_id', minorIds);
       } else {
         // Se for Estudante, buscar apenas seus próprios PAEEs
-        query = query.eq('student_id', currentUser.id);
+        query = query.eq('student_id', studentId);
       }
 
-      const { data, error } = await query;
+      const { data, error } = await query.in('authorization_status', ['pending', 'reauth_required']);
 
       if (error) throw error;
       setPendingAuthorizations(data || []);
