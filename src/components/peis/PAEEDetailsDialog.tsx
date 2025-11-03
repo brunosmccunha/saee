@@ -244,11 +244,13 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
     switch (status) {
       case "Finalizado":
       case "Ativo":
-        return "bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/20";
+      case "concluído":
+      case "Concluído":
+        return "bg-green-50 text-green-700 border-green-200 border";
       case "Em elaboração":
-        return "bg-yellow-500/10 text-yellow-700 dark:text-yellow-400 border-yellow-500/20";
+        return "bg-gray-50 text-gray-700 border-gray-200 border";
       default:
-        return "bg-gray-500/10 text-gray-700 dark:text-gray-400 border-gray-500/20";
+        return "bg-gray-50 text-gray-700 border-gray-200 border";
     }
   };
 

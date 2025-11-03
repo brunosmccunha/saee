@@ -91,7 +91,7 @@ export const ModuleSidebar: React.FC<ModuleSidebarProps> = ({
               <Lock className={`${isMobile ? 'h-3 w-3' : 'h-4 w-4'} text-muted-foreground shrink-0`} />
             )}
             {isCompleted && canAccess && (
-              <CheckCircle2 className={`${isMobile ? 'h-3 w-3' : 'h-4 w-4'} text-green-600 shrink-0`} />
+              <CheckCircle2 className={`${isMobile ? 'h-3 w-3' : 'h-4 w-4'} text-green-700 shrink-0`} />
             )}
           </button>
         );

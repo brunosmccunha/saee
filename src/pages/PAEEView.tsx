@@ -107,9 +107,14 @@ const PAEEView: React.FC = () => {
                   </div>
                   <div>
                     <p className="text-sm font-medium">Status</p>
-                    <Badge variant={paee.status === 'concluído' ? 'default' : 'secondary'}>
-                      {paee.status}
-                    </Badge>
+                      <Badge 
+                        variant="outline" 
+                        className={paee.status === 'concluído' 
+                          ? 'bg-green-50 text-green-700 border-green-200' 
+                          : 'bg-gray-50 text-gray-700 border-gray-200'}
+                      >
+                        {paee.status}
+                      </Badge>
                   </div>
                 </div>
 
@@ -153,7 +158,12 @@ const PAEEView: React.FC = () => {
                           {pei.turno} • {pei.school_semester}
                         </p>
                       </div>
-                      <Badge variant={pei.status === 'concluído' ? 'default' : 'secondary'}>
+                      <Badge 
+                        variant="outline" 
+                        className={pei.status === 'concluído' 
+                          ? 'bg-green-50 text-green-700 border-green-200' 
+                          : 'bg-gray-50 text-gray-700 border-gray-200'}
+                      >
                         {pei.status}
                       </Badge>
                     </div>
@@ -204,7 +214,12 @@ const PAEEView: React.FC = () => {
                           Docente: {pea.teacher?.name || 'Não atribuído'}
                         </p>
                       </div>
-                      <Badge variant={pea.status?.toLowerCase() === 'concluído' ? 'default' : 'secondary'}>
+                      <Badge 
+                        variant="outline" 
+                        className={pea.status?.toLowerCase() === 'concluído' 
+                          ? 'bg-green-50 text-green-700 border-green-200' 
+                          : 'bg-gray-50 text-gray-700 border-gray-200'}
+                      >
                         {pea.status}
                       </Badge>
                     </div>
@@ -252,7 +267,12 @@ const PAEEView: React.FC = () => {
                           Docente: {rai.pea?.teacher?.name || 'Não atribuído'}
                         </p>
                       </div>
-                      <Badge variant={rai.status === 'concluído' ? 'default' : 'secondary'}>
+                      <Badge 
+                        variant="outline" 
+                        className={rai.status === 'concluído' 
+                          ? 'bg-green-50 text-green-700 border-green-200' 
+                          : 'bg-gray-50 text-gray-700 border-gray-200'}
+                      >
                         {rai.status}
                       </Badge>
                     </div>
