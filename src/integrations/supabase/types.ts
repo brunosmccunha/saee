@@ -2384,6 +2384,14 @@ export type Database = {
         Args: { _pei_id: string; _user_email: string }
         Returns: boolean
       }
+      user_can_view_paee_by_teaching: {
+        Args: { _paee_id: string; _user_email: string }
+        Returns: boolean
+      }
+      user_can_view_pei_by_paee_group: {
+        Args: { _pei_id: string; _user_email: string }
+        Returns: boolean
+      }
       user_has_dependencies: { Args: { user_uuid: string }; Returns: Json }
       user_has_profile_in_group: {
         Args: { _group_id: string; _profile_name: string; _user_email: string }
@@ -2397,8 +2405,16 @@ export type Database = {
         Args: { _pei_discipline_id: string; _user_id: string }
         Returns: boolean
       }
+      user_is_paee_student: {
+        Args: { _paee_id: string; _user_email: string }
+        Returns: boolean
+      }
       user_is_pea_discipline_teacher: {
         Args: { _pea_id: string; _user_id: string }
+        Returns: boolean
+      }
+      user_is_pei_course_coordinator: {
+        Args: { _pei_id: string; _user_email: string }
         Returns: boolean
       }
       user_is_student_in_course: {
