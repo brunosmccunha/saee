@@ -18,7 +18,7 @@ export const useRAIModule = (raiId: string) => {
         .select('*')
         .eq('rai_id', raiId)
         .eq('module_number', 1)
-        .single();
+        .maybeSingle();
 
       if (error && error.code !== 'PGRST116') throw error;
       setModule(data as any);

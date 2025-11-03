@@ -34,63 +34,30 @@ const RAIModules: React.FC = () => {
     const fetchPEIInfo = async () => {
       if (!rai_id) return;
 
-      const { data: raiData } = await supabase
-        .from('rais')
-        .select('id, pea_id')
-        .eq('id', rai_id)
-        .single();
-
-      if (!raiData?.pea_id) return;
-
-      const { data: peaData } = await supabase
-        .from('peas')
-        .select('id, pei_discipline_id')
-        .eq('id', raiData.pea_id)
-        .single();
-
-      if (!peaData?.pei_discipline_id) return;
-
-      const { data: peiDisciplineData } = await supabase
-        .from('pei_disciplines')
-        .select('id, pei_id')
-        .eq('id', peaData.pei_discipline_id)
-        .single();
-
-      if (!peiDisciplineData?.pei_id) return;
-
-      const { data: peiData } = await supabase
-        .from('peis')
-        .select('id, turno, school_semester, paee_id, course_period_id, course:courses(name)')
-        .eq('id', peiDisciplineData.pei_id)
+      // ✅ UMA ÚNICA CONSULTA otimizada
+      const { data, error } = await supabase
+        .rpc('get_rai_editing_data', { p_rai_id: rai_id })
         .maybeSingle();
 
-      if (!peiData) return;
-
-      const { data: studentData } = await supabase
-        .from('paees')
-        .select('student:users!paees_student_id_fkey(id, name, identifier)')
-        .eq('id', peiData.paee_id)
-        .maybeSingle();
-
-      const { data: coursePeriodData } = await supabase
-        .from('course_periods')
-        .select('period_number, period_type, course:courses(name)')
-        .eq('id', peiData.course_period_id)
-        .maybeSingle();
-
-      if (peiData) {
-        setPeiId(peiData.id);
-        setPaeeId(peiData.paee_id);
-        setStudentInfo({
-          studentName: (studentData as any)?.student?.name || 'N/A',
-          studentIdentifier: (studentData as any)?.student?.identifier || 'N/A',
-          courseName: (peiData as any)?.course?.name || 'N/A',
-          periodNumber: coursePeriodData?.period_number,
-          periodType: coursePeriodData?.period_type as 'year' | 'period',
-          turno: peiData.turno,
-          schoolSemester: peiData.school_semester
-        });
+      if (error) {
+        console.error('Erro ao buscar dados do RAI:', error);
+        return;
       }
+
+      if (!data) return;
+
+      setPeiId(data.pei_id);
+      setPaeeId(data.paee_id);
+      
+      setStudentInfo({
+        studentName: data.student_name || 'N/A',
+        studentIdentifier: data.student_identifier || 'N/A',
+        courseName: data.course_name || 'N/A',
+        periodNumber: data.period_number,
+        periodType: data.period_type as 'year' | 'period',
+        turno: data.turno,
+        schoolSemester: data.school_semester
+      });
     };
 
     fetchPEIInfo();

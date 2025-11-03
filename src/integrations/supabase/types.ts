@@ -125,6 +125,20 @@ export type Database = {
             referencedRelation: "courses"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "course_years_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["course_id"]
+          },
+          {
+            foreignKeyName: "course_years_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["course_id"]
+          },
         ]
       }
       course_semesters: {
@@ -207,6 +221,20 @@ export type Database = {
             foreignKeyName: "courses_coordenador_id_fkey"
             columns: ["coordenador_id"]
             isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "courses_coordenador_id_fkey"
+            columns: ["coordenador_id"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "courses_coordenador_id_fkey"
+            columns: ["coordenador_id"]
+            isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
@@ -261,8 +289,36 @@ export type Database = {
             foreignKeyName: "deadline_alerts_coordenador_id_fkey"
             columns: ["coordenador_id"]
             isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "deadline_alerts_coordenador_id_fkey"
+            columns: ["coordenador_id"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "deadline_alerts_coordenador_id_fkey"
+            columns: ["coordenador_id"]
+            isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deadline_alerts_responsavel_id_fkey"
+            columns: ["responsavel_id"]
+            isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "deadline_alerts_responsavel_id_fkey"
+            columns: ["responsavel_id"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
           },
           {
             foreignKeyName: "deadline_alerts_responsavel_id_fkey"
@@ -344,6 +400,20 @@ export type Database = {
             foreignKeyName: "document_comments_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "document_comments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "document_comments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
@@ -406,6 +476,20 @@ export type Database = {
             foreignKeyName: "module_edit_history_editor_id_fkey"
             columns: ["editor_id"]
             isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "module_edit_history_editor_id_fkey"
+            columns: ["editor_id"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "module_edit_history_editor_id_fkey"
+            columns: ["editor_id"]
+            isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
@@ -460,6 +544,20 @@ export type Database = {
             foreignKeyName: "notifications_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
@@ -503,6 +601,20 @@ export type Database = {
           paee_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "paee_authorization_history_authorized_by_fkey"
+            columns: ["authorized_by"]
+            isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "paee_authorization_history_authorized_by_fkey"
+            columns: ["authorized_by"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
+          },
           {
             foreignKeyName: "paee_authorization_history_authorized_by_fkey"
             columns: ["authorized_by"]
@@ -551,6 +663,20 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "paee_modules_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "paee_modules_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
+          },
           {
             foreignKeyName: "paee_modules_last_updated_by_fkey"
             columns: ["last_updated_by"]
@@ -609,6 +735,20 @@ export type Database = {
             foreignKeyName: "paees_created_by_fkey"
             columns: ["created_by"]
             isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "paees_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "paees_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
@@ -618,6 +758,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "groups"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paees_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "paees_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
           },
           {
             foreignKeyName: "paees_student_id_fkey"
@@ -657,6 +811,20 @@ export type Database = {
           user_identifier?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "password_recovery_requests_handled_by_fkey"
+            columns: ["handled_by"]
+            isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "password_recovery_requests_handled_by_fkey"
+            columns: ["handled_by"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
+          },
           {
             foreignKeyName: "password_recovery_requests_handled_by_fkey"
             columns: ["handled_by"]
@@ -702,8 +870,29 @@ export type Database = {
             foreignKeyName: "pea_modules_last_updated_by_fkey"
             columns: ["last_updated_by"]
             isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "pea_modules_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "pea_modules_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pea_modules_pea_id_fkey"
+            columns: ["pea_id"]
+            isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["pea_id"]
           },
           {
             foreignKeyName: "pea_modules_pea_id_fkey"
@@ -747,6 +936,13 @@ export type Database = {
             foreignKeyName: "pea_rai_comments_pea_id_fkey"
             columns: ["pea_id"]
             isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["pea_id"]
+          },
+          {
+            foreignKeyName: "pea_rai_comments_pea_id_fkey"
+            columns: ["pea_id"]
+            isOneToOne: false
             referencedRelation: "peas"
             referencedColumns: ["id"]
           },
@@ -754,8 +950,29 @@ export type Database = {
             foreignKeyName: "pea_rai_comments_rai_id_fkey"
             columns: ["rai_id"]
             isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["rai_id"]
+          },
+          {
+            foreignKeyName: "pea_rai_comments_rai_id_fkey"
+            columns: ["rai_id"]
+            isOneToOne: false
             referencedRelation: "rais"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pea_rai_comments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "pea_rai_comments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
           },
           {
             foreignKeyName: "pea_rai_comments_user_id_fkey"
@@ -811,6 +1028,20 @@ export type Database = {
             foreignKeyName: "peas_created_by_fkey"
             columns: ["created_by"]
             isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "peas_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "peas_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
@@ -820,6 +1051,20 @@ export type Database = {
             isOneToOne: true
             referencedRelation: "pei_disciplines"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peas_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "peas_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
           },
           {
             foreignKeyName: "peas_teacher_id_fkey"
@@ -863,6 +1108,20 @@ export type Database = {
             foreignKeyName: "pei_disciplines_created_by_fkey"
             columns: ["created_by"]
             isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "pei_disciplines_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "pei_disciplines_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
@@ -877,8 +1136,22 @@ export type Database = {
             foreignKeyName: "pei_disciplines_pei_id_fkey"
             columns: ["pei_id"]
             isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["pei_id"]
+          },
+          {
+            foreignKeyName: "pei_disciplines_pei_id_fkey"
+            columns: ["pei_id"]
+            isOneToOne: false
             referencedRelation: "peis"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pei_disciplines_pei_id_fkey"
+            columns: ["pei_id"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["pei_id"]
           },
         ]
       }
@@ -918,6 +1191,20 @@ export type Database = {
             foreignKeyName: "pei_modules_last_updated_by_fkey"
             columns: ["last_updated_by"]
             isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "pei_modules_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "pei_modules_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
@@ -925,8 +1212,22 @@ export type Database = {
             foreignKeyName: "pei_modules_pei_id_fkey"
             columns: ["pei_id"]
             isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["pei_id"]
+          },
+          {
+            foreignKeyName: "pei_modules_pei_id_fkey"
+            columns: ["pei_id"]
+            isOneToOne: false
             referencedRelation: "peis"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pei_modules_pei_id_fkey"
+            columns: ["pei_id"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["pei_id"]
           },
         ]
       }
@@ -1004,6 +1305,20 @@ export type Database = {
             foreignKeyName: "peis_coordinator_id_fkey"
             columns: ["coordinator_id"]
             isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "peis_coordinator_id_fkey"
+            columns: ["coordinator_id"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "peis_coordinator_id_fkey"
+            columns: ["coordinator_id"]
+            isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
@@ -1015,11 +1330,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "peis_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["course_id"]
+          },
+          {
+            foreignKeyName: "peis_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["course_id"]
+          },
+          {
             foreignKeyName: "peis_course_period_id_fkey"
             columns: ["course_period_id"]
             isOneToOne: false
             referencedRelation: "course_periods"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peis_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "peis_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
           },
           {
             foreignKeyName: "peis_created_by_fkey"
@@ -1140,8 +1483,29 @@ export type Database = {
             foreignKeyName: "rai_modules_last_updated_by_fkey"
             columns: ["last_updated_by"]
             isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "rai_modules_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "rai_modules_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rai_modules_rai_id_fkey"
+            columns: ["rai_id"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["rai_id"]
           },
           {
             foreignKeyName: "rai_modules_rai_id_fkey"
@@ -1191,8 +1555,29 @@ export type Database = {
             foreignKeyName: "rais_created_by_fkey"
             columns: ["created_by"]
             isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "rais_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "rais_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rais_pea_id_fkey"
+            columns: ["pea_id"]
+            isOneToOne: true
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["pea_id"]
           },
           {
             foreignKeyName: "rais_pea_id_fkey"
@@ -1247,6 +1632,34 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "courses"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_bonds_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["course_id"]
+          },
+          {
+            foreignKeyName: "user_bonds_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["course_id"]
+          },
+          {
+            foreignKeyName: "user_bonds_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "user_bonds_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
           },
           {
             foreignKeyName: "user_bonds_user_id_fkey"
@@ -1307,6 +1720,20 @@ export type Database = {
             foreignKeyName: "user_disciplines_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "user_disciplines_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "user_disciplines_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
@@ -1338,6 +1765,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_profiles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "user_profiles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
           },
           {
             foreignKeyName: "user_profiles_user_id_fkey"
@@ -1393,6 +1834,20 @@ export type Database = {
             foreignKeyName: "users_responsible_id_fkey"
             columns: ["responsible_id"]
             isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
@@ -1424,6 +1879,20 @@ export type Database = {
             foreignKeyName: "deadline_alerts_coordenador_id_fkey"
             columns: ["coordenador_id"]
             isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "deadline_alerts_coordenador_id_fkey"
+            columns: ["coordenador_id"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "deadline_alerts_coordenador_id_fkey"
+            columns: ["coordenador_id"]
+            isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
@@ -1431,7 +1900,98 @@ export type Database = {
             foreignKeyName: "deadline_alerts_responsavel_id_fkey"
             columns: ["responsavel_id"]
             isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "deadline_alerts_responsavel_id_fkey"
+            columns: ["responsavel_id"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "deadline_alerts_responsavel_id_fkey"
+            columns: ["responsavel_id"]
+            isOneToOne: false
             referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pea_editing_data: {
+        Row: {
+          course_id: string | null
+          course_name: string | null
+          paee_id: string | null
+          pea_id: string | null
+          pea_updated_at: string | null
+          pei_discipline_id: string | null
+          pei_id: string | null
+          pei_updated_at: string | null
+          period_number: number | null
+          period_type: string | null
+          school_semester: string | null
+          school_year: number | null
+          student_id: string | null
+          student_identifier: string | null
+          student_name: string | null
+          turno: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "peas_pei_discipline_id_fkey"
+            columns: ["pei_discipline_id"]
+            isOneToOne: true
+            referencedRelation: "pei_disciplines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peis_paee_id_fkey"
+            columns: ["paee_id"]
+            isOneToOne: false
+            referencedRelation: "paees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rai_editing_data: {
+        Row: {
+          course_id: string | null
+          course_name: string | null
+          paee_id: string | null
+          pea_id: string | null
+          pei_id: string | null
+          period_number: number | null
+          period_type: string | null
+          rai_id: string | null
+          school_semester: string | null
+          school_year: number | null
+          student_id: string | null
+          student_identifier: string | null
+          student_name: string | null
+          turno: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "peis_paee_id_fkey"
+            columns: ["paee_id"]
+            isOneToOne: false
+            referencedRelation: "paees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rais_pea_id_fkey"
+            columns: ["pea_id"]
+            isOneToOne: true
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["pea_id"]
+          },
+          {
+            foreignKeyName: "rais_pea_id_fkey"
+            columns: ["pea_id"]
+            isOneToOne: true
+            referencedRelation: "peas"
             referencedColumns: ["id"]
           },
         ]
@@ -1501,6 +2061,46 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      get_pea_editing_data: {
+        Args: { p_pea_id: string }
+        Returns: {
+          course_id: string
+          course_name: string
+          paee_id: string
+          pea_id: string
+          pea_updated_at: string
+          pei_discipline_id: string
+          pei_id: string
+          pei_updated_at: string
+          period_number: number
+          period_type: string
+          school_semester: string
+          school_year: number
+          student_id: string
+          student_identifier: string
+          student_name: string
+          turno: string
+        }[]
+      }
+      get_rai_editing_data: {
+        Args: { p_rai_id: string }
+        Returns: {
+          course_id: string
+          course_name: string
+          paee_id: string
+          pea_id: string
+          pei_id: string
+          period_number: number
+          period_type: string
+          rai_id: string
+          school_semester: string
+          school_year: number
+          student_id: string
+          student_identifier: string
+          student_name: string
+          turno: string
+        }[]
       }
       get_user_active_bond: { Args: { user_email: string }; Returns: string }
       get_user_group_id: { Args: { user_email: string }; Returns: string }

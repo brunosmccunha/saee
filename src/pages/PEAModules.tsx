@@ -15,7 +15,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { StudentInfoHeader } from '@/components/peis/modules/StudentInfoHeader';
 import { StickyModuleHeader } from '@/components/peis/modules/StickyModuleHeader';
 import { ModuleContributors } from '@/components/peis/modules/ModuleContributors';
-import { useRAIs } from '@/hooks/useRAIs';
+
 import { cn } from '@/lib/utils';
 
 const PEAModules: React.FC = () => {
@@ -24,7 +24,7 @@ const PEAModules: React.FC = () => {
   const { module, loading, saveModule } = usePEAModule(pea_id!);
   const isMobile = useIsMobile();
   const { toast } = useToast();
-  const { createRAI } = useRAIs();
+  
   const [formData, setFormData] = useState(module?.module_data || {});
   const [peiId, setPeiId] = useState<string | null>(null);
   const [paeeId, setPaeeId] = useState<string | null>(null);
@@ -36,83 +36,36 @@ const PEAModules: React.FC = () => {
     const fetchPEIInfo = async () => {
       if (!pea_id) return;
 
-      const { data: peaData, error: peaError } = await supabase
-        .from('peas')
-        .select('id, pei_discipline_id, pei_updated_at, updated_at')
-        .eq('id', pea_id)
+      // ✅ UMA ÚNICA CONSULTA otimizada
+      const { data, error } = await supabase
+        .rpc('get_pea_editing_data', { p_pea_id: pea_id })
         .maybeSingle();
 
-      if (peaError || !peaData?.pei_discipline_id) {
-        console.error('Erro ao buscar PEA:', peaError);
+      if (error) {
+        console.error('Erro ao buscar dados do PEA:', error);
         return;
       }
 
-      const { data: peiDisciplineData, error: peiDisciplineError } = await supabase
-        .from('pei_disciplines')
-        .select('id, pei_id')
-        .eq('id', peaData.pei_discipline_id)
-        .maybeSingle();
+      if (!data) return;
 
-      if (peiDisciplineError || !peiDisciplineData?.pei_id) {
-        console.error('Erro ao buscar PEI Discipline:', peiDisciplineError);
-        return;
-      }
-
-      const { data: peiData, error: peiError } = await supabase
-        .from('peis')
-        .select(`
-          id, 
-          turno, 
-          school_semester, 
-          paee_id, 
-          course_period_id,
-          course:courses(id, name)
-        `)
-        .eq('id', peiDisciplineData.pei_id)
-        .maybeSingle();
-
-      if (peiError || !peiData) {
-        console.error('Erro ao buscar PEI:', peiError);
-        return;
-      }
-
-      const { data: studentData } = await supabase
-        .from('paees')
-        .select('student:users!paees_student_id_fkey(id, name, identifier)')
-        .eq('id', peiData.paee_id)
-        .maybeSingle();
-
-      // Buscar dados do período se existir
-      let periodNumber, periodType;
-      if (peiData.course_period_id) {
-        const { data: coursePeriodData } = await supabase
-          .from('course_periods')
-          .select('period_number, period_type')
-          .eq('id', peiData.course_period_id)
-          .maybeSingle();
-        
-        periodNumber = coursePeriodData?.period_number;
-        periodType = coursePeriodData?.period_type;
-      }
-
-      setPeiId(peiData.id);
-      setPaeeId(peiData.paee_id);
+      setPeiId(data.pei_id);
+      setPaeeId(data.paee_id);
       
-      // Verificar se PEI foi atualizado após a última edição do PEA
-      if (peaData?.pei_updated_at && peaData?.updated_at) {
-        const peiUpdated = new Date(peaData.pei_updated_at);
-        const peaUpdated = new Date(peaData.updated_at);
+      // Verificar se PEI foi atualizado
+      if (data.pei_updated_at && data.pea_updated_at) {
+        const peiUpdated = new Date(data.pei_updated_at);
+        const peaUpdated = new Date(data.pea_updated_at);
         setPeiNeedsReview(peiUpdated > peaUpdated);
       }
       
       setStudentInfo({
-        studentName: (studentData as any)?.student?.name || 'N/A',
-        studentIdentifier: (studentData as any)?.student?.identifier || 'N/A',
-        courseName: (peiData as any)?.course?.name || 'N/A',
-        periodNumber: periodNumber,
-        periodType: periodType as 'year' | 'period',
-        turno: peiData.turno,
-        schoolSemester: peiData.school_semester
+        studentName: data.student_name || 'N/A',
+        studentIdentifier: data.student_identifier || 'N/A',
+        courseName: data.course_name || 'N/A',
+        periodNumber: data.period_number,
+        periodType: data.period_type as 'year' | 'period',
+        turno: data.turno,
+        schoolSemester: data.school_semester
       });
     };
 
@@ -146,9 +99,33 @@ const PEAModules: React.FC = () => {
           .maybeSingle();
         
         if (!existingRai) {
-          // Criar RAI automaticamente (mas não navegar para ele)
-          const newRai = await createRAI(pea_id);
-          if (newRai) {
+          // Buscar dados do PEA para herdar periodicidade
+          const { data: peaData } = await supabase
+            .from('peas')
+            .select('periodicidade_avaliacao, prazo_conclusao, dias_aviso_antecipado')
+            .eq('id', pea_id)
+            .single();
+
+          // Criar RAI automaticamente
+          const { data: userData } = await supabase.auth.getUser();
+          const { data: userRecord } = await supabase
+            .from('users')
+            .select('id')
+            .eq('email', userData.user?.email)
+            .single();
+
+          const { error: raiError } = await supabase
+            .from('rais')
+            .insert({
+              pea_id: pea_id,
+              status: 'Em elaboração',
+              created_by: userRecord?.id,
+              periodicidade_avaliacao: peaData?.periodicidade_avaliacao,
+              prazo_conclusao: peaData?.prazo_conclusao,
+              dias_aviso_antecipado: peaData?.dias_aviso_antecipado || 7
+            });
+
+          if (!raiError) {
             toast({
               title: "PEA concluído com sucesso",
               description: "O RAI foi criado e estará disponível para preenchimento após o prazo definido."

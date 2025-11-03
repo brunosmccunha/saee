@@ -18,7 +18,7 @@ export const usePEAModule = (peaId: string) => {
         .select('*')
         .eq('pea_id', peaId)
         .eq('module_number', 1)
-        .single();
+        .maybeSingle();
 
       if (error && error.code !== 'PGRST116') throw error;
       setModule(data as any);
