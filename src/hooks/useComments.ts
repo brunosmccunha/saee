@@ -21,10 +21,17 @@ interface Comment {
 export const useComments = (type: 'paee' | 'pei' | 'pea' | 'rai', id: string) => {
   const [comments, setComments] = useState<Comment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [lastFetch, setLastFetch] = useState<number>(0);
   const { toast } = useToast();
 
   const fetchComments = useCallback(async () => {
     if (!id) return;
+    
+    // Cache de 30 segundos para evitar refetches desnecessários
+    const now = Date.now();
+    if (now - lastFetch < 30000) {
+      return;
+    }
     
     try {
       setLoading(true);
@@ -36,20 +43,19 @@ export const useComments = (type: 'paee' | 'pei' | 'pea' | 'rai', id: string) =>
         `)
         .eq('document_type', type)
         .eq('document_id', id)
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .limit(50);
       
       if (error) throw error;
       setComments(data as any);
+      setLastFetch(now);
     } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Erro ao carregar comentários",
-        description: error.message
-      });
+      console.warn('Erro ao carregar comentários (falha silenciosa):', error);
+      // Falha silenciosa - não mostra toast para não interromper UX
     } finally {
       setLoading(false);
     }
-  }, [id, type, toast]);
+  }, [id, type, lastFetch]);
 
   const addComment = useCallback(async (comment: string) => {
     if (!comment.trim()) return;

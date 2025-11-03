@@ -15,7 +15,6 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { StudentInfoHeader } from '@/components/peis/modules/StudentInfoHeader';
 import { StickyModuleHeader } from '@/components/peis/modules/StickyModuleHeader';
-import { CommentsSection } from '@/components/peis/modules/CommentsSection';
 import { ModuleContributors } from '@/components/peis/modules/ModuleContributors';
 import { cn } from '@/lib/utils';
 
@@ -217,8 +216,6 @@ const RAIModules: React.FC = () => {
               />
             </CardContent>
           </Card>
-
-          {rai_id && <CommentsSection type="rai" id={rai_id} />}
 
           <div className="flex justify-between">
             <Button

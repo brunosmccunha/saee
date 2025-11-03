@@ -23,13 +23,14 @@ export const useModuleContributors = (moduleType: 'pea' | 'rai', moduleId: strin
       try {
         setLoading(true);
         
-        // Buscar histórico de edições
+        // Buscar histórico de edições (limite de 100 registros para evitar timeout)
         const { data: historyData, error: historyError } = await supabase
           .from('module_edit_history')
           .select('editor_id, edited_at')
           .eq('module_type', moduleType)
           .eq('module_id', moduleId)
-          .order('edited_at', { ascending: false });
+          .order('edited_at', { ascending: false })
+          .limit(100);
 
         if (historyError) throw historyError;
 
@@ -76,8 +77,8 @@ export const useModuleContributors = (moduleType: 'pea' | 'rai', moduleId: strin
 
         setContributors(contributorsData);
       } catch (error) {
-        console.error('Erro ao buscar colaboradores:', error);
-        setContributors([]);
+        console.warn('Erro ao buscar colaboradores (falha silenciosa):', error);
+        setContributors([]); // Falha silenciosa - não bloqueia UI
       } finally {
         setLoading(false);
       }
