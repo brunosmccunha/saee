@@ -145,7 +145,7 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
                             {discipline.discipline.name}
                           </p>
                           {discipline.needs_adaptation && (
-                            <Badge className="bg-blue-500/10 text-blue-700 border-blue-500/20 text-xs">
+                            <Badge className="bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-50 hover:text-blue-700 text-xs">
                               Adaptação
                             </Badge>
                           )}

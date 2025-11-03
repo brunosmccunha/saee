@@ -262,9 +262,9 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
     
     if (filled === 0) return null;
     if (filled === fields.length) {
-      return <Badge className="ml-2 bg-green-500/10 text-green-700 border-green-500/20">{filled}/{fields.length}</Badge>;
+      return <Badge className="ml-2 bg-green-50 text-green-700 border-green-200 hover:bg-green-50 hover:text-green-700">{filled}/{fields.length}</Badge>;
     }
-    return <Badge className="ml-2 bg-yellow-500/10 text-yellow-700 border-yellow-500/20">{filled}/{fields.length}</Badge>;
+    return <Badge className="ml-2 bg-yellow-50 text-yellow-700 border-yellow-200 hover:bg-yellow-50 hover:text-yellow-700">{filled}/{fields.length}</Badge>;
   };
 
   const formatDate = (date: string) => {
@@ -1439,7 +1439,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
                     <span className="font-semibold">Módulo {moduleNum}</span>
                     <span className="text-muted-foreground">- {moduleTitles[moduleNum as keyof typeof moduleTitles]}</span>
                     {modules[moduleNum]?.completed && (
-                      <Badge className="ml-2 bg-green-500/10 text-green-700 border-green-500/20">Completo</Badge>
+                      <Badge className="ml-2 bg-green-50 text-green-700 border-green-200 hover:bg-green-50 hover:text-green-700">Completo</Badge>
                     )}
                   </div>
                 </AccordionTrigger>
