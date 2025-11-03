@@ -1400,7 +1400,42 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      deadline_alerts_enriched: {
+        Row: {
+          atualizado_em: string | null
+          coordenador_id: string | null
+          coordenador_nome: string | null
+          criado_em: string | null
+          curso_nome: string | null
+          dias_ate_vencimento: number | null
+          disciplina_nome: string | null
+          estudante_identifier: string | null
+          estudante_nome: string | null
+          id: string | null
+          prazo_vencimento: string | null
+          registro_id: string | null
+          responsavel_id: string | null
+          responsavel_nome: string | null
+          status: string | null
+          tipo: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deadline_alerts_coordenador_id_fkey"
+            columns: ["coordenador_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deadline_alerts_responsavel_id_fkey"
+            columns: ["responsavel_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       add_all_menu_permissions: {
@@ -1442,6 +1477,12 @@ export type Database = {
       get_bond_usage_info: { Args: { p_bond_id: string }; Returns: Json }
       get_user_active_bond: { Args: { user_email: string }; Returns: string }
       get_user_group_id: { Args: { user_email: string }; Returns: string }
+      get_user_permissions: {
+        Args: { _user_email: string }
+        Returns: {
+          permission: string
+        }[]
+      }
       is_administracao_geral_admin: {
         Args: { user_email: string }
         Returns: boolean
@@ -1482,6 +1523,10 @@ export type Database = {
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
       unaccent: { Args: { "": string }; Returns: string }
+      user_can_access_pei: {
+        Args: { _pei_id: string; _user_email: string }
+        Returns: boolean
+      }
       user_has_dependencies: { Args: { user_uuid: string }; Returns: Json }
       user_has_profile_in_group: {
         Args: { _group_id: string; _profile_name: string; _user_email: string }
