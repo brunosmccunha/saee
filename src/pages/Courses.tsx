@@ -660,7 +660,7 @@ const Courses: React.FC = () => {
 
   return (
     <MainLayout>
-      <div className="space-y-6">
+      <div className="space-y-6 py-6">
       <div className="space-y-4">
         <CoursesHeader onAddClick={handleAddCourse} />
         

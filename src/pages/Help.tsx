@@ -37,7 +37,7 @@ const Help: React.FC = () => {
 
   return (
     <MainLayout>
-      <div className="space-y-6 pb-16">
+      <div className="space-y-6 py-6 pb-16">
         {/* Header */}
         <div>
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">

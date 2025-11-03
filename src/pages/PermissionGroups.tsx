@@ -197,7 +197,7 @@ const PermissionGroups: React.FC = () => {
 
   return (
     <MainLayout>
-      <div className="space-y-6">
+      <div className="space-y-6 py-6">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Grupos de Permissão</h1>
           <p className="text-muted-foreground">
