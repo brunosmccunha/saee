@@ -13,6 +13,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { CommentsSection } from '@/components/peis/modules/CommentsSection';
+import MainLayout from '@/components/layout/MainLayout';
 
 export default function PEAConsolidatedView() {
   const { pea_id } = useParams<{ pea_id: string }>();
@@ -82,18 +83,22 @@ export default function PEAConsolidatedView() {
 
   if (loading) {
     return (
-      <div className="container mx-auto p-4 md:p-6 space-y-6">
-        <Skeleton className="h-32 w-full" />
-        <Skeleton className="h-96 w-full" />
-      </div>
+      <MainLayout>
+        <div className="container mx-auto p-4 md:p-6 space-y-6">
+          <Skeleton className="h-32 w-full" />
+          <Skeleton className="h-96 w-full" />
+        </div>
+      </MainLayout>
     );
   }
 
   if (!peaInfo) {
     return (
-      <div className="container mx-auto p-4 md:p-6">
-        <p>PEA não encontrado.</p>
-      </div>
+      <MainLayout>
+        <div className="container mx-auto p-4 md:p-6">
+          <p>PEA não encontrado.</p>
+        </div>
+      </MainLayout>
     );
   }
 
@@ -113,7 +118,8 @@ export default function PEAConsolidatedView() {
   };
 
   return (
-    <div className="container mx-auto p-4 md:p-6 space-y-6">
+    <MainLayout>
+      <div className="container mx-auto p-4 md:p-6 space-y-6">
       <ConsolidatedHeader
         title={`Plano de Ensino Adaptado (PEA) - ${discipline?.name || 'Disciplina'}`}
         studentName={student?.name}
@@ -224,6 +230,7 @@ export default function PEAConsolidatedView() {
           {pea_id && <CommentsSection type="pea" id={pea_id} />}
         </main>
       </div>
-    </div>
+      </div>
+    </MainLayout>
   );
 }

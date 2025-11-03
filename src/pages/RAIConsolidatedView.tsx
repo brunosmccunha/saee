@@ -12,6 +12,7 @@ import { ThumbsUp, MessageSquare, Brain, FileText } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Badge } from '@/components/ui/badge';
 import { CommentsSection } from '@/components/peis/modules/CommentsSection';
+import MainLayout from '@/components/layout/MainLayout';
 
 export default function RAIConsolidatedView() {
   const { rai_id } = useParams<{ rai_id: string }>();
@@ -78,18 +79,25 @@ export default function RAIConsolidatedView() {
 
   if (loading) {
     return (
-      <div className="container mx-auto p-4 md:p-6 space-y-6">
-        <Skeleton className="h-32 w-full" />
-        <Skeleton className="h-96 w-full" />
-      </div>
+      <MainLayout>
+        <div className="container mx-auto p-4 md:p-6 space-y-6">
+          <Skeleton className="h-32 w-full" />
+          <div className="text-center text-muted-foreground">
+            Carregando dados do RAI...
+          </div>
+          <Skeleton className="h-96 w-full" />
+        </div>
+      </MainLayout>
     );
   }
 
   if (!raiInfo) {
     return (
-      <div className="container mx-auto p-4 md:p-6">
-        <p>RAI não encontrado.</p>
-      </div>
+      <MainLayout>
+        <div className="container mx-auto p-4 md:p-6">
+          <p>RAI não encontrado.</p>
+        </div>
+      </MainLayout>
     );
   }
 
@@ -98,7 +106,8 @@ export default function RAIConsolidatedView() {
   const discipline = raiInfo.pea?.pei_discipline?.discipline;
 
   return (
-    <div className="container mx-auto p-4 md:p-6 space-y-6">
+    <MainLayout>
+      <div className="container mx-auto p-4 md:p-6 space-y-6">
       <ConsolidatedHeader
         title={`Relatório de Avaliação da Implementação (RAI) - ${discipline?.name || 'Disciplina'}`}
         studentName={student?.name}
@@ -264,6 +273,7 @@ export default function RAIConsolidatedView() {
           {rai_id && <CommentsSection type="rai" id={rai_id} />}
         </main>
       </div>
-    </div>
+      </div>
+    </MainLayout>
   );
 }

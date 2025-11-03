@@ -21,6 +21,7 @@ import {
   FileText
 } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
+import MainLayout from '@/components/layout/MainLayout';
 
 export default function PEIConsolidatedView() {
   const { pei_id } = useParams<{ pei_id: string }>();
@@ -103,18 +104,22 @@ export default function PEIConsolidatedView() {
 
   if (loading) {
     return (
-      <div className="container mx-auto p-4 md:p-6 space-y-6">
-        <Skeleton className="h-32 w-full" />
-        <Skeleton className="h-96 w-full" />
-      </div>
+      <MainLayout>
+        <div className="container mx-auto p-4 md:p-6 space-y-6">
+          <Skeleton className="h-32 w-full" />
+          <Skeleton className="h-96 w-full" />
+        </div>
+      </MainLayout>
     );
   }
 
   if (!peiInfo) {
     return (
-      <div className="container mx-auto p-4 md:p-6">
-        <p>PEI não encontrado.</p>
-      </div>
+      <MainLayout>
+        <div className="container mx-auto p-4 md:p-6">
+          <p>PEI não encontrado.</p>
+        </div>
+      </MainLayout>
     );
   }
 
@@ -122,7 +127,7 @@ export default function PEIConsolidatedView() {
   const course = peiInfo.course;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5">
+    <MainLayout>
       <div className="container mx-auto p-4 md:p-6 lg:p-8 space-y-6 max-w-7xl">
         <ConsolidatedHeader
           title="Plano Educacional Individualizado (PEI)"
@@ -416,7 +421,7 @@ export default function PEIConsolidatedView() {
           )}
         </main>
       </div>
-    </div>
-    </div>
+      </div>
+    </MainLayout>
   );
 }
