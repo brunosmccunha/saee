@@ -107,7 +107,7 @@ export const TableOfContents: React.FC<TableOfContentsProps> = ({ sections }) =>
                 )}>
                   {index + 1}.
                 </span>
-                <span className="flex-1 text-left break-words whitespace-normal leading-relaxed">{section.title}</span>
+                <span className="flex-1 text-left truncate pr-2">{section.title}</span>
                 {isActive && <Check className="h-3 w-3 ml-2 flex-shrink-0 text-primary" />}
               </Button>
               );
@@ -153,7 +153,7 @@ export const TableOfContents: React.FC<TableOfContentsProps> = ({ sections }) =>
               )}>
                 {index + 1}.
               </span>
-              <span className="flex-1 text-left break-words whitespace-normal leading-relaxed">{section.title}</span>
+              <span className="flex-1 text-left truncate pr-2">{section.title}</span>
               {isActive && (
                 <Check className="h-3 w-3 ml-2 mt-0.5 flex-shrink-0 text-primary animate-in fade-in duration-200" />
               )}
