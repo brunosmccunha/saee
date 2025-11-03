@@ -16,6 +16,13 @@ const PEICompleteView: React.FC = () => {
   const { pei, paee, student, disciplines, peas, rais, loading } = usePEICompleteData(pei_id);
   const [activeTab, setActiveTab] = useState('pei');
 
+  // Log de debug quando houver erro ao carregar PEI
+  React.useEffect(() => {
+    if (!loading && !pei) {
+      console.error('PEI não encontrado ou erro ao carregar. ID:', pei_id);
+    }
+  }, [loading, pei, pei_id]);
+
   if (loading) {
     return (
       <MainLayout>

@@ -35,7 +35,7 @@ export const usePEICompleteData = (peiId: string | undefined) => {
           .select(`
             *,
             course:courses(id, name),
-            course_period:course_periods(id, period_number, period_type),
+            course_period:course_periods!peis_course_period_id_fkey(id, period_number, period_type),
             coordinator:users!peis_coordinator_id_fkey(id, name, email),
             paee:paees(
               *,
@@ -43,7 +43,7 @@ export const usePEICompleteData = (peiId: string | undefined) => {
             )
           `)
           .eq('id', peiId)
-          .single();
+          .maybeSingle();
 
         if (peiError) throw peiError;
 
