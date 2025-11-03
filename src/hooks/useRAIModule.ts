@@ -28,11 +28,9 @@ export const useRAIModule = (raiId: string) => {
 
       if (moduleError && moduleError.code !== 'PGRST116') throw moduleError;
 
-      // Query 2: RAI full data (VIEW materializada otimizada)
+      // Query 2: RAI full data via função SECURITY DEFINER
       const { data: raiFullData, error: raiFullError } = await supabase
-        .from('rai_full_data')
-        .select('*')
-        .eq('rai_id', raiId)
+        .rpc('get_rai_full_data_by_id', { p_rai_id: raiId })
         .maybeSingle();
 
       if (raiFullError && raiFullError.code !== 'PGRST116') {

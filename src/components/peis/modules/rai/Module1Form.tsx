@@ -50,7 +50,7 @@ export function Module1Form({ data, onSave }: Module1FormProps) {
   }, [form, onSave]);
 
   return (
-    <Form {...form}>
+    <Form {...form} key={Object.keys(data || {}).length > 0 ? 'populated' : 'empty'}>
       <form className="space-y-6">
         <Alert>
           <Info className="h-4 w-4" />
