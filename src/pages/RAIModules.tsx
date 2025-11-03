@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import MainLayout from "@/components/layout/MainLayout";
 import { useRAIModule } from "@/hooks/useRAIModule";
-import { useModuleContributors } from "@/hooks/useModuleContributors";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Loader2, Save } from "lucide-react";
@@ -10,12 +9,12 @@ import { Module1Form } from "@/components/peis/modules/rai/Module1Form";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { StudentInfoHeader } from "@/components/peis/modules/StudentInfoHeader";
+import { ModuleContributors } from "@/components/peis/modules/ModuleContributors";
 
 const RAIModules: React.FC = () => {
   const { rai_id } = useParams<{ rai_id: string }>();
   const navigate = useNavigate();
   const { module, loading, saveModule } = useRAIModule(rai_id!);
-  const { contributors, loading: loadingContributors } = useModuleContributors('rai', module?.id);
   const { toast } = useToast();
   const [formData, setFormData] = useState({});
   const [peiId, setPeiId] = useState<string | null>(null);
@@ -153,27 +152,7 @@ const RAIModules: React.FC = () => {
 
       <div className="px-4 pt-6 pb-6">
         <div className="max-w-7xl mx-auto space-y-6">
-          {!loadingContributors && contributors.length > 0 && (
-            <Card>
-              <CardContent className="p-6">
-                <h3 className="text-lg font-semibold mb-4">Colaboradores</h3>
-                <div className="space-y-2">
-                  {contributors.map((contributor) => (
-                    <div key={contributor.id} className="flex items-center justify-between py-2 border-b last:border-0">
-                      <div>
-                        <p className="font-medium">{contributor.name}</p>
-                        <p className="text-sm text-muted-foreground">{contributor.identifier}</p>
-                      </div>
-                      <div className="text-sm text-muted-foreground text-right">
-                        <p>{contributor.edit_count} edição(ões)</p>
-                        <p>Última: {new Date(contributor.last_edit).toLocaleDateString('pt-BR')}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          )}
+          <ModuleContributors moduleType="rai" moduleId={module?.id} />
           
           <Card>
             <CardContent className="p-6">
