@@ -17,6 +17,7 @@ interface ConsolidatedHeaderProps {
   turno?: string;
   onEdit?: () => void;
   onBack?: () => void;
+  customActions?: React.ReactNode;
 }
 
 export const ConsolidatedHeader: React.FC<ConsolidatedHeaderProps> = ({
@@ -28,7 +29,8 @@ export const ConsolidatedHeader: React.FC<ConsolidatedHeaderProps> = ({
   period,
   turno,
   onEdit,
-  onBack
+  onBack,
+  customActions
 }) => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
@@ -93,17 +95,20 @@ export const ConsolidatedHeader: React.FC<ConsolidatedHeaderProps> = ({
               </div>
             </div>
             
-            {onEdit && (
-              <Button
-                onClick={onEdit}
-                size={isMobile ? "sm" : "default"}
-                variant="outline"
-                className="shrink-0 border-primary/20 hover:bg-primary/5"
-              >
-                <Pencil className={`${isMobile ? "h-3 w-3" : "h-4 w-4 mr-2"}`} />
-                {!isMobile && "Editar"}
-              </Button>
-            )}
+            <div className="flex gap-2">
+              {customActions}
+              {onEdit && (
+                <Button
+                  onClick={onEdit}
+                  size={isMobile ? "sm" : "default"}
+                  variant="outline"
+                  className="shrink-0 border-primary/20 hover:bg-primary/5"
+                >
+                  <Pencil className={`${isMobile ? "h-3 w-3" : "h-4 w-4 mr-2"}`} />
+                  {!isMobile && "Editar"}
+                </Button>
+              )}
+            </div>
           </div>
         </CardHeader>
       </div>

@@ -205,8 +205,8 @@ const PEIs: React.FC = () => {
                         <Button 
                           variant="outline" 
                           size="icon"
-                          onClick={() => handleViewPEI(paee)}
-                          title="Visualizar PAEE"
+                          onClick={() => navigate(`/paee-view/${paee.id}`)}
+                          title="Visualização Completa do PAEE"
                         >
                           <Eye className="h-4 w-4" />
                         </Button>
