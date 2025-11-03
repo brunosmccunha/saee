@@ -22,37 +22,24 @@ const RAIModules: React.FC = () => {
   const [studentInfo, setStudentInfo] = useState<any>(null);
 
   useEffect(() => {
-    const fetchPEIInfo = async () => {
-      if (!rai_id) return;
-
-      // ✅ UMA ÚNICA CONSULTA via RPC
-      const { data, error } = await supabase
-        .rpc('get_rai_editing_data', { p_rai_id: rai_id })
-        .maybeSingle();
-
-      if (error) {
-        console.error('Erro ao buscar dados do RAI:', error);
-        return;
-      }
-
-      if (!data) return;
-
-      setPeiId(data.pei_id);
-      setPaeeId(data.paee_id);
-      
-      setStudentInfo({
-        studentName: data.student_name || 'N/A',
-        studentIdentifier: data.student_identifier || 'N/A',
-        courseName: data.course_name || 'N/A',
-        periodNumber: data.period_number,
-        periodType: data.period_type as 'year' | 'period',
-        turno: data.turno,
-        schoolSemester: data.school_semester
-      });
-    };
-
-    fetchPEIInfo();
-  }, [rai_id]);
+    if (!module?.rai) return;
+    
+    const pei = module.rai.pea?.pei_discipline?.pei;
+    const paee = pei?.paee;
+    
+    setPeiId(pei?.id || null);
+    setPaeeId(paee?.id || null);
+    
+    setStudentInfo({
+      studentName: paee?.student?.name || 'N/A',
+      studentIdentifier: paee?.student?.identifier || 'N/A',
+      courseName: pei?.course?.name || 'N/A',
+      periodNumber: pei?.course_period?.period_number,
+      periodType: pei?.course_period?.period_type as 'year' | 'period',
+      turno: pei?.turno,
+      schoolSemester: pei?.school_semester
+    });
+  }, [module]);
 
   useEffect(() => {
     if (module?.module_data) {

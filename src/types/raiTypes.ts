@@ -23,6 +23,49 @@ export interface RAIModule {
   last_updated_by: string | null;
   created_at: string;
   updated_at: string;
+  rai?: {
+    id: string;
+    status: string;
+    prazo_conclusao?: string;
+    created_at: string;
+    pea?: {
+      id: string;
+      teacher?: {
+        id: string;
+        name: string;
+        email: string;
+      };
+      pei_discipline?: {
+        id: string;
+        discipline?: {
+          id: string;
+          name: string;
+        };
+        pei?: {
+          id: string;
+          school_year: number;
+          school_semester: string;
+          turno?: string;
+          course?: {
+            id: string;
+            name: string;
+          };
+          course_period?: {
+            period_number: number;
+            period_type: string;
+          };
+          paee?: {
+            id: string;
+            student?: {
+              id: string;
+              name: string;
+              identifier?: string;
+            };
+          };
+        };
+      };
+    };
+  };
 }
 
 export interface RAIModuleData {

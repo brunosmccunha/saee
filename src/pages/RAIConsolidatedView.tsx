@@ -18,56 +18,9 @@ export default function RAIConsolidatedView() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const isMobile = useIsMobile();
-  const [raiInfo, setRaiInfo] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const { module } = useRAIModule(rai_id || '');
+  const { module, loading } = useRAIModule(rai_id || '');
 
-  useEffect(() => {
-    const fetchRAIInfo = async () => {
-      if (!rai_id) return;
-
-      try {
-        const { data, error } = await supabase
-          .from('rais')
-          .select(`
-            *,
-            pea:peas(
-              id,
-              teacher:users!peas_teacher_id_fkey(id, name, email),
-              pei_discipline:pei_disciplines(
-                id,
-                discipline:disciplines(id, name),
-                pei:peis(
-                  id,
-                  paee:paees(
-                    student:users!paees_student_id_fkey(id, name, identifier)
-                  ),
-                  course:courses(id, name),
-                  school_year,
-                  school_semester,
-                  turno
-                )
-              )
-            )
-          `)
-          .eq('id', rai_id)
-          .single();
-
-        if (error) throw error;
-        setRaiInfo(data);
-      } catch (error: any) {
-        toast({
-          variant: 'destructive',
-          title: 'Erro ao carregar RAI',
-          description: error.message
-        });
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchRAIInfo();
-  }, [rai_id, toast]);
+  const raiInfo = module?.rai;
 
   const moduleData = module?.module_data || {};
 

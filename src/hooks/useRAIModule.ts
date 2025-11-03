@@ -15,7 +15,35 @@ export const useRAIModule = (raiId: string) => {
       setLoading(true);
       const { data, error } = await supabase
         .from('rai_modules')
-        .select('*')
+        .select(`
+          *,
+          rai:rais!inner(
+            id,
+            status,
+            prazo_conclusao,
+            created_at,
+            pea:peas!inner(
+              id,
+              teacher:users!peas_teacher_id_fkey(id, name, email),
+              pei_discipline:pei_disciplines!inner(
+                id,
+                discipline:disciplines(id, name),
+                pei:peis!inner(
+                  id,
+                  school_year,
+                  school_semester,
+                  turno,
+                  course:courses(id, name),
+                  course_period:course_periods(period_number, period_type),
+                  paee:paees!inner(
+                    id,
+                    student:users!paees_student_id_fkey(id, name, identifier)
+                  )
+                )
+              )
+            )
+          )
+        `)
         .eq('rai_id', raiId)
         .eq('module_number', 1)
         .maybeSingle();
