@@ -102,10 +102,22 @@ export const usePEAModule = (peaId: string) => {
 
       if (error) throw error;
 
+      const peaUpdateData: any = {};
+
       if (moduleData.periodicidade_avaliacao) {
+        peaUpdateData.periodicidade_avaliacao = moduleData.periodicidade_avaliacao;
+      }
+
+      // Atualizar status para "Concluído" quando o módulo for concluído
+      if (completed) {
+        peaUpdateData.status = 'Concluído';
+      }
+
+      // Só fazer update se houver dados para atualizar
+      if (Object.keys(peaUpdateData).length > 0) {
         await supabase
           .from('peas')
-          .update({ periodicidade_avaliacao: moduleData.periodicidade_avaliacao })
+          .update(peaUpdateData)
           .eq('id', peaId);
       }
 

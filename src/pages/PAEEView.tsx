@@ -204,7 +204,7 @@ const PAEEView: React.FC = () => {
                           Docente: {pea.teacher?.name || 'Não atribuído'}
                         </p>
                       </div>
-                      <Badge variant={pea.status === 'concluído' ? 'default' : 'secondary'}>
+                      <Badge variant={pea.status?.toLowerCase() === 'concluído' ? 'default' : 'secondary'}>
                         {pea.status}
                       </Badge>
                     </div>
