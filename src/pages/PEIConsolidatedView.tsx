@@ -7,6 +7,7 @@ import { ConsolidatedHeader } from '@/components/consolidated/ConsolidatedHeader
 import { ConsolidatedSection } from '@/components/consolidated/ConsolidatedSection';
 import { TableOfContents } from '@/components/consolidated/TableOfContents';
 import { SignatureSection } from '@/components/consolidated/SignatureSection';
+import { CommentsSection } from '@/components/peis/modules/CommentsSection';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { 
@@ -407,6 +408,12 @@ export default function PEIConsolidatedView() {
             completedAt={Object.values(modules?.modules || {}).find(m => m.completed)?.data?.data_conclusao}
             completedBy={Object.values(modules?.modules || {}).find(m => m.completed)?.data?.concluido_por}
           />
+
+          {pei_id && (
+            <div className="mt-6">
+              <CommentsSection type="pei" id={pei_id} />
+            </div>
+          )}
         </main>
       </div>
     </div>
