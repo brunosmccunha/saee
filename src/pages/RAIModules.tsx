@@ -1,14 +1,14 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import MainLayout from '@/components/layout/MainLayout';
-import { useRAIModule } from '@/hooks/useRAIModule';
-import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { ArrowLeft, Loader2, Save } from 'lucide-react';
-import { Module1Form } from '@/components/peis/modules/rai/Module1Form';
-import { useToast } from '@/hooks/use-toast';
-import { supabase } from '@/integrations/supabase/client';
-import { StudentInfoHeader } from '@/components/peis/modules/StudentInfoHeader';
+import React, { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import MainLayout from "@/components/layout/MainLayout";
+import { useRAIModule } from "@/hooks/useRAIModule";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft, Loader2, Save } from "lucide-react";
+import { Module1Form } from "@/components/peis/modules/rai/Module1Form";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { StudentInfoHeader } from "@/components/peis/modules/StudentInfoHeader";
 
 const RAIModules: React.FC = () => {
   const { rai_id } = useParams<{ rai_id: string }>();
@@ -22,21 +22,21 @@ const RAIModules: React.FC = () => {
 
   useEffect(() => {
     if (!module?.rai) return;
-    
+
     const pei = module.rai.pea?.pei_discipline?.pei;
     const paee = pei?.paee;
-    
+
     setPeiId(pei?.id || null);
     setPaeeId(paee?.id || null);
-    
+
     setStudentInfo({
-      studentName: paee?.student?.name || 'N/A',
-      studentIdentifier: paee?.student?.identifier || 'N/A',
-      courseName: pei?.course?.name || 'N/A',
+      studentName: paee?.student?.name || "N/A",
+      studentIdentifier: paee?.student?.identifier || "N/A",
+      courseName: pei?.course?.name || "N/A",
       periodNumber: pei?.course_period?.period_number,
-      periodType: pei?.course_period?.period_type as 'year' | 'period',
+      periodType: pei?.course_period?.period_type as "year" | "period",
       turno: pei?.turno,
-      schoolSemester: pei?.school_semester
+      schoolSemester: pei?.school_semester,
     });
   }, [module]);
 
@@ -50,9 +50,9 @@ const RAIModules: React.FC = () => {
     // Se está tentando concluir, verificar o prazo
     if (completed) {
       const { data: raiData } = await supabase
-        .from('rais')
-        .select('prazo_conclusao, created_at')
-        .eq('id', rai_id)
+        .from("rais")
+        .select("prazo_conclusao, created_at")
+        .eq("id", rai_id)
         .single();
 
       if (raiData?.prazo_conclusao) {
@@ -68,7 +68,7 @@ const RAIModules: React.FC = () => {
           toast({
             variant: "destructive",
             title: "Conclusão antecipada não permitida",
-            description: `O RAI só pode ser concluído após ${Math.ceil(totalDays * 0.8)} dias da criação do PEA (atualmente ${elapsedDays} dias decorridos).`
+            description: `O RAI só pode ser concluído após ${Math.ceil(totalDays * 0.8)} dias da criação do PEA (atualmente ${elapsedDays} dias decorridos).`,
           });
           return;
         }
@@ -77,7 +77,7 @@ const RAIModules: React.FC = () => {
         if (percentageElapsed >= 80 && percentageElapsed < 100) {
           toast({
             title: "Atenção",
-            description: `Você está concluindo o RAI antes do prazo ideal (${deadline.toLocaleDateString('pt-BR')}).`
+            description: `Você está concluindo o RAI antes do prazo ideal (${deadline.toLocaleDateString("pt-BR")}).`,
           });
         }
       }
@@ -87,7 +87,7 @@ const RAIModules: React.FC = () => {
     if (result) {
       toast({
         title: completed ? "RAI concluído com sucesso" : "Dados salvos",
-        description: completed ? "O RAI foi marcado como concluído." : "Suas alterações foram salvas automaticamente."
+        description: completed ? "O RAI foi marcado como concluído." : "Suas alterações foram salvas automaticamente.",
       });
       if (completed && paeeId) {
         navigate(`/paee-peis/${paeeId}`);
@@ -114,9 +114,7 @@ const RAIModules: React.FC = () => {
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
           <div className="text-center">
             <p className="text-sm font-medium">Carregando módulo RAI...</p>
-            <p className="text-xs text-muted-foreground">
-              Buscando dados do estudante e disciplina
-            </p>
+            <p className="text-xs text-muted-foreground">Buscando dados do estudante e disciplina</p>
           </div>
         </div>
       </MainLayout>
@@ -133,17 +131,11 @@ const RAIModules: React.FC = () => {
                 <ArrowLeft className="h-4 w-4" />
               </Button>
               <div className="flex-1">
-                <h1 className="text-2xl font-bold">
-                  Relatório de Avaliação da Implementação (RAI)
-                </h1>
-                <p className="text-sm text-muted-foreground">
-                  Módulo 1: Relatório de avaliação
-                </p>
+                <h1 className="text-2xl font-bold">Relatório de Acompanhamento Individualizado (RAI)</h1>
+                <p className="text-sm text-muted-foreground">Módulo 1: Relatório de avaliação</p>
               </div>
             </div>
-            <div className="pb-4">
-              {studentInfo && <StudentInfoHeader {...studentInfo} />}
-            </div>
+            <div className="pb-4">{studentInfo && <StudentInfoHeader {...studentInfo} />}</div>
           </div>
         </div>
       </div>
@@ -167,9 +159,7 @@ const RAIModules: React.FC = () => {
                 <Save className="mr-2 h-4 w-4" />
                 Salvar
               </Button>
-              <Button onClick={() => handleSave(true)}>
-                Salvar e Concluir
-              </Button>
+              <Button onClick={() => handleSave(true)}>Salvar e Concluir</Button>
             </div>
           </div>
         </div>
