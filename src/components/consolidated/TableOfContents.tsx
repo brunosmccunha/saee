@@ -94,7 +94,7 @@ export const TableOfContents: React.FC<TableOfContentsProps> = ({ sections }) =>
                 key={section.id}
                 variant="ghost"
                 className={cn(
-                  "w-full justify-start text-sm transition-all duration-200 min-h-[3rem] py-3 px-4 h-auto",
+                  "w-full justify-start text-sm transition-all duration-200 py-3 px-4 h-auto whitespace-normal",
                   isActive
                     ? "bg-primary/10 text-primary font-semibold border-l-4 border-primary"
                     : "hover:bg-muted/50 border-l-4 border-transparent"
@@ -107,7 +107,7 @@ export const TableOfContents: React.FC<TableOfContentsProps> = ({ sections }) =>
                 )}>
                   {index + 1}.
                 </span>
-                <span className="flex-1 text-left break-words leading-snug max-w-full">{section.title}</span>
+                <span className="flex-1 text-left break-words leading-snug whitespace-normal">{section.title}</span>
                 {isActive && <Check className="h-3 w-3 ml-2 flex-shrink-0 text-primary" />}
               </Button>
               );
@@ -119,7 +119,7 @@ export const TableOfContents: React.FC<TableOfContentsProps> = ({ sections }) =>
   }
 
   return (
-    <Card className="sticky top-6 print:hidden border-primary/20 shadow-lg overflow-hidden w-80 lg:w-96">
+    <Card className="sticky top-6 print:hidden border-primary/20 shadow-lg overflow-hidden">
       <CardHeader className="bg-gradient-to-r from-primary/5 via-primary/10 to-primary/5 border-b border-primary/10">
         <CardTitle className="flex items-center gap-3 text-lg text-primary">
           <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
@@ -136,7 +136,7 @@ export const TableOfContents: React.FC<TableOfContentsProps> = ({ sections }) =>
               key={section.id}
               variant="ghost"
               className={cn(
-                "w-full justify-start text-sm transition-all duration-200 group relative min-h-[3rem] py-3 px-4 h-auto items-start",
+                "w-full justify-start text-sm transition-all duration-200 group relative py-3 px-4 h-auto items-start whitespace-normal",
                 isActive
                   ? "bg-primary/10 text-primary font-semibold"
                   : "hover:bg-muted/50 hover:text-foreground"
@@ -153,7 +153,7 @@ export const TableOfContents: React.FC<TableOfContentsProps> = ({ sections }) =>
               )}>
                 {index + 1}.
               </span>
-              <span className="flex-1 text-left break-words leading-snug max-w-full">{section.title}</span>
+              <span className="flex-1 text-left break-words leading-snug whitespace-normal">{section.title}</span>
               {isActive && (
                 <Check className="h-3 w-3 ml-2 mt-0.5 flex-shrink-0 text-primary animate-in fade-in duration-200" />
               )}

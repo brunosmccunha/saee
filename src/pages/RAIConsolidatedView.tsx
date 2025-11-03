@@ -131,7 +131,7 @@ export default function RAIConsolidatedView() {
         onBack={handleBack}
       />
 
-      <div className={`${isMobile ? 'space-y-4' : 'grid grid-cols-[250px_1fr] gap-6'}`}>
+      <div className={`${isMobile ? 'space-y-4' : 'grid grid-cols-[300px_1fr] gap-6'}`}>
         {!isMobile && (
           <aside>
             <TableOfContents sections={sections} />
