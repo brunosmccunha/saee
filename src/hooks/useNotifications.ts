@@ -1,6 +1,7 @@
-import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 
 interface Notification {
   id: string;
@@ -16,23 +17,26 @@ interface Notification {
 }
 
 export const useNotifications = () => {
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  const queryClient = useQueryClient();
 
-  const fetchNotifications = useCallback(async () => {
-    try {
+  // Query otimizada com cache
+  const { data: notifications = [], isLoading: loading, refetch } = useQuery({
+    queryKey: ['notifications'],
+    queryFn: async () => {
       const { data: userData } = await supabase.auth.getUser();
-      if (!userData.user) return;
+      if (!userData.user?.email) return [];
 
-      const { data: userRecord } = await supabase
+      const { data: userRecord, error: userError } = await supabase
         .from('users')
         .select('id')
         .eq('email', userData.user.email)
         .single();
 
-      if (!userRecord) return;
+      if (userError || !userRecord) {
+        console.warn('Erro ao buscar usuário para notificações:', userError);
+        return [];
+      }
 
       const { data, error } = await supabase
         .from('notifications')
@@ -41,23 +45,23 @@ export const useNotifications = () => {
         .order('created_at', { ascending: false })
         .limit(50);
 
-      if (error) throw error;
-
-      if (data) {
-        setNotifications(data as Notification[]);
-        setUnreadCount(data.filter(n => !n.read).length);
+      if (error) {
+        console.warn('Erro ao buscar notificações:', error);
+        return [];
       }
-    } catch (error: any) {
-      console.error('Erro ao buscar notificações:', error);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
 
-  // Escutar notificações em tempo real
+      return data as Notification[];
+    },
+    staleTime: 2 * 60 * 1000, // 2 minutos
+    gcTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    refetchOnMount: false
+  });
+
+  const unreadCount = notifications.filter(n => !n.read).length;
+
+  // Real-time subscription
   useEffect(() => {
-    fetchNotifications();
-
     const getUserId = async () => {
       const { data: userData } = await supabase.auth.getUser();
       if (!userData.user) return null;
@@ -88,8 +92,9 @@ export const useNotifications = () => {
           },
           (payload) => {
             const newNotification = payload.new as Notification;
-            setNotifications(prev => [newNotification, ...prev]);
-            setUnreadCount(prev => prev + 1);
+            
+            // Invalidar query para refetch
+            queryClient.invalidateQueries({ queryKey: ['notifications'] });
             
             // Toast de nova notificação
             toast({
@@ -106,27 +111,22 @@ export const useNotifications = () => {
         supabase.removeChannel(channel);
       }
     };
-  }, [fetchNotifications, toast]);
+  }, [queryClient, toast]);
 
-  const markAsRead = useCallback(async (notificationId: string) => {
+  const markAsRead = async (notificationId: string) => {
     try {
-      const { error } = await supabase
+      await supabase
         .from('notifications')
         .update({ read: true })
         .eq('id', notificationId);
 
-      if (error) throw error;
-
-      setNotifications(prev =>
-        prev.map(n => n.id === notificationId ? { ...n, read: true } : n)
-      );
-      setUnreadCount(prev => Math.max(0, prev - 1));
-    } catch (error: any) {
+      await queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    } catch (error) {
       console.error('Erro ao marcar notificação como lida:', error);
     }
-  }, []);
+  };
 
-  const markAllAsRead = useCallback(async () => {
+  const markAllAsRead = async () => {
     try {
       const { data: userData } = await supabase.auth.getUser();
       if (!userData.user) return;
@@ -139,20 +139,17 @@ export const useNotifications = () => {
 
       if (!userRecord) return;
 
-      const { error } = await supabase
+      await supabase
         .from('notifications')
         .update({ read: true })
         .eq('user_id', userRecord.id)
         .eq('read', false);
 
-      if (error) throw error;
-
-      setNotifications(prev => prev.map(n => ({ ...n, read: true })));
-      setUnreadCount(0);
-    } catch (error: any) {
+      await queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    } catch (error) {
       console.error('Erro ao marcar todas como lidas:', error);
     }
-  }, []);
+  };
 
   return {
     notifications,
@@ -160,6 +157,6 @@ export const useNotifications = () => {
     loading,
     markAsRead,
     markAllAsRead,
-    refreshNotifications: fetchNotifications
+    refreshNotifications: refetch
   };
 };

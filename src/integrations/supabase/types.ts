@@ -1475,6 +1475,33 @@ export type Database = {
       }
       f_unaccent: { Args: { "": string }; Returns: string }
       get_bond_usage_info: { Args: { p_bond_id: string }; Returns: Json }
+      get_deadline_alerts_enriched: {
+        Args: never
+        Returns: {
+          atualizado_em: string | null
+          coordenador_id: string | null
+          coordenador_nome: string | null
+          criado_em: string | null
+          curso_nome: string | null
+          dias_ate_vencimento: number | null
+          disciplina_nome: string | null
+          estudante_identifier: string | null
+          estudante_nome: string | null
+          id: string | null
+          prazo_vencimento: string | null
+          registro_id: string | null
+          responsavel_id: string | null
+          responsavel_nome: string | null
+          status: string | null
+          tipo: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "deadline_alerts_enriched"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       get_user_active_bond: { Args: { user_email: string }; Returns: string }
       get_user_group_id: { Args: { user_email: string }; Returns: string }
       get_user_permissions: {

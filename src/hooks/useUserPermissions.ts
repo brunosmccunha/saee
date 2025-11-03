@@ -1,83 +1,33 @@
-import { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { PermissionType } from '@/types/permissionGroups';
+import { useQuery } from '@tanstack/react-query';
 
 export const useUserPermissions = () => {
   const { user } = useAuth();
-  const [permissions, setPermissions] = useState<PermissionType[]>([]);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchUserPermissions = async () => {
-      if (!user?.email) {
-        setPermissions([]);
-        setLoading(false);
-        return;
+  const { data: permissions = [], isLoading: loading } = useQuery({
+    queryKey: ['user-permissions', user?.email],
+    queryFn: async () => {
+      if (!user?.email) return [];
+
+      const { data, error } = await supabase.rpc('get_user_permissions', {
+        _user_email: user.email
+      });
+
+      if (error) {
+        console.warn('Erro ao buscar permissões (fallback):', error);
+        return [];
       }
 
-      try {
-        // Buscar o usuário pelo email
-        const { data: userData, error: userError } = await supabase
-          .from('users')
-          .select('id')
-          .eq('email', user.email)
-          .single();
-
-        if (userError) throw userError;
-        if (!userData) {
-          setPermissions([]);
-          setLoading(false);
-          return;
-        }
-
-        // Buscar todos os perfis do usuário
-        const { data: userProfilesData, error: profilesError } = await supabase
-          .from('user_profiles')
-          .select(`
-            profile_id,
-            profiles!inner (
-              id,
-              name,
-              group_id
-            )
-          `)
-          .eq('user_id', userData.id);
-
-        if (profilesError) throw profilesError;
-
-        if (!userProfilesData || userProfilesData.length === 0) {
-          setPermissions([]);
-          setLoading(false);
-          return;
-        }
-
-        // Buscar todas as permissões de todos os perfis do usuário
-        const profileIds = userProfilesData.map(up => up.profile_id);
-        
-        const { data: permissionsData, error: permissionsError } = await supabase
-          .from('permissions')
-          .select('permission')
-          .in('profile_id', profileIds);
-
-        if (permissionsError) throw permissionsError;
-
-        // Remover duplicatas e armazenar permissões únicas
-        const uniquePermissions = Array.from(
-          new Set(permissionsData?.map(p => p.permission) || [])
-        ) as PermissionType[];
-
-        setPermissions(uniquePermissions);
-      } catch (error) {
-        console.error('Erro ao buscar permissões:', error);
-        setPermissions([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchUserPermissions();
-  }, [user?.email]);
+      return (data || []).map((r: any) => r.permission as PermissionType);
+    },
+    enabled: !!user?.email,
+    staleTime: 30 * 60 * 1000, // 30 minutos - cache agressivo
+    gcTime: 60 * 60 * 1000, // 1 hora
+    refetchOnWindowFocus: false,
+    refetchOnMount: false
+  });
 
   const hasPermission = (permission: PermissionType): boolean => {
     return permissions.includes(permission);
