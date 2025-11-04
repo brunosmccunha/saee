@@ -121,35 +121,46 @@ export const useLazyTabData = () => {
     }
     
     console.log('🔄 Carregando RAIs...');
+    console.log('📍 PAEE ID:', paeeId);
     setData(prev => ({ ...prev, loadingTab: 'rais' }));
     
     try {
       // 1. Buscar IDs de disciplinas dos PEIs
-      const { data: peiData } = await supabase
+      const { data: peiData, error: peiError } = await supabase
         .from('peis')
         .select('pei_disciplines(id)')
         .eq('paee_id', paeeId);
+      
+      console.log('📊 PEI Data:', peiData);
+      console.log('❌ PEI Error:', peiError);
       
       const disciplineIds = peiData?.flatMap(p => 
         p.pei_disciplines?.map((d: any) => d.id) || []
       ) || [];
       
+      console.log('📝 Discipline IDs:', disciplineIds);
+      
       if (disciplineIds.length === 0) {
-        console.log('ℹ️ Nenhuma disciplina encontrada');
+        console.log('⚠️ Nenhuma disciplina encontrada');
         setData(prev => ({ ...prev, rais: [], loadingTab: null }));
         return [];
       }
       
       // 2. Buscar IDs de PEAs
-      const { data: peaData } = await supabase
+      const { data: peaData, error: peaError } = await supabase
         .from('peas')
         .select('id')
         .in('pei_discipline_id', disciplineIds);
       
+      console.log('📊 PEA Data:', peaData);
+      console.log('❌ PEA Error:', peaError);
+      
       const peaIds = peaData?.map(p => p.id) || [];
       
+      console.log('📝 PEA IDs:', peaIds);
+      
       if (peaIds.length === 0) {
-        console.log('ℹ️ Nenhum PEA encontrado');
+        console.log('⚠️ Nenhum PEA encontrado');
         setData(prev => ({ ...prev, rais: [], loadingTab: null }));
         return [];
       }
@@ -159,6 +170,9 @@ export const useLazyTabData = () => {
         .from('rais')
         .select('id, status, pea_id, prazo_conclusao, created_at')
         .in('pea_id', peaIds);
+      
+      console.log('📊 RAIs Data:', raisData);
+      console.log('❌ RAIs Error:', raisError);
       
       if (raisError) throw raisError;
       

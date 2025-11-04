@@ -40,17 +40,20 @@ export const useLazyPAEEData = (paeeId: string | undefined) => {
 
         if (paeeError) throw paeeError;
 
-        // Buscar contagem de PEIs
-        const { count: peisCount } = await supabase
-          .from('peis')
-          .select('*', { count: 'exact', head: true })
-          .eq('paee_id', paeeId);
-
-        // Buscar IDs de disciplinas para contar PEAs e RAIs
-        const { data: peiData } = await supabase
-          .from('peis')
-          .select('pei_disciplines(id)')
-          .eq('paee_id', paeeId);
+        // Buscar contagens EM PARALELO ao invés de sequencial
+        const [
+          { count: peisCount },
+          { data: peiData },
+        ] = await Promise.all([
+          supabase
+            .from('peis')
+            .select('*', { count: 'exact', head: true })
+            .eq('paee_id', paeeId),
+          supabase
+            .from('peis')
+            .select('pei_disciplines(id)')
+            .eq('paee_id', paeeId)
+        ]);
 
         const disciplineIds = peiData?.flatMap(p => 
           p.pei_disciplines?.map((d: any) => d.id) || []
@@ -60,20 +63,22 @@ export const useLazyPAEEData = (paeeId: string | undefined) => {
         let raisCount = 0;
 
         if (disciplineIds.length > 0) {
-          // Contar PEAs
-          const { count: peasCountResult } = await supabase
-            .from('peas')
-            .select('*', { count: 'exact', head: true })
-            .in('pei_discipline_id', disciplineIds);
+          // Buscar contagens de PEAs e RAIs EM PARALELO
+          const [
+            { count: peasCountResult },
+            { data: peaData }
+          ] = await Promise.all([
+            supabase
+              .from('peas')
+              .select('*', { count: 'exact', head: true })
+              .in('pei_discipline_id', disciplineIds),
+            supabase
+              .from('peas')
+              .select('id')
+              .in('pei_discipline_id', disciplineIds)
+          ]);
           
           peasCount = peasCountResult || 0;
-
-          // Buscar PEA IDs para contar RAIs
-          const { data: peaData } = await supabase
-            .from('peas')
-            .select('id')
-            .in('pei_discipline_id', disciplineIds);
-
           const peaIds = peaData?.map(p => p.id) || [];
 
           if (peaIds.length > 0) {

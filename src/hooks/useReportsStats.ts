@@ -48,16 +48,19 @@ const fetchReportsStats = async (): Promise<StatsData> => {
     { data: peasData },
     { data: raisData },
     { data: deadlinesData },
-    { data: teachersData },
-    { data: coursesData }
+    { data: teachersPeasData },
+    { data: coursesPaeesData }
   ] = await Promise.all([
     supabase.from('paees').select('status'),
     supabase.from('peis').select('status'),
     supabase.from('peas').select('status'),
     supabase.from('rais').select('status'),
     supabase.from('deadline_alerts').select('prazo_vencimento, status'),
-    supabase.from('users').select('name, peas:peas!peas_teacher_id_fkey(status)').eq('type', 'Docente'),
-    supabase.from('courses').select('name, course_periods!inner(peis!inner(paee:paees(id)))')
+    supabase.from('peas').select('teacher_id, status'),
+    supabase
+      .from('peis')
+      .select('paee_id, course:courses(name)')
+      .not('course', 'is', null)
   ]);
 
   // Process statistics
@@ -81,32 +84,63 @@ const fetchReportsStats = async (): Promise<StatsData> => {
     return diff >= 0 && diff <= 7 && d.status === 'pendente';
   }).length;
 
-  // Process top teachers
-  const topTeachers = (teachersData || [])
-    .map(teacher => ({
-      name: teacher.name,
-      totalPeas: teacher.peas?.length || 0,
-      finalizados: teacher.peas?.filter((p: any) => p.status === 'Finalizado').length || 0
-    }))
-    .filter(t => t.totalPeas > 0)
-    .sort((a, b) => b.totalPeas - a.totalPeas)
-    .slice(0, 10);
-
-  // Process top courses
-  const coursesMap: Record<string, number> = {};
-  (coursesData || []).forEach(course => {
-    const paeeCount = new Set(
-      course.course_periods?.flatMap((p: any) => 
-        p.peis?.map((pei: any) => pei.paee?.id).filter(Boolean)
-      ) || []
-    ).size;
-    if (paeeCount > 0) {
-      coursesMap[course.name] = paeeCount;
+  // Process top teachers (no cliente para melhor performance)
+  const teachersPeasMap: Record<string, { total: number; finalizados: number }> = {};
+  
+  (teachersPeasData || []).forEach(pea => {
+    if (!pea.teacher_id) return;
+    
+    if (!teachersPeasMap[pea.teacher_id]) {
+      teachersPeasMap[pea.teacher_id] = { total: 0, finalizados: 0 };
+    }
+    
+    teachersPeasMap[pea.teacher_id].total++;
+    if (pea.status === 'Finalizado') {
+      teachersPeasMap[pea.teacher_id].finalizados++;
     }
   });
 
+  // Buscar nomes dos top 10 teachers (query separada, apenas os necessários)
+  const topTeacherIds = Object.entries(teachersPeasMap)
+    .sort((a, b) => b[1].total - a[1].total)
+    .slice(0, 10)
+    .map(([id]) => id);
+
+  const { data: teachersInfo } = await supabase
+    .from('users')
+    .select('id, name')
+    .in('id', topTeacherIds);
+
+  const topTeachers = topTeacherIds
+    .map(id => {
+      const teacher = teachersInfo?.find(t => t.id === id);
+      const stats = teachersPeasMap[id];
+      return {
+        name: teacher?.name || 'Desconhecido',
+        totalPeas: stats.total,
+        finalizados: stats.finalizados
+      };
+    })
+    .filter(t => t.totalPeas > 0);
+
+  // Process top courses (no cliente para melhor performance)
+  const coursesMap: Record<string, Set<string>> = {};
+  
+  (coursesPaeesData || []).forEach(pei => {
+    const courseName = pei.course?.name;
+    if (!courseName || !pei.paee_id) return;
+    
+    if (!coursesMap[courseName]) {
+      coursesMap[courseName] = new Set();
+    }
+    coursesMap[courseName].add(pei.paee_id);
+  });
+
   const topCourses = Object.entries(coursesMap)
-    .map(([name, totalPaees]) => ({ name, totalPaees }))
+    .map(([name, paeeIds]) => ({
+      name,
+      totalPaees: paeeIds.size
+    }))
     .sort((a, b) => b.totalPaees - a.totalPaees)
     .slice(0, 5);
 
