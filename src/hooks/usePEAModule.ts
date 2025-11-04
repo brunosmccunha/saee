@@ -13,28 +13,32 @@ export const usePEAModule = (peaId: string) => {
   const fetchModule = useCallback(async () => {
     if (!peaId) return;
     
-    // Prevenir requisições simultâneas
+    // 1. PRIMEIRO: Verificar se já está fetching
     if (isFetchingRef.current) {
       console.log('⏭️ [usePEAModule] Fetch já em andamento, ignorando...');
       return;
     }
     
-    // Debounce de 100ms para evitar chamadas duplicadas do React StrictMode
-    await new Promise(resolve => setTimeout(resolve, 100));
-    
+    // 2. SEGUNDO: Marcar como fetching IMEDIATAMENTE
     isFetchingRef.current = true;
     
-    // Cancelar requisição anterior se existir
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
-    
-    abortControllerRef.current = new AbortController();
-    const timeoutId = setTimeout(() => {
-      abortControllerRef.current?.abort();
-    }, 10000); // 10 segundos de timeout
+    let timeoutId: NodeJS.Timeout | undefined;
     
     try {
+      // 3. TERCEIRO: Debounce DENTRO do try
+      await new Promise(resolve => setTimeout(resolve, 100));
+      
+      // 4. QUARTO: Cancelar requisição anterior se existir
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+      
+      // 5. QUINTO: Criar novo controller e executar query
+      abortControllerRef.current = new AbortController();
+      timeoutId = setTimeout(() => {
+        abortControllerRef.current?.abort();
+      }, 10000); // 10 segundos de timeout
+      
       setLoading(true);
       console.log('🔍 [usePEAModule] Iniciando fetch do módulo PEA:', peaId);
       
@@ -53,8 +57,10 @@ export const usePEAModule = (peaId: string) => {
 
       if (error && error.code !== 'PGRST116') throw error;
       setModule(data as any);
+      
+      if (timeoutId) clearTimeout(timeoutId);
     } catch (error: any) {
-      clearTimeout(timeoutId);
+      if (timeoutId) clearTimeout(timeoutId);
       
       if (error.name === 'AbortError') {
         console.error('⏱️ [usePEAModule] Timeout ao carregar módulo');
@@ -72,7 +78,6 @@ export const usePEAModule = (peaId: string) => {
         });
       }
     } finally {
-      clearTimeout(timeoutId);
       isFetchingRef.current = false;
       setLoading(false);
     }

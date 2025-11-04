@@ -16,29 +16,33 @@ export const useRAIModule = (raiId: string) => {
       return;
     }
 
-    // Prevenir requisições simultâneas
+    // 1. PRIMEIRO: Verificar se já está fetching
     if (isFetchingRef.current) {
       console.log('⏭️ [useRAIModule] Fetch já em andamento, ignorando...');
       return;
     }
-    
-    // Debounce de 100ms para evitar chamadas duplicadas do React StrictMode
-    await new Promise(resolve => setTimeout(resolve, 100));
-    
+
+    // 2. SEGUNDO: Marcar como fetching IMEDIATAMENTE
     isFetchingRef.current = true;
 
-    // Cancelar requisição anterior se existir
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
-
-    abortControllerRef.current = new AbortController();
-    const timeoutId = setTimeout(() => {
-      abortControllerRef.current?.abort();
-      console.error('⏱️ [useRAIModule] Timeout de 10s atingido');
-    }, 10000);
+    let timeoutId: NodeJS.Timeout | undefined;
 
     try {
+      // 3. TERCEIRO: Debounce DENTRO do try
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      // 4. QUARTO: Cancelar requisição anterior se existir
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+
+      // 5. QUINTO: Criar novo controller e executar query
+      abortControllerRef.current = new AbortController();
+      timeoutId = setTimeout(() => {
+        abortControllerRef.current?.abort();
+        console.error('⏱️ [useRAIModule] Timeout de 10s atingido');
+      }, 10000);
+
       setLoading(true);
       console.log('🔍 [useRAIModule] Iniciando busca do RAI:', raiId);
 
@@ -133,7 +137,9 @@ export const useRAIModule = (raiId: string) => {
       };
 
       setModule(raiModule);
+      if (timeoutId) clearTimeout(timeoutId);
     } catch (error: any) {
+      if (timeoutId) clearTimeout(timeoutId);
       console.error('❌ [useRAIModule] Erro ao buscar módulo RAI:', error);
       
       if (error.name === 'AbortError') {
@@ -150,7 +156,6 @@ export const useRAIModule = (raiId: string) => {
         });
       }
     } finally {
-      clearTimeout(timeoutId);
       isFetchingRef.current = false;
       setLoading(false);
     }
