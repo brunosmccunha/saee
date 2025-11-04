@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import type { RAIModule, RAIModuleData } from '@/types/raiTypes';
@@ -7,6 +7,7 @@ export const useRAIModule = (raiId: string) => {
   const [module, setModule] = useState<RAIModule | null>(null);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   const fetchModule = useCallback(async () => {
     if (!raiId) {
@@ -14,9 +15,14 @@ export const useRAIModule = (raiId: string) => {
       return;
     }
 
-    const abortController = new AbortController();
+    // Cancelar requisição anterior se existir
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+
+    abortControllerRef.current = new AbortController();
     const timeoutId = setTimeout(() => {
-      abortController.abort();
+      abortControllerRef.current?.abort();
       console.error('⏱️ [useRAIModule] Timeout de 10s atingido');
     }, 10000);
 
@@ -30,7 +36,7 @@ export const useRAIModule = (raiId: string) => {
         .select('*')
         .eq('rai_id', raiId)
         .eq('module_number', 1)
-        .abortSignal(abortController.signal)
+        .abortSignal(abortControllerRef.current.signal)
         .maybeSingle();
 
       if (moduleError && moduleError.code !== 'PGRST116') throw moduleError;
@@ -41,7 +47,7 @@ export const useRAIModule = (raiId: string) => {
       
       const { data: raiFullData, error: raiFullError } = await supabase
         .rpc('get_rai_full_data_by_id', { p_rai_id: raiId })
-        .abortSignal(abortController.signal)
+        .abortSignal(abortControllerRef.current.signal)
         .maybeSingle();
 
       const queryTime = Date.now() - startTime;
@@ -53,7 +59,7 @@ export const useRAIModule = (raiId: string) => {
       }
 
       if (!raiFullData) {
-        console.log('RAI não encontrado na VIEW');
+        console.warn('⚠️ [useRAIModule] RAI não encontrado');
         setModule(null);
         setLoading(false);
         return;
@@ -140,6 +146,15 @@ export const useRAIModule = (raiId: string) => {
   useEffect(() => {
     fetchModule();
   }, [fetchModule]);
+
+  // Cleanup ao desmontar
+  useEffect(() => {
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, []);
 
   const saveModule = useCallback(async (moduleData: RAIModuleData, completed: boolean = false) => {
     if (!raiId) return false;

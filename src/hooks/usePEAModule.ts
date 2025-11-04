@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { PEAModule, PEAModuleData } from '@/types/peaTypes';
@@ -7,28 +7,60 @@ export const usePEAModule = (peaId: string) => {
   const [module, setModule] = useState<PEAModule | null>(null);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   const fetchModule = useCallback(async () => {
     if (!peaId) return;
     
+    // Cancelar requisição anterior se existir
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    
+    abortControllerRef.current = new AbortController();
+    const timeoutId = setTimeout(() => {
+      abortControllerRef.current?.abort();
+    }, 10000); // 10 segundos de timeout
+    
     try {
       setLoading(true);
+      console.log('🔍 [usePEAModule] Iniciando fetch do módulo PEA:', peaId);
+      
+      const startTime = performance.now();
+      
       const { data, error } = await supabase
         .from('pea_modules')
         .select('*')
         .eq('pea_id', peaId)
         .eq('module_number', 1)
+        .abortSignal(abortControllerRef.current.signal)
         .maybeSingle();
+
+      const duration = performance.now() - startTime;
+      console.log(`✅ [usePEAModule] Módulo carregado em ${duration.toFixed(0)}ms`);
 
       if (error && error.code !== 'PGRST116') throw error;
       setModule(data as any);
     } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Erro ao carregar módulo",
-        description: error.message
-      });
+      clearTimeout(timeoutId);
+      
+      if (error.name === 'AbortError') {
+        console.error('⏱️ [usePEAModule] Timeout ao carregar módulo');
+        toast({
+          variant: "destructive",
+          title: "Tempo esgotado",
+          description: "A requisição demorou muito. Tente novamente."
+        });
+      } else {
+        console.error('❌ [usePEAModule] Erro ao carregar módulo:', error);
+        toast({
+          variant: "destructive",
+          title: "Erro ao carregar módulo",
+          description: error.message
+        });
+      }
     } finally {
+      clearTimeout(timeoutId);
       setLoading(false);
     }
   }, [peaId, toast]);
@@ -157,6 +189,15 @@ export const usePEAModule = (peaId: string) => {
   useEffect(() => {
     fetchModule();
   }, [fetchModule]);
+
+  // Cleanup ao desmontar
+  useEffect(() => {
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, []);
 
   return {
     module,
