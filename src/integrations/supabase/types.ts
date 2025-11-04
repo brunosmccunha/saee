@@ -2417,6 +2417,10 @@ export type Database = {
         Args: { _pei_id: string; _user_email: string }
         Returns: boolean
       }
+      user_is_responsible_for_pei: {
+        Args: { _pei_id: string; _user_email: string }
+        Returns: boolean
+      }
       user_is_student_in_course: {
         Args: { p_course_id: string; p_user_id: string }
         Returns: boolean
