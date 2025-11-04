@@ -14,7 +14,7 @@ const fetchPEIsData = async (paeeId?: string): Promise<PEI[]> => {
 
   // OTIMIZADO: 1 query usando função RPC otimizada
   const { data, error } = await supabase
-    .rpc('get_peis_with_relations', { p_paee_id: paeeId });
+    .rpc('get_peis_with_relations', { p_paee_id: paeeId || null });
 
   // DEBUG: Logar resultado
   console.log('📊 [usePEIs] Resultado RPC:', {
