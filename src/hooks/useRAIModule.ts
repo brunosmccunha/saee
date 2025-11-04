@@ -137,9 +137,7 @@ export const useRAIModule = (raiId: string) => {
       };
 
       setModule(raiModule);
-      if (timeoutId) clearTimeout(timeoutId);
     } catch (error: any) {
-      if (timeoutId) clearTimeout(timeoutId);
       console.error('❌ [useRAIModule] Erro ao buscar módulo RAI:', error);
       
       if (error.name === 'AbortError') {
