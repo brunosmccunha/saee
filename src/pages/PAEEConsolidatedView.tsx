@@ -2,6 +2,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { usePAEECompleteData } from '@/hooks/usePAEECompleteData';
 import { usePAEEModules } from '@/hooks/usePAEEModules';
 import { useRAIModulesData } from '@/hooks/useRAIModulesData';
+import MainLayout from '@/components/layout/MainLayout';
 import { ConsolidatedHeader } from '@/components/consolidated/ConsolidatedHeader';
 import { ConsolidatedSection } from '@/components/consolidated/ConsolidatedSection';
 import { TableOfContents } from '@/components/consolidated/TableOfContents';
@@ -88,8 +89,19 @@ export default function PAEEConsolidatedView() {
     return value;
   };
 
+  const getLevelLabel = (level?: string) => {
+    const labels: Record<string, string> = {
+      'muito_satisfeito': 'Muito Satisfeito',
+      'satisfeito': 'Satisfeito',
+      'insatisfeito': 'Insatisfeito',
+      'muito_insatisfeito': 'Muito Insatisfeito'
+    };
+    return level ? labels[level] || level : 'Não informado';
+  };
+
   return (
-    <div className="min-h-screen bg-background">
+    <MainLayout>
+      <div className="min-h-screen bg-background">
       <ConsolidatedHeader
         title="Dados Consolidados - PAEE"
         studentName={paee.student?.name}
@@ -150,26 +162,26 @@ export default function PAEEConsolidatedView() {
                   icon={Heart}
                   hideIfEmpty={false}
                 >
-                  {moduleData[2]?.data ? (
+                  {moduleData[2]?.module_data ? (
                     <div className="grid gap-4">
                       <div>
-                        <strong>Autoriza Avaliação:</strong> {moduleData[2].data.autoriza_avaliacao === 'sim' ? 'Sim' : 'Não'}
+                        <strong>Autoriza Avaliação:</strong> {moduleData[2].module_data.autoriza_avaliacao === 'sim' ? 'Sim' : 'Não'}
                       </div>
                       <div>
-                        <strong>Nome do Autorizador:</strong> {renderFieldValue(moduleData[2].data.nome_autorizador)}
+                        <strong>Nome do Autorizador:</strong> {renderFieldValue(moduleData[2].module_data.nome_autorizador)}
                       </div>
                       <div>
-                        <strong>CPF do Autorizador:</strong> {renderFieldValue(moduleData[2].data.cpf_autorizador)}
+                        <strong>CPF do Autorizador:</strong> {renderFieldValue(moduleData[2].module_data.cpf_autorizador)}
                       </div>
                       <div>
-                        <strong>Grau de Parentesco:</strong> {renderFieldValue(moduleData[2].data.grau_parentesco)}
+                        <strong>Grau de Parentesco:</strong> {renderFieldValue(moduleData[2].module_data.grau_parentesco)}
                       </div>
                       <div>
-                        <strong>Data de Autorização:</strong> {renderFieldValue(moduleData[2].data.data_autorizacao)}
+                        <strong>Data de Autorização:</strong> {renderFieldValue(moduleData[2].module_data.data_autorizacao)}
                       </div>
-                      {moduleData[2].data.notes && (
+                      {moduleData[2].module_data.notes && (
                         <div>
-                          <strong>Observações:</strong> {moduleData[2].data.notes}
+                          <strong>Observações:</strong> {moduleData[2].module_data.notes}
                         </div>
                       )}
                     </div>
@@ -185,21 +197,21 @@ export default function PAEEConsolidatedView() {
                   icon={GraduationCap}
                   hideIfEmpty={false}
                 >
-                  {moduleData[3]?.data ? (
+                  {moduleData[3]?.module_data ? (
                     <div className="grid gap-4">
-                      <div><strong>Nome Completo:</strong> {renderFieldValue(moduleData[3].data.nome_completo)}</div>
-                      <div><strong>Data de Nascimento:</strong> {renderFieldValue(moduleData[3].data.data_nascimento)}</div>
-                      <div><strong>Gênero:</strong> {renderFieldValue(moduleData[3].data.genero)}</div>
-                      <div><strong>Telefone:</strong> {renderFieldValue(moduleData[3].data.telefone_contato)}</div>
-                      <div><strong>Possui Filhos:</strong> {moduleData[3].data.possui_filhos === 'sim' ? 'Sim' : 'Não'}</div>
-                      {moduleData[3].data.trabalha === 'sim' && (
+                      <div><strong>Nome Completo:</strong> {renderFieldValue(moduleData[3].module_data.nome_completo)}</div>
+                      <div><strong>Data de Nascimento:</strong> {renderFieldValue(moduleData[3].module_data.data_nascimento)}</div>
+                      <div><strong>Gênero:</strong> {renderFieldValue(moduleData[3].module_data.genero)}</div>
+                      <div><strong>Telefone:</strong> {renderFieldValue(moduleData[3].module_data.telefone_contato)}</div>
+                      <div><strong>Possui Filhos:</strong> {moduleData[3].module_data.possui_filhos === 'sim' ? 'Sim' : 'Não'}</div>
+                      {moduleData[3].module_data.trabalha === 'sim' && (
                         <>
-                          <div><strong>Horário de Trabalho:</strong> {renderFieldValue(moduleData[3].data.horario_trabalho)}</div>
-                          <div><strong>Jornada:</strong> {renderFieldValue(moduleData[3].data.jornada_trabalho)}</div>
+                          <div><strong>Horário de Trabalho:</strong> {renderFieldValue(moduleData[3].module_data.horario_trabalho)}</div>
+                          <div><strong>Jornada:</strong> {renderFieldValue(moduleData[3].module_data.jornada_trabalho)}</div>
                         </>
                       )}
-                      {moduleData[3].data.gostaria_aprender && (
-                        <div><strong>Gostaria de Aprender:</strong> {moduleData[3].data.gostaria_aprender}</div>
+                      {moduleData[3].module_data.gostaria_aprender && (
+                        <div><strong>Gostaria de Aprender:</strong> {moduleData[3].module_data.gostaria_aprender}</div>
                       )}
                     </div>
                   ) : (
@@ -541,37 +553,79 @@ export default function PAEEConsolidatedView() {
                             </div>
                             
                             {raiModule && (
-                              <div className="border-t pt-4 mt-4 space-y-3">
-                                <h4 className="font-semibold text-sm">Dados do Relatório</h4>
+                              <div className="border-t pt-4 mt-4 space-y-4">
+                                <h4 className="font-semibold">Dados do Relatório</h4>
                                 
-                                {raiModule.alcance_objetivos && (
-                                  <div><strong>Alcance dos Objetivos:</strong> {raiModule.alcance_objetivos}</div>
-                                )}
-                                {raiModule.adequacao_metodologia && (
-                                  <div><strong>Adequação da Metodologia:</strong> {raiModule.adequacao_metodologia}</div>
-                                )}
-                                {raiModule.adequacao_recursos && (
-                                  <div><strong>Adequação dos Recursos:</strong> {raiModule.adequacao_recursos}</div>
-                                )}
+                                {/* Níveis de Satisfação */}
+                                <div className="space-y-2">
+                                  <h5 className="font-medium text-sm text-muted-foreground">Níveis de Satisfação</h5>
+                                  <div className="grid gap-2">
+                                    {raiModule.satisfacao_objetivos && (
+                                      <div><strong>Alcance dos Objetivos:</strong> {getLevelLabel(raiModule.satisfacao_objetivos)}</div>
+                                    )}
+                                    {raiModule.satisfacao_metodologia && (
+                                      <div><strong>Adequação da Metodologia:</strong> {getLevelLabel(raiModule.satisfacao_metodologia)}</div>
+                                    )}
+                                    {raiModule.satisfacao_recursos && (
+                                      <div><strong>Adequação dos Recursos:</strong> {getLevelLabel(raiModule.satisfacao_recursos)}</div>
+                                    )}
+                                  </div>
+                                </div>
                                 
-                                {raiModule.avancos_aprendizagem && (
+                                {/* Relatos */}
+                                {raiModule.relato_avancos && (
                                   <div>
                                     <strong>Avanços na Aprendizagem:</strong>
-                                    <p className="whitespace-pre-wrap text-sm mt-1">{raiModule.avancos_aprendizagem}</p>
+                                    <p className="whitespace-pre-wrap text-sm mt-1 bg-muted p-3 rounded">{raiModule.relato_avancos}</p>
                                   </div>
                                 )}
                                 
-                                {raiModule.dificuldades_encontradas && (
+                                {raiModule.relato_dificuldades && (
                                   <div>
                                     <strong>Dificuldades Encontradas:</strong>
-                                    <p className="whitespace-pre-wrap text-sm mt-1">{raiModule.dificuldades_encontradas}</p>
+                                    <p className="whitespace-pre-wrap text-sm mt-1 bg-muted p-3 rounded">{raiModule.relato_dificuldades}</p>
                                   </div>
                                 )}
                                 
+                                {/* Habilidades Observadas */}
+                                <div className="space-y-2">
+                                  <h5 className="font-medium text-sm text-muted-foreground">Habilidades Observadas</h5>
+                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
+                                    {raiModule.habilidade_atencao && (
+                                      <div><strong>Atenção/Concentração:</strong> {getLevelLabel(raiModule.habilidade_atencao)}</div>
+                                    )}
+                                    {raiModule.habilidade_criatividade && (
+                                      <div><strong>Criatividade:</strong> {getLevelLabel(raiModule.habilidade_criatividade)}</div>
+                                    )}
+                                    {raiModule.habilidade_organizacao && (
+                                      <div><strong>Organização:</strong> {getLevelLabel(raiModule.habilidade_organizacao)}</div>
+                                    )}
+                                    {raiModule.habilidade_autonomia && (
+                                      <div><strong>Autonomia:</strong> {getLevelLabel(raiModule.habilidade_autonomia)}</div>
+                                    )}
+                                    {raiModule.habilidade_proatividade && (
+                                      <div><strong>Proatividade:</strong> {getLevelLabel(raiModule.habilidade_proatividade)}</div>
+                                    )}
+                                    {raiModule.habilidade_frustracao && (
+                                      <div><strong>Tolerância à Frustração:</strong> {getLevelLabel(raiModule.habilidade_frustracao)}</div>
+                                    )}
+                                    {raiModule.habilidade_empatia && (
+                                      <div><strong>Empatia:</strong> {getLevelLabel(raiModule.habilidade_empatia)}</div>
+                                    )}
+                                    {raiModule.habilidade_autoestima && (
+                                      <div><strong>Autoestima:</strong> {getLevelLabel(raiModule.habilidade_autoestima)}</div>
+                                    )}
+                                    {raiModule.habilidade_etica && (
+                                      <div><strong>Ética:</strong> {getLevelLabel(raiModule.habilidade_etica)}</div>
+                                    )}
+                                  </div>
+                                </div>
+                                
+                                {/* Considerações Finais */}
                                 {raiModule.consideracoes_finais && (
                                   <div>
                                     <strong>Considerações Finais:</strong>
-                                    <p className="whitespace-pre-wrap text-sm mt-1">{raiModule.consideracoes_finais}</p>
+                                    <p className="whitespace-pre-wrap text-sm mt-1 bg-muted p-3 rounded">{raiModule.consideracoes_finais}</p>
                                   </div>
                                 )}
                               </div>
@@ -615,5 +669,6 @@ export default function PAEEConsolidatedView() {
         </Tabs>
       </div>
     </div>
+    </MainLayout>
   );
 }

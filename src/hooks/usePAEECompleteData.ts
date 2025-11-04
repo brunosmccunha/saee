@@ -80,7 +80,13 @@ export const usePAEECompleteData = (paeeId: string | undefined) => {
 
         const peaIds = (peasData || []).map(p => p.id);
 
-        // Query 3: Buscar RAIs (só se houver PEAs)
+        console.log('🔍 DEBUG RAI:', {
+          peasCount: peasData?.length || 0,
+          peaIds: peaIds,
+          disciplineIds: disciplineIds
+        });
+
+        // Query 3: Buscar RAIs (melhorado para buscar mesmo sem PEA IDs)
         let raisData = [];
         if (peaIds.length > 0) {
           const { data } = await supabase
@@ -98,6 +104,34 @@ export const usePAEECompleteData = (paeeId: string | undefined) => {
             `)
             .in('pea_id', peaIds);
           raisData = data || [];
+          
+          console.log('🔍 DEBUG RAI Result:', {
+            raisCount: raisData?.length || 0,
+            firstRAI: raisData?.[0]
+          });
+        } else if (disciplineIds.length > 0) {
+          // Busca alternativa: se não houver PEAs, tentar buscar RAIs através das disciplinas
+          const { data: raisViaDisc } = await supabase
+            .from('rais')
+            .select(`
+              *,
+              pea:peas!inner(
+                id,
+                pei_discipline_id,
+                teacher:users!peas_teacher_id_fkey(name),
+                pei_discipline:pei_disciplines(
+                  discipline:disciplines(name),
+                  pei:peis(course:courses(name))
+                )
+              )
+            `)
+            .in('pea.pei_discipline_id', disciplineIds);
+          
+          raisData = raisViaDisc || [];
+          
+          console.log('🔍 DEBUG RAI via Disciplines:', {
+            raisCount: raisData?.length || 0
+          });
         }
 
         setData({
