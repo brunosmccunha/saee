@@ -12,96 +12,143 @@ export const useRAIs = () => {
     try {
       setLoading(true);
 
-      // DEBUG: Verificar sessão
-      const { data: { session } } = await supabase.auth.getSession();
-      console.log('🔐 [useRAIs] Sessão:', {
-        email: session?.user?.email,
-        hasSession: !!session
-      });
-
-    const { data, error } = await supabase
-      .from('rais')
-      .select(`
-        *,
-        pea:peas(
-          id,
-          teacher:users!peas_teacher_id_fkey(id, name, email),
-          pei_discipline:pei_disciplines(
-            id,
-            discipline:disciplines(id, name),
-            pei:peis(
-              id,
-              paee:paees(student_id),
-              course_period:course_periods!peis_course_period_id_fkey(
-                period_number,
-                period_type,
-                course:courses(name)
-              )
-            )
-          )
-        )
-      `)
-      .order('created_at', { ascending: false });
-
-      // DEBUG: Logar resultado
-      console.log('📊 [useRAIs] Resultado:', {
-        count: data?.length || 0,
-        hasError: !!error,
-        errorMessage: error?.message
-      });
+      // 1. Buscar RAIs base
+      const { data: raisData, error: raisError } = await supabase
+        .from('rais')
+        .select('*')
+        .order('created_at', { ascending: false });
       
-      if (error) throw error;
-
-      // Buscar dados de estudantes e enriquecer
-      if (data && data.length > 0) {
-        const studentIds = data
-          .map(rai => rai.pea?.pei_discipline?.pei?.paee?.student_id)
-          .filter(Boolean) as string[];
-        
-        if (studentIds.length > 0) {
-          const { data: students } = await supabase
-            .from('users')
-            .select('id, name, identifier')
-            .in('id', studentIds);
-
-          const studentsMap = new Map(students?.map(s => [s.id, s]) || []);
-          
-          const enrichedData = data.map(rai => {
-            if (rai.pea?.pei_discipline?.pei?.paee?.student_id) {
-              const student = studentsMap.get(rai.pea.pei_discipline.pei.paee.student_id);
-              return {
-                ...rai,
-                pea: {
-                  ...rai.pea,
-                  pei_discipline: {
-                    ...rai.pea.pei_discipline,
-                    pei: {
-                      ...rai.pea.pei_discipline.pei,
-                      paee: {
-                        student_id: rai.pea.pei_discipline.pei.paee.student_id,
-                        student: student || { id: rai.pea.pei_discipline.pei.paee.student_id, name: '-', identifier: '-' }
-                      }
-                    }
-                  }
-                }
-              };
-            }
-            return rai;
-          });
-
-          setRais(enrichedData as any);
-        } else {
-          setRais(data as any);
-        }
-      } else {
+      if (raisError) throw raisError;
+      if (!raisData || raisData.length === 0) {
         setRais([]);
+        return;
       }
+
+      // 2. Buscar PEAs relacionados
+      const peaIds = raisData.map(r => r.pea_id).filter(Boolean);
+      const { data: peasData } = await supabase
+        .from('peas')
+        .select('id, teacher_id, pei_discipline_id')
+        .in('id', peaIds);
+
+      // 3. Buscar PEI Disciplines
+      const peiDisciplineIds = peasData?.map(p => p.pei_discipline_id).filter(Boolean) || [];
+      const { data: peiDisciplinesData } = await supabase
+        .from('pei_disciplines')
+        .select('id, pei_id, discipline_id')
+        .in('id', peiDisciplineIds);
+
+      // 4. Buscar PEIs
+      const peiIds = peiDisciplinesData?.map(pd => pd.pei_id).filter(Boolean) || [];
+      const { data: peisData } = await supabase
+        .from('peis')
+        .select('id, paee_id, course_period_id')
+        .in('id', peiIds);
+
+      // 5. Buscar PAEEs
+      const paeeIds = peisData?.map(p => p.paee_id).filter(Boolean) || [];
+      const { data: paeesData } = await supabase
+        .from('paees')
+        .select('id, student_id')
+        .in('id', paeeIds);
+
+      // 6. Buscar Course Periods
+      const coursePeriodIds = peisData?.map(p => p.course_period_id).filter(Boolean) || [];
+      const { data: coursePeriodsData } = await supabase
+        .from('course_periods')
+        .select('id, period_number, period_type, course_id')
+        .in('id', coursePeriodIds);
+
+      // 7. Buscar Courses
+      const courseIds = coursePeriodsData?.map(cp => cp.course_id).filter(Boolean) || [];
+      const { data: coursesData } = await supabase
+        .from('courses')
+        .select('id, name')
+        .in('id', courseIds);
+
+      // 8. Buscar Disciplines
+      const disciplineIds = peiDisciplinesData?.map(pd => pd.discipline_id).filter(Boolean) || [];
+      const { data: disciplinesData } = await supabase
+        .from('disciplines')
+        .select('id, name')
+        .in('id', disciplineIds);
+
+      // 9. Buscar Users (students e teachers)
+      const studentIds = paeesData?.map(pa => pa.student_id).filter(Boolean) || [];
+      const teacherIds = peasData?.map(p => p.teacher_id).filter(Boolean) || [];
+      const allUserIds = [...new Set([...studentIds, ...teacherIds])];
+      
+      const { data: usersData } = await supabase
+        .from('users')
+        .select('id, name, email, identifier')
+        .in('id', allUserIds);
+
+      // Criar Maps para lookup rápido
+      const peasMap = new Map(peasData?.map(p => [p.id, p]) || []);
+      const peiDisciplinesMap = new Map(peiDisciplinesData?.map(pd => [pd.id, pd]) || []);
+      const peisMap = new Map(peisData?.map(p => [p.id, p]) || []);
+      const paeesMap = new Map(paeesData?.map(pa => [pa.id, pa]) || []);
+      const coursePeriodsMap = new Map(coursePeriodsData?.map(cp => [cp.id, cp]) || []);
+      const coursesMap = new Map(coursesData?.map(c => [c.id, c]) || []);
+      const disciplinesMap = new Map(disciplinesData?.map(d => [d.id, d]) || []);
+      const usersMap = new Map(usersData?.map(u => [u.id, u]) || []);
+
+      // Montar dados enriquecidos
+      const enrichedRais = raisData.map(rai => {
+        const pea = peasMap.get(rai.pea_id);
+        if (!pea) return rai;
+
+        const peiDiscipline = peiDisciplinesMap.get(pea.pei_discipline_id);
+        if (!peiDiscipline) return { ...rai, pea };
+
+        const pei = peisMap.get(peiDiscipline.pei_id);
+        if (!pei) return { ...rai, pea: { ...pea, pei_discipline: peiDiscipline } };
+
+        const paee = paeesMap.get(pei.paee_id);
+        const coursePeriod = pei.course_period_id ? coursePeriodsMap.get(pei.course_period_id) : null;
+        const course = coursePeriod?.course_id ? coursesMap.get(coursePeriod.course_id) : null;
+        const discipline = disciplinesMap.get(peiDiscipline.discipline_id);
+        const teacher = usersMap.get(pea.teacher_id);
+        const student = paee?.student_id ? usersMap.get(paee.student_id) : null;
+
+        return {
+          ...rai,
+          pea: {
+            id: pea.id,
+            teacher: teacher ? { id: teacher.id, name: teacher.name, email: teacher.email } : null,
+            pei_discipline: {
+              id: peiDiscipline.id,
+              discipline: discipline ? { id: discipline.id, name: discipline.name } : null,
+              pei: {
+                id: pei.id,
+                paee: paee ? {
+                  student_id: paee.student_id,
+                  student: student ? { 
+                    id: student.id, 
+                    name: student.name, 
+                    identifier: student.identifier 
+                  } : null
+                } : null,
+                course_period: coursePeriod ? {
+                  period_number: coursePeriod.period_number,
+                  period_type: coursePeriod.period_type,
+                  course: course ? { name: course.name } : null
+                } : null
+              }
+            }
+          }
+        };
+      });
+
+      setRais(enrichedRais as any);
     } catch (error: any) {
+      console.error('❌ [useRAIs] Erro:', error);
       toast({
         variant: "destructive",
         title: "Erro ao carregar RAIs",
         description: error.message
       });
+      setRais([]);
     } finally {
       setLoading(false);
     }

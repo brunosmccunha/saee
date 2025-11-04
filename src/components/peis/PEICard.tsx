@@ -201,28 +201,13 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
                               <Eye className="h-3 w-3 sm:mr-1" />
                               {!isMobile && "Ver PEA"}
                             </Button>
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Button
-                                    variant="outline"
-                                    size="xs"
-                                    disabled={!discipline.discipline.teachers?.some(t => t.active)}
-                                    onClick={() => navigate(`/pea-modules/${discipline.pea.id}`)}
-                                  >
-                                    <Pencil className="h-3 w-3" />
-                                  </Button>
-                                </TooltipTrigger>
-                                {!discipline.discipline.teachers?.some(t => t.active) && (
-                                  <TooltipContent>
-                                    <p className="text-xs">
-                                      Disciplina sem docente ativo.<br />
-                                      Adicione um docente para editar.
-                                    </p>
-                                  </TooltipContent>
-                                )}
-                              </Tooltip>
-                            </TooltipProvider>
+                            <Button
+                              variant="outline"
+                              size="xs"
+                              onClick={() => navigate(`/pea-modules/${discipline.pea.id}`)}
+                            >
+                              <Pencil className="h-3 w-3" />
+                            </Button>
                             {rais.find(r => r.pea_id === discipline.pea.id) && (
                               <>
                                 <Button
@@ -236,57 +221,28 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
                                   <Eye className="h-3 w-3 sm:mr-1" />
                                   {!isMobile && "Ver RAI"}
                                 </Button>
-                                <TooltipProvider>
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <Button
-                                        variant="outline"
-                                        size="xs"
-                                        disabled={!discipline.discipline.teachers?.some(t => t.active)}
-                                        onClick={() => {
-                                          const rai = rais.find(r => r.pea_id === discipline.pea.id);
-                                          if (rai) navigate(`/rai-modules/${rai.id}`);
-                                        }}
-                                      >
-                                        <Pencil className="h-3 w-3" />
-                                      </Button>
-                                    </TooltipTrigger>
-                                    {!discipline.discipline.teachers?.some(t => t.active) && (
-                                      <TooltipContent>
-                                        <p className="text-xs">
-                                          Disciplina sem docente ativo.<br />
-                                          Adicione um docente para editar.
-                                        </p>
-                                      </TooltipContent>
-                                    )}
-                                  </Tooltip>
-                                </TooltipProvider>
+                                <Button
+                                  variant="outline"
+                                  size="xs"
+                                  onClick={() => {
+                                    const rai = rais.find(r => r.pea_id === discipline.pea.id);
+                                    if (rai) navigate(`/rai-modules/${rai.id}`);
+                                  }}
+                                >
+                                  <Pencil className="h-3 w-3" />
+                                </Button>
                               </>
                             )}
                           </>
                         ) : (
-                          <TooltipProvider>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="outline"
-                                  size="xs"
-                                  disabled={!discipline.discipline.teachers?.some(t => t.active)}
-                                >
-                                  <Plus className="h-3 w-3 sm:mr-1" />
-                                  {!isMobile && "Criar PEA"}
-                                </Button>
-                              </TooltipTrigger>
-                              {!discipline.discipline.teachers?.some(t => t.active) && (
-                                <TooltipContent>
-                                  <p className="text-xs">
-                                    Disciplina sem docente ativo.<br />
-                                    Adicione um docente antes de criar o PEA.
-                                  </p>
-                                </TooltipContent>
-                              )}
-                            </Tooltip>
-                          </TooltipProvider>
+                          <Button
+                            variant="outline"
+                            size="xs"
+                            disabled
+                          >
+                            <Plus className="h-3 w-3 sm:mr-1" />
+                            {!isMobile && "Criar PEA"}
+                          </Button>
                         )}
                       </div>
                     </div>
