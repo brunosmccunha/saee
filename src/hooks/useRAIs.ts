@@ -29,12 +29,9 @@ export const useRAIs = () => {
           pei_discipline:pei_disciplines(
             id,
             discipline:disciplines(id, name),
-              pei:peis(
+            pei:peis(
               id,
-              paee:paees(
-                student_id,
-                student:users!paees_student_id_fkey(id, name)
-              ),
+              paee:paees(student_id),
               course_period:course_periods!peis_course_period_id_fkey(
                 period_number,
                 period_type,
@@ -55,46 +52,47 @@ export const useRAIs = () => {
       
       if (error) throw error;
 
-      // Buscar vínculos de estudante para obter identifier correto
+      // Buscar dados de estudantes e enriquecer
       if (data && data.length > 0) {
         const studentIds = data
           .map(rai => rai.pea?.pei_discipline?.pei?.paee?.student_id)
-          .filter(Boolean);
+          .filter(Boolean) as string[];
         
-        const { data: bonds } = await supabase
-          .from('user_bonds')
-          .select('user_id, identifier')
-          .in('user_id', studentIds)
-          .eq('type', 'Estudante')
-          .eq('active', true);
+        if (studentIds.length > 0) {
+          const { data: students } = await supabase
+            .from('users')
+            .select('id, name, identifier')
+            .in('id', studentIds);
 
-        const bondsMap = new Map(bonds?.map(b => [b.user_id, b.identifier]) || []);
-        const enrichedData = data.map(rai => {
-          if (rai.pea?.pei_discipline?.pei?.paee) {
-            return {
-              ...rai,
-              pea: {
-                ...rai.pea,
-                pei_discipline: {
-                  ...rai.pea.pei_discipline,
-                  pei: {
-                    ...rai.pea.pei_discipline.pei,
-                    paee: {
-                      ...rai.pea.pei_discipline.pei.paee,
-                      student: {
-                        ...(rai.pea.pei_discipline.pei.paee.student as any),
-                        identifier: bondsMap.get(rai.pea.pei_discipline.pei.paee.student_id) || '-'
+          const studentsMap = new Map(students?.map(s => [s.id, s]) || []);
+          
+          const enrichedData = data.map(rai => {
+            if (rai.pea?.pei_discipline?.pei?.paee?.student_id) {
+              const student = studentsMap.get(rai.pea.pei_discipline.pei.paee.student_id);
+              return {
+                ...rai,
+                pea: {
+                  ...rai.pea,
+                  pei_discipline: {
+                    ...rai.pea.pei_discipline,
+                    pei: {
+                      ...rai.pea.pei_discipline.pei,
+                      paee: {
+                        student_id: rai.pea.pei_discipline.pei.paee.student_id,
+                        student: student || { id: rai.pea.pei_discipline.pei.paee.student_id, name: '-', identifier: '-' }
                       }
                     }
                   }
                 }
-              }
-            };
-          }
-          return rai;
-        });
+              };
+            }
+            return rai;
+          });
 
-        setRais(enrichedData as any);
+          setRais(enrichedData as any);
+        } else {
+          setRais(data as any);
+        }
       } else {
         setRais([]);
       }

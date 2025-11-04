@@ -12,16 +12,12 @@ const fetchPEIsData = async (paeeId?: string): Promise<PEI[]> => {
     paeeId
   });
 
-  // OTIMIZADO: Single JOIN query ao invés de N+1 (busca PEIs + vínculos em uma única query)
+  // OTIMIZADO: Single JOIN query - JOINs diretos sem aninhamento profundo
   let query = supabase
     .from('peis')
     .select(`
       *,
-      paee:paees!inner(
-        id,
-        student_id,
-        student:users!paees_student_id_fkey(id, name, identifier)
-      ),
+      paee:paees(id, student_id),
       course:courses!peis_course_id_fkey(id, name)
     `)
     .order('created_at', { ascending: false });
@@ -40,6 +36,30 @@ const fetchPEIsData = async (paeeId?: string): Promise<PEI[]> => {
   });
   
   if (error) throw error;
+
+  // Enriquecer com dados do estudante se necessário
+  if (data && data.length > 0) {
+    const studentIds = data
+      .map(pei => pei.paee?.student_id)
+      .filter(Boolean);
+    
+    if (studentIds.length > 0) {
+      const { data: students } = await supabase
+        .from('users')
+        .select('id, name, identifier')
+        .in('id', studentIds);
+      
+      const studentsMap = new Map(students?.map(s => [s.id, s]) || []);
+      
+      return data.map(pei => ({
+        ...pei,
+        paee: pei.paee ? {
+          ...pei.paee,
+          student: studentsMap.get(pei.paee.student_id)
+        } : undefined
+      })) as PEI[];
+    }
+  }
 
   return (data || []) as PEI[];
 };
