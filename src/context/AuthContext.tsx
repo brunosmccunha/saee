@@ -34,6 +34,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
   const [showIdleWarning, setShowIdleWarning] = useState(false);
+  const [isIdleLogout, setIsIdleLogout] = useState(false);
   const { toast } = useToast();
 
   // Hook de vínculos - será inicializado quando houver userId
@@ -41,14 +42,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Sistema de timeout por inatividade (30 minutos)
   const handleIdleTimeout = async () => {
+    setIsIdleLogout(true);
     console.log('⏱️ Sessão expirada por inatividade');
     setShowIdleWarning(false);
-    await signOut();
+    
+    // Forçar logout completo e limpar storage
+    await supabase.auth.signOut({ scope: 'local' });
+    
+    // Limpar estados manualmente para garantir
+    setSession(null);
+    setUser(null);
+    setUserId(null);
+    
     toast({
       variant: "destructive",
       title: "Sessão encerrada por inatividade",
       description: "Você foi desconectado após 30 minutos de inatividade.",
     });
+    
+    // Resetar flag após 1 segundo
+    setTimeout(() => {
+      setIsIdleLogout(false);
+    }, 1000);
   };
 
   const handleIdleWarning = () => {
@@ -85,6 +100,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     
     // Configura o listener para mudanças no estado de autenticação PRIMEIRO
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      // Ignorar eventos automáticos durante logout por inatividade
+      if (isIdleLogout) {
+        if (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') {
+          console.log('🚫 Ignorando evento automático durante logout:', event);
+          return;
+        }
+      }
+      
       console.log('Auth state change:', event, session?.user?.email);
       setSession(session);
       setUser(session?.user ?? null);
@@ -144,6 +167,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signIn = async (email: string, password: string) => {
     try {
+      setIsIdleLogout(false); // Resetar flag ao fazer login manual
       setLoading(true);
       
       // Verificar se o usuário existe na nossa tabela de usuários
