@@ -57,6 +57,13 @@ const fetchPEIsData = async (paeeId?: string): Promise<PEI[]> => {
     } : undefined,
     disciplines: Array.isArray(row.disciplines) ? row.disciplines : []
   })) as PEI[];
+  
+  // DEBUG: Verificar se disciplines está populado
+  console.log('🔍 [usePEIs] Disciplines por PEI:', data.map(row => ({
+    pei_id: row.pei_id,
+    disciplines_count: Array.isArray(row.disciplines) ? row.disciplines.length : 0,
+    has_peas: Array.isArray(row.disciplines) && row.disciplines.some((d: any) => d.pea) || false
+  })));
 };
 
 export const usePEIs = (paeeId?: string) => {

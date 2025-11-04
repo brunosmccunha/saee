@@ -26,8 +26,9 @@ const fetchPAEEsData = async (): Promise<PAEE[]> => {
     jwt: session?.access_token ? 'presente' : 'ausente'
   });
 
-  // OTIMIZADO: Single JOIN query ao invés de N+1 (busca PAEEs + vínculos em uma única query)
-  const { data, error } = await supabase
+  // CORREÇÃO: 2 queries simples ao invés de JOIN aninhado complexo
+  // Query 1: PAEEs com student básico (SEM bonds para evitar timeout)
+  const { data: paeesData, error } = await supabase
     .from('paees')
     .select(`
       id,
@@ -37,40 +38,44 @@ const fetchPAEEsData = async (): Promise<PAEE[]> => {
       created_at,
       updated_at,
       created_by,
-      student:users!paees_student_id_fkey(
-        id, 
-        name,
-        bonds:user_bonds!user_bonds_user_id_fkey(identifier, active, type)
-      )
+      student:users!paees_student_id_fkey(id, name)
     `)
     .order('created_at', { ascending: false });
 
-  // DEBUG: Logar resultado
-  console.log('📊 [usePAEEs] Resultado:', {
-    count: data?.length || 0,
-    hasError: !!error,
-    errorMessage: error?.message,
-    errorDetails: error?.details
-  });
-
   if (error) throw error;
 
-  // Enriquecer dados com identifier do vínculo ativo de estudante
-  return (data || []).map(paee => {
-    const activeBond = (paee.student as any)?.bonds?.find(
-      (b: any) => b.type === 'Estudante' && b.active === true
-    );
+  // Query 2: Bonds dos estudantes (separado e rápido)
+  const studentIds = paeesData?.map(p => p.student_id).filter(Boolean) || [];
+  let bondsMap: Record<string, string> = {};
+
+  if (studentIds.length > 0) {
+    const { data: bondsData } = await supabase
+      .from('user_bonds')
+      .select('user_id, identifier')
+      .in('user_id', studentIds)
+      .eq('type', 'Estudante')
+      .eq('active', true);
     
-    return {
-      ...paee,
-      student: {
-        ...(paee.student as any),
-        identifier: activeBond?.identifier || '-',
-        // Remover bonds do objeto final para não carregar dados extras
-        bonds: undefined
-      }
-    };
+    bondsData?.forEach(bond => {
+      bondsMap[bond.user_id] = bond.identifier;
+    });
+  }
+
+  // DEBUG: Logar resultado
+  console.log('📊 [usePAEEs] Resultado:', {
+    paeesCount: paeesData?.length || 0,
+    bondsCount: Object.keys(bondsMap).length,
+    hasError: !!error
   });
+
+  // Enriquecer PAEEs com identifier
+  return (paeesData || []).map(paee => ({
+    ...paee,
+    student: {
+      ...(paee.student as any),
+      identifier: bondsMap[paee.student_id] || '-'
+    }
+  }));
 };
 
 export const usePAEEs = () => {
