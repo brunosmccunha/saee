@@ -20,6 +20,8 @@ import { useNavigate } from "react-router-dom";
 import { usePEIs } from "@/hooks/usePEIs";
 import { PEICard } from "./PEICard";
 import { useToast } from "@/hooks/use-toast";
+import { useRAIsByPEAs } from "@/hooks/useRAIsByPEAs";
+import { useMemo } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -44,6 +46,26 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
   const [deletingPEIId, setDeletingPEIId] = useState<string | null>(null);
   const { peis, loading: peisLoading, fetchPEIs, deletePEI } = usePEIs(open ? paeeId : undefined);
   const { toast } = useToast();
+
+  // Extrair PEA IDs dos PEIs carregados
+  const peaIds = useMemo(() => {
+    if (!peis || peis.length === 0) return [];
+    
+    const ids: string[] = [];
+    peis.forEach((pei: any) => {
+      if (pei.disciplines && Array.isArray(pei.disciplines)) {
+        pei.disciplines.forEach((disc: any) => {
+          if (disc.pea?.id) {
+            ids.push(disc.pea.id);
+          }
+        });
+      }
+    });
+    return ids;
+  }, [peis]);
+
+  // Buscar RAIs apenas dos PEAs específicos
+  const { rais, loading: raisLoading } = useRAIsByPEAs(peaIds);
 
   useEffect(() => {
     if (open && paeeId) {
@@ -1573,6 +1595,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
                   <PEICard 
                     key={pei.id} 
                     pei={pei}
+                    rais={rais}
                     onViewModules={(peiId) => {
                       onOpenChange(false);
                       navigate(`/pei-consolidated/${peiId}`);

@@ -7,7 +7,7 @@ import { ChevronDown, ChevronRight, FileText, BookOpen, Plus, Eye, Pencil, Trash
 import { usePEIDisciplines } from '@/hooks/usePEIDisciplines';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { useRAIs } from '@/hooks/useRAIs';
+import type { RAI } from '@/hooks/useRAIsByPEAs';
 import {
   Collapsible,
   CollapsibleContent,
@@ -17,17 +17,17 @@ import { useIsMobile } from '@/hooks/use-mobile';
 
 interface PEICardProps {
   pei: any;
+  rais?: RAI[];
   onViewModules?: (peiId: string) => void;
   onEdit?: (peiId: string) => void;
   onDelete?: (peiId: string) => void;
 }
 
-export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) {
+export function PEICard({ pei, rais = [], onViewModules, onEdit, onDelete }: PEICardProps) {
   const isMobile = useIsMobile();
   const [isOpen, setIsOpen] = useState(false);
   const { disciplines, loading } = usePEIDisciplines(isOpen ? pei.id : undefined);
   const navigate = useNavigate();
-  const { rais } = useRAIs();
 
   const getStatusColor = (status: string) => {
     switch (status) {
