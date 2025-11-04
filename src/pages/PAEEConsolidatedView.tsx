@@ -65,12 +65,12 @@ export default function PAEEConsolidatedView() {
 
   // Seções para o sumário da aba PAEE
   const paeeSections = [
-    { id: 'modulo-1', title: 'Módulo 1 - Identificação', hasContent: !!moduleData[1]?.data },
-    { id: 'modulo-2', title: 'Módulo 2 - Saúde', hasContent: !!moduleData[2]?.data },
-    { id: 'modulo-3', title: 'Módulo 3 - Histórico Escolar', hasContent: !!moduleData[3]?.data },
-    { id: 'modulo-4', title: 'Módulo 4 - Funcionalidade', hasContent: !!moduleData[4]?.data },
-    { id: 'modulo-5', title: 'Módulo 5 - Desenvolvimento', hasContent: !!moduleData[5]?.data },
-    { id: 'modulo-6', title: 'Módulo 6 - Plano de Atendimento', hasContent: !!moduleData[6]?.data }
+    { id: 'modulo-1', title: 'Módulo 1 - Identificação', hasContent: !!moduleData[1]?.module_data },
+    { id: 'modulo-2', title: 'Módulo 2 - Saúde', hasContent: !!moduleData[2]?.module_data },
+    { id: 'modulo-3', title: 'Módulo 3 - Histórico Escolar', hasContent: !!moduleData[3]?.module_data },
+    { id: 'modulo-4', title: 'Módulo 4 - Funcionalidade', hasContent: !!moduleData[4]?.module_data },
+    { id: 'modulo-5', title: 'Módulo 5 - Desenvolvimento', hasContent: !!moduleData[5]?.module_data },
+    { id: 'modulo-6', title: 'Módulo 6 - Plano de Atendimento', hasContent: !!moduleData[6]?.module_data }
   ];
 
   const getStatusVariant = (status: string) => {
@@ -101,16 +101,14 @@ export default function PAEEConsolidatedView() {
 
   return (
     <MainLayout>
-      <div className="min-h-screen bg-background">
-      <ConsolidatedHeader
-        title="Dados Consolidados - PAEE"
-        studentName={paee.student?.name}
-        studentIdentifier={paee.student?.identifier}
-        status={paee.status}
-        onBack={() => navigate(`/paee-view/${paee_id}`)}
-      />
-
-      <div className="container mx-auto py-8">
+      <div className="container mx-auto p-4 md:p-6 lg:p-8 space-y-6 max-w-7xl">
+        <ConsolidatedHeader
+          title="Dados Consolidados - PAEE"
+          studentName={paee.student?.name}
+          studentIdentifier={paee.student?.identifier}
+          status={paee.status}
+          onBack={() => navigate(`/paee-view/${paee_id}`)}
+        />
         <Tabs defaultValue="paee" className="w-full">
           <TabsList className="grid w-full grid-cols-4 mb-6">
             <TabsTrigger value="paee">PAEE</TabsTrigger>
@@ -141,14 +139,14 @@ export default function PAEEConsolidatedView() {
                     <div><strong>E-mail:</strong> {paee.student?.email}</div>
                     <div><strong>Data de Nascimento:</strong> {paee.student?.birth_date}</div>
                     
-                    {moduleData[1]?.data && (
+                    {moduleData[1]?.module_data && (
                       <>
-                        <div><strong>Ano de Ingresso:</strong> {renderFieldValue(moduleData[1].data.ano_ingresso)}</div>
-                        <div><strong>Escolaridade Atual:</strong> {renderFieldValue(moduleData[1].data.escolaridade_atual)}</div>
-                        <div><strong>Situação Acadêmica:</strong> {renderFieldValue(moduleData[1].data.situacao_academica)}</div>
-                        <div><strong>Motivo do Encaminhamento:</strong> {renderFieldValue(moduleData[1].data.motivo_encaminhamento)}</div>
-                        {moduleData[1].data.motivo_outro && (
-                          <div><strong>Outro Motivo:</strong> {moduleData[1].data.motivo_outro}</div>
+                        <div><strong>Ano de Ingresso:</strong> {renderFieldValue(moduleData[1].module_data.ano_ingresso)}</div>
+                        <div><strong>Escolaridade Atual:</strong> {renderFieldValue(moduleData[1].module_data.escolaridade_atual)}</div>
+                        <div><strong>Situação Acadêmica:</strong> {renderFieldValue(moduleData[1].module_data.situacao_academica)}</div>
+                        <div><strong>Motivo do Encaminhamento:</strong> {renderFieldValue(moduleData[1].module_data.motivo_encaminhamento)}</div>
+                        {moduleData[1].module_data.motivo_outro && (
+                          <div><strong>Outro Motivo:</strong> {moduleData[1].module_data.motivo_outro}</div>
                         )}
                       </>
                     )}
@@ -668,7 +666,6 @@ export default function PAEEConsolidatedView() {
           </TabsContent>
         </Tabs>
       </div>
-    </div>
     </MainLayout>
   );
 }
