@@ -8,9 +8,21 @@ export const usePEAModule = (peaId: string) => {
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const abortControllerRef = useRef<AbortController | null>(null);
+  const isFetchingRef = useRef(false);
 
   const fetchModule = useCallback(async () => {
     if (!peaId) return;
+    
+    // Prevenir requisições simultâneas
+    if (isFetchingRef.current) {
+      console.log('⏭️ [usePEAModule] Fetch já em andamento, ignorando...');
+      return;
+    }
+    
+    // Debounce de 100ms para evitar chamadas duplicadas do React StrictMode
+    await new Promise(resolve => setTimeout(resolve, 100));
+    
+    isFetchingRef.current = true;
     
     // Cancelar requisição anterior se existir
     if (abortControllerRef.current) {
@@ -61,6 +73,7 @@ export const usePEAModule = (peaId: string) => {
       }
     } finally {
       clearTimeout(timeoutId);
+      isFetchingRef.current = false;
       setLoading(false);
     }
   }, [peaId, toast]);

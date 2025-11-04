@@ -8,12 +8,24 @@ export const useRAIModule = (raiId: string) => {
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const abortControllerRef = useRef<AbortController | null>(null);
+  const isFetchingRef = useRef(false);
 
   const fetchModule = useCallback(async () => {
     if (!raiId) {
       setLoading(false);
       return;
     }
+
+    // Prevenir requisições simultâneas
+    if (isFetchingRef.current) {
+      console.log('⏭️ [useRAIModule] Fetch já em andamento, ignorando...');
+      return;
+    }
+    
+    // Debounce de 100ms para evitar chamadas duplicadas do React StrictMode
+    await new Promise(resolve => setTimeout(resolve, 100));
+    
+    isFetchingRef.current = true;
 
     // Cancelar requisição anterior se existir
     if (abortControllerRef.current) {
@@ -139,6 +151,7 @@ export const useRAIModule = (raiId: string) => {
       }
     } finally {
       clearTimeout(timeoutId);
+      isFetchingRef.current = false;
       setLoading(false);
     }
   }, [raiId, toast]);
