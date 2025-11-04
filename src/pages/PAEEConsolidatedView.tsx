@@ -112,77 +112,85 @@ export default function PAEEConsolidatedView() {
                   icon={User}
                   hideIfEmpty={false}
                 >
-                  {moduleData[1]?.data ? (
-                    <div className="grid gap-4">
-                      <div>
-                        <strong>Nome:</strong> {renderFieldValue(moduleData[1].data.nome_completo)}
-                      </div>
-                      <div>
-                        <strong>CPF:</strong> {renderFieldValue(moduleData[1].data.cpf)}
-                      </div>
-                      <div>
-                        <strong>Data de Nascimento:</strong> {renderFieldValue(moduleData[1].data.data_nascimento)}
-                      </div>
-                      <div>
-                        <strong>Endereço:</strong> {renderFieldValue(moduleData[1].data.endereco)}
-                      </div>
-                      <div>
-                        <strong>Telefone:</strong> {renderFieldValue(moduleData[1].data.telefone)}
-                      </div>
-                      <div>
-                        <strong>E-mail:</strong> {renderFieldValue(moduleData[1].data.email)}
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="text-muted-foreground">Módulo não preenchido</p>
-                  )}
+                  <div className="grid gap-4">
+                    <div><strong>Instituição:</strong> Instituto Federal da Paraíba - IFPB</div>
+                    <div><strong>Nome:</strong> {paee.student?.name}</div>
+                    <div><strong>Matrícula:</strong> {paee.student?.identifier}</div>
+                    <div><strong>E-mail:</strong> {paee.student?.email}</div>
+                    <div><strong>Data de Nascimento:</strong> {paee.student?.birth_date}</div>
+                    
+                    {moduleData[1]?.data && (
+                      <>
+                        <div><strong>Ano de Ingresso:</strong> {renderFieldValue(moduleData[1].data.ano_ingresso)}</div>
+                        <div><strong>Escolaridade Atual:</strong> {renderFieldValue(moduleData[1].data.escolaridade_atual)}</div>
+                        <div><strong>Situação Acadêmica:</strong> {renderFieldValue(moduleData[1].data.situacao_academica)}</div>
+                        <div><strong>Motivo do Encaminhamento:</strong> {renderFieldValue(moduleData[1].data.motivo_encaminhamento)}</div>
+                        {moduleData[1].data.motivo_outro && (
+                          <div><strong>Outro Motivo:</strong> {moduleData[1].data.motivo_outro}</div>
+                        )}
+                      </>
+                    )}
+                  </div>
                 </ConsolidatedSection>
 
-                {/* Módulo 2 - Saúde */}
+                {/* Módulo 2 - Autorização */}
                 <ConsolidatedSection 
                   id="modulo-2" 
-                  title="Módulo 2 - Informações de Saúde" 
+                  title="Módulo 2 - Autorização" 
                   icon={Heart}
                   hideIfEmpty={false}
                 >
                   {moduleData[2]?.data ? (
                     <div className="grid gap-4">
                       <div>
-                        <strong>Diagnóstico:</strong> {renderFieldValue(moduleData[2].data.diagnostico)}
+                        <strong>Autoriza Avaliação:</strong> {moduleData[2].data.autoriza_avaliacao === 'sim' ? 'Sim' : 'Não'}
                       </div>
                       <div>
-                        <strong>Medicamentos em uso:</strong> {renderFieldValue(moduleData[2].data.medicamentos)}
+                        <strong>Nome do Autorizador:</strong> {renderFieldValue(moduleData[2].data.nome_autorizador)}
                       </div>
                       <div>
-                        <strong>Alergias:</strong> {renderFieldValue(moduleData[2].data.alergias)}
+                        <strong>CPF do Autorizador:</strong> {renderFieldValue(moduleData[2].data.cpf_autorizador)}
                       </div>
                       <div>
-                        <strong>Acompanhamento médico:</strong> {renderFieldValue(moduleData[2].data.acompanhamento_medico)}
+                        <strong>Grau de Parentesco:</strong> {renderFieldValue(moduleData[2].data.grau_parentesco)}
                       </div>
+                      <div>
+                        <strong>Data de Autorização:</strong> {renderFieldValue(moduleData[2].data.data_autorizacao)}
+                      </div>
+                      {moduleData[2].data.notes && (
+                        <div>
+                          <strong>Observações:</strong> {moduleData[2].data.notes}
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <p className="text-muted-foreground">Módulo não preenchido</p>
                   )}
                 </ConsolidatedSection>
 
-                {/* Módulo 3 - Histórico Escolar */}
+                {/* Módulo 3 - Dados Pessoais e Sociais */}
                 <ConsolidatedSection 
                   id="modulo-3" 
-                  title="Módulo 3 - Histórico Escolar" 
+                  title="Módulo 3 - Dados Pessoais e Sociais" 
                   icon={GraduationCap}
                   hideIfEmpty={false}
                 >
                   {moduleData[3]?.data ? (
                     <div className="grid gap-4">
-                      <div>
-                        <strong>Escolaridade anterior:</strong> {renderFieldValue(moduleData[3].data.escolaridade_anterior)}
-                      </div>
-                      <div>
-                        <strong>Instituições anteriores:</strong> {renderFieldValue(moduleData[3].data.instituicoes_anteriores)}
-                      </div>
-                      <div>
-                        <strong>Adaptações já realizadas:</strong> {renderFieldValue(moduleData[3].data.adaptacoes_realizadas)}
-                      </div>
+                      <div><strong>Nome Completo:</strong> {renderFieldValue(moduleData[3].data.nome_completo)}</div>
+                      <div><strong>Data de Nascimento:</strong> {renderFieldValue(moduleData[3].data.data_nascimento)}</div>
+                      <div><strong>Gênero:</strong> {renderFieldValue(moduleData[3].data.genero)}</div>
+                      <div><strong>Telefone:</strong> {renderFieldValue(moduleData[3].data.telefone_contato)}</div>
+                      <div><strong>Possui Filhos:</strong> {moduleData[3].data.possui_filhos === 'sim' ? 'Sim' : 'Não'}</div>
+                      {moduleData[3].data.trabalha === 'sim' && (
+                        <>
+                          <div><strong>Horário de Trabalho:</strong> {renderFieldValue(moduleData[3].data.horario_trabalho)}</div>
+                          <div><strong>Jornada:</strong> {renderFieldValue(moduleData[3].data.jornada_trabalho)}</div>
+                        </>
+                      )}
+                      {moduleData[3].data.gostaria_aprender && (
+                        <div><strong>Gostaria de Aprender:</strong> {moduleData[3].data.gostaria_aprender}</div>
+                      )}
                     </div>
                   ) : (
                     <p className="text-muted-foreground">Módulo não preenchido</p>
@@ -347,7 +355,13 @@ export default function PAEEConsolidatedView() {
           <TabsContent value="peas">
             <div className="space-y-6">
               {allPEAs && allPEAs.length > 0 ? (
-                allPEAs.map((pea) => (
+                [...allPEAs]
+                  .sort((a, b) => {
+                    const nameA = a.pei_discipline?.discipline?.name || '';
+                    const nameB = b.pei_discipline?.discipline?.name || '';
+                    return nameA.localeCompare(nameB);
+                  })
+                  .map((pea) => (
                   <Card key={pea.id}>
                     <CardHeader>
                       <div className="flex items-center justify-between">
@@ -407,7 +421,13 @@ export default function PAEEConsolidatedView() {
           <TabsContent value="rais">
             <div className="space-y-6">
               {allRAIs && allRAIs.length > 0 ? (
-                allRAIs.map((rai) => (
+                [...allRAIs]
+                  .sort((a, b) => {
+                    const nameA = a.pea?.pei_discipline?.discipline?.name || '';
+                    const nameB = b.pea?.pei_discipline?.discipline?.name || '';
+                    return nameA.localeCompare(nameB);
+                  })
+                  .map((rai) => (
                   <Card key={rai.id}>
                     <CardHeader>
                       <div className="flex items-center justify-between">
