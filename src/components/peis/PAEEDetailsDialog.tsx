@@ -1441,7 +1441,21 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-6xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-2xl">Detalhes do PAEE</DialogTitle>
+          <div className="flex items-center justify-between">
+            <DialogTitle className="text-2xl">Detalhes do PAEE</DialogTitle>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                navigate(`/paee-consolidated/${paeeId}`);
+                onOpenChange(false);
+              }}
+              className="flex items-center gap-2"
+            >
+              <FileText className="h-4 w-4" />
+              Ver Dados Consolidados
+            </Button>
+          </div>
         </DialogHeader>
 
         <div className="space-y-6">
