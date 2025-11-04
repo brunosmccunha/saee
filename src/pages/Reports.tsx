@@ -29,17 +29,70 @@ const Reports: React.FC = () => {
   const [selectedId, setSelectedId] = useState<string>('');
   const [documentData, setDocumentData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
+  const [raisData, setRaisData] = useState<any[]>([]);
+  const [loadingRais, setLoadingRais] = useState(false);
   const { toast } = useToast();
   
   const { paees } = usePAEEs();
   const { peis } = usePEIs();
   const { peas } = usePEAs();
-  const { rais } = useRAIs();
 
   useEffect(() => {
     setSelectedId('');
     setDocumentData(null);
   }, [reportType]);
+
+  useEffect(() => {
+    if (reportType === 'rais' && raisData.length === 0 && !loadingRais) {
+      loadRais();
+    }
+  }, [reportType]);
+
+  const loadRais = async () => {
+    if (raisData.length > 0) {
+      console.log('📦 RAIs já carregados no Reports');
+      return;
+    }
+    
+    console.log('🔄 Carregando RAIs para Reports...');
+    setLoadingRais(true);
+    
+    try {
+      const { data, error } = await supabase
+        .from('rais')
+        .select(`
+          id, status, prazo_conclusao,
+          pea:peas(
+            id,
+            teacher:users!peas_teacher_id_fkey(id, name, email),
+            pei_discipline:pei_disciplines(
+              id,
+              discipline:disciplines(id, name),
+              pei:peis(
+                id,
+                paee:paees(student:users!paees_student_id_fkey(id, name))
+              )
+            )
+          )
+        `)
+        .order('created_at', { ascending: false });
+      
+      if (error) throw error;
+      
+      console.log(`✅ ${data?.length || 0} RAIs carregados para Reports`);
+      setRaisData(data || []);
+    } catch (error: any) {
+      console.error('❌ Erro ao carregar RAIs:', error);
+      toast({
+        variant: "destructive",
+        title: "Erro ao carregar RAIs",
+        description: error.message
+      });
+      setRaisData([]);
+    } finally {
+      setLoadingRais(false);
+    }
+  };
 
   const fetchDocumentData = async () => {
     if (!selectedId) return;
@@ -289,7 +342,7 @@ const Reports: React.FC = () => {
       case 'peas':
         return peas;
       case 'rais':
-        return rais;
+        return raisData;
       default:
         return [];
     }

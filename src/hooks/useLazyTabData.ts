@@ -154,12 +154,26 @@ export const useLazyTabData = () => {
         return [];
       }
       
-      // 3. Buscar RAIs usando pea_id diretamente (query otimizada)
-      const { data: raisData, error } = await supabase
+      // 3. Buscar RAIs SEM JOINs profundos (query simplificada)
+      const { data: raisData, error: raisError } = await supabase
         .from('rais')
-        .select(`
-          id, status, prazo_conclusao,
-          pea:peas(
+        .select('id, status, pea_id, prazo_conclusao, created_at')
+        .in('pea_id', peaIds);
+      
+      if (raisError) throw raisError;
+      
+      if (!raisData || raisData.length === 0) {
+        console.log('ℹ️ Nenhum RAI encontrado');
+        setData(prev => ({ ...prev, rais: [], loadingTab: null }));
+        return [];
+      }
+      
+      // 4. Buscar dados complementares em PARALELO (muito mais rápido)
+      const [peasDetails, raiModules] = await Promise.all([
+        // Query 1: Buscar detalhes dos PEAs com relacionamentos
+        supabase
+          .from('peas')
+          .select(`
             id,
             teacher:users!peas_teacher_id_fkey(id, name, email),
             pei_discipline:pei_disciplines(
@@ -167,39 +181,45 @@ export const useLazyTabData = () => {
               discipline:disciplines(id, name),
               pei:peis(id, course:courses(name))
             )
-          )
-        `)
-        .in('pea_id', peaIds);
-      
-      if (error) throw error;
-      
-      console.log(`✅ ${raisData?.length || 0} RAIs carregados`);
-      
-      // 4. Buscar módulos de todos os RAIs de uma vez
-      if (raisData && raisData.length > 0) {
-        const raiIds = raisData.map(r => r.id);
-        const { data: modulesData } = await supabase
+          `)
+          .in('id', peaIds),
+        
+        // Query 2: Buscar módulos RAI
+        supabase
           .from('rai_modules')
-          .select('*')
-          .in('rai_id', raiIds);
-        
-        const modulesMap: Record<string, any> = {};
-        modulesData?.forEach(module => {
-          modulesMap[module.rai_id] = module.module_data;
-        });
-        
-        console.log(`✅ ${modulesData?.length || 0} módulos RAI carregados`);
-        setData(prev => ({ 
-          ...prev, 
-          rais: raisData || [], 
-          raiModules: modulesMap,
-          loadingTab: null 
-        }));
-      } else {
-        setData(prev => ({ ...prev, rais: raisData || [], loadingTab: null }));
-      }
+          .select('rai_id, module_data')
+          .in('rai_id', raisData.map(r => r.id))
+      ]);
       
-      return raisData || [];
+      if (peasDetails.error) throw peasDetails.error;
+      
+      // 5. Combinar dados no cliente (mais eficiente que JOINs profundos)
+      const peasMap = new Map(
+        peasDetails.data?.map(p => [p.id, p]) || []
+      );
+      
+      const modulesMap: Record<string, any> = {};
+      raiModules.data?.forEach(m => {
+        modulesMap[m.rai_id] = m.module_data;
+      });
+      
+      // 6. Enriquecer RAIs com dados complementares
+      const enrichedRais = raisData.map(rai => ({
+        ...rai,
+        pea: peasMap.get(rai.pea_id) || null
+      }));
+      
+      console.log(`✅ ${enrichedRais.length} RAIs carregados com sucesso`);
+      console.log(`✅ ${raiModules.data?.length || 0} módulos RAI carregados`);
+      
+      setData(prev => ({ 
+        ...prev, 
+        rais: enrichedRais, 
+        raiModules: modulesMap,
+        loadingTab: null 
+      }));
+      
+      return enrichedRais;
     } catch (error: any) {
       console.error('❌ Erro ao carregar RAIs:', error);
       toast({
