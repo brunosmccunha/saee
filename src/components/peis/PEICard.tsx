@@ -127,7 +127,10 @@ export function PEICard({ pei, rais = [], onViewModules, onEdit, onDelete }: PEI
           <CollapsibleContent className="mt-3">
             {disciplines.length > 0 ? (
               <div className="space-y-2">
-                {disciplines.map((discipline) => (
+                {disciplines.map((discipline) => {
+                  if (!discipline.discipline) return null;
+                  
+                  return (
                   <div
                     key={discipline.id}
                     className="border rounded-lg p-3 hover:bg-muted/50 transition-colors"
@@ -136,7 +139,7 @@ export function PEICard({ pei, rais = [], onViewModules, onEdit, onDelete }: PEI
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <p className="font-medium text-sm truncate">
-                            {discipline.discipline.name}
+                            {discipline.discipline?.name || 'Disciplina sem nome'}
                           </p>
                           {discipline.needs_adaptation && (
                             <Badge className="bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-50 hover:text-blue-700 text-xs">
@@ -150,9 +153,11 @@ export function PEICard({ pei, rais = [], onViewModules, onEdit, onDelete }: PEI
                             <Badge className={getStatusColor(discipline.pea.status)}>
                               PEA: {discipline.pea.status}
                             </Badge>
-                            <span className="text-xs text-muted-foreground">
-                              Prof: {discipline.pea.teacher.name}
-                            </span>
+                            {discipline.pea.teacher && (
+                              <span className="text-xs text-muted-foreground">
+                                Prof: {discipline.pea.teacher.name}
+                              </span>
+                            )}
                             {(discipline.pea.status === 'Concluído' || discipline.pea.status === 'Finalizado') && (() => {
                               const rai = rais.find(r => r.pea_id === discipline.pea.id);
                               if (rai && rai.status !== 'Finalizado') {
@@ -241,7 +246,8 @@ export function PEICard({ pei, rais = [], onViewModules, onEdit, onDelete }: PEI
                       </div>
                     </div>
                   </div>
-                ))}
+                  );
+                }).filter(Boolean)}
               </div>
             ) : (
               <div className="text-sm text-muted-foreground text-center py-4">
