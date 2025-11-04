@@ -2422,8 +2422,16 @@ export type Database = {
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
       unaccent: { Args: { "": string }; Returns: string }
+      user_can_access_pea_fast: {
+        Args: { p_pea_id: string; p_user_email: string }
+        Returns: boolean
+      }
       user_can_access_pei: {
         Args: { _pei_id: string; _user_email: string }
+        Returns: boolean
+      }
+      user_can_access_rai_fast: {
+        Args: { p_rai_id: string; p_user_email: string }
         Returns: boolean
       }
       user_can_view_paee_by_teaching: {
