@@ -49,7 +49,7 @@ const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
   };
 
   return (
-    <header className="w-full h-16 px-3 sm:px-4 border-b bg-white dark:bg-background shadow-sm fixed top-0 left-0 right-0 z-50">
+    <header className="w-full h-16 px-3 sm:px-4 border-b-2 border-gray-300 dark:border-gray-700 bg-white dark:bg-background shadow-md fixed top-0 left-0 right-0 z-50">
       <div className="container mx-auto h-full flex justify-between items-center">
         <div className="flex items-center gap-2 sm:gap-3">
           {isMobile && onToggleSidebar && (

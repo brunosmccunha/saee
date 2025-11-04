@@ -62,7 +62,7 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
   if (loading) {
     return (
       <aside className={cn(
-        "h-full fixed left-0 top-16 bottom-0 flex flex-col bg-white dark:bg-background border-r shadow-sm transition-all duration-300",
+        "h-full fixed left-0 top-16 bottom-0 flex flex-col bg-white dark:bg-background border-r-2 border-gray-300 dark:border-gray-700 shadow-md transition-all duration-300",
         isMobile ? "w-64 z-50" : "hidden md:flex z-30",
         collapsed ? "w-16" : "w-64"
       )}>
@@ -91,7 +91,7 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
         {/* Mobile sidebar */}
         <aside 
           className={cn(
-            "h-screen fixed left-0 top-0 bottom-0 flex flex-col bg-background border-r shadow-lg transition-transform duration-300 z-50 w-64 md:hidden",
+            "h-screen fixed left-0 top-0 bottom-0 flex flex-col bg-background border-r-2 border-gray-300 dark:border-gray-700 shadow-lg transition-transform duration-300 z-50 w-64 md:hidden",
             collapsed ? "-translate-x-full" : "translate-x-0"
           )}
         >
@@ -139,7 +139,7 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
   return (
     <aside 
       className={cn(
-        "fixed left-0 top-16 bottom-0 flex flex-col bg-white dark:bg-background border-r shadow-sm transition-all duration-300 hidden md:flex z-30",
+        "fixed left-0 top-16 bottom-0 flex flex-col bg-white dark:bg-background border-r-2 border-gray-300 dark:border-gray-700 shadow-md transition-all duration-300 hidden md:flex z-30",
         collapsed ? "w-16" : "w-64"
       )}
     >
