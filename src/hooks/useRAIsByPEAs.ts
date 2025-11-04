@@ -65,10 +65,10 @@ export const useRAIsByPEAs = (peaIds: string[] = []) => {
     try {
       setLoading(true);
 
-      // Query simples: apenas RAIs dos PEAs específicos
+      // QUERY 1: Buscar RAIs básicos
       const { data: raisData, error: raisError } = await supabase
         .from('rais')
-        .select('*')
+        .select('id, pea_id, status, created_at, updated_at, created_by, prazo_conclusao')
         .in('pea_id', peaIds);
 
       if (raisError) throw raisError;
@@ -78,19 +78,13 @@ export const useRAIsByPEAs = (peaIds: string[] = []) => {
         return;
       }
 
-      // Buscar PEAs enriquecidos (já temos peaIds)
-      const { data: peasData, error: peasError } = await supabase
+      // QUERY 2: Buscar PEAs com teacher_id (mínimo necessário)
+      const { data: peasData } = await supabase
         .from('peas')
-        .select(`
-          id,
-          teacher_id,
-          pei_discipline_id
-        `)
+        .select('id, teacher_id')
         .in('id', peaIds);
 
-      if (peasError) throw peasError;
-
-      // Buscar teachers
+      // QUERY 3: Buscar apenas teachers (nomes)
       const teacherIds = peasData?.map(p => p.teacher_id).filter(Boolean) || [];
       let teachersMap: Record<string, any> = {};
       
@@ -106,154 +100,16 @@ export const useRAIsByPEAs = (peaIds: string[] = []) => {
         }, {} as Record<string, any>);
       }
 
-      // Buscar pei_disciplines
-      const peiDisciplineIds = peasData?.map(p => p.pei_discipline_id).filter(Boolean) || [];
-      let peiDisciplinesMap: Record<string, any> = {};
-      
-      if (peiDisciplineIds.length > 0) {
-        const { data: peiDisciplinesData } = await supabase
-          .from('pei_disciplines')
-          .select('id, discipline_id, pei_id')
-          .in('id', peiDisciplineIds);
-        
-        peiDisciplinesMap = (peiDisciplinesData || []).reduce((acc, pd) => {
-          acc[pd.id] = pd;
-          return acc;
-        }, {} as Record<string, any>);
-      }
-
-      // Buscar disciplines
-      const disciplineIds = Object.values(peiDisciplinesMap).map((pd: any) => pd.discipline_id).filter(Boolean);
-      let disciplinesMap: Record<string, any> = {};
-      
-      if (disciplineIds.length > 0) {
-        const { data: disciplinesData } = await supabase
-          .from('disciplines')
-          .select('id, name')
-          .in('id', disciplineIds);
-        
-        disciplinesMap = (disciplinesData || []).reduce((acc, d) => {
-          acc[d.id] = d;
-          return acc;
-        }, {} as Record<string, any>);
-      }
-
-      // Buscar peis
-      const peiIds = Object.values(peiDisciplinesMap).map((pd: any) => pd.pei_id).filter(Boolean);
-      let peisMap: Record<string, any> = {};
-      
-      if (peiIds.length > 0) {
-        const { data: peisData } = await supabase
-          .from('peis')
-          .select('id, school_year, school_semester, turno, course_id, course_period_id, paee_id')
-          .in('id', peiIds);
-        
-        peisMap = (peisData || []).reduce((acc, p) => {
-          acc[p.id] = p;
-          return acc;
-        }, {} as Record<string, any>);
-      }
-
-      // Buscar courses
-      const courseIds = Object.values(peisMap).map((p: any) => p.course_id).filter(Boolean);
-      let coursesMap: Record<string, any> = {};
-      
-      if (courseIds.length > 0) {
-        const { data: coursesData } = await supabase
-          .from('courses')
-          .select('id, name')
-          .in('id', courseIds);
-        
-        coursesMap = (coursesData || []).reduce((acc, c) => {
-          acc[c.id] = c;
-          return acc;
-        }, {} as Record<string, any>);
-      }
-
-      // Buscar course_periods
-      const coursePeriodIds = Object.values(peisMap).map((p: any) => p.course_period_id).filter(Boolean);
-      let coursePeriodsMap: Record<string, any> = {};
-      
-      if (coursePeriodIds.length > 0) {
-        const { data: coursePeriodsData } = await supabase
-          .from('course_periods')
-          .select('id, period_number, period_type')
-          .in('id', coursePeriodIds);
-        
-        coursePeriodsMap = (coursePeriodsData || []).reduce((acc, cp) => {
-          acc[cp.id] = cp;
-          return acc;
-        }, {} as Record<string, any>);
-      }
-
-      // Buscar paees
-      const paeeIds = Object.values(peisMap).map((p: any) => p.paee_id).filter(Boolean);
-      let paeesMap: Record<string, any> = {};
-      
-      if (paeeIds.length > 0) {
-        const { data: paeesData } = await supabase
-          .from('paees')
-          .select('id, student_id')
-          .in('id', paeeIds);
-        
-        paeesMap = (paeesData || []).reduce((acc, pa) => {
-          acc[pa.id] = pa;
-          return acc;
-        }, {} as Record<string, any>);
-      }
-
-      // Buscar students
-      const studentIds = Object.values(paeesMap).map((pa: any) => pa.student_id).filter(Boolean);
-      let studentsMap: Record<string, any> = {};
-      
-      if (studentIds.length > 0) {
-        const { data: studentsData } = await supabase
-          .from('users')
-          .select('id, name, identifier')
-          .in('id', studentIds);
-        
-        studentsMap = (studentsData || []).reduce((acc, s) => {
-          acc[s.id] = s;
-          return acc;
-        }, {} as Record<string, any>);
-      }
-
-      // Montar RAIs enriquecidos
+      // Montar RAIs enriquecidos (estrutura mínima - dados detalhados vêm do usePEIs)
       const enrichedRAIs: RAI[] = raisData.map(rai => {
         const pea = peasData?.find(p => p.id === rai.pea_id);
-        if (!pea) return rai;
-
-        const teacher = teachersMap[pea.teacher_id];
-        const peiDiscipline = peiDisciplinesMap[pea.pei_discipline_id];
-        const discipline = peiDiscipline ? disciplinesMap[peiDiscipline.discipline_id] : undefined;
-        const pei = peiDiscipline ? peisMap[peiDiscipline.pei_id] : undefined;
-        const course = pei ? coursesMap[pei.course_id] : undefined;
-        const coursePeriod = pei?.course_period_id ? coursePeriodsMap[pei.course_period_id] : undefined;
-        const paee = pei ? paeesMap[pei.paee_id] : undefined;
-        const student = paee ? studentsMap[paee.student_id] : undefined;
-
+        
         return {
           ...rai,
-          pea: {
+          pea: pea ? {
             id: pea.id,
-            teacher,
-            pei_discipline: peiDiscipline ? {
-              id: peiDiscipline.id,
-              discipline,
-              pei: pei ? {
-                id: pei.id,
-                school_year: pei.school_year,
-                school_semester: pei.school_semester,
-                turno: pei.turno,
-                course,
-                course_period: coursePeriod,
-                paee: paee ? {
-                  id: paee.id,
-                  student
-                } : undefined
-              } : undefined
-            } : undefined
-          }
+            teacher: pea.teacher_id ? teachersMap[pea.teacher_id] : undefined
+          } : undefined
         };
       });
 

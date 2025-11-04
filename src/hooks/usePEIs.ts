@@ -53,18 +53,20 @@ const fetchPEIsData = async (paeeId?: string): Promise<PEI[]> => {
     
     const studentsMap = new Map(students?.map(s => [s.id, s]) || []);
     
-    // 2. Buscar pei_disciplines
+    // 2. Buscar pei_disciplines SEM JOIN
     const { data: disciplinesData } = await supabase
       .from('pei_disciplines')
-      .select(`
-        id,
-        pei_id,
-        discipline_id,
-        needs_adaptation,
-        justification,
-        discipline:disciplines(id, name)
-      `)
+      .select('id, pei_id, discipline_id, needs_adaptation, justification')
       .in('pei_id', peiIds);
+
+    // 2.1 Buscar disciplines separadamente
+    const disciplineIds = disciplinesData?.map(d => d.discipline_id).filter(Boolean) || [];
+    const { data: disciplinesInfo } = await supabase
+      .from('disciplines')
+      .select('id, name')
+      .in('id', disciplineIds);
+
+    const disciplinesMap = new Map(disciplinesInfo?.map(d => [d.id, d]) || []);
 
     // 3. Buscar peas
     const peiDisciplineIds = disciplinesData?.map(d => d.id) || [];
@@ -78,6 +80,7 @@ const fetchPEIsData = async (paeeId?: string): Promise<PEI[]> => {
       const peiDisciplines = disciplinesData?.filter(d => d.pei_id === pei.id) || [];
       const disciplines = peiDisciplines.map(pd => ({
         ...pd,
+        discipline: disciplinesMap.get(pd.discipline_id),
         pea: peasData?.find(p => p.pei_discipline_id === pd.id)
       }));
       
