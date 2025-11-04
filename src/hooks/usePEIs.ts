@@ -37,28 +37,59 @@ const fetchPEIsData = async (paeeId?: string): Promise<PEI[]> => {
   
   if (error) throw error;
 
-  // Enriquecer com dados do estudante se necessário
+  // Enriquecer com dados do estudante, disciplines e peas
   if (data && data.length > 0) {
+    const peiIds = data.map(pei => pei.id);
+    
+    // 1. Buscar students
     const studentIds = data
       .map(pei => pei.paee?.student_id)
       .filter(Boolean);
     
-    if (studentIds.length > 0) {
-      const { data: students } = await supabase
-        .from('users')
-        .select('id, name, identifier')
-        .in('id', studentIds);
+    const { data: students } = await supabase
+      .from('users')
+      .select('id, name, identifier')
+      .in('id', studentIds);
+    
+    const studentsMap = new Map(students?.map(s => [s.id, s]) || []);
+    
+    // 2. Buscar pei_disciplines
+    const { data: disciplinesData } = await supabase
+      .from('pei_disciplines')
+      .select(`
+        id,
+        pei_id,
+        discipline_id,
+        needs_adaptation,
+        justification,
+        discipline:disciplines(id, name)
+      `)
+      .in('pei_id', peiIds);
+
+    // 3. Buscar peas
+    const peiDisciplineIds = disciplinesData?.map(d => d.id) || [];
+    const { data: peasData } = await supabase
+      .from('peas')
+      .select('id, pei_discipline_id, status, teacher_id')
+      .in('pei_discipline_id', peiDisciplineIds);
+
+    // 4. Montar estrutura enriquecida
+    return data.map(pei => {
+      const peiDisciplines = disciplinesData?.filter(d => d.pei_id === pei.id) || [];
+      const disciplines = peiDisciplines.map(pd => ({
+        ...pd,
+        pea: peasData?.find(p => p.pei_discipline_id === pd.id)
+      }));
       
-      const studentsMap = new Map(students?.map(s => [s.id, s]) || []);
-      
-      return data.map(pei => ({
+      return {
         ...pei,
         paee: pei.paee ? {
           ...pei.paee,
           student: studentsMap.get(pei.paee.student_id)
-        } : undefined
-      })) as PEI[];
-    }
+        } : undefined,
+        disciplines
+      };
+    }) as PEI[];
   }
 
   return (data || []) as PEI[];

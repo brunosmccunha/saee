@@ -42,6 +42,23 @@ export interface PEI {
     turno: string;
     school_year: number;
   };
+  disciplines?: Array<{
+    id: string;
+    pei_id: string;
+    discipline_id: string;
+    needs_adaptation: boolean;
+    justification?: string;
+    discipline?: {
+      id: string;
+      name: string;
+    };
+    pea?: {
+      id: string;
+      pei_discipline_id: string;
+      status: string;
+      teacher_id: string;
+    };
+  }>;
 }
 
 export interface PEIModuleData {
