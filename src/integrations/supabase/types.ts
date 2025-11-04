@@ -2358,6 +2358,21 @@ export type Database = {
           turno: string
         }[]
       }
+      get_rais_by_peas: {
+        Args: { p_pea_ids: string[] }
+        Returns: {
+          created_at: string
+          created_by: string
+          id: string
+          pea_id: string
+          prazo_conclusao: string
+          status: string
+          teacher_email: string
+          teacher_id: string
+          teacher_name: string
+          updated_at: string
+        }[]
+      }
       get_user_active_bond: { Args: { user_email: string }; Returns: string }
       get_user_group_id: { Args: { user_email: string }; Returns: string }
       get_user_permissions: {
