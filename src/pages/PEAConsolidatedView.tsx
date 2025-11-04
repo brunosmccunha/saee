@@ -106,6 +106,15 @@ export default function PEAConsolidatedView() {
   const course = peaInfo.pei_discipline?.pei?.course;
   const discipline = peaInfo.pei_discipline?.discipline;
 
+  const handleBack = () => {
+    const paeeId = peaInfo?.pei_discipline?.pei?.paee?.id;
+    if (paeeId) {
+      navigate(`/paee-peis/${paeeId}`);
+    } else {
+      navigate(-1);
+    }
+  };
+
   const getPeriodLabel = (periodicidade?: string) => {
     const labels: Record<string, string> = {
       'mensal': 'Mensal',
@@ -129,6 +138,7 @@ export default function PEAConsolidatedView() {
         period={peaInfo.pei_discipline?.pei?.school_semester}
         turno={peaInfo.pei_discipline?.pei?.turno}
         onEdit={() => navigate(`/pea-modules/${pea_id}`)}
+        onBack={handleBack}
       />
 
       <div className={`${isMobile ? 'space-y-4' : 'grid grid-cols-[250px_1fr] gap-6'}`}>
