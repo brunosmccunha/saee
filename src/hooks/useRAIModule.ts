@@ -14,27 +14,41 @@ export const useRAIModule = (raiId: string) => {
       return;
     }
 
+    const abortController = new AbortController();
+    const timeoutId = setTimeout(() => {
+      abortController.abort();
+      console.error('⏱️ [useRAIModule] Timeout de 10s atingido');
+    }, 10000);
+
     try {
       setLoading(true);
+      console.log('🔍 [useRAIModule] Iniciando busca do RAI:', raiId);
 
-      // ✅ SOLUÇÃO DEFINITIVA: Usar 2 queries em vez de 16!
       // Query 1: Módulo RAI
       const { data: moduleData, error: moduleError } = await supabase
         .from('rai_modules')
         .select('*')
         .eq('rai_id', raiId)
         .eq('module_number', 1)
+        .abortSignal(abortController.signal)
         .maybeSingle();
 
       if (moduleError && moduleError.code !== 'PGRST116') throw moduleError;
 
-      // Query 2: RAI full data via função SECURITY DEFINER
+      // Query 2: RAI full data via RPC OTIMIZADA (query direta, não materialized view)
+      console.log('🔍 [useRAIModule] Buscando dados completos via RPC otimizada...');
+      const startTime = Date.now();
+      
       const { data: raiFullData, error: raiFullError } = await supabase
         .rpc('get_rai_full_data_by_id', { p_rai_id: raiId })
+        .abortSignal(abortController.signal)
         .maybeSingle();
 
+      const queryTime = Date.now() - startTime;
+      console.log(`✅ [useRAIModule] RPC executada em ${queryTime}ms`);
+
       if (raiFullError && raiFullError.code !== 'PGRST116') {
-        console.error('Erro ao buscar VIEW rai_full_data:', raiFullError);
+        console.error('❌ [useRAIModule] Erro ao buscar dados do RAI:', raiFullError);
         throw raiFullError;
       }
 
@@ -102,13 +116,23 @@ export const useRAIModule = (raiId: string) => {
 
       setModule(raiModule);
     } catch (error: any) {
-      console.error('Erro ao buscar módulo RAI:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Erro ao carregar RAI',
-        description: 'Não foi possível carregar os dados do RAI. Tente novamente.'
-      });
+      console.error('❌ [useRAIModule] Erro ao buscar módulo RAI:', error);
+      
+      if (error.name === 'AbortError') {
+        toast({
+          variant: 'destructive',
+          title: 'Timeout ao carregar RAI',
+          description: 'A consulta demorou muito. Tente novamente em instantes.'
+        });
+      } else {
+        toast({
+          variant: 'destructive',
+          title: 'Erro ao carregar RAI',
+          description: 'Não foi possível carregar os dados do RAI. Tente novamente.'
+        });
+      }
     } finally {
+      clearTimeout(timeoutId);
       setLoading(false);
     }
   }, [raiId, toast]);
