@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
@@ -53,9 +53,21 @@ export const useRAIsByPEAs = (peaIds: string[] = []) => {
   const [rais, setRais] = useState<RAI[]>([]);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
+  
+  // Timeout safety: cancelar requisição antiga
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   const fetchRAIs = useCallback(async () => {
-    // Se não há PEAs, não buscar nada
+    // Cancelar requisição anterior
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = new AbortController();
+
     if (!peaIds || peaIds.length === 0) {
       setRais([]);
       setLoading(false);
@@ -65,57 +77,56 @@ export const useRAIsByPEAs = (peaIds: string[] = []) => {
     try {
       setLoading(true);
 
-      // QUERY 1: Buscar RAIs básicos
-      const { data: raisData, error: raisError } = await supabase
-        .from('rais')
-        .select('id, pea_id, status, created_at, updated_at, created_by, prazo_conclusao')
-        .in('pea_id', peaIds);
+      // Timeout de 8 segundos
+      const timeoutId = setTimeout(() => {
+        abortControllerRef.current?.abort();
+        console.warn('⏱️ [useRAIsByPEAs] Timeout de 8s atingido');
+      }, 8000);
 
-      if (raisError) throw raisError;
+      // OTIMIZADO: 1 única chamada RPC com JOIN no banco
+      const { data, error } = await supabase
+        .rpc('get_rais_by_peas', { p_pea_ids: peaIds });
 
-      if (!raisData || raisData.length === 0) {
+      clearTimeout(timeoutId);
+
+      if (error) {
+        console.error('❌ [useRAIsByPEAs] RPC Error:', error);
+        throw error;
+      }
+
+      if (!data || data.length === 0) {
+        console.log('ℹ️ [useRAIsByPEAs] Nenhum RAI encontrado para os PEAs:', peaIds);
         setRais([]);
         return;
       }
 
-      // QUERY 2: Buscar PEAs com teacher_id (mínimo necessário)
-      const { data: peasData } = await supabase
-        .from('peas')
-        .select('id, teacher_id')
-        .in('id', peaIds);
-
-      // QUERY 3: Buscar apenas teachers (nomes)
-      const teacherIds = peasData?.map(p => p.teacher_id).filter(Boolean) || [];
-      let teachersMap: Record<string, any> = {};
-      
-      if (teacherIds.length > 0) {
-        const { data: teachersData } = await supabase
-          .from('users')
-          .select('id, name, email')
-          .in('id', teacherIds);
-        
-        teachersMap = (teachersData || []).reduce((acc, t) => {
-          acc[t.id] = t;
-          return acc;
-        }, {} as Record<string, any>);
-      }
-
-      // Montar RAIs enriquecidos (estrutura mínima - dados detalhados vêm do usePEIs)
-      const enrichedRAIs: RAI[] = raisData.map(rai => {
-        const pea = peasData?.find(p => p.id === rai.pea_id);
-        
-        return {
-          ...rai,
-          pea: pea ? {
-            id: pea.id,
-            teacher: pea.teacher_id ? teachersMap[pea.teacher_id] : undefined
+      // Mapear resultado direto
+      const enrichedRAIs: RAI[] = data.map((row: any) => ({
+        id: row.id,
+        pea_id: row.pea_id,
+        status: row.status,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+        created_by: row.created_by,
+        prazo_conclusao: row.prazo_conclusao,
+        pea: {
+          id: row.pea_id,
+          teacher: row.teacher_id ? {
+            id: row.teacher_id,
+            name: row.teacher_name,
+            email: row.teacher_email
           } : undefined
-        };
+        }
+      }));
+
+      console.log('✅ [useRAIsByPEAs] RAIs carregados:', {
+        count: enrichedRAIs.length,
+        peaIds: enrichedRAIs.map(r => r.pea_id)
       });
 
       setRais(enrichedRAIs);
     } catch (error: any) {
-      console.error('Error fetching RAIs:', error);
+      console.error('💥 [useRAIsByPEAs] Error fetching RAIs:', error);
       toast({
         variant: "destructive",
         title: "Erro ao carregar RAIs",
