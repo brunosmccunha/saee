@@ -92,24 +92,27 @@ export const usePAEECompleteData = (paeeId: string | undefined) => {
           firstPEA: peasData?.[0]
         });
 
-        // Query 3: Buscar RAIs usando JOIN direto com pei_disciplines
+        // Query 3: Buscar RAIs de forma otimizada usando pea_id
         let raisData = [];
-        if (disciplineIds.length > 0) {
+        if (peasData && peasData.length > 0) {
+          const peaIds = peasData.map(p => p.id);
+          
+          console.log('🔍 DEBUG: Buscando RAIs para PEAs:', peaIds);
+          
           const { data, error } = await supabase
             .from('rais')
             .select(`
               *,
-              pea:peas!inner(
+              pea:peas(
                 id,
-                pei_discipline_id,
-                teacher:users!peas_teacher_id_fkey(name),
+                teacher:users!peas_teacher_id_fkey(name, email),
                 pei_discipline:pei_disciplines(
                   discipline:disciplines(name),
                   pei:peis(course:courses(name))
                 )
               )
             `)
-            .in('pea.pei_discipline_id', disciplineIds);
+            .in('pea_id', peaIds);
           
           if (error) {
             console.error('❌ Erro ao buscar RAIs:', error);
