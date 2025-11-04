@@ -12,90 +12,51 @@ const fetchPEIsData = async (paeeId?: string): Promise<PEI[]> => {
     paeeId
   });
 
-  // OTIMIZADO: Single JOIN query - JOINs diretos sem aninhamento profundo
-  let query = supabase
-    .from('peis')
-    .select(`
-      *,
-      paee:paees(id, student_id),
-      course:courses!peis_course_id_fkey(id, name)
-    `)
-    .order('created_at', { ascending: false });
-  
-  if (paeeId) {
-    query = query.eq('paee_id', paeeId);
-  }
-  
-  const { data, error } = await query;
+  // OTIMIZADO: 1 query usando função RPC otimizada
+  const { data, error } = await supabase
+    .rpc('get_peis_with_relations', { p_paee_id: paeeId });
 
   // DEBUG: Logar resultado
-  console.log('📊 [usePEIs] Resultado:', {
+  console.log('📊 [usePEIs] Resultado RPC:', {
     count: data?.length || 0,
     hasError: !!error,
-    errorMessage: error?.message
+    errorMessage: error?.message,
+    sample: data?.[0]
   });
   
   if (error) throw error;
+  if (!data) return [];
 
-  // Enriquecer com dados do estudante, disciplines e peas
-  if (data && data.length > 0) {
-    const peiIds = data.map(pei => pei.id);
-    
-    // 1. Buscar students
-    const studentIds = data
-      .map(pei => pei.paee?.student_id)
-      .filter(Boolean);
-    
-    const { data: students } = await supabase
-      .from('users')
-      .select('id, name, identifier')
-      .in('id', studentIds);
-    
-    const studentsMap = new Map(students?.map(s => [s.id, s]) || []);
-    
-    // 2. Buscar pei_disciplines SEM JOIN
-    const { data: disciplinesData } = await supabase
-      .from('pei_disciplines')
-      .select('id, pei_id, discipline_id, needs_adaptation, justification')
-      .in('pei_id', peiIds);
-
-    // 2.1 Buscar disciplines separadamente
-    const disciplineIds = disciplinesData?.map(d => d.discipline_id).filter(Boolean) || [];
-    const { data: disciplinesInfo } = await supabase
-      .from('disciplines')
-      .select('id, name')
-      .in('id', disciplineIds);
-
-    const disciplinesMap = new Map(disciplinesInfo?.map(d => [d.id, d]) || []);
-
-    // 3. Buscar peas
-    const peiDisciplineIds = disciplinesData?.map(d => d.id) || [];
-    const { data: peasData } = await supabase
-      .from('peas')
-      .select('id, pei_discipline_id, status, teacher_id')
-      .in('pei_discipline_id', peiDisciplineIds);
-
-    // 4. Montar estrutura enriquecida
-    return data.map(pei => {
-      const peiDisciplines = disciplinesData?.filter(d => d.pei_id === pei.id) || [];
-      const disciplines = peiDisciplines.map(pd => ({
-        ...pd,
-        discipline: disciplinesMap.get(pd.discipline_id),
-        pea: peasData?.find(p => p.pei_discipline_id === pd.id)
-      }));
-      
-      return {
-        ...pei,
-        paee: pei.paee ? {
-          ...pei.paee,
-          student: studentsMap.get(pei.paee.student_id)
-        } : undefined,
-        disciplines
-      };
-    }) as PEI[];
-  }
-
-  return (data || []) as PEI[];
+  // Mapear resultado da função para estrutura PEI
+  return data.map(row => ({
+    id: row.pei_id,
+    paee_id: row.paee_id,
+    course_id: row.course_id,
+    course_period_id: row.course_period_id,
+    school_year: row.school_year,
+    school_semester: row.school_semester,
+    turno: row.turno,
+    coordinator_id: row.coordinator_id,
+    status: row.status,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+    created_by: row.created_by,
+    bond_id: row.bond_id,
+    course: row.course_name ? {
+      id: row.course_id,
+      name: row.course_name
+    } : undefined,
+    paee: row.student_id ? {
+      id: row.paee_id,
+      student_id: row.student_id,
+      student: {
+        id: row.student_id,
+        name: row.student_name,
+        identifier: row.student_identifier
+      }
+    } : undefined,
+    disciplines: Array.isArray(row.disciplines) ? row.disciplines : []
+  })) as PEI[];
 };
 
 export const usePEIs = (paeeId?: string) => {

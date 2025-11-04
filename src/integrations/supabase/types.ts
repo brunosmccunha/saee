@@ -2286,6 +2286,29 @@ export type Database = {
           turno: string
         }[]
       }
+      get_peis_with_relations: {
+        Args: { p_paee_id?: string }
+        Returns: {
+          bond_id: string
+          coordinator_id: string
+          course_id: string
+          course_name: string
+          course_period_id: string
+          created_at: string
+          created_by: string
+          disciplines: Json
+          paee_id: string
+          pei_id: string
+          school_semester: string
+          school_year: number
+          status: string
+          student_id: string
+          student_identifier: string
+          student_name: string
+          turno: string
+          updated_at: string
+        }[]
+      }
       get_rai_editing_data: {
         Args: { p_rai_id: string }
         Returns: {
