@@ -56,13 +56,7 @@ export const usePEIDisciplines = (peiId?: string) => {
           created_at,
           discipline:disciplines(
             id, 
-            name,
-            teachers:user_disciplines(
-              id,
-              user_id,
-              active,
-              user:users(id, name)
-            )
+            name
           )
         `)
         .eq('pei_id', peiId)

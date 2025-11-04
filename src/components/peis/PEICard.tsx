@@ -159,7 +159,7 @@ export function PEICard({ pei, onViewModules, onEdit, onDelete }: PEICardProps) 
                             <span className="text-xs text-muted-foreground">
                               Prof: {discipline.pea.teacher.name}
                             </span>
-                            {discipline.pea.status === 'Finalizado' && (() => {
+                            {(discipline.pea.status === 'Concluído' || discipline.pea.status === 'Finalizado') && (() => {
                               const rai = rais.find(r => r.pea_id === discipline.pea.id);
                               if (rai && rai.status !== 'Finalizado') {
                                 const prazoVencido = rai.prazo_conclusao && new Date(rai.prazo_conclusao) < new Date();
