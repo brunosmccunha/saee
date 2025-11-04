@@ -1,10 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { ChevronDown, ChevronRight, FileText, BookOpen, Plus, Eye, Pencil, Trash2, ClipboardCheck } from 'lucide-react';
-import { usePEIDisciplines } from '@/hooks/usePEIDisciplines';
+import { ChevronDown, ChevronRight, FileText, BookOpen, Plus, Eye, Pencil, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import type { RAI } from '@/hooks/useRAIsByPEAs';
@@ -26,7 +24,7 @@ interface PEICardProps {
 export function PEICard({ pei, rais = [], onViewModules, onEdit, onDelete }: PEICardProps) {
   const isMobile = useIsMobile();
   const [isOpen, setIsOpen] = useState(false);
-  const { disciplines, loading } = usePEIDisciplines(isOpen ? pei.id : undefined);
+  const disciplines = pei.disciplines || [];
   const navigate = useNavigate();
 
   const getStatusColor = (status: string) => {
@@ -127,11 +125,7 @@ export function PEICard({ pei, rais = [], onViewModules, onEdit, onDelete }: PEI
           </CollapsibleTrigger>
           
           <CollapsibleContent className="mt-3">
-            {loading ? (
-              <div className="text-sm text-muted-foreground text-center py-4">
-                Carregando disciplinas...
-              </div>
-            ) : disciplines.length > 0 ? (
+            {disciplines.length > 0 ? (
               <div className="space-y-2">
                 {disciplines.map((discipline) => (
                   <div
