@@ -1,23 +1,30 @@
-
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { Group } from '@/types/permissionGroups';
 import { UseGroupsReturn } from '@/types/permissionGroupsHelpers';
+import { useUserGroup } from '@/context/UserGroupContext';
 
 export const useGroups = (): UseGroupsReturn => {
   const [groups, setGroups] = useState<Group[]>([]);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
+  const { userGroupId, isGlobalAdmin, loading: contextLoading } = useUserGroup();
 
   // Fetch all groups
   const fetchGroups = async () => {
     setLoading(true);
     try {
-      const { data: groupsData, error } = await supabase
+      let query = supabase
         .from('groups')
-        .select('id, name, is_protected, created_at, updated_at')
-        .order('name');
+        .select('id, name, is_protected, created_at, updated_at');
+      
+      // 🔑 FILTRO PRINCIPAL: Se NÃO é admin global, filtrar por grupo
+      if (!isGlobalAdmin && userGroupId) {
+        query = query.eq('id', userGroupId);
+      }
+      
+      const { data: groupsData, error } = await query.order('name');
 
       if (error) throw error;
       
@@ -43,6 +50,13 @@ export const useGroups = (): UseGroupsReturn => {
       setLoading(false);
     }
   };
+
+  // Carregar grupos quando o contexto estiver pronto
+  useEffect(() => {
+    if (!contextLoading) {
+      fetchGroups();
+    }
+  }, [contextLoading, userGroupId, isGlobalAdmin]);
 
   // Create a new group
   const createGroup = async (name: string) => {
