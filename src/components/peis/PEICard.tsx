@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -24,8 +24,38 @@ interface PEICardProps {
 export function PEICard({ pei, rais = [], onViewModules, onEdit, onDelete }: PEICardProps) {
   const isMobile = useIsMobile();
   const [isOpen, setIsOpen] = useState(false);
-  const disciplines = pei.disciplines || [];
   const navigate = useNavigate();
+
+  // Ordenar disciplinas: primeiro por status do PEA, depois alfabeticamente
+  const disciplines = useMemo(() => {
+    const discs = pei.disciplines || [];
+    
+    return [...discs].sort((a, b) => {
+      // Prioridade 1: Ordenar por status do PEA
+      const statusOrder: Record<string, number> = {
+        'Concluído': 0,
+        'Finalizado': 0,
+        'Em revisão': 1,
+        'Em elaboração': 2,
+      };
+      
+      const statusA = a.pea?.status || 'Sem PEA';
+      const statusB = b.pea?.status || 'Sem PEA';
+      
+      const orderA = statusOrder[statusA] ?? 999;
+      const orderB = statusOrder[statusB] ?? 999;
+      
+      // Se status diferente, ordenar por status
+      if (orderA !== orderB) {
+        return orderA - orderB;
+      }
+      
+      // Prioridade 2: Se status igual, ordenar ALFABETICAMENTE
+      const nameA = a.discipline?.name?.toLowerCase() || '';
+      const nameB = b.discipline?.name?.toLowerCase() || '';
+      return nameA.localeCompare(nameB, 'pt-BR');
+    });
+  }, [pei.disciplines]);
 
   const getStatusColor = (status: string) => {
     switch (status) {

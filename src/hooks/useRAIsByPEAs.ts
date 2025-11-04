@@ -84,6 +84,7 @@ export const useRAIsByPEAs = (peaIds: string[] = []) => {
       }, 8000);
 
       // OTIMIZADO: 1 única chamada RPC com JOIN no banco
+      // @ts-ignore - Tipos serão atualizados automaticamente após migration
       const { data, error } = await supabase
         .rpc('get_rais_by_peas', { p_pea_ids: peaIds });
 
@@ -94,14 +95,16 @@ export const useRAIsByPEAs = (peaIds: string[] = []) => {
         throw error;
       }
 
-      if (!data || data.length === 0) {
+      const rpcData = data as any[];
+
+      if (!rpcData || rpcData.length === 0) {
         console.log('ℹ️ [useRAIsByPEAs] Nenhum RAI encontrado para os PEAs:', peaIds);
         setRais([]);
         return;
       }
 
       // Mapear resultado direto
-      const enrichedRAIs: RAI[] = data.map((row: any) => ({
+      const enrichedRAIs: RAI[] = rpcData.map((row: any) => ({
         id: row.id,
         pea_id: row.pea_id,
         status: row.status,
