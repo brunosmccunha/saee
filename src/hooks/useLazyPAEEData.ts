@@ -81,14 +81,23 @@ export const useLazyPAEEData = (paeeId: string | undefined) => {
           peasCount = peasCountResult || 0;
           const peaIds = peaData?.map(p => p.id) || [];
 
-          if (peaIds.length > 0) {
-            const { count: raisCountResult } = await supabase
-              .from('rais')
-              .select('*', { count: 'exact', head: true })
-              .in('pea_id', peaIds);
-            
-            raisCount = raisCountResult || 0;
-          }
+        if (peaIds.length > 0) {
+          console.log('🔍 [useLazyPAEEData] Buscando contagem de RAIs para PEA IDs:', peaIds);
+          
+          const { count: raisCountResult, error: raisCountError, data: raisDebugData } = await supabase
+            .from('rais')
+            .select('*', { count: 'exact' })
+            .in('pea_id', peaIds);
+          
+          console.log('📊 [useLazyPAEEData] Resultado contagem RAIs:', {
+            count: raisCountResult,
+            error: raisCountError,
+            dataLength: raisDebugData?.length,
+            data: raisDebugData
+          });
+          
+          raisCount = raisCountResult || 0;
+        }
         }
 
         console.log('✅ Dados básicos carregados:', {

@@ -39,11 +39,22 @@ export default function PAEEConsolidatedView() {
   useEffect(() => {
     if (!paee_id) return;
     
+    console.log('📍 [PAEEConsolidatedView] Active tab:', activeTab);
+    console.log('📍 [PAEEConsolidatedView] Dados carregados:', { 
+      peis: !!peis, 
+      peas: !!peas, 
+      rais: !!rais,
+      counts 
+    });
+    
     if (activeTab === 'peis' && !peis) {
+      console.log('🔄 [PAEEConsolidatedView] Chamando loadPEIs');
       loadPEIs(paee_id);
     } else if (activeTab === 'peas' && !peas) {
+      console.log('🔄 [PAEEConsolidatedView] Chamando loadPEAs');
       loadPEAs(paee_id);
     } else if (activeTab === 'rais' && !rais) {
+      console.log('🔄 [PAEEConsolidatedView] Chamando loadRAIs');
       loadRAIs(paee_id);
     }
   }, [activeTab, paee_id]);

@@ -18,7 +18,6 @@ import { useToast } from '@/hooks/use-toast';
 import { usePAEEs } from '@/hooks/usePAEEs';
 import { usePEIs } from '@/hooks/usePEIs';
 import { usePEAs } from '@/hooks/usePEAs';
-import { useRAIs } from '@/hooks/useRAIs';
 import { supabase } from '@/integrations/supabase/client';
 import { exportPAEEToPDF, exportPEIToPDF, exportPEAToPDF, exportRAIToPDF } from '@/utils/pdfExport';
 import { StatisticsOverview } from '@/components/reports/StatisticsOverview';
