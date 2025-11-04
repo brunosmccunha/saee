@@ -137,9 +137,18 @@ export default function PAEEConsolidatedView() {
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-4 mb-6">
             <TabsTrigger value="paee">PAEE</TabsTrigger>
-            <TabsTrigger value="peis">PEIs ({counts.peis})</TabsTrigger>
-            <TabsTrigger value="peas">PEAs ({counts.peas})</TabsTrigger>
-            <TabsTrigger value="rais">RAIs ({counts.rais})</TabsTrigger>
+            <TabsTrigger value="peis">
+              PEIs ({peis?.length ?? counts.peis})
+              {loadingTab === 'peis' && <Loader2 className="h-3 w-3 animate-spin ml-2" />}
+            </TabsTrigger>
+            <TabsTrigger value="peas">
+              PEAs ({peas?.length ?? counts.peas})
+              {loadingTab === 'peas' && <Loader2 className="h-3 w-3 animate-spin ml-2" />}
+            </TabsTrigger>
+            <TabsTrigger value="rais">
+              RAIs ({rais?.length ?? counts.rais})
+              {loadingTab === 'rais' && <Loader2 className="h-3 w-3 animate-spin ml-2" />}
+            </TabsTrigger>
           </TabsList>
 
           {/* Aba PAEE com Accordion */}

@@ -120,7 +120,8 @@ export const useLazyTabData = () => {
       return data.rais;
     }
     
-    console.log('🔄 Carregando RAIs...');
+    const startTime = performance.now();
+    console.log('🔄 [PASSO 5] Iniciando carregamento de RAIs...');
     console.log('📍 PAEE ID:', paeeId);
     setData(prev => ({ ...prev, loadingTab: 'rais' }));
     
@@ -166,15 +167,21 @@ export const useLazyTabData = () => {
       }
       
       // 3. Buscar RAIs SEM JOINs profundos (query simplificada)
+      const queryStart = performance.now();
       const { data: raisData, error: raisError } = await supabase
         .from('rais')
         .select('id, status, pea_id, prazo_conclusao, created_at')
         .in('pea_id', peaIds);
+      const queryTime = performance.now() - queryStart;
       
+      console.log(`⏱️ [PASSO 5] Query RAIs levou ${queryTime.toFixed(0)}ms`);
       console.log('📊 RAIs Data:', raisData);
       console.log('❌ RAIs Error:', raisError);
       
-      if (raisError) throw raisError;
+      if (raisError) {
+        console.error('❌ [PASSO 5] Erro na query RAIs:', raisError);
+        throw raisError;
+      }
       
       if (!raisData || raisData.length === 0) {
         console.log('ℹ️ Nenhum RAI encontrado');
@@ -223,8 +230,10 @@ export const useLazyTabData = () => {
         pea: peasMap.get(rai.pea_id) || null
       }));
       
-      console.log(`✅ ${enrichedRais.length} RAIs carregados com sucesso`);
-      console.log(`✅ ${raiModules.data?.length || 0} módulos RAI carregados`);
+      const totalTime = performance.now() - startTime;
+      console.log(`✅ [PASSO 5] ${enrichedRais.length} RAIs carregados em ${totalTime.toFixed(0)}ms`);
+      console.log(`✅ [PASSO 5] ${raiModules.data?.length || 0} módulos RAI carregados`);
+      console.log(`📦 [PASSO 5] Tamanho dos dados: ${JSON.stringify(enrichedRais).length} bytes`);
       
       setData(prev => ({ 
         ...prev, 
@@ -235,7 +244,10 @@ export const useLazyTabData = () => {
       
       return enrichedRais;
     } catch (error: any) {
-      console.error('❌ Erro ao carregar RAIs:', error);
+      const totalTime = performance.now() - startTime;
+      console.error(`❌ [PASSO 5] Erro ao carregar RAIs após ${totalTime.toFixed(0)}ms:`, error);
+      console.error('❌ [PASSO 5] Stack:', error.stack);
+      console.error('❌ [PASSO 5] Details:', error.details);
       toast({
         variant: "destructive",
         title: "Erro ao carregar RAIs",

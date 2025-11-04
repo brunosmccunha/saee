@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import MainLayout from '@/components/layout/MainLayout';
-import { usePAEECompleteData } from '@/hooks/usePAEECompleteData';
+import { useLazyPAEEData } from '@/hooks/useLazyPAEEData';
+import { useLazyTabData } from '@/hooks/useLazyTabData';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -9,13 +10,26 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ArrowLeft, Eye, Pencil, Loader2, FileText, GraduationCap, BookOpen, ClipboardCheck } from 'lucide-react';
 import { CommentsSection } from '@/components/peis/modules/CommentsSection';
 import { Skeleton } from '@/components/ui/skeleton';
-import { format } from 'date-fns';
 
 const PAEEView: React.FC = () => {
   const { paee_id } = useParams();
   const navigate = useNavigate();
-  const { paee, peis, allPEAs, allRAIs, loading } = usePAEECompleteData(paee_id);
+  const { paee, loading, counts } = useLazyPAEEData(paee_id);
+  const { peis, peas, rais, loadingTab, loadPEIs, loadPEAs, loadRAIs } = useLazyTabData();
   const [activeTab, setActiveTab] = useState('paee');
+
+  // Carregar dados quando trocar de aba (lazy loading)
+  useEffect(() => {
+    if (!paee_id) return;
+    
+    if (activeTab === 'peis' && !peis) {
+      loadPEIs(paee_id);
+    } else if (activeTab === 'peas' && !peas) {
+      loadPEAs(paee_id);
+    } else if (activeTab === 'rais' && !rais) {
+      loadRAIs(paee_id);
+    }
+  }, [activeTab, paee_id]);
 
   if (loading) {
     return (
@@ -49,7 +63,7 @@ const PAEEView: React.FC = () => {
       <div className="space-y-6 py-6">
         {/* Header */}
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/peis')}>
+          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div className="flex-1">
@@ -84,15 +98,18 @@ const PAEEView: React.FC = () => {
             </TabsTrigger>
             <TabsTrigger value="peis" className="gap-2">
               <GraduationCap className="h-4 w-4" />
-              PEIs ({peis.length})
+              PEIs ({peis?.length ?? counts.peis})
+              {loadingTab === 'peis' && <Loader2 className="h-3 w-3 animate-spin ml-1" />}
             </TabsTrigger>
             <TabsTrigger value="peas" className="gap-2">
               <BookOpen className="h-4 w-4" />
-              PEAs ({allPEAs.length})
+              PEAs ({peas?.length ?? counts.peas})
+              {loadingTab === 'peas' && <Loader2 className="h-3 w-3 animate-spin ml-1" />}
             </TabsTrigger>
             <TabsTrigger value="rais" className="gap-2">
               <ClipboardCheck className="h-4 w-4" />
-              RAIs ({allRAIs.length})
+              RAIs ({rais?.length ?? counts.rais})
+              {loadingTab === 'rais' && <Loader2 className="h-3 w-3 animate-spin ml-1" />}
             </TabsTrigger>
           </TabsList>
 
@@ -151,7 +168,13 @@ const PAEEView: React.FC = () => {
 
           {/* Aba PEIs */}
           <TabsContent value="peis" className="space-y-4">
-            {peis.length === 0 ? (
+            {loadingTab === 'peis' ? (
+              <Card>
+                <CardContent className="py-8 flex justify-center">
+                  <Loader2 className="h-6 w-6 animate-spin" />
+                </CardContent>
+              </Card>
+            ) : !peis || peis.length === 0 ? (
               <Card>
                 <CardContent className="py-8 text-center text-muted-foreground">
                   Nenhum PEI cadastrado para este PAEE.
@@ -201,14 +224,20 @@ const PAEEView: React.FC = () => {
 
           {/* Aba PEAs */}
           <TabsContent value="peas" className="space-y-4">
-            {allPEAs.length === 0 ? (
+            {loadingTab === 'peas' ? (
+              <Card>
+                <CardContent className="py-8 flex justify-center">
+                  <Loader2 className="h-6 w-6 animate-spin" />
+                </CardContent>
+              </Card>
+            ) : !peas || peas.length === 0 ? (
               <Card>
                 <CardContent className="py-8 text-center text-muted-foreground">
                   Nenhum PEA cadastrado.
                 </CardContent>
               </Card>
             ) : (
-              allPEAs.map((pea: any) => (
+              peas.map((pea: any) => (
                 <Card key={pea.id}>
                   <CardHeader>
                     <div className="flex items-start justify-between">
@@ -253,14 +282,20 @@ const PAEEView: React.FC = () => {
 
           {/* Aba RAIs */}
           <TabsContent value="rais" className="space-y-4">
-            {allRAIs.length === 0 ? (
+            {loadingTab === 'rais' ? (
+              <Card>
+                <CardContent className="py-8 flex justify-center">
+                  <Loader2 className="h-6 w-6 animate-spin" />
+                </CardContent>
+              </Card>
+            ) : !rais || rais.length === 0 ? (
               <Card>
                 <CardContent className="py-8 text-center text-muted-foreground">
                   Nenhum RAI cadastrado.
                 </CardContent>
               </Card>
             ) : (
-              allRAIs.map((rai: any) => (
+              rais.map((rai: any) => (
                 <Card key={rai.id}>
                   <CardHeader>
                     <div className="flex items-start justify-between">
