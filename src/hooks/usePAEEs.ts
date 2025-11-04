@@ -69,13 +69,28 @@ const fetchPAEEsData = async (): Promise<PAEE[]> => {
   });
 
   // Enriquecer PAEEs com identifier
-  return (paeesData || []).map(paee => ({
-    ...paee,
-    student: {
-      ...(paee.student as any),
-      identifier: bondsMap[paee.student_id] || '-'
-    }
-  }));
+  const enrichedData = (paeesData || []).map(paee => {
+    const identifier = bondsMap[paee.student_id] || '-';
+    console.log('🔍 [usePAEEs] Enriquecendo PAEE:', {
+      paeeId: paee.id,
+      studentId: paee.student_id,
+      studentName: (paee.student as any)?.name,
+      identifier: identifier,
+      hasBond: !!bondsMap[paee.student_id]
+    });
+    
+    return {
+      ...paee,
+      student: {
+        id: paee.student_id,
+        name: (paee.student as any)?.name || '-',
+        identifier: identifier
+      }
+    };
+  });
+
+  console.log('✅ [usePAEEs] Dados finais:', enrichedData);
+  return enrichedData;
 };
 
 export const usePAEEs = () => {
