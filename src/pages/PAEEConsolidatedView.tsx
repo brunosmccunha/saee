@@ -20,8 +20,9 @@ import { Loader2 } from 'lucide-react';
 import { 
   User, Heart, GraduationCap, Accessibility, 
   TrendingUp, Target, FileText, Eye, Pencil,
-  BookOpen, ClipboardList
+  BookOpen, ClipboardList, InfoIcon
 } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function PAEEConsolidatedView() {
   const { paee_id } = useParams();
@@ -132,8 +133,17 @@ export default function PAEEConsolidatedView() {
           studentName={paee.student?.name}
           studentIdentifier={paee.student?.identifier}
           status={paee.status}
-          onBack={() => navigate(`/paee-view/${paee_id}`)}
+          onBack={() => navigate('/peis')}
         />
+        
+        <Alert className="mb-4">
+          <InfoIcon className="h-4 w-4" />
+          <AlertTitle>Visualização Consolidada</AlertTitle>
+          <AlertDescription>
+            Esta página reúne todos os dados do PAEE em um formato otimizado para impressão e exportação em PDF. 
+            Navegue pelas abas para visualizar módulos PAEE, PEIs, PEAs e RAIs de forma organizada.
+          </AlertDescription>
+        </Alert>
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-4 mb-6">
             <TabsTrigger value="paee">PAEE</TabsTrigger>
