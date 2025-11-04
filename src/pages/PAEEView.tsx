@@ -64,6 +64,17 @@ const PAEEView: React.FC = () => {
           </Badge>
         </div>
 
+        <div className="flex gap-2">
+          <Button 
+            variant="outline" 
+            onClick={() => navigate(`/paee-consolidated/${paee_id}`)}
+            className="flex items-center gap-2"
+          >
+            <FileText className="h-4 w-4" />
+            Ver Dados Consolidados
+          </Button>
+        </div>
+
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="grid w-full grid-cols-4">

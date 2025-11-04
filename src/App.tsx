@@ -32,6 +32,7 @@ import PEIConsolidatedView from "./pages/PEIConsolidatedView";
 import PEAConsolidatedView from "./pages/PEAConsolidatedView";
 import RAIConsolidatedView from "./pages/RAIConsolidatedView";
 import PAEEView from "./pages/PAEEView";
+import PAEEConsolidatedView from "./pages/PAEEConsolidatedView";
 
 const App = () => (
   <TooltipProvider>
@@ -61,6 +62,7 @@ const App = () => (
       <Route path="/paees/:paee_id/peis" element={<ProtectedRoute><PAEEPEIs /></ProtectedRoute>} />
       <Route path="/paee-peis/:paee_id" element={<ProtectedRoute><PAEEPEIs /></ProtectedRoute>} />
       <Route path="/paee-view/:paee_id" element={<ProtectedRoute><PAEEView /></ProtectedRoute>} />
+      <Route path="/paee-consolidated/:paee_id" element={<ProtectedRoute><PAEEConsolidatedView /></ProtectedRoute>} />
       <Route path="/pei-modules/:pei_id" element={<ProtectedRoute><PEIModulesPage /></ProtectedRoute>} />
       <Route path="/pea-modules/:pea_id" element={<ProtectedRoute><PEAModules /></ProtectedRoute>} />
       <Route path="/rai-modules/:rai_id" element={<ProtectedRoute><RAIModules /></ProtectedRoute>} />
