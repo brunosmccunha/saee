@@ -13,7 +13,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import AppLogo from '../AppLogo';
 import { useAuth } from '@/context/AuthContext';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { useUsers } from '@/hooks/useUsers';
+import { useCurrentUserProfile } from '@/hooks/useCurrentUserProfile';
 import { NotificationBell } from './NotificationBell';
 
 
@@ -25,11 +25,8 @@ interface HeaderProps {
 const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
   const navigate = useNavigate();
   const { user, signOut, bonds } = useAuth();
-  const { users } = useUsers();
+  const { profileData: currentUserData } = useCurrentUserProfile();
   const isMobile = useIsMobile();
-  
-  // Find the current user's data from the users table
-  const currentUserData = users.find(u => u.email === user?.email);
   
   const fullName = currentUserData?.name || user?.user_metadata?.name || user?.email || 'Usuário';
   
