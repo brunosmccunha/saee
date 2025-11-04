@@ -501,7 +501,7 @@ export const glossary = [
   },
   {
     term: 'CLAI',
-    definition: 'Coordenação de Libras e Acessibilidade e Inclusão - Equipe responsável pela gestão dos PAEEs e apoio aos estudantes.'
+    definition: 'Coordenação de Local de Acessibilidade e Inclusão - Equipe responsável pela gestão dos PAEEs e apoio aos estudantes.'
   },
   {
     term: 'RLS',
