@@ -1,7 +1,8 @@
 import { useParams, useNavigate } from 'react-router-dom';
-import { usePAEECompleteData } from '@/hooks/usePAEECompleteData';
-import { usePAEEModules } from '@/hooks/usePAEEModules';
-import { useRAIModulesData } from '@/hooks/useRAIModulesData';
+import { useState, useEffect } from 'react';
+import { useLazyPAEEData } from '@/hooks/useLazyPAEEData';
+import { useLazyModuleData } from '@/hooks/useLazyModuleData';
+import { useLazyTabData } from '@/hooks/useLazyTabData';
 import MainLayout from '@/components/layout/MainLayout';
 import { ConsolidatedHeader } from '@/components/consolidated/ConsolidatedHeader';
 import { ConsolidatedSection } from '@/components/consolidated/ConsolidatedSection';
@@ -10,10 +11,12 @@ import { SignatureSection } from '@/components/consolidated/SignatureSection';
 import { CommentsSection } from '@/components/peis/modules/CommentsSection';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { Loader2 } from 'lucide-react';
 import { 
   User, Heart, GraduationCap, Accessibility, 
   TrendingUp, Target, FileText, Eye, Pencil,
@@ -24,13 +27,34 @@ export default function PAEEConsolidatedView() {
   const { paee_id } = useParams();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
+  const [activeTab, setActiveTab] = useState('paee');
+  const [expandedModules, setExpandedModules] = useState<Record<number, any>>({});
   
-  const { paee, peis, allPEAs, allRAIs, loading } = usePAEECompleteData(paee_id);
-  const { modules } = usePAEEModules(paee_id || '');
+  // Novos hooks lazy
+  const { paee, loading, counts } = useLazyPAEEData(paee_id);
+  const { loadModule, moduleCache, loadingModules } = useLazyModuleData();
+  const { peis, peas, rais, raiModules, loadingTab, loadPEIs, loadPEAs, loadRAIs } = useLazyTabData();
   
-  // Buscar módulos dos RAIs
-  const raiIds = allRAIs?.map(r => r.id) || [];
-  const { data: raiModulesData } = useRAIModulesData(raiIds);
+  // Carregar dados quando trocar de aba
+  useEffect(() => {
+    if (!paee_id) return;
+    
+    if (activeTab === 'peis' && !peis) {
+      loadPEIs(paee_id);
+    } else if (activeTab === 'peas' && !peas) {
+      loadPEAs(paee_id);
+    } else if (activeTab === 'rais' && !rais) {
+      loadRAIs(paee_id);
+    }
+  }, [activeTab, paee_id]);
+  
+  // Handler para expansão de módulos
+  const handleModuleExpand = async (moduleNumber: number) => {
+    if (!paee_id || expandedModules[moduleNumber]) return;
+    
+    const data = await loadModule(paee_id, moduleNumber);
+    setExpandedModules(prev => ({ ...prev, [moduleNumber]: data }));
+  };
 
   if (loading) {
     return (
@@ -58,20 +82,10 @@ export default function PAEEConsolidatedView() {
     );
   }
 
-  const moduleData = paee?.paee_modules ? paee.paee_modules.reduce((acc, module) => {
-    acc[module.module_number] = module;
-    return acc;
-  }, {} as Record<number, any>) : {};
-
-  // Seções para o sumário da aba PAEE
-  const paeeSections = [
-    { id: 'modulo-1', title: 'Módulo 1 - Identificação', hasContent: !!moduleData[1]?.module_data },
-    { id: 'modulo-2', title: 'Módulo 2 - Saúde', hasContent: !!moduleData[2]?.module_data },
-    { id: 'modulo-3', title: 'Módulo 3 - Histórico Escolar', hasContent: !!moduleData[3]?.module_data },
-    { id: 'modulo-4', title: 'Módulo 4 - Funcionalidade', hasContent: !!moduleData[4]?.module_data },
-    { id: 'modulo-5', title: 'Módulo 5 - Desenvolvimento', hasContent: !!moduleData[5]?.module_data },
-    { id: 'modulo-6', title: 'Módulo 6 - Plano de Atendimento', hasContent: !!moduleData[6]?.module_data }
-  ];
+  // Usar cache ou módulos expandidos
+  const getModuleData = (moduleNumber: number) => {
+    return expandedModules[moduleNumber] || moduleCache[`${paee_id}-${moduleNumber}`];
+  };
 
   const getStatusVariant = (status: string) => {
     switch (status) {
@@ -109,285 +123,320 @@ export default function PAEEConsolidatedView() {
           status={paee.status}
           onBack={() => navigate(`/paee-view/${paee_id}`)}
         />
-        <Tabs defaultValue="paee" className="w-full">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-4 mb-6">
             <TabsTrigger value="paee">PAEE</TabsTrigger>
-            <TabsTrigger value="peis">PEIs ({peis?.length || 0})</TabsTrigger>
-            <TabsTrigger value="peas">PEAs ({allPEAs?.length || 0})</TabsTrigger>
-            <TabsTrigger value="rais">RAIs ({allRAIs?.length || 0})</TabsTrigger>
+            <TabsTrigger value="peis">PEIs ({counts.peis})</TabsTrigger>
+            <TabsTrigger value="peas">PEAs ({counts.peas})</TabsTrigger>
+            <TabsTrigger value="rais">RAIs ({counts.rais})</TabsTrigger>
           </TabsList>
 
-          {/* Aba PAEE */}
+          {/* Aba PAEE com Accordion */}
           <TabsContent value="paee">
-            <div className={`grid ${isMobile ? 'grid-cols-1' : 'grid-cols-[250px_1fr]'} gap-6`}>
-              {!isMobile && (
-                <TableOfContents sections={paeeSections} />
-              )}
-              
-              <div className="space-y-6">
+            <div className="space-y-6">
+              <Accordion type="single" collapsible className="w-full">
                 {/* Módulo 1 - Identificação */}
-                <ConsolidatedSection 
-                  id="modulo-1" 
-                  title="Módulo 1 - Identificação do Estudante" 
-                  icon={User}
-                  hideIfEmpty={false}
-                >
-                  <div className="grid gap-4">
-                    <div><strong>Instituição:</strong> Instituto Federal da Paraíba - IFPB</div>
-                    <div><strong>Nome:</strong> {paee.student?.name}</div>
-                    <div><strong>Matrícula:</strong> {paee.student?.identifier}</div>
-                    <div><strong>E-mail:</strong> {paee.student?.email}</div>
-                    <div><strong>Data de Nascimento:</strong> {paee.student?.birth_date}</div>
-                    
-                    {moduleData[1]?.module_data && (
-                      <>
-                        <div><strong>Ano de Ingresso:</strong> {renderFieldValue(moduleData[1].module_data.ano_ingresso)}</div>
-                        <div><strong>Escolaridade Atual:</strong> {renderFieldValue(moduleData[1].module_data.escolaridade_atual)}</div>
-                        <div><strong>Situação Acadêmica:</strong> {renderFieldValue(moduleData[1].module_data.situacao_academica)}</div>
-                        <div><strong>Motivo do Encaminhamento:</strong> {renderFieldValue(moduleData[1].module_data.motivo_encaminhamento)}</div>
-                        {moduleData[1].module_data.motivo_outro && (
-                          <div><strong>Outro Motivo:</strong> {moduleData[1].module_data.motivo_outro}</div>
+                <AccordionItem value="module-1">
+                  <AccordionTrigger onClick={() => handleModuleExpand(1)} className="hover:no-underline">
+                    <div className="flex items-center gap-2">
+                      <User className="h-5 w-5" />
+                      <span>Módulo 1 - Identificação do Estudante</span>
+                      {loadingModules.has(1) && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
+                    </div>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    {loadingModules.has(1) ? (
+                      <Skeleton className="h-40" />
+                    ) : (
+                      <div className="grid gap-4 p-4">
+                        <div><strong>Instituição:</strong> Instituto Federal da Paraíba - IFPB</div>
+                        <div><strong>Nome:</strong> {paee.student?.name}</div>
+                        <div><strong>Matrícula:</strong> {paee.student?.identifier}</div>
+                        <div><strong>E-mail:</strong> {paee.student?.email}</div>
+                        <div><strong>Data de Nascimento:</strong> {paee.student?.birth_date}</div>
+                        
+                        {getModuleData(1)?.module_data && (
+                          <>
+                            <div><strong>Ano de Ingresso:</strong> {renderFieldValue(getModuleData(1).module_data.ano_ingresso)}</div>
+                            <div><strong>Escolaridade Atual:</strong> {renderFieldValue(getModuleData(1).module_data.escolaridade_atual)}</div>
+                            <div><strong>Situação Acadêmica:</strong> {renderFieldValue(getModuleData(1).module_data.situacao_academica)}</div>
+                            <div><strong>Motivo do Encaminhamento:</strong> {renderFieldValue(getModuleData(1).module_data.motivo_encaminhamento)}</div>
+                            {getModuleData(1).module_data.motivo_outro && (
+                              <div><strong>Outro Motivo:</strong> {getModuleData(1).module_data.motivo_outro}</div>
+                            )}
+                          </>
                         )}
-                      </>
+                      </div>
                     )}
-                  </div>
-                </ConsolidatedSection>
+                  </AccordionContent>
+                </AccordionItem>
 
                 {/* Módulo 2 - Autorização */}
-                <ConsolidatedSection 
-                  id="modulo-2" 
-                  title="Módulo 2 - Autorização" 
-                  icon={Heart}
-                  hideIfEmpty={false}
-                >
-                  {moduleData[2]?.module_data ? (
-                    <div className="grid gap-4">
-                      <div>
-                        <strong>Autoriza Avaliação:</strong> {moduleData[2].module_data.autoriza_avaliacao === 'sim' ? 'Sim' : 'Não'}
-                      </div>
-                      <div>
-                        <strong>Nome do Autorizador:</strong> {renderFieldValue(moduleData[2].module_data.nome_autorizador)}
-                      </div>
-                      <div>
-                        <strong>CPF do Autorizador:</strong> {renderFieldValue(moduleData[2].module_data.cpf_autorizador)}
-                      </div>
-                      <div>
-                        <strong>Grau de Parentesco:</strong> {renderFieldValue(moduleData[2].module_data.grau_parentesco)}
-                      </div>
-                      <div>
-                        <strong>Data de Autorização:</strong> {renderFieldValue(moduleData[2].module_data.data_autorizacao)}
-                      </div>
-                      {moduleData[2].module_data.notes && (
-                        <div>
-                          <strong>Observações:</strong> {moduleData[2].module_data.notes}
-                        </div>
-                      )}
+                <AccordionItem value="module-2">
+                  <AccordionTrigger onClick={() => handleModuleExpand(2)} className="hover:no-underline">
+                    <div className="flex items-center gap-2">
+                      <Heart className="h-5 w-5" />
+                      <span>Módulo 2 - Autorização</span>
+                      {loadingModules.has(2) && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
                     </div>
-                  ) : (
-                    <p className="text-muted-foreground">Módulo não preenchido</p>
-                  )}
-                </ConsolidatedSection>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    {loadingModules.has(2) ? (
+                      <Skeleton className="h-40" />
+                    ) : getModuleData(2)?.module_data ? (
+                      <div className="grid gap-4 p-4">
+                        <div>
+                          <strong>Autoriza Avaliação:</strong> {getModuleData(2).module_data.autoriza_avaliacao === 'sim' ? 'Sim' : 'Não'}
+                        </div>
+                        <div>
+                          <strong>Nome do Autorizador:</strong> {renderFieldValue(getModuleData(2).module_data.nome_autorizador)}
+                        </div>
+                        <div>
+                          <strong>CPF do Autorizador:</strong> {renderFieldValue(getModuleData(2).module_data.cpf_autorizador)}
+                        </div>
+                        <div>
+                          <strong>Grau de Parentesco:</strong> {renderFieldValue(getModuleData(2).module_data.grau_parentesco)}
+                        </div>
+                        <div>
+                          <strong>Data de Autorização:</strong> {renderFieldValue(getModuleData(2).module_data.data_autorizacao)}
+                        </div>
+                        {getModuleData(2).module_data.notes && (
+                          <div>
+                            <strong>Observações:</strong> {getModuleData(2).module_data.notes}
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-muted-foreground p-4">Módulo não preenchido</p>
+                    )}
+                  </AccordionContent>
+                </AccordionItem>
 
                 {/* Módulo 3 - Dados Pessoais e Sociais */}
-                <ConsolidatedSection 
-                  id="modulo-3" 
-                  title="Módulo 3 - Dados Pessoais e Sociais" 
-                  icon={GraduationCap}
-                  hideIfEmpty={false}
-                >
-                  {moduleData[3]?.module_data ? (
-                    <div className="grid gap-4">
-                      <div><strong>Nome Completo:</strong> {renderFieldValue(moduleData[3].module_data.nome_completo)}</div>
-                      <div><strong>Data de Nascimento:</strong> {renderFieldValue(moduleData[3].module_data.data_nascimento)}</div>
-                      <div><strong>Gênero:</strong> {renderFieldValue(moduleData[3].module_data.genero)}</div>
-                      <div><strong>Telefone:</strong> {renderFieldValue(moduleData[3].module_data.telefone_contato)}</div>
-                      <div><strong>Possui Filhos:</strong> {moduleData[3].module_data.possui_filhos === 'sim' ? 'Sim' : 'Não'}</div>
-                      {moduleData[3].module_data.trabalha === 'sim' && (
-                        <>
-                          <div><strong>Horário de Trabalho:</strong> {renderFieldValue(moduleData[3].module_data.horario_trabalho)}</div>
-                          <div><strong>Jornada:</strong> {renderFieldValue(moduleData[3].module_data.jornada_trabalho)}</div>
-                        </>
-                      )}
-                      {moduleData[3].module_data.gostaria_aprender && (
-                        <div><strong>Gostaria de Aprender:</strong> {moduleData[3].module_data.gostaria_aprender}</div>
-                      )}
+                <AccordionItem value="module-3">
+                  <AccordionTrigger onClick={() => handleModuleExpand(3)} className="hover:no-underline">
+                    <div className="flex items-center gap-2">
+                      <GraduationCap className="h-5 w-5" />
+                      <span>Módulo 3 - Dados Pessoais e Sociais</span>
+                      {loadingModules.has(3) && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
                     </div>
-                  ) : (
-                    <p className="text-muted-foreground">Módulo não preenchido</p>
-                  )}
-                </ConsolidatedSection>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    {loadingModules.has(3) ? (
+                      <Skeleton className="h-40" />
+                    ) : getModuleData(3)?.module_data ? (
+                      <div className="grid gap-4 p-4">
+                        <div><strong>Nome Completo:</strong> {renderFieldValue(getModuleData(3).module_data.nome_completo)}</div>
+                        <div><strong>Data de Nascimento:</strong> {renderFieldValue(getModuleData(3).module_data.data_nascimento)}</div>
+                        <div><strong>Gênero:</strong> {renderFieldValue(getModuleData(3).module_data.genero)}</div>
+                        <div><strong>Telefone:</strong> {renderFieldValue(getModuleData(3).module_data.telefone_contato)}</div>
+                        <div><strong>Possui Filhos:</strong> {getModuleData(3).module_data.possui_filhos === 'sim' ? 'Sim' : 'Não'}</div>
+                        {getModuleData(3).module_data.trabalha === 'sim' && (
+                          <>
+                            <div><strong>Horário de Trabalho:</strong> {renderFieldValue(getModuleData(3).module_data.horario_trabalho)}</div>
+                            <div><strong>Jornada:</strong> {renderFieldValue(getModuleData(3).module_data.jornada_trabalho)}</div>
+                          </>
+                        )}
+                        {getModuleData(3).module_data.gostaria_aprender && (
+                          <div><strong>Gostaria de Aprender:</strong> {getModuleData(3).module_data.gostaria_aprender}</div>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-muted-foreground p-4">Módulo não preenchido</p>
+                    )}
+                  </AccordionContent>
+                </AccordionItem>
 
                 {/* Módulo 4 - Perfil Sociocultural da Família */}
-                <ConsolidatedSection 
-                  id="modulo-4" 
-                  title="Módulo 4 - Perfil Sociocultural da Família" 
-                  icon={Accessibility}
-                  hideIfEmpty={false}
-                >
-                  {moduleData[4]?.module_data ? (
-                    <div className="grid gap-4">
-                      <div>
-                        <strong>Responsáveis:</strong>
-                        {moduleData[4].module_data.responsaveis?.length > 0 ? (
-                          <div className="mt-2 space-y-2">
-                            {moduleData[4].module_data.responsaveis.map((resp: any, idx: number) => (
-                              <div key={idx} className="border-l-2 border-primary pl-3">
-                                <p><strong>Nome:</strong> {resp.nome}</p>
-                                <p><strong>CPF:</strong> {resp.cpf}</p>
-                                <p><strong>Telefone:</strong> {resp.telefone}</p>
-                                <p><strong>Profissão:</strong> {resp.profissao}</p>
-                                <p><strong>Escolaridade:</strong> {resp.escolaridade}</p>
-                              </div>
-                            ))}
-                          </div>
-                        ) : <p>Não informado</p>}
-                      </div>
-                      <div><strong>Com quem convive:</strong> {renderFieldValue(moduleData[4].module_data.membros_convivem)}</div>
-                      <div><strong>Possui irmãos:</strong> {moduleData[4].module_data.possui_irmaos}</div>
-                      {moduleData[4].module_data.possui_irmaos === 'Sim' && (
-                        <>
-                          <div><strong>Quantidade de irmãos:</strong> {moduleData[4].module_data.quantidade_irmaos}</div>
-                          <div><strong>Afinidade com irmãos:</strong> {moduleData[4].module_data.afinidade_irmaos}</div>
-                        </>
-                      )}
-                      <div><strong>Renda familiar:</strong> {moduleData[4].module_data.renda_familiar}</div>
-                      <div><strong>Usa medicamento:</strong> {moduleData[4].module_data.usa_medicamento}</div>
-                      {moduleData[4].module_data.usa_medicamento === 'Sim' && (
-                        <div><strong>Qual medicamento:</strong> {moduleData[4].module_data.qual_medicamento}</div>
-                      )}
-                      <div><strong>Diagnóstico de deficiência/TEA:</strong> {moduleData[4].module_data.diagnostico_deficiencia_tea}</div>
-                      {moduleData[4].module_data.diagnostico_deficiencia_tea === 'Sim' && (
-                        <>
-                          <div><strong>Qual diagnóstico:</strong> {moduleData[4].module_data.qual_diagnostico}</div>
-                          <div><strong>Idade do diagnóstico:</strong> {moduleData[4].module_data.idade_diagnostico}</div>
-                        </>
-                      )}
-                      <div><strong>Realiza acompanhamentos:</strong> {moduleData[4].module_data.realiza_acompanhamentos}</div>
-                      {moduleData[4].module_data.realiza_acompanhamentos === 'Sim' && (
-                        <div><strong>Quais acompanhamentos:</strong> {renderFieldValue(moduleData[4].module_data.quais_acompanhamentos)}</div>
-                      )}
+                <AccordionItem value="module-4">
+                  <AccordionTrigger onClick={() => handleModuleExpand(4)} className="hover:no-underline">
+                    <div className="flex items-center gap-2">
+                      <Accessibility className="h-5 w-5" />
+                      <span>Módulo 4 - Perfil Sociocultural da Família</span>
+                      {loadingModules.has(4) && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
                     </div>
-                  ) : (
-                    <p className="text-muted-foreground">Módulo não preenchido</p>
-                  )}
-                </ConsolidatedSection>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    {loadingModules.has(4) ? (
+                      <Skeleton className="h-40" />
+                    ) : getModuleData(4)?.module_data ? (
+                      <div className="grid gap-4 p-4">
+                        <div>
+                          <strong>Responsáveis:</strong>
+                          {getModuleData(4).module_data.responsaveis?.length > 0 ? (
+                            <div className="mt-2 space-y-2">
+                              {getModuleData(4).module_data.responsaveis.map((resp: any, idx: number) => (
+                                <div key={idx} className="border-l-2 border-primary pl-3">
+                                  <p><strong>Nome:</strong> {resp.nome}</p>
+                                  <p><strong>CPF:</strong> {resp.cpf}</p>
+                                  <p><strong>Telefone:</strong> {resp.telefone}</p>
+                                  <p><strong>Profissão:</strong> {resp.profissao}</p>
+                                  <p><strong>Escolaridade:</strong> {resp.escolaridade}</p>
+                                </div>
+                              ))}
+                            </div>
+                          ) : <p>Não informado</p>}
+                        </div>
+                        <div><strong>Com quem convive:</strong> {renderFieldValue(getModuleData(4).module_data.membros_convivem)}</div>
+                        <div><strong>Possui irmãos:</strong> {getModuleData(4).module_data.possui_irmaos}</div>
+                        {getModuleData(4).module_data.possui_irmaos === 'Sim' && (
+                          <>
+                            <div><strong>Quantidade de irmãos:</strong> {getModuleData(4).module_data.quantidade_irmaos}</div>
+                            <div><strong>Afinidade com irmãos:</strong> {getModuleData(4).module_data.afinidade_irmaos}</div>
+                          </>
+                        )}
+                        <div><strong>Renda familiar:</strong> {getModuleData(4).module_data.renda_familiar}</div>
+                        <div><strong>Usa medicamento:</strong> {getModuleData(4).module_data.usa_medicamento}</div>
+                        {getModuleData(4).module_data.usa_medicamento === 'Sim' && (
+                          <div><strong>Qual medicamento:</strong> {getModuleData(4).module_data.qual_medicamento}</div>
+                        )}
+                        <div><strong>Diagnóstico de deficiência/TEA:</strong> {getModuleData(4).module_data.diagnostico_deficiencia_tea}</div>
+                        {getModuleData(4).module_data.diagnostico_deficiencia_tea === 'Sim' && (
+                          <>
+                            <div><strong>Qual diagnóstico:</strong> {getModuleData(4).module_data.qual_diagnostico}</div>
+                            <div><strong>Idade do diagnóstico:</strong> {getModuleData(4).module_data.idade_diagnostico}</div>
+                          </>
+                        )}
+                        <div><strong>Realiza acompanhamentos:</strong> {getModuleData(4).module_data.realiza_acompanhamentos}</div>
+                        {getModuleData(4).module_data.realiza_acompanhamentos === 'Sim' && (
+                          <div><strong>Quais acompanhamentos:</strong> {renderFieldValue(getModuleData(4).module_data.quais_acompanhamentos)}</div>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-muted-foreground p-4">Módulo não preenchido</p>
+                    )}
+                  </AccordionContent>
+                </AccordionItem>
 
                 {/* Módulo 5 - Trajetória Escolar Anterior */}
-                <ConsolidatedSection 
-                  id="modulo-5" 
-                  title="Módulo 5 - Trajetória Escolar Anterior" 
-                  icon={TrendingUp}
-                  hideIfEmpty={false}
-                >
-                  {moduleData[5]?.module_data ? (
-                    <div className="grid gap-4">
-                      <div><strong>Frequentou creche:</strong> {moduleData[5].module_data.frequentou_creche}</div>
-                      {moduleData[5].module_data.frequentou_creche === 'Sim' && (
-                        <>
-                          <div><strong>Onde:</strong> {moduleData[5].module_data.creche_onde}</div>
-                          <div><strong>Período:</strong> {moduleData[5].module_data.creche_periodo}</div>
-                        </>
-                      )}
-                      <div><strong>Frequentou pré-escola:</strong> {moduleData[5].module_data.frequentou_preescola}</div>
-                      {moduleData[5].module_data.frequentou_preescola === 'Sim' && (
-                        <>
-                          <div><strong>Onde:</strong> {moduleData[5].module_data.preescola_onde}</div>
-                          <div><strong>Período:</strong> {moduleData[5].module_data.preescola_periodo}</div>
-                        </>
-                      )}
-                      <div><strong>Alfabetizado:</strong> {moduleData[5].module_data.foi_alfabetizado}</div>
-                      {moduleData[5].module_data.foi_alfabetizado === 'Sim' && (
-                        <div><strong>Onde:</strong> {moduleData[5].module_data.alfabetizado_onde}</div>
-                      )}
-                      <div><strong>Quantas escolas:</strong> {moduleData[5].module_data.quantas_escolas}</div>
-                      <div><strong>Última escola:</strong> {moduleData[5].module_data.ultima_escola}</div>
-                      <div><strong>Já reprovou:</strong> {moduleData[5].module_data.ja_reprovou}</div>
-                      {moduleData[5].module_data.ja_reprovou === 'Sim' && (
-                        <>
-                          <div><strong>Quantas:</strong> {moduleData[5].module_data.quantas_reprovacoes}</div>
-                          <div><strong>Séries:</strong> {renderFieldValue(moduleData[5].module_data.series_reprovadas)}</div>
-                        </>
-                      )}
-                      <div><strong>Recebeu AEE:</strong> {moduleData[5].module_data.recebeu_aee}</div>
-                      {moduleData[5].module_data.recebeu_aee === 'Sim' && (
-                        <>
-                          <div><strong>Onde:</strong> {moduleData[5].module_data.aee_onde}</div>
-                          <div><strong>Período:</strong> {moduleData[5].module_data.aee_periodo}</div>
-                        </>
-                      )}
+                <AccordionItem value="module-5">
+                  <AccordionTrigger onClick={() => handleModuleExpand(5)} className="hover:no-underline">
+                    <div className="flex items-center gap-2">
+                      <TrendingUp className="h-5 w-5" />
+                      <span>Módulo 5 - Trajetória Escolar Anterior</span>
+                      {loadingModules.has(5) && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
                     </div>
-                  ) : (
-                    <p className="text-muted-foreground">Módulo não preenchido</p>
-                  )}
-                </ConsolidatedSection>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    {loadingModules.has(5) ? (
+                      <Skeleton className="h-40" />
+                    ) : getModuleData(5)?.module_data ? (
+                      <div className="grid gap-4 p-4">
+                        <div><strong>Frequentou creche:</strong> {getModuleData(5).module_data.frequentou_creche}</div>
+                        {getModuleData(5).module_data.frequentou_creche === 'Sim' && (
+                          <>
+                            <div><strong>Onde:</strong> {getModuleData(5).module_data.creche_onde}</div>
+                            <div><strong>Período:</strong> {getModuleData(5).module_data.creche_periodo}</div>
+                          </>
+                        )}
+                        <div><strong>Frequentou pré-escola:</strong> {getModuleData(5).module_data.frequentou_preescola}</div>
+                        {getModuleData(5).module_data.frequentou_preescola === 'Sim' && (
+                          <>
+                            <div><strong>Onde:</strong> {getModuleData(5).module_data.preescola_onde}</div>
+                            <div><strong>Período:</strong> {getModuleData(5).module_data.preescola_periodo}</div>
+                          </>
+                        )}
+                        <div><strong>Alfabetizado:</strong> {getModuleData(5).module_data.foi_alfabetizado}</div>
+                        {getModuleData(5).module_data.foi_alfabetizado === 'Sim' && (
+                          <div><strong>Onde:</strong> {getModuleData(5).module_data.alfabetizado_onde}</div>
+                        )}
+                        <div><strong>Quantas escolas:</strong> {getModuleData(5).module_data.quantas_escolas}</div>
+                        <div><strong>Última escola:</strong> {getModuleData(5).module_data.ultima_escola}</div>
+                        <div><strong>Já reprovou:</strong> {getModuleData(5).module_data.ja_reprovou}</div>
+                        {getModuleData(5).module_data.ja_reprovou === 'Sim' && (
+                          <>
+                            <div><strong>Quantas:</strong> {getModuleData(5).module_data.quantas_reprovacoes}</div>
+                            <div><strong>Séries:</strong> {renderFieldValue(getModuleData(5).module_data.series_reprovadas)}</div>
+                          </>
+                        )}
+                        <div><strong>Recebeu AEE:</strong> {getModuleData(5).module_data.recebeu_aee}</div>
+                        {getModuleData(5).module_data.recebeu_aee === 'Sim' && (
+                          <>
+                            <div><strong>Onde:</strong> {getModuleData(5).module_data.aee_onde}</div>
+                            <div><strong>Período:</strong> {getModuleData(5).module_data.aee_periodo}</div>
+                          </>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-muted-foreground p-4">Módulo não preenchido</p>
+                    )}
+                  </AccordionContent>
+                </AccordionItem>
 
                 {/* Módulo 6 - Histórico Escolar na Última Instituição */}
-                <ConsolidatedSection 
-                  id="modulo-6" 
-                  title="Módulo 6 - Histórico Escolar na Última Instituição" 
-                  icon={Target}
-                  hideIfEmpty={false}
-                >
-                  {moduleData[6]?.module_data ? (
-                    <div className="grid gap-4">
-                      <div>
-                        <strong>Histórico Escolar:</strong>
-                        <p className="whitespace-pre-wrap">{moduleData[6].module_data.historico_escolar}</p>
-                      </div>
-                      <div>
-                        <strong>Disciplinas com dificuldade:</strong>
-                        <p className="whitespace-pre-wrap">{renderFieldValue(moduleData[6].module_data.disciplinas_dificuldade)}</p>
-                      </div>
-                      <div>
-                        <strong>Disciplinas com melhor desempenho:</strong>
-                        <p className="whitespace-pre-wrap">{renderFieldValue(moduleData[6].module_data.disciplinas_melhor_desempenho)}</p>
-                      </div>
-                      <div>
-                        <strong>Desenvolvimento registrado:</strong>
-                        <p className="whitespace-pre-wrap">{moduleData[6].module_data.desenvolvimento_registrado}</p>
-                      </div>
-                      <div><strong>Escola dispunha de TA:</strong> {moduleData[6].module_data.escola_dispunha_ta}</div>
-                      {moduleData[6].module_data.escola_dispunha_ta === 'Sim' && (
-                        <div><strong>Quais TA:</strong> {renderFieldValue(moduleData[6].module_data.quais_ta)}</div>
-                      )}
-                      <div>
-                        <strong>Recursos de acessibilidade:</strong>
-                        <p className="whitespace-pre-wrap">{renderFieldValue(moduleData[6].module_data.recursos_acessibilidade)}</p>
-                      </div>
-                      <div><strong>Mesmas atividades:</strong> {moduleData[6].module_data.mesmas_atividades}</div>
-                      <div>
-                        <strong>Forma de comunicação:</strong>
-                        <p className="whitespace-pre-wrap">{moduleData[6].module_data.forma_comunicacao}</p>
-                      </div>
-                      <div><strong>Avaliações adaptadas:</strong> {moduleData[6].module_data.avaliacoes_adaptadas}</div>
-                      {moduleData[6].module_data.avaliacoes_adaptadas === 'Sim' && (
-                        <div><strong>Como:</strong> {moduleData[6].module_data.como_adaptadas}</div>
-                      )}
-                      <div>
-                        <strong>Envolvimento da família:</strong>
-                        <p className="whitespace-pre-wrap">{moduleData[6].module_data.envolvimento_familia}</p>
-                      </div>
+                <AccordionItem value="module-6">
+                  <AccordionTrigger onClick={() => handleModuleExpand(6)} className="hover:no-underline">
+                    <div className="flex items-center gap-2">
+                      <Target className="h-5 w-5" />
+                      <span>Módulo 6 - Histórico Escolar na Última Instituição</span>
+                      {loadingModules.has(6) && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
                     </div>
-                  ) : (
-                    <p className="text-muted-foreground">Módulo não preenchido</p>
-                  )}
-                </ConsolidatedSection>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    {loadingModules.has(6) ? (
+                      <Skeleton className="h-40" />
+                    ) : getModuleData(6)?.module_data ? (
+                      <div className="grid gap-4 p-4">
+                        <div>
+                          <strong>Histórico Escolar:</strong>
+                          <p className="whitespace-pre-wrap">{getModuleData(6).module_data.historico_escolar}</p>
+                        </div>
+                        <div>
+                          <strong>Disciplinas com dificuldade:</strong>
+                          <p className="whitespace-pre-wrap">{renderFieldValue(getModuleData(6).module_data.disciplinas_dificuldade)}</p>
+                        </div>
+                        <div>
+                          <strong>Disciplinas com melhor desempenho:</strong>
+                          <p className="whitespace-pre-wrap">{renderFieldValue(getModuleData(6).module_data.disciplinas_melhor_desempenho)}</p>
+                        </div>
+                        <div>
+                          <strong>Desenvolvimento registrado:</strong>
+                          <p className="whitespace-pre-wrap">{getModuleData(6).module_data.desenvolvimento_registrado}</p>
+                        </div>
+                        <div><strong>Escola dispunha de TA:</strong> {getModuleData(6).module_data.escola_dispunha_ta}</div>
+                        {getModuleData(6).module_data.escola_dispunha_ta === 'Sim' && (
+                          <div><strong>Quais TA:</strong> {renderFieldValue(getModuleData(6).module_data.quais_ta)}</div>
+                        )}
+                        <div>
+                          <strong>Recursos de acessibilidade:</strong>
+                          <p className="whitespace-pre-wrap">{renderFieldValue(getModuleData(6).module_data.recursos_acessibilidade)}</p>
+                        </div>
+                        <div><strong>Mesmas atividades:</strong> {getModuleData(6).module_data.mesmas_atividades}</div>
+                        <div>
+                          <strong>Forma de comunicação:</strong>
+                          <p className="whitespace-pre-wrap">{getModuleData(6).module_data.forma_comunicacao}</p>
+                        </div>
+                        <div><strong>Avaliações adaptadas:</strong> {getModuleData(6).module_data.avaliacoes_adaptadas}</div>
+                        {getModuleData(6).module_data.avaliacoes_adaptadas === 'Sim' && (
+                          <div><strong>Como:</strong> {getModuleData(6).module_data.como_adaptadas}</div>
+                        )}
+                        <div>
+                          <strong>Envolvimento da família:</strong>
+                          <p className="whitespace-pre-wrap">{getModuleData(6).module_data.envolvimento_familia}</p>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="text-muted-foreground p-4">Módulo não preenchido</p>
+                    )}
+                  </AccordionContent>
+                </AccordionItem>
+              </Accordion>
 
-                {/* Assinaturas */}
-                {paee.modules?.[0]?.module_data?.assinaturas && (
-                  <SignatureSection signatures={paee.modules[0].module_data.assinaturas} />
-                )}
-
-                {/* Comentários */}
-                {paee_id && <CommentsSection type="paee" id={paee_id} />}
-              </div>
+              {/* Comentários */}
+              {paee_id && <CommentsSection type="paee" id={paee_id} />}
             </div>
           </TabsContent>
 
           {/* Aba PEIs */}
           <TabsContent value="peis">
-            <div className="space-y-6">
-              {peis && peis.length > 0 ? (
+            {loadingTab === 'peis' ? (
+              <div className="space-y-4">
+                <Skeleton className="h-[200px]" />
+                <Skeleton className="h-[200px]" />
+              </div>
+            ) : (
+              <div className="space-y-6">
+                {peis && peis.length > 0 ? (
                 peis.map((pei) => (
                   <Card key={pei.id}>
                     <CardHeader>
@@ -444,16 +493,23 @@ export default function PAEEConsolidatedView() {
                 </Card>
               )}
 
-              {/* Comentários */}
-              {paee_id && <CommentsSection type="paee" id={paee_id} />}
-            </div>
+                {/* Comentários */}
+                {paee_id && <CommentsSection type="paee" id={paee_id} />}
+              </div>
+            )}
           </TabsContent>
 
           {/* Aba PEAs */}
           <TabsContent value="peas">
-            <div className="space-y-6">
-              {allPEAs && allPEAs.length > 0 ? (
-                [...allPEAs]
+            {loadingTab === 'peas' ? (
+              <div className="space-y-4">
+                <Skeleton className="h-[200px]" />
+                <Skeleton className="h-[200px]" />
+              </div>
+            ) : (
+              <div className="space-y-6">
+                {peas && peas.length > 0 ? (
+                  [...peas]
                   .sort((a, b) => {
                     const nameA = a.pei_discipline?.discipline?.name || '';
                     const nameB = b.pei_discipline?.discipline?.name || '';
@@ -510,23 +566,30 @@ export default function PAEEConsolidatedView() {
                 </Card>
               )}
 
-              {/* Comentários */}
-              {paee_id && <CommentsSection type="paee" id={paee_id} />}
-            </div>
+                {/* Comentários */}
+                {paee_id && <CommentsSection type="paee" id={paee_id} />}
+              </div>
+            )}
           </TabsContent>
 
           {/* Aba RAIs */}
           <TabsContent value="rais">
-            <div className="space-y-6">
-              {allRAIs && allRAIs.length > 0 ? (
-                [...allRAIs]
+            {loadingTab === 'rais' ? (
+              <div className="space-y-4">
+                <Skeleton className="h-[200px]" />
+                <Skeleton className="h-[200px]" />
+              </div>
+            ) : (
+              <div className="space-y-6">
+                {rais && rais.length > 0 ? (
+                  [...rais]
                   .sort((a, b) => {
                     const nameA = a.pea?.pei_discipline?.discipline?.name || '';
                     const nameB = b.pea?.pei_discipline?.discipline?.name || '';
                     return nameA.localeCompare(nameB);
                   })
                   .map((rai) => {
-                    const raiModule = raiModulesData?.[rai.id];
+                    const raiModule = raiModules?.[rai.id];
                     
                     return (
                       <Card key={rai.id}>
@@ -660,9 +723,10 @@ export default function PAEEConsolidatedView() {
                 </Card>
               )}
 
-              {/* Comentários */}
-              {paee_id && <CommentsSection type="paee" id={paee_id} />}
-            </div>
+                {/* Comentários */}
+                {paee_id && <CommentsSection type="paee" id={paee_id} />}
+              </div>
+            )}
           </TabsContent>
         </Tabs>
       </div>
