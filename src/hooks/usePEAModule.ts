@@ -5,29 +5,17 @@ import { PEAModule, PEAModuleData } from '@/types/peaTypes';
 
 export const usePEAModule = (peaId: string) => {
   const [module, setModule] = useState<PEAModule | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const { toast } = useToast();
-  const abortControllerRef = useRef<AbortController | null>(null);
   const isFetchingRef = useRef(false);
 
   const fetchModule = useCallback(async () => {
-    if (!peaId) return;
-    
-    if (isFetchingRef.current) {
-      return;
-    }
+    if (!peaId || isFetchingRef.current) return;
     
     isFetchingRef.current = true;
-    
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
-    
-    abortControllerRef.current = new AbortController();
+    setLoading(true);
     
     try {
-      
-      setLoading(true);
       console.log('🔍 [usePEAModule] Iniciando fetch do módulo PEA:', peaId);
       
       const startTime = performance.now();
@@ -37,7 +25,6 @@ export const usePEAModule = (peaId: string) => {
         .select('*')
         .eq('pea_id', peaId)
         .eq('module_number', 1)
-        .abortSignal(abortControllerRef.current.signal)
         .maybeSingle();
 
       const duration = performance.now() - startTime;
@@ -46,22 +33,12 @@ export const usePEAModule = (peaId: string) => {
       if (error && error.code !== 'PGRST116') throw error;
       setModule(data as any);
     } catch (error: any) {
-      
-      if (error.name === 'AbortError') {
-        console.error('⏱️ [usePEAModule] Timeout ao carregar módulo');
-        toast({
-          variant: "destructive",
-          title: "Tempo esgotado",
-          description: "A requisição demorou muito. Tente novamente."
-        });
-      } else {
-        console.error('❌ [usePEAModule] Erro ao carregar módulo:', error);
-        toast({
-          variant: "destructive",
-          title: "Erro ao carregar módulo",
-          description: error.message
-        });
-      }
+      console.error('❌ [usePEAModule] Erro ao carregar módulo:', error);
+      toast({
+        variant: "destructive",
+        title: "Erro ao carregar módulo",
+        description: error.message
+      });
     } finally {
       isFetchingRef.current = false;
       setLoading(false);
@@ -192,15 +169,6 @@ export const usePEAModule = (peaId: string) => {
   useEffect(() => {
     fetchModule();
   }, [fetchModule]);
-
-  // Cleanup ao desmontar
-  useEffect(() => {
-    return () => {
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-      }
-    };
-  }, []);
 
   return {
     module,
