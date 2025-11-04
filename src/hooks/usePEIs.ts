@@ -4,25 +4,8 @@ import { useToast } from '@/hooks/use-toast';
 import { PEI } from '@/types/peiTypes';
 
 const fetchPEIsData = async (paeeId?: string): Promise<PEI[]> => {
-  // DEBUG: Verificar sessão do Supabase
-  const { data: { session } } = await supabase.auth.getSession();
-  console.log('🔐 [usePEIs] Sessão:', {
-    email: session?.user?.email,
-    hasSession: !!session,
-    paeeId
-  });
-
-  // OTIMIZADO: 1 query usando função RPC otimizada
   const { data, error } = await supabase
     .rpc('get_peis_with_relations', { p_paee_id: paeeId || null });
-
-  // DEBUG: Logar resultado
-  console.log('📊 [usePEIs] Resultado RPC:', {
-    count: data?.length || 0,
-    hasError: !!error,
-    errorMessage: error?.message,
-    sample: data?.[0]
-  });
   
   if (error) throw error;
   if (!data) return [];
@@ -57,13 +40,6 @@ const fetchPEIsData = async (paeeId?: string): Promise<PEI[]> => {
     } : undefined,
     disciplines: Array.isArray(row.disciplines) ? row.disciplines : []
   })) as PEI[];
-  
-  // DEBUG: Verificar se disciplines está populado
-  console.log('🔍 [usePEIs] Disciplines por PEI:', data.map(row => ({
-    pei_id: row.pei_id,
-    disciplines_count: Array.isArray(row.disciplines) ? row.disciplines.length : 0,
-    has_peas: Array.isArray(row.disciplines) && row.disciplines.some((d: any) => d.pea) || false
-  })));
 };
 
 export const usePEIs = (paeeId?: string) => {
@@ -73,10 +49,10 @@ export const usePEIs = (paeeId?: string) => {
   const { data: peis = [], isLoading: loading } = useQuery({
     queryKey: ['peis', paeeId],
     queryFn: () => fetchPEIsData(paeeId),
-    staleTime: 0, // SEM CACHE
-    gcTime: 0, // SEM CACHE
-    refetchOnWindowFocus: true,
-    refetchOnMount: true,
+    staleTime: 2 * 60 * 1000, // Cache por 2 minutos
+    gcTime: 10 * 60 * 1000, // Mantém na memória por 10 minutos
+    refetchOnWindowFocus: false,
+    refetchOnMount: false,
   });
 
   const createMutation = useMutation({
