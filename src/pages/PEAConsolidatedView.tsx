@@ -14,11 +14,13 @@ import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { CommentsSection } from '@/components/peis/modules/CommentsSection';
 import MainLayout from '@/components/layout/MainLayout';
+import { useAuth } from '@/context/AuthContext';
 
 export default function PEAConsolidatedView() {
   const { pea_id } = useParams<{ pea_id: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { user } = useAuth();
   const isMobile = useIsMobile();
   const [peaInfo, setPeaInfo] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -106,6 +108,10 @@ export default function PEAConsolidatedView() {
   const course = peaInfo.pei_discipline?.pei?.course;
   const discipline = peaInfo.pei_discipline?.discipline;
 
+  // Validação de permissão de edição
+  const canEdit = user?.email === peaInfo?.teacher?.email || 
+                  user?.email?.includes('@admin');
+
   const handleBack = () => {
     const paeeId = peaInfo?.pei_discipline?.pei?.paee?.id;
     if (paeeId) {
@@ -137,7 +143,7 @@ export default function PEAConsolidatedView() {
         status={peaInfo.status}
         period={peaInfo.pei_discipline?.pei?.school_semester}
         turno={peaInfo.pei_discipline?.pei?.turno}
-        onEdit={() => navigate(`/pea-modules/${pea_id}`)}
+        onEdit={canEdit ? () => navigate(`/pea-modules/${pea_id}`) : undefined}
         onBack={handleBack}
       />
 

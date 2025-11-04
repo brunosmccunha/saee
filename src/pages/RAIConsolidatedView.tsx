@@ -13,11 +13,13 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { Badge } from '@/components/ui/badge';
 import { CommentsSection } from '@/components/peis/modules/CommentsSection';
 import MainLayout from '@/components/layout/MainLayout';
+import { useAuth } from '@/context/AuthContext';
 
 export default function RAIConsolidatedView() {
   const { rai_id } = useParams<{ rai_id: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { user } = useAuth();
   const isMobile = useIsMobile();
   const { module, loading } = useRAIModule(rai_id || '');
 
@@ -116,6 +118,10 @@ export default function RAIConsolidatedView() {
   const course = raiInfo.pea?.pei_discipline?.pei?.course;
   const discipline = raiInfo.pea?.pei_discipline?.discipline;
 
+  // Validação de permissão de edição
+  const canEdit = user?.email === raiInfo?.pea?.teacher?.email || 
+                  user?.email?.includes('@admin');
+
   return (
     <MainLayout>
       <div className="container mx-auto p-4 md:p-6 space-y-6">
@@ -127,7 +133,7 @@ export default function RAIConsolidatedView() {
         status={raiInfo.status}
         period={raiInfo.pea?.pei_discipline?.pei?.school_semester}
         turno={raiInfo.pea?.pei_discipline?.pei?.turno}
-        onEdit={() => navigate(`/rai-modules/${rai_id}`)}
+        onEdit={canEdit ? () => navigate(`/rai-modules/${rai_id}`) : undefined}
         onBack={handleBack}
       />
 
