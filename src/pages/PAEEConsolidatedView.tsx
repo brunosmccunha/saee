@@ -1,6 +1,7 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { usePAEECompleteData } from '@/hooks/usePAEECompleteData';
 import { usePAEEModules } from '@/hooks/usePAEEModules';
+import { useRAIModulesData } from '@/hooks/useRAIModulesData';
 import { ConsolidatedHeader } from '@/components/consolidated/ConsolidatedHeader';
 import { ConsolidatedSection } from '@/components/consolidated/ConsolidatedSection';
 import { TableOfContents } from '@/components/consolidated/TableOfContents';
@@ -25,12 +26,18 @@ export default function PAEEConsolidatedView() {
   
   const { paee, peis, allPEAs, allRAIs, loading } = usePAEECompleteData(paee_id);
   const { modules } = usePAEEModules(paee_id || '');
+  
+  // Buscar módulos dos RAIs
+  const raiIds = allRAIs?.map(r => r.id) || [];
+  const { data: raiModulesData } = useRAIModulesData(raiIds);
 
   if (loading) {
     return (
-      <div className="container mx-auto py-8 space-y-4">
-        <Skeleton className="h-32 w-full" />
-        <Skeleton className="h-96 w-full" />
+      <div className="container mx-auto py-8 space-y-6">
+        <Skeleton className="h-[120px] w-full" />
+        <Skeleton className="h-[200px] w-full" />
+        <Skeleton className="h-[300px] w-full" />
+        <Skeleton className="h-[400px] w-full" />
       </div>
     );
   }
@@ -50,7 +57,10 @@ export default function PAEEConsolidatedView() {
     );
   }
 
-  const moduleData = modules?.modules || {};
+  const moduleData = paee?.paee_modules ? paee.paee_modules.reduce((acc, module) => {
+    acc[module.module_number] = module;
+    return acc;
+  }, {} as Record<number, any>) : {};
 
   // Seções para o sumário da aba PAEE
   const paeeSections = [
@@ -197,77 +207,155 @@ export default function PAEEConsolidatedView() {
                   )}
                 </ConsolidatedSection>
 
-                {/* Módulo 4 - Funcionalidade */}
+                {/* Módulo 4 - Perfil Sociocultural da Família */}
                 <ConsolidatedSection 
                   id="modulo-4" 
-                  title="Módulo 4 - Funcionalidade e Recursos" 
+                  title="Módulo 4 - Perfil Sociocultural da Família" 
                   icon={Accessibility}
                   hideIfEmpty={false}
                 >
-                  {moduleData[4]?.data ? (
+                  {moduleData[4]?.module_data ? (
                     <div className="grid gap-4">
                       <div>
-                        <strong>Recursos de acessibilidade:</strong> {renderFieldValue(moduleData[4].data.recursos_acessibilidade)}
+                        <strong>Responsáveis:</strong>
+                        {moduleData[4].module_data.responsaveis?.length > 0 ? (
+                          <div className="mt-2 space-y-2">
+                            {moduleData[4].module_data.responsaveis.map((resp: any, idx: number) => (
+                              <div key={idx} className="border-l-2 border-primary pl-3">
+                                <p><strong>Nome:</strong> {resp.nome}</p>
+                                <p><strong>CPF:</strong> {resp.cpf}</p>
+                                <p><strong>Telefone:</strong> {resp.telefone}</p>
+                                <p><strong>Profissão:</strong> {resp.profissao}</p>
+                                <p><strong>Escolaridade:</strong> {resp.escolaridade}</p>
+                              </div>
+                            ))}
+                          </div>
+                        ) : <p>Não informado</p>}
                       </div>
-                      <div>
-                        <strong>Tecnologias assistivas:</strong> {renderFieldValue(moduleData[4].data.tecnologias_assistivas)}
-                      </div>
-                      <div>
-                        <strong>Necessidades específicas:</strong> {renderFieldValue(moduleData[4].data.necessidades_especificas)}
-                      </div>
+                      <div><strong>Com quem convive:</strong> {renderFieldValue(moduleData[4].module_data.membros_convivem)}</div>
+                      <div><strong>Possui irmãos:</strong> {moduleData[4].module_data.possui_irmaos}</div>
+                      {moduleData[4].module_data.possui_irmaos === 'Sim' && (
+                        <>
+                          <div><strong>Quantidade de irmãos:</strong> {moduleData[4].module_data.quantidade_irmaos}</div>
+                          <div><strong>Afinidade com irmãos:</strong> {moduleData[4].module_data.afinidade_irmaos}</div>
+                        </>
+                      )}
+                      <div><strong>Renda familiar:</strong> {moduleData[4].module_data.renda_familiar}</div>
+                      <div><strong>Usa medicamento:</strong> {moduleData[4].module_data.usa_medicamento}</div>
+                      {moduleData[4].module_data.usa_medicamento === 'Sim' && (
+                        <div><strong>Qual medicamento:</strong> {moduleData[4].module_data.qual_medicamento}</div>
+                      )}
+                      <div><strong>Diagnóstico de deficiência/TEA:</strong> {moduleData[4].module_data.diagnostico_deficiencia_tea}</div>
+                      {moduleData[4].module_data.diagnostico_deficiencia_tea === 'Sim' && (
+                        <>
+                          <div><strong>Qual diagnóstico:</strong> {moduleData[4].module_data.qual_diagnostico}</div>
+                          <div><strong>Idade do diagnóstico:</strong> {moduleData[4].module_data.idade_diagnostico}</div>
+                        </>
+                      )}
+                      <div><strong>Realiza acompanhamentos:</strong> {moduleData[4].module_data.realiza_acompanhamentos}</div>
+                      {moduleData[4].module_data.realiza_acompanhamentos === 'Sim' && (
+                        <div><strong>Quais acompanhamentos:</strong> {renderFieldValue(moduleData[4].module_data.quais_acompanhamentos)}</div>
+                      )}
                     </div>
                   ) : (
                     <p className="text-muted-foreground">Módulo não preenchido</p>
                   )}
                 </ConsolidatedSection>
 
-                {/* Módulo 5 - Desenvolvimento */}
+                {/* Módulo 5 - Trajetória Escolar Anterior */}
                 <ConsolidatedSection 
                   id="modulo-5" 
-                  title="Módulo 5 - Desenvolvimento do Estudante" 
+                  title="Módulo 5 - Trajetória Escolar Anterior" 
                   icon={TrendingUp}
                   hideIfEmpty={false}
                 >
-                  {moduleData[5]?.data ? (
+                  {moduleData[5]?.module_data ? (
                     <div className="grid gap-4">
-                      <div>
-                        <strong>Habilidades cognitivas:</strong> {renderFieldValue(moduleData[5].data.habilidades_cognitivas)}
-                      </div>
-                      <div>
-                        <strong>Habilidades socioemocionais:</strong> {renderFieldValue(moduleData[5].data.habilidades_socioemocionais)}
-                      </div>
-                      <div>
-                        <strong>Pontos fortes:</strong> {renderFieldValue(moduleData[5].data.pontos_fortes)}
-                      </div>
-                      <div>
-                        <strong>Áreas de desenvolvimento:</strong> {renderFieldValue(moduleData[5].data.areas_desenvolvimento)}
-                      </div>
+                      <div><strong>Frequentou creche:</strong> {moduleData[5].module_data.frequentou_creche}</div>
+                      {moduleData[5].module_data.frequentou_creche === 'Sim' && (
+                        <>
+                          <div><strong>Onde:</strong> {moduleData[5].module_data.creche_onde}</div>
+                          <div><strong>Período:</strong> {moduleData[5].module_data.creche_periodo}</div>
+                        </>
+                      )}
+                      <div><strong>Frequentou pré-escola:</strong> {moduleData[5].module_data.frequentou_preescola}</div>
+                      {moduleData[5].module_data.frequentou_preescola === 'Sim' && (
+                        <>
+                          <div><strong>Onde:</strong> {moduleData[5].module_data.preescola_onde}</div>
+                          <div><strong>Período:</strong> {moduleData[5].module_data.preescola_periodo}</div>
+                        </>
+                      )}
+                      <div><strong>Alfabetizado:</strong> {moduleData[5].module_data.foi_alfabetizado}</div>
+                      {moduleData[5].module_data.foi_alfabetizado === 'Sim' && (
+                        <div><strong>Onde:</strong> {moduleData[5].module_data.alfabetizado_onde}</div>
+                      )}
+                      <div><strong>Quantas escolas:</strong> {moduleData[5].module_data.quantas_escolas}</div>
+                      <div><strong>Última escola:</strong> {moduleData[5].module_data.ultima_escola}</div>
+                      <div><strong>Já reprovou:</strong> {moduleData[5].module_data.ja_reprovou}</div>
+                      {moduleData[5].module_data.ja_reprovou === 'Sim' && (
+                        <>
+                          <div><strong>Quantas:</strong> {moduleData[5].module_data.quantas_reprovacoes}</div>
+                          <div><strong>Séries:</strong> {renderFieldValue(moduleData[5].module_data.series_reprovadas)}</div>
+                        </>
+                      )}
+                      <div><strong>Recebeu AEE:</strong> {moduleData[5].module_data.recebeu_aee}</div>
+                      {moduleData[5].module_data.recebeu_aee === 'Sim' && (
+                        <>
+                          <div><strong>Onde:</strong> {moduleData[5].module_data.aee_onde}</div>
+                          <div><strong>Período:</strong> {moduleData[5].module_data.aee_periodo}</div>
+                        </>
+                      )}
                     </div>
                   ) : (
                     <p className="text-muted-foreground">Módulo não preenchido</p>
                   )}
                 </ConsolidatedSection>
 
-                {/* Módulo 6 - Plano de Atendimento */}
+                {/* Módulo 6 - Histórico Escolar na Última Instituição */}
                 <ConsolidatedSection 
                   id="modulo-6" 
-                  title="Módulo 6 - Plano de Atendimento Educacional" 
+                  title="Módulo 6 - Histórico Escolar na Última Instituição" 
                   icon={Target}
                   hideIfEmpty={false}
                 >
-                  {moduleData[6]?.data ? (
+                  {moduleData[6]?.module_data ? (
                     <div className="grid gap-4">
                       <div>
-                        <strong>Objetivos:</strong> {renderFieldValue(moduleData[6].data.objetivos)}
+                        <strong>Histórico Escolar:</strong>
+                        <p className="whitespace-pre-wrap">{moduleData[6].module_data.historico_escolar}</p>
                       </div>
                       <div>
-                        <strong>Estratégias:</strong> {renderFieldValue(moduleData[6].data.estrategias)}
+                        <strong>Disciplinas com dificuldade:</strong>
+                        <p className="whitespace-pre-wrap">{renderFieldValue(moduleData[6].module_data.disciplinas_dificuldade)}</p>
                       </div>
                       <div>
-                        <strong>Recursos necessários:</strong> {renderFieldValue(moduleData[6].data.recursos_necessarios)}
+                        <strong>Disciplinas com melhor desempenho:</strong>
+                        <p className="whitespace-pre-wrap">{renderFieldValue(moduleData[6].module_data.disciplinas_melhor_desempenho)}</p>
                       </div>
                       <div>
-                        <strong>Periodicidade de avaliação:</strong> {renderFieldValue(moduleData[6].data.periodicidade_avaliacao)}
+                        <strong>Desenvolvimento registrado:</strong>
+                        <p className="whitespace-pre-wrap">{moduleData[6].module_data.desenvolvimento_registrado}</p>
+                      </div>
+                      <div><strong>Escola dispunha de TA:</strong> {moduleData[6].module_data.escola_dispunha_ta}</div>
+                      {moduleData[6].module_data.escola_dispunha_ta === 'Sim' && (
+                        <div><strong>Quais TA:</strong> {renderFieldValue(moduleData[6].module_data.quais_ta)}</div>
+                      )}
+                      <div>
+                        <strong>Recursos de acessibilidade:</strong>
+                        <p className="whitespace-pre-wrap">{renderFieldValue(moduleData[6].module_data.recursos_acessibilidade)}</p>
+                      </div>
+                      <div><strong>Mesmas atividades:</strong> {moduleData[6].module_data.mesmas_atividades}</div>
+                      <div>
+                        <strong>Forma de comunicação:</strong>
+                        <p className="whitespace-pre-wrap">{moduleData[6].module_data.forma_comunicacao}</p>
+                      </div>
+                      <div><strong>Avaliações adaptadas:</strong> {moduleData[6].module_data.avaliacoes_adaptadas}</div>
+                      {moduleData[6].module_data.avaliacoes_adaptadas === 'Sim' && (
+                        <div><strong>Como:</strong> {moduleData[6].module_data.como_adaptadas}</div>
+                      )}
+                      <div>
+                        <strong>Envolvimento da família:</strong>
+                        <p className="whitespace-pre-wrap">{moduleData[6].module_data.envolvimento_familia}</p>
                       </div>
                     </div>
                   ) : (
@@ -427,49 +515,91 @@ export default function PAEEConsolidatedView() {
                     const nameB = b.pea?.pei_discipline?.discipline?.name || '';
                     return nameA.localeCompare(nameB);
                   })
-                  .map((rai) => (
-                  <Card key={rai.id}>
-                    <CardHeader>
-                      <div className="flex items-center justify-between">
-                        <CardTitle className="flex items-center gap-2">
-                          <ClipboardList className="h-5 w-5" />
-                          {rai.pea?.pei_discipline?.discipline?.name || 'Disciplina não especificada'}
-                        </CardTitle>
-                        <Badge variant={getStatusVariant(rai.status)}>
-                          {rai.status}
-                        </Badge>
-                      </div>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="space-y-3">
-                        <div>
-                          <strong>Professor:</strong> {rai.pea?.teacher?.name || 'Não atribuído'}
-                        </div>
-                        <div>
-                          <strong>Curso:</strong> {rai.pea?.pei_discipline?.pei?.course?.name || 'N/A'}
-                        </div>
-                        <div className="flex gap-2 pt-2">
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            onClick={() => navigate(`/rai-consolidated/${rai.id}`)}
-                          >
-                            <Eye className="h-4 w-4 mr-2" />
-                            Ver RAI Consolidado
-                          </Button>
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            onClick={() => navigate(`/rai-modules/${rai.id}`)}
-                          >
-                            <Pencil className="h-4 w-4 mr-2" />
-                            Editar
-                          </Button>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))
+                  .map((rai) => {
+                    const raiModule = raiModulesData?.[rai.id];
+                    
+                    return (
+                      <Card key={rai.id}>
+                        <CardHeader>
+                          <div className="flex items-center justify-between">
+                            <CardTitle className="flex items-center gap-2">
+                              <ClipboardList className="h-5 w-5" />
+                              {rai.pea?.pei_discipline?.discipline?.name || 'Disciplina não especificada'}
+                            </CardTitle>
+                            <Badge variant={getStatusVariant(rai.status)}>
+                              {rai.status}
+                            </Badge>
+                          </div>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="space-y-4">
+                            <div>
+                              <strong>Professor:</strong> {rai.pea?.teacher?.name || 'Não atribuído'}
+                            </div>
+                            <div>
+                              <strong>Curso:</strong> {rai.pea?.pei_discipline?.pei?.course?.name || 'N/A'}
+                            </div>
+                            
+                            {raiModule && (
+                              <div className="border-t pt-4 mt-4 space-y-3">
+                                <h4 className="font-semibold text-sm">Dados do Relatório</h4>
+                                
+                                {raiModule.alcance_objetivos && (
+                                  <div><strong>Alcance dos Objetivos:</strong> {raiModule.alcance_objetivos}</div>
+                                )}
+                                {raiModule.adequacao_metodologia && (
+                                  <div><strong>Adequação da Metodologia:</strong> {raiModule.adequacao_metodologia}</div>
+                                )}
+                                {raiModule.adequacao_recursos && (
+                                  <div><strong>Adequação dos Recursos:</strong> {raiModule.adequacao_recursos}</div>
+                                )}
+                                
+                                {raiModule.avancos_aprendizagem && (
+                                  <div>
+                                    <strong>Avanços na Aprendizagem:</strong>
+                                    <p className="whitespace-pre-wrap text-sm mt-1">{raiModule.avancos_aprendizagem}</p>
+                                  </div>
+                                )}
+                                
+                                {raiModule.dificuldades_encontradas && (
+                                  <div>
+                                    <strong>Dificuldades Encontradas:</strong>
+                                    <p className="whitespace-pre-wrap text-sm mt-1">{raiModule.dificuldades_encontradas}</p>
+                                  </div>
+                                )}
+                                
+                                {raiModule.consideracoes_finais && (
+                                  <div>
+                                    <strong>Considerações Finais:</strong>
+                                    <p className="whitespace-pre-wrap text-sm mt-1">{raiModule.consideracoes_finais}</p>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                            
+                            <div className="flex gap-2 pt-4">
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => navigate(`/rai-consolidated/${rai.id}`)}
+                              >
+                                <Eye className="h-4 w-4 mr-2" />
+                                Ver RAI Consolidado
+                              </Button>
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => navigate(`/rai-modules/${rai.id}`)}
+                              >
+                                <Pencil className="h-4 w-4 mr-2" />
+                                Editar
+                              </Button>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })
               ) : (
                 <Card>
                   <CardContent className="p-8 text-center">

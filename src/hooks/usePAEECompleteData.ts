@@ -25,69 +25,38 @@ export const usePAEECompleteData = (paeeId: string | undefined) => {
       if (!paeeId) return;
 
       try {
-        // 1 e 2. Buscar PAEE e módulos em paralelo
-        const [paeeResult, paeeModulesResult] = await Promise.all([
-          supabase
-            .from('paees')
-            .select(`
+        // Query 1: Buscar PAEE + Módulos + PEIs com disciplinas (tudo em uma query)
+        const { data: paeeData, error: paeeError } = await supabase
+          .from('paees')
+          .select(`
+            *,
+            student:users!paees_student_id_fkey(id, name, identifier, email, birth_date),
+            paee_modules(module_number, module_data, completed, updated_at),
+            peis(
               *,
-              student:users!paees_student_id_fkey(id, name, identifier, email, birth_date)
-            `)
-            .eq('id', paeeId)
-            .single(),
-          supabase
-            .from('paee_modules')
-            .select('*')
-            .eq('paee_id', paeeId)
-            .order('module_number')
-        ]);
-
-        if (paeeResult.error) throw paeeResult.error;
-        const paeeData = paeeResult.data;
-        const paeeModules = paeeModulesResult.data;
-
-        // 3. Buscar todos os PEIs do PAEE
-        const { data: peisData, error: peisError } = await supabase
-          .from('peis')
-          .select(`
-            *,
-            course:courses(id, name),
-            course_period:course_periods(id, period_number, period_type),
-            coordinator:users!peis_coordinator_id_fkey(id, name, email)
+              course:courses(id, name),
+              course_period:course_periods(id, period_number, period_type),
+              coordinator:users!peis_coordinator_id_fkey(id, name, email),
+              pei_disciplines(
+                id,
+                discipline:disciplines(id, name)
+              )
+            )
           `)
-          .eq('paee_id', paeeId);
+          .eq('id', paeeId)
+          .single();
 
-        if (peisError) throw peisError;
+        if (paeeError) throw paeeError;
 
-        const peiIds = (peisData || []).map(p => p.id);
-
-        if (peiIds.length === 0) {
-          setData({
-            paee: { ...paeeData, modules: paeeModules || [] },
-            peis: [],
-            allPEAs: [],
-            allRAIs: [],
-            loading: false
-          });
-          return;
-        }
-
-        // 4, 5, 6. Buscar disciplinas, PEAs e RAIs em paralelo
-        const { data: disciplinesData } = await supabase
-          .from('pei_disciplines')
-          .select(`
-            *,
-            discipline:disciplines(id, name),
-            pei_id
-          `)
-          .in('pei_id', peiIds);
-
-        const disciplineIds = (disciplinesData || []).map(d => d.id);
+        const peis = paeeData.peis || [];
+        const disciplineIds = peis.flatMap(pei => 
+          (pei.pei_disciplines || []).map(d => d.id)
+        );
 
         if (disciplineIds.length === 0) {
           setData({
-            paee: { ...paeeData, modules: paeeModules || [] },
-            peis: peisData || [],
+            paee: paeeData,
+            peis: peis,
             allPEAs: [],
             allRAIs: [],
             loading: false
@@ -95,20 +64,26 @@ export const usePAEECompleteData = (paeeId: string | undefined) => {
           return;
         }
 
-        const [peasResult, raisResult] = await Promise.all([
-          supabase
-            .from('peas')
-            .select(`
-              *,
-              teacher:users!peas_teacher_id_fkey(id, name, email),
-              pei_discipline:pei_disciplines(
-                id,
-                discipline:disciplines(id, name),
-                pei:peis(id, course:courses(name))
-              )
-            `)
-            .in('pei_discipline_id', disciplineIds),
-          supabase
+        // Query 2: Buscar PEAs
+        const { data: peasData } = await supabase
+          .from('peas')
+          .select(`
+            *,
+            teacher:users!peas_teacher_id_fkey(id, name, email),
+            pei_discipline:pei_disciplines(
+              id,
+              discipline:disciplines(id, name),
+              pei:peis(id, course:courses(name))
+            )
+          `)
+          .in('pei_discipline_id', disciplineIds);
+
+        const peaIds = (peasData || []).map(p => p.id);
+
+        // Query 3: Buscar RAIs (só se houver PEAs)
+        let raisData = [];
+        if (peaIds.length > 0) {
+          const { data } = await supabase
             .from('rais')
             .select(`
               *,
@@ -121,18 +96,15 @@ export const usePAEECompleteData = (paeeId: string | undefined) => {
                 )
               )
             `)
-            .in('pea_id', (await supabase
-              .from('peas')
-              .select('id')
-              .in('pei_discipline_id', disciplineIds)
-            ).data?.map(p => p.id) || [])
-        ]);
+            .in('pea_id', peaIds);
+          raisData = data || [];
+        }
 
         setData({
-          paee: { ...paeeData, modules: paeeModules || [] },
-          peis: peisData || [],
-          allPEAs: peasResult.data || [],
-          allRAIs: raisResult.data || [],
+          paee: paeeData,
+          peis: peis,
+          allPEAs: peasData || [],
+          allRAIs: raisData,
           loading: false
         });
 
