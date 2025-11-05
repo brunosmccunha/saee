@@ -53,33 +53,38 @@ const Reports: React.FC = () => {
       return;
     }
     
-    console.log('🔄 Carregando RAIs para Reports...');
+    console.log('🔄 Carregando RAIs para Reports via RPC otimizada...');
     setLoadingRais(true);
     
     try {
-      const { data, error } = await supabase
-        .from('rais')
-        .select(`
-          id, status, prazo_conclusao,
-          pea:peas(
-            id,
-            teacher:users!peas_teacher_id_fkey(id, name, email),
-            pei_discipline:pei_disciplines(
-              id,
-              discipline:disciplines(id, name),
-              pei:peis(
-                id,
-                paee:paees(student:users!paees_student_id_fkey(id, name))
-              )
-            )
-          )
-        `)
-        .order('created_at', { ascending: false });
+      // Usar RPC otimizada - bypassa RLS e evita timeouts
+      const { data, error } = await supabase.rpc('get_all_rais_for_export');
       
       if (error) throw error;
       
-      console.log(`✅ ${data?.length || 0} RAIs carregados para Reports`);
-      setRaisData(data || []);
+      // Mapear para formato esperado pelo componente
+      const mappedData = data?.map((row: any) => ({
+        id: row.rai_id,
+        status: row.rai_status,
+        pea: {
+          id: row.pea_id,
+          pei_discipline: {
+            discipline: { name: row.discipline_name },
+            pei: {
+              paee: {
+                student: {
+                  id: row.student_id,
+                  name: row.student_name,
+                  identifier: row.student_identifier
+                }
+              }
+            }
+          }
+        }
+      })) || [];
+      
+      console.log(`✅ ${mappedData.length} RAIs carregados para Reports`);
+      setRaisData(mappedData);
     } catch (error: any) {
       console.error('❌ Erro ao carregar RAIs:', error);
       toast({

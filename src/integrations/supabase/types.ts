@@ -2237,6 +2237,20 @@ export type Database = {
         Returns: boolean
       }
       f_unaccent: { Args: { "": string }; Returns: string }
+      get_all_rais_for_export: {
+        Args: never
+        Returns: {
+          course_name: string
+          discipline_name: string
+          pea_id: string
+          rai_id: string
+          rai_status: string
+          student_id: string
+          student_identifier: string
+          student_name: string
+          teacher_name: string
+        }[]
+      }
       get_bond_usage_info: { Args: { p_bond_id: string }; Returns: Json }
       get_deadline_alerts_enriched: {
         Args: never
