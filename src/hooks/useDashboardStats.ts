@@ -59,16 +59,6 @@ const fetchDashboardStats = async (userEmail?: string): Promise<Omit<DashboardSt
       .eq('user_id', userId)
       .eq('active', true);
     
-    const { data: peas } = await supabase
-      .from('peas')
-      .select('id')
-      .eq('teacher_id', userId);
-    
-    const { data: rais } = await supabase
-      .from('rais')
-      .select('id, pea:peas!inner(teacher_id)')
-      .eq('pea.teacher_id', userId);
-    
     return {
       totalPaees: 0,
       totalPeis: 0,
@@ -104,9 +94,10 @@ export const useDashboardStats = () => {
   const { data, isLoading } = useQuery({
     queryKey: ['dashboard-stats', user?.email],
     queryFn: () => fetchDashboardStats(user?.email),
-    staleTime: 5 * 60 * 1000, // 5 minutos
-    gcTime: 30 * 60 * 1000, // 30 minutos
+    staleTime: 10 * 60 * 1000, // Cache por 10 minutos (aumentado)
+    gcTime: 60 * 60 * 1000, // Manter em cache por 1 hora (aumentado)
     refetchOnWindowFocus: false,
+    retry: 1, // Reduzir tentativas de retry
   });
 
   return {

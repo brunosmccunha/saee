@@ -18,14 +18,6 @@ export interface PAEE {
 }
 
 const fetchPAEEsData = async (): Promise<PAEE[]> => {
-  // DEBUG: Verificar sessão do Supabase
-  const { data: { session } } = await supabase.auth.getSession();
-  console.log('🔐 [usePAEEs] Sessão:', {
-    email: session?.user?.email,
-    hasSession: !!session,
-    jwt: session?.access_token ? 'presente' : 'ausente'
-  });
-
   // CORREÇÃO: 2 queries simples ao invés de JOIN aninhado complexo
   // Query 1: PAEEs com student básico (SEM bonds para evitar timeout)
   const { data: paeesData, error } = await supabase
@@ -61,35 +53,16 @@ const fetchPAEEsData = async (): Promise<PAEE[]> => {
     });
   }
 
-  // DEBUG: Logar resultado
-  console.log('📊 [usePAEEs] Resultado:', {
-    paeesCount: paeesData?.length || 0,
-    bondsCount: Object.keys(bondsMap).length,
-    hasError: !!error
-  });
-
   // Enriquecer PAEEs com identifier
-  const enrichedData = (paeesData || []).map(paee => {
-    const identifier = bondsMap[paee.student_id] || '-';
-    console.log('🔍 [usePAEEs] Enriquecendo PAEE:', {
-      paeeId: paee.id,
-      studentId: paee.student_id,
-      studentName: (paee.student as any)?.name,
-      identifier: identifier,
-      hasBond: !!bondsMap[paee.student_id]
-    });
-    
-    return {
-      ...paee,
-      student: {
-        id: paee.student_id,
-        name: (paee.student as any)?.name || '-',
-        identifier: identifier
-      }
-    };
-  });
+  const enrichedData = (paeesData || []).map(paee => ({
+    ...paee,
+    student: {
+      id: paee.student_id,
+      name: (paee.student as any)?.name || '-',
+      identifier: bondsMap[paee.student_id] || '-'
+    }
+  }));
 
-  console.log('✅ [usePAEEs] Dados finais:', enrichedData);
   return enrichedData;
 };
 
@@ -100,10 +73,10 @@ export const usePAEEs = () => {
   const { data: paees = [], isLoading: loading } = useQuery({
     queryKey: ['paees'],
     queryFn: fetchPAEEsData,
-    staleTime: 0, // SEM CACHE - forçar refetch sempre
-    gcTime: 0, // SEM CACHE - limpar imediatamente
-    refetchOnWindowFocus: true, // REFETCH ao focar janela
-    refetchOnMount: true, // REFETCH ao montar componente
+    staleTime: 5 * 60 * 1000, // Cache por 5 minutos
+    gcTime: 30 * 60 * 1000, // Manter em cache por 30 minutos
+    refetchOnWindowFocus: false,
+    refetchOnMount: false,
   });
 
   const deleteMutation = useMutation({
