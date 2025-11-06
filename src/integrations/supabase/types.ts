@@ -2342,6 +2342,30 @@ export type Database = {
           turno: string
         }[]
       }
+      get_rai_for_export: {
+        Args: { p_rai_id: string }
+        Returns: {
+          discipline_id: string
+          discipline_name: string
+          pea_id: string
+          pea_status: string
+          pea_teacher_id: string
+          pei_id: string
+          pei_school_semester: string
+          pei_school_year: number
+          rai_created_at: string
+          rai_id: string
+          rai_periodicidade_avaliacao: string
+          rai_prazo_conclusao: string
+          rai_status: string
+          rai_updated_at: string
+          student_id: string
+          student_identifier: string
+          student_name: string
+          teacher_email: string
+          teacher_name: string
+        }[]
+      }
       get_rai_full_data_by_id: {
         Args: { p_rai_id: string }
         Returns: {

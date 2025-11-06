@@ -225,33 +225,12 @@ const Reports: React.FC = () => {
           break;
           
         case 'rais':
-          // OTIMIZADO: SELECT específico ao invés de *
-          const { data: raiData, error: raiError } = await supabase
-            .from('rais')
-            .select(`
-              id, pea_id, status, prazo_conclusao, created_at, updated_at,
-              pea:peas(
-                id, pei_discipline_id, teacher_id, status,
-                teacher:users!peas_teacher_id_fkey(id, name, email),
-                pei_discipline:pei_disciplines(
-                  id, needs_adaptation,
-                  discipline:disciplines(id, name),
-                  pei:peis!pei_disciplines_pei_id_fkey(
-                    id, school_year, school_semester,
-                    paee:paees(
-                      id, student_id,
-                      student:users!paees_student_id_fkey(id, name)
-                    )
-                  )
-                )
-              ),
-              modules:rai_modules(id, module_number, module_data, completed)
-            `)
-            .eq('id', selectedId)
-            .maybeSingle();
+          // Usar RPC otimizada para buscar RAI - evita timeout
+          const { data: rpcData, error: rpcError } = await supabase
+            .rpc('get_rai_for_export', { p_rai_id: selectedId });
           
-          if (raiError) throw raiError;
-          if (!raiData) {
+          if (rpcError) throw rpcError;
+          if (!rpcData || rpcData.length === 0) {
             toast({
               variant: 'destructive',
               title: 'RAI não encontrado',
@@ -261,22 +240,56 @@ const Reports: React.FC = () => {
             return;
           }
           
-          // Buscar identifier do estudante de user_bonds
-          if (raiData && raiData.pea?.pei_discipline?.pei?.paee?.student_id) {
-            const { data: bondData } = await supabase
-              .from('user_bonds')
-              .select('identifier')
-              .eq('user_id', raiData.pea.pei_discipline.pei.paee.student_id)
-              .eq('type', 'Estudante')
-              .eq('active', true)
-              .maybeSingle();
-            
-            if (bondData && raiData.pea.pei_discipline.pei.paee.student) {
-              (raiData.pea.pei_discipline.pei.paee.student as any).identifier = bondData.identifier;
-            }
-          }
+          // Buscar módulos do RAI separadamente
+          const { data: modulesData, error: modulesError } = await supabase
+            .from('rai_modules')
+            .select('id, module_number, module_data, completed')
+            .eq('rai_id', selectedId)
+            .order('module_number');
           
-          data = raiData;
+          if (modulesError) throw modulesError;
+          
+          // Mapear dados do RPC para formato esperado pelo exportRAIToPDF
+          const row = rpcData[0];
+          data = {
+            id: row.rai_id,
+            status: row.rai_status,
+            prazo_conclusao: row.rai_prazo_conclusao,
+            periodicidade_avaliacao: row.rai_periodicidade_avaliacao,
+            created_at: row.rai_created_at,
+            updated_at: row.rai_updated_at,
+            pea: {
+              id: row.pea_id,
+              status: row.pea_status,
+              teacher_id: row.pea_teacher_id,
+              teacher: {
+                id: row.pea_teacher_id,
+                name: row.teacher_name,
+                email: row.teacher_email
+              },
+              pei_discipline: {
+                id: row.discipline_id,
+                discipline: {
+                  id: row.discipline_id,
+                  name: row.discipline_name
+                },
+                pei: {
+                  id: row.pei_id,
+                  school_year: row.pei_school_year,
+                  school_semester: row.pei_school_semester,
+                  paee: {
+                    id: row.student_id,
+                    student: {
+                      id: row.student_id,
+                      name: row.student_name,
+                      identifier: row.student_identifier
+                    }
+                  }
+                }
+              }
+            },
+            modules: modulesData || []
+          };
           break;
       }
       
