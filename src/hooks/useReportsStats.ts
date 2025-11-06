@@ -54,7 +54,8 @@ const fetchReportsStats = async (): Promise<StatsData> => {
     supabase.from('paees').select('status'),
     supabase.from('peis').select('status'),
     supabase.from('peas').select('status'),
-    supabase.from('rais').select('status'),
+    // Usar RPC otimizada para RAIs - evita timeout devido a RLS complexas
+    supabase.rpc('get_rais_stats'),
     supabase.from('deadline_alerts').select('prazo_vencimento, status'),
     supabase.from('peas').select('teacher_id, status'),
     supabase

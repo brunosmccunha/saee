@@ -2411,6 +2411,12 @@ export type Database = {
           updated_at: string
         }[]
       }
+      get_rais_stats: {
+        Args: never
+        Returns: {
+          status: string
+        }[]
+      }
       get_user_active_bond: { Args: { user_email: string }; Returns: string }
       get_user_group_id: { Args: { user_email: string }; Returns: string }
       get_user_permissions: {
