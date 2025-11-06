@@ -479,8 +479,11 @@ const Reports: React.FC = () => {
                           <>
                             <p><strong>Estudante:</strong> {documentData.paee?.student?.name}</p>
                             <p><strong>Curso:</strong> {documentData.course?.name || 'N/A'}</p>
-                            <p><strong>Período:</strong> {documentData.course_period ? `${documentData.course_period.period_number}º ${documentData.course_period.period_type === 'year' ? 'Ano' : 'Período'}` : 'N/A'}</p>
+                            <p><strong>Período:</strong> {documentData.course_period 
+                              ? `${documentData.course_period.period_number}º ${documentData.course_period.period_type === 'year' ? 'Ano' : 'Período'}` 
+                              : documentData.school_semester || 'N/A'}</p>
                             <p><strong>Ano Letivo:</strong> {documentData.school_year}</p>
+                            <p><strong>Turno:</strong> {documentData.turno || 'N/A'}</p>
                             <p><strong>Status:</strong> {documentData.status}</p>
                             <p><strong>Módulos preenchidos:</strong> {documentData.modules?.length || 0}</p>
                             <p><strong>Disciplinas:</strong> {documentData.disciplines?.length || 0}</p>
