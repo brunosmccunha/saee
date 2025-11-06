@@ -130,9 +130,9 @@ const Reports: React.FC = () => {
                 id, student_id,
                 student:users!paees_student_id_fkey(id, name)
               ),
+              course:courses(id, name),
               course_period:course_periods!peis_course_period_id_fkey(
-                id, period_number, period_type,
-                course:courses(id, name)
+                id, period_number, period_type
               ),
               modules:pei_modules(id, module_number, module_data, completed),
               disciplines:pei_disciplines(
@@ -478,8 +478,8 @@ const Reports: React.FC = () => {
                         {reportType === 'peis' && (
                           <>
                             <p><strong>Estudante:</strong> {documentData.paee?.student?.name}</p>
-                            <p><strong>Curso:</strong> {documentData.course_period?.course?.name}</p>
-                            <p><strong>Período:</strong> {documentData.course_period?.period_number}º {documentData.course_period?.period_type === 'year' ? 'Ano' : 'Período'}</p>
+                            <p><strong>Curso:</strong> {documentData.course?.name || 'N/A'}</p>
+                            <p><strong>Período:</strong> {documentData.course_period ? `${documentData.course_period.period_number}º ${documentData.course_period.period_type === 'year' ? 'Ano' : 'Período'}` : 'N/A'}</p>
                             <p><strong>Ano Letivo:</strong> {documentData.school_year}</p>
                             <p><strong>Status:</strong> {documentData.status}</p>
                             <p><strong>Módulos preenchidos:</strong> {documentData.modules?.length || 0}</p>
