@@ -403,7 +403,7 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
           throw moduleError;
         }
 
-        // FASE 3: Atualizar status do PAEE
+        // FASE 3: Atualizar status do PAEE COM VERIFICAÇÃO
         console.log('[Auth] Updating PAEE status to authorized...');
         const { data: updateResult, error: statusError } = await supabase
           .from('paees')
@@ -420,11 +420,16 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
           console.error('[Auth] ERROR updating status:', statusError);
           throw statusError;
         }
-        
-        console.log('[Auth] PAEE status updated:', updateResult);
 
-        // FASE 1: Deletar notificações antigas
-        await deleteAuthorizationNotifications(paeeId);
+        // ✅ NOVO: Verificar se realmente atualizou
+        if (!updateResult || updateResult.length === 0) {
+          throw new Error('Falha ao atualizar status do PAEE');
+        }
+        
+        console.log('[Auth] ✅ PAEE status confirmed:', updateResult[0].authorization_status);
+
+        // ✅ NOVO: Delay de 800ms para garantir que trigger executou
+        await new Promise(resolve => setTimeout(resolve, 800));
 
         onSave(formValues, true);
 
@@ -493,7 +498,7 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
       });
 
       if (success) {
-        // FASE 2: Atualizar status no banco
+        // FASE 3: Atualizar status no banco COM VERIFICAÇÃO
         console.log('[Auth] Updating PAEE status to denied...');
         const { data: updateResult, error: updateError } = await supabase
           .from('paees')
@@ -508,11 +513,16 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
           console.error('[Auth] ERROR updating status:', updateError);
           throw updateError;
         }
-        
-        console.log('[Auth] PAEE status updated:', updateResult);
 
-        // FASE 1: Deletar notificações antigas ANTES de invalidar
-        await deleteAuthorizationNotifications(paeeId);
+        // ✅ NOVO: Verificar se realmente atualizou
+        if (!updateResult || updateResult.length === 0) {
+          throw new Error('Falha ao atualizar status do PAEE');
+        }
+        
+        console.log('[Auth] ✅ PAEE status confirmed:', updateResult[0].authorization_status);
+
+        // ✅ NOVO: Delay de 800ms para garantir que trigger executou
+        await new Promise(resolve => setTimeout(resolve, 800));
 
         // Resetar formulário para permitir mudar de ideia
         form.setValue('autoriza_avaliacao', '');
@@ -670,18 +680,8 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
                       
                       if (updateError) throw updateError;
                       
-                      // Criar notificação
-                      const targetUserId = isMinor ? studentData?.responsible_id : studentData?.id;
-                      if (targetUserId) {
-                        await supabase.from('notifications').insert({
-                          user_id: targetUserId,
-                          type: 'authorization_required',
-                          title: 'Solicitação de Autorização PAEE',
-                          message: `Você tem uma solicitação de autorização pendente para ${studentData?.name}`,
-                          document_type: 'paee',
-                          document_id: paeeId
-                        });
-                      }
+                      // FASE 2: O trigger notify_authorization_required cria as notificações automaticamente
+                      // Não é necessário criar manualmente
                       
                       queryClient.invalidateQueries({ queryKey: ['notifications'] });
                       queryClient.invalidateQueries({ queryKey: ['paees'] });
