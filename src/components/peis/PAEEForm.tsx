@@ -270,38 +270,27 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
         return;
       }
 
-      // Criar o PAEE
+      // FASE 4: Criar o PAEE com status 'draft' - não envia notificação automaticamente
       const { data: paeeData, error: paeeError } = await supabase
         .from('paees')
         .insert({
-          group_id: selectedGroup,
           student_id: selectedStudent,
-          created_by: userData.id,
-          status: 'Em elaboração'
+          group_id: selectedGroup,
+          status: 'Em elaboração',
+          authorization_status: 'draft', // Inicia como rascunho
+          requires_reauthorization: false,
+          created_by: userData.id
         })
         .select()
         .single();
 
       if (paeeError) throw paeeError;
 
-      // FASE 2: Criar notificação de autorização para estudante/responsável
-      const isMinor = calculateAge(student?.birth_date) < 18;
-      const targetUserId = isMinor ? student?.responsible_id : selectedStudent;
-      
-      if (targetUserId) {
-        await supabase.from('notifications').insert({
-          user_id: targetUserId,
-          type: 'authorization_required',
-          title: 'Solicitação de Autorização PAEE',
-          message: `Você tem uma solicitação de autorização pendente para ${student?.name || 'o estudante'}`,
-          document_type: 'paee',
-          document_id: paeeData.id
-        });
-      }
+      // Não criar notificação aqui - será criada manualmente no Módulo 2
 
       toast({
         title: "PAEE criado",
-        description: "PAEE criado com sucesso. Autorização solicitada ao estudante/responsável.",
+        description: "PAEE criado com sucesso. Complete o Módulo 1 e depois solicite autorização no Módulo 2.",
       });
 
       onOpenChange(false);

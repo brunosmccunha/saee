@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { InfoIcon, AlertTriangle } from 'lucide-react';
+import { InfoIcon, AlertTriangle, CheckCircle, AlertCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
@@ -20,6 +20,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { getCurrentDateBR, isValidAuthorizationDate } from '@/lib/dateUtils';
 import { useQueryClient } from '@tanstack/react-query';
+import { deleteAuthorizationNotifications } from '@/utils/notificationCleanup';
 
 interface Module2FormProps {
   data: any;
@@ -145,6 +146,7 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
     checkUserRole();
   }, [paeeId]);
 
+  // FASE 3: Função para recarregar paeeData após negar/autorizar
   const refreshPaeeData = async () => {
     try {
       const { data: updatedData } = await supabase
@@ -401,28 +403,41 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
           throw moduleError;
         }
 
-        // Atualizar status do PAEE
-        const { error: statusError } = await supabase
+        // FASE 3: Atualizar status do PAEE
+        console.log('[Auth] Updating PAEE status to authorized...');
+        const { data: updateResult, error: statusError } = await supabase
           .from('paees')
           .update({
             authorization_status: 'authorized',
+            status: 'Ativo',
             requires_reauthorization: false,
             last_authorization_change: new Date().toISOString()
           })
-          .eq('id', paeeId);
+          .eq('id', paeeId)
+          .select();
 
         if (statusError) {
-          console.error('Erro ao atualizar status do PAEE:', statusError);
+          console.error('[Auth] ERROR updating status:', statusError);
+          throw statusError;
         }
+        
+        console.log('[Auth] PAEE status updated:', updateResult);
+
+        // FASE 1: Deletar notificações antigas
+        await deleteAuthorizationNotifications(paeeId);
 
         onSave(formValues, true);
 
-        // FASE 4 & 7: Invalidar queries após autorização
+        // FASE 4: Invalidar queries após autorização
         queryClient.invalidateQueries({ queryKey: ['notifications'] });
         queryClient.invalidateQueries({ queryKey: ['paees'] });
         queryClient.invalidateQueries({ queryKey: ['pending-authorizations'] });
         queryClient.invalidateQueries({ queryKey: ['deadline-alerts'] });
         queryClient.invalidateQueries({ queryKey: ['paee-module-2-changes'] });
+
+        // FASE 3: Atualizar paeeData local
+        await new Promise(resolve => setTimeout(resolve, 300));
+        await refreshPaeeData();
 
         toast({
           title: "Autorização confirmada",
@@ -478,14 +493,26 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
       });
 
       if (success) {
-        // Atualizar status no banco
-        await supabase
+        // FASE 2: Atualizar status no banco
+        console.log('[Auth] Updating PAEE status to denied...');
+        const { data: updateResult, error: updateError } = await supabase
           .from('paees')
           .update({
             authorization_status: 'denied',
             last_authorization_change: new Date().toISOString()
           })
-          .eq('id', paeeId);
+          .eq('id', paeeId)
+          .select();
+
+        if (updateError) {
+          console.error('[Auth] ERROR updating status:', updateError);
+          throw updateError;
+        }
+        
+        console.log('[Auth] PAEE status updated:', updateResult);
+
+        // FASE 1: Deletar notificações antigas ANTES de invalidar
+        await deleteAuthorizationNotifications(paeeId);
 
         // Resetar formulário para permitir mudar de ideia
         form.setValue('autoriza_avaliacao', '');
@@ -497,13 +524,14 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
           duration: 5000
         });
 
-        // FASE 4 & 5: Invalidar queries após negar
+        // FASE 4: Invalidar queries após negar
         queryClient.invalidateQueries({ queryKey: ['notifications'] });
         queryClient.invalidateQueries({ queryKey: ['paees'] });
         queryClient.invalidateQueries({ queryKey: ['pending-authorizations'] });
         queryClient.invalidateQueries({ queryKey: ['deadline-alerts'] });
 
-        // FASE 3: Atualizar paeeData local
+        // FASE 3: Atualizar paeeData local COM DELAY
+        await new Promise(resolve => setTimeout(resolve, 300));
         await refreshPaeeData();
 
         console.log('[Auth] ================================');
@@ -618,35 +646,104 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
       {/* Interface diferente para creator vs authorizer */}
       {userRole === 'creator' && (
         <>
-          <Alert className="border-blue-200 bg-blue-50">
-            <InfoIcon className="h-4 w-4 text-blue-600" />
-            <AlertDescription>
-              <strong>Aguardando autorização:</strong> 
-              {' '}
-              {isMinor 
-                ? 'O responsável do estudante receberá uma notificação para autorizar o PAEE.'
-                : 'O estudante receberá uma notificação para autorizar o PAEE.'}
-              <br />
-              <span className="text-xs text-muted-foreground mt-2 block">
-                Você será notificado assim que a autorização for concedida ou negada.
-              </span>
-            </AlertDescription>
-          </Alert>
+          {/* FASE 5: Caso 1 - DRAFT: Precisa solicitar autorização pela primeira vez */}
+          {paeeData?.authorization_status === 'draft' && (
+            <Alert className="border-blue-200 bg-blue-50">
+              <InfoIcon className="h-4 w-4 text-blue-600" />
+              <AlertDescription>
+                <strong>Pronto para solicitar autorização?</strong>
+                <br />
+                Após clicar no botão abaixo, {isMinor ? 'o responsável' : 'o estudante'} receberá 
+                uma notificação para autorizar o PAEE.
+                <Button 
+                  className="mt-3 w-full"
+                  onClick={async () => {
+                    try {
+                      // Atualizar status para pending
+                      const { error: updateError } = await supabase
+                        .from('paees')
+                        .update({
+                          authorization_status: 'pending',
+                          last_authorization_change: new Date().toISOString()
+                        })
+                        .eq('id', paeeId);
+                      
+                      if (updateError) throw updateError;
+                      
+                      // Criar notificação
+                      const targetUserId = isMinor ? studentData?.responsible_id : studentData?.id;
+                      if (targetUserId) {
+                        await supabase.from('notifications').insert({
+                          user_id: targetUserId,
+                          type: 'authorization_required',
+                          title: 'Solicitação de Autorização PAEE',
+                          message: `Você tem uma solicitação de autorização pendente para ${studentData?.name}`,
+                          document_type: 'paee',
+                          document_id: paeeId
+                        });
+                      }
+                      
+                      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+                      queryClient.invalidateQueries({ queryKey: ['paees'] });
+                      queryClient.invalidateQueries({ queryKey: ['pending-authorizations'] });
+                      
+                      await refreshPaeeData();
+                      
+                      toast({
+                        title: 'Solicitação enviada',
+                        description: 'A autorização foi solicitada com sucesso.'
+                      });
+                    } catch (error: any) {
+                      console.error('[Auth] Erro ao solicitar:', error);
+                      toast({
+                        variant: "destructive",
+                        title: 'Erro',
+                        description: error.message
+                      });
+                    }
+                  }}
+                >
+                  Solicitar Autorização
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
 
-          {/* FASE 6: Botão de re-solicitar após negação */}
+          {/* FASE 5: Caso 2 - PENDING: Aguardando resposta */}
+          {paeeData?.authorization_status === 'pending' && (
+            <Alert className="border-amber-200 bg-amber-50">
+              <AlertCircle className="h-4 w-4 text-amber-600" />
+              <AlertDescription>
+                <strong>Aguardando autorização...</strong>
+                <br />
+                {isMinor 
+                  ? 'O responsável do estudante foi notificado e está analisando a solicitação.'
+                  : 'O estudante foi notificado e está analisando a solicitação.'}
+                <br />
+                <span className="text-xs text-muted-foreground mt-2 block">
+                  Você será notificado assim que houver uma resposta.
+                </span>
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {/* FASE 5: Caso 3 - DENIED: Pode solicitar novamente */}
           {paeeData?.authorization_status === 'denied' && (
             <Alert variant="destructive">
               <AlertTriangle className="h-4 w-4" />
               <AlertDescription>
                 <strong>Autorização Negada</strong>
                 <br />
-                A autorização foi negada. Você pode solicitar novamente clicando no botão abaixo.
+                A solicitação foi negada. Você pode tentar novamente.
                 <Button 
                   variant="outline" 
                   size="sm" 
                   className="mt-2 w-full"
                   onClick={async () => {
                     try {
+                      // Deletar notificações antigas antes de criar nova
+                      await deleteAuthorizationNotifications(paeeId);
+
                       await supabase
                         .from('paees')
                         .update({
@@ -693,6 +790,18 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
                 >
                   Solicitar Autorização Novamente
                 </Button>
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {/* FASE 5: Caso 4 - AUTHORIZED: Sucesso! */}
+          {paeeData?.authorization_status === 'authorized' && (
+            <Alert className="border-green-200 bg-green-50">
+              <CheckCircle className="h-4 w-4 text-green-600" />
+              <AlertDescription>
+                <strong>Autorização Concedida!</strong>
+                <br />
+                O PAEE foi autorizado. Você pode continuar preenchendo os outros módulos.
               </AlertDescription>
             </Alert>
           )}
