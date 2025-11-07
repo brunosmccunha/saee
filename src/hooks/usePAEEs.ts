@@ -116,65 +116,24 @@ export const usePAEEs = () => {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      console.log('[Delete PAEE] Iniciando exclusão do PAEE:', id);
+      console.log('[Delete PAEE] Chamando função RPC para exclusão:', id);
       
-      // ✅ ETAPA 1: Verificar se há PEIs vinculados (BLOQUEIO CRÍTICO)
-      console.log('[Delete PAEE] Verificando PEIs vinculados...');
-      const { data: peis, error: peisError } = await supabase
-        .from('peis')
-        .select('id')
-        .eq('paee_id', id);
+      const { data, error } = await supabase
+        .rpc('delete_paee', { paee_id_param: id });
       
-      if (peisError) throw peisError;
-      
-      if (peis && peis.length > 0) {
-        throw new Error(
-          `Não é possível excluir este PAEE pois existem ${peis.length} PEI(s) vinculado(s). ` +
-          `Exclua os PEIs primeiro ou entre em contato com o suporte.`
-        );
-      }
-      
-      // ✅ ETAPA 2: Deletar notificações
-      console.log('[Delete PAEE] Limpando notificações...');
-      await deleteAuthorizationNotifications(id);
-      
-      // ✅ ETAPA 3: Deletar módulos PAEE
-      console.log('[Delete PAEE] Deletando módulos PAEE...');
-      const { error: modulesError } = await supabase
-        .from('paee_modules')
-        .delete()
-        .eq('paee_id', id);
-      
-      if (modulesError) {
-        console.error('[Delete PAEE] Erro ao deletar módulos:', modulesError);
-        throw new Error(`Erro ao deletar módulos: ${modulesError.message}`);
-      }
-      
-      // ✅ ETAPA 4: Deletar histórico de autorização
-      console.log('[Delete PAEE] Deletando histórico de autorização...');
-      const { error: historyError } = await supabase
-        .from('paee_authorization_history')
-        .delete()
-        .eq('paee_id', id);
-      
-      if (historyError) {
-        console.error('[Delete PAEE] Erro ao deletar histórico:', historyError);
-        throw new Error(`Erro ao deletar histórico: ${historyError.message}`);
-      }
-      
-      // ✅ ETAPA 5: Deletar o PAEE
-      console.log('[Delete PAEE] Deletando PAEE do banco...');
-      const { error } = await supabase
-        .from('paees')
-        .delete()
-        .match({ id: id });
-
       if (error) {
-        console.error('[Delete PAEE] Erro ao deletar PAEE:', error);
+        console.error('[Delete PAEE] Erro ao chamar RPC:', error);
         throw error;
       }
       
-      console.log('[Delete PAEE] ✅ PAEE e todas as dependências deletados com sucesso');
+      const result = data as { success: boolean; message?: string; error?: string };
+      
+      if (!result.success) {
+        console.error('[Delete PAEE] Função retornou erro:', result.error);
+        throw new Error(result.error);
+      }
+      
+      console.log('[Delete PAEE] ✅', result.message);
     },
     onSuccess: () => {
       // FASE 3: Invalidar TODAS as queries relacionadas

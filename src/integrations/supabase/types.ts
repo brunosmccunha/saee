@@ -2228,6 +2228,7 @@ export type Database = {
         Returns: boolean
       }
       course_has_paees: { Args: { course_uuid: string }; Returns: boolean }
+      delete_paee: { Args: { paee_id_param: string }; Returns: Json }
       discipline_has_course_dependencies: {
         Args: { discipline_uuid: string }
         Returns: boolean
