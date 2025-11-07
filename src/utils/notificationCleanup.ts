@@ -1,7 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 
 /**
- * FASE 1: Função para deletar notificações de autorização antigas/obsoletas
+ * Função para deletar notificações relacionadas a um PAEE
  * Deve ser chamada quando:
  * - PAEE é autorizado
  * - PAEE é negado
@@ -17,7 +17,6 @@ export const deleteAuthorizationNotifications = async (paeeId: string) => {
       .select('id')
       .eq('document_id', paeeId)
       .eq('document_type', 'paee');
-    // ✅ FASE 1: Removido .eq('type', 'authorization_required') para deletar TODAS as notificações do PAEE
     
     if (countError) {
       console.error('[Notifications] Erro ao contar notificações:', countError);
@@ -38,7 +37,6 @@ export const deleteAuthorizationNotifications = async (paeeId: string) => {
       .delete()
       .eq('document_id', paeeId)
       .eq('document_type', 'paee');
-    // ✅ FASE 1: Removido .eq('type', 'authorization_required') para deletar TODAS as notificações do PAEE
     
     if (error) {
       console.error('[Notifications] ❌ Erro ao deletar:', error);

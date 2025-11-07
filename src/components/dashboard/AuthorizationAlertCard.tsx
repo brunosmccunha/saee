@@ -30,9 +30,8 @@ export const AuthorizationAlertCard: React.FC = () => {
     fetchCurrentStudent();
   }, []);
 
-  const { pendingAuthorizations, loading } = useStudentAuthorization(studentId || undefined);
+  const { pendingAuthorizations, loading, refresh } = useStudentAuthorization(studentId || undefined);
   
-  // NOVO: Filtrar apenas autorizações de PAEEs que ainda existem
   const [validAuthorizations, setValidAuthorizations] = React.useState<any[]>([]);
 
   React.useEffect(() => {
@@ -42,17 +41,14 @@ export const AuthorizationAlertCard: React.FC = () => {
         return;
       }
       
-      // Verificar se os PAEEs ainda existem E se estão com status correto
       const paeeIds = pendingAuthorizations.map(p => p.id);
       const { data: existingPaees } = await supabase
         .from('paees')
         .select('id, authorization_status')
         .in('id', paeeIds)
-        .in('authorization_status', ['pending', 'reauth_required']); // ✅ FASE 4: Filtrar apenas pending/reauth_required
+        .in('authorization_status', ['pending', 'reauth_required']);
       
       const existingIds = new Set(existingPaees?.map(p => p.id) || []);
-      
-      // Filtrar apenas autorizações de PAEEs existentes
       const valid = pendingAuthorizations.filter(p => existingIds.has(p.id));
       
       console.log('[AuthCard] PAEEs válidos:', valid.length, 'de', pendingAuthorizations.length);
@@ -61,6 +57,18 @@ export const AuthorizationAlertCard: React.FC = () => {
     
     validateAuthorizations();
   }, [pendingAuthorizations]);
+
+  // Revalidar automaticamente a cada 3 segundos quando há autorizações
+  React.useEffect(() => {
+    if (!validAuthorizations || validAuthorizations.length === 0) return;
+    
+    const interval = setInterval(() => {
+      console.log('[AuthCard] Revalidando autorizações...');
+      refresh();
+    }, 3000);
+    
+    return () => clearInterval(interval);
+  }, [validAuthorizations, refresh]);
 
   // Se não houver autorizações válidas ou ainda estiver carregando, não mostrar nada
   if (loading || !studentId || validAuthorizations.length === 0) {
