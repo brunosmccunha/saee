@@ -167,7 +167,7 @@ export const usePAEEs = () => {
       const { error } = await supabase
         .from('paees')
         .delete()
-        .eq('id', id);
+        .match({ id: id });
 
       if (error) {
         console.error('[Delete PAEE] Erro ao deletar PAEE:', error);
