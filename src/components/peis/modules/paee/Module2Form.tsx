@@ -29,6 +29,8 @@ interface Module2FormProps {
 export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }) => {
   const [studentData, setStudentData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  // FASE 2: Adicionar estado para tipo de usuário (creator vs authorizer)
+  const [userRole, setUserRole] = useState<'creator' | 'authorizer' | null>(null);
   const { toast } = useToast();
   const navigate = useNavigate();
   
@@ -65,6 +67,49 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
     }
     return age;
   };
+
+  // FASE 2: Verificar tipo de usuário (creator ou authorizer)
+  useEffect(() => {
+    const checkUserRole = async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+
+        const { data: userData } = await supabase
+          .from('users')
+          .select('id, type')
+          .eq('email', user.email)
+          .single();
+
+        const { data: paeeData } = await supabase
+          .from('paees')
+          .select(`
+            created_by,
+            student_id,
+            student:users!paees_student_id_fkey(id, responsible_id)
+          `)
+          .eq('id', paeeId)
+          .single();
+
+        if (!userData || !paeeData) return;
+
+        // Se criou o PAEE = creator (CLAI/Admin)
+        if (paeeData.created_by === userData.id) {
+          setUserRole('creator');
+        }
+        // Se é estudante ou responsável = authorizer
+        else if (
+          userData.id === paeeData.student_id || 
+          userData.id === (paeeData.student as any)?.responsible_id
+        ) {
+          setUserRole('authorizer');
+        }
+      } catch (error) {
+        console.error('Erro ao verificar papel do usuário:', error);
+      }
+    };
+    checkUserRole();
+  }, [paeeId]);
 
   useEffect(() => {
     const fetchStudentData = async () => {
@@ -421,8 +466,26 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
         </>
       )}
 
-      {/* Formulário de Nova Autorização */}
-      {!hasNoResponsible && (
+      {/* FASE 2: Interface diferente para creator vs authorizer */}
+      {userRole === 'creator' && (
+        <Alert className="border-blue-200 bg-blue-50">
+          <InfoIcon className="h-4 w-4 text-blue-600" />
+          <AlertDescription>
+            <strong>Aguardando autorização:</strong> 
+            {' '}
+            {isMinor 
+              ? 'O responsável do estudante receberá uma notificação para autorizar o PAEE.'
+              : 'O estudante receberá uma notificação para autorizar o PAEE.'}
+            <br />
+            <span className="text-xs text-muted-foreground mt-2 block">
+              Você será notificado assim que a autorização for concedida ou negada.
+            </span>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {/* Formulário de Nova Autorização - APENAS PARA AUTHORIZER */}
+      {userRole === 'authorizer' && !hasNoResponsible && (
         <div className="space-y-6">
           <div>
             <h3 className="text-lg font-semibold mb-2">

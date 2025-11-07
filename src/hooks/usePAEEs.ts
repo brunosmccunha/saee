@@ -53,6 +53,40 @@ const fetchPAEEsData = async (): Promise<PAEE[]> => {
     });
   }
 
+  // FASE 3: Filtrar PAEEs para responsáveis (só ver estudantes vinculados)
+  const { data: { user } } = await supabase.auth.getUser();
+  if (user) {
+    const { data: currentUser } = await supabase
+      .from('users')
+      .select('id, type, responsible_id')
+      .eq('email', user.email)
+      .single();
+
+    if (currentUser?.type === 'Responsável') {
+      // Buscar IDs dos estudantes que este responsável é responsável
+      const { data: minors } = await supabase
+        .from('users')
+        .select('id')
+        .eq('responsible_id', currentUser.id);
+      
+      const minorIds = minors?.map(m => m.id) || [];
+      
+      // Filtrar apenas PAEEs desses estudantes
+      const filteredData = (paeesData || []).filter(paee => 
+        minorIds.includes(paee.student_id)
+      );
+
+      return filteredData.map(paee => ({
+        ...paee,
+        student: {
+          id: paee.student_id,
+          name: (paee.student as any)?.name || '-',
+          identifier: bondsMap[paee.student_id] || '-'
+        }
+      }));
+    }
+  }
+
   // Enriquecer PAEEs com identifier
   const enrichedData = (paeesData || []).map(paee => ({
     ...paee,

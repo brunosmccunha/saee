@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Select,
   SelectContent,
@@ -68,11 +69,47 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
   const [searchValue, setSearchValue] = useState('');
   const { toast} = useToast();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
-  // Carregar grupos
+  // FASE 1: Carregar grupos e auto-selecionar grupo do usuário
   useEffect(() => {
     loadGroups();
+    autoSelectUserGroup();
   }, []);
+
+  const autoSelectUserGroup = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      
+      // Buscar grupo do usuário (exceto Administração Geral)
+      const { data: userProfiles } = await supabase
+        .from('user_profiles')
+        .select(`
+          profile:profiles!inner(
+            id,
+            name,
+            group_id,
+            group:groups!inner(id, name)
+          )
+        `)
+        .eq('user_id', (await supabase.from('users').select('id').eq('email', user.email).single()).data?.id);
+      
+      // Verificar se tem perfil Administradores ou CLAI (exceto Administração Geral)
+      const relevantProfile = userProfiles?.find(up => {
+        const profile = (up.profile as any);
+        return (profile.name === 'Administradores' || profile.name === 'CLAI') 
+          && profile.group?.name !== 'Administração Geral';
+      });
+      
+      if (relevantProfile) {
+        const groupId = (relevantProfile.profile as any).group_id;
+        setSelectedGroup(groupId);
+      }
+    } catch (error) {
+      console.error('Erro ao auto-selecionar grupo:', error);
+    }
+  };
 
   // Carregar estudantes quando o grupo for selecionado
   useEffect(() => {
@@ -207,19 +244,19 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
 
       if (userError) throw userError;
 
-      // Verificar se já existe PAEE ativo para este estudante
+      // FASE 4: Verificar se já existe PAEE (ampliado para múltiplos status)
       const { data: existingPaee } = await supabase
         .from('paees')
-        .select('id')
+        .select('id, status')
         .eq('student_id', selectedStudent)
-        .eq('status', 'Ativo')
+        .in('status', ['Ativo', 'Em elaboração', 'Autorizado'])
         .maybeSingle();
 
       if (existingPaee) {
         toast({
           variant: "destructive",
           title: "PAEE já existe",
-          description: "Este estudante já possui um PAEE ativo.",
+          description: `Este estudante já possui um PAEE (Status: ${existingPaee.status}).`,
         });
         setIsSubmitting(false);
         return;
@@ -239,12 +276,30 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
 
       if (paeeError) throw paeeError;
 
+      // FASE 2: Criar notificação de autorização para estudante/responsável
+      const isMinor = calculateAge(student?.birth_date) < 18;
+      const targetUserId = isMinor ? student?.responsible_id : selectedStudent;
+      
+      if (targetUserId) {
+        await supabase.from('notifications').insert({
+          user_id: targetUserId,
+          type: 'authorization_required',
+          title: 'Solicitação de Autorização PAEE',
+          message: `Você tem uma solicitação de autorização pendente para ${student?.name || 'o estudante'}`,
+          document_type: 'paee',
+          document_id: paeeData.id
+        });
+      }
+
       toast({
         title: "PAEE criado",
-        description: "PAEE criado com sucesso. Você será redirecionado para o preenchimento.",
+        description: "PAEE criado com sucesso. Autorização solicitada ao estudante/responsável.",
       });
 
       onOpenChange(false);
+      
+      // FASE 1: Invalidar cache de PAEEs
+      queryClient.invalidateQueries({ queryKey: ['paees'] });
       
       // Redirecionar para a página de módulos PAEE
       navigate(`/paees/${paeeData.id}`);

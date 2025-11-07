@@ -1,11 +1,14 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from './use-toast';
+import { useQueryClient } from '@tanstack/react-query';
 
 export const useStudentAuthorization = (studentId?: string) => {
   const [pendingAuthorizations, setPendingAuthorizations] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
+  // FASE 7: Adicionar queryClient
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     if (studentId) {
@@ -134,6 +137,10 @@ export const useStudentAuthorization = (studentId?: string) => {
         description: `Sua decisão foi registrada com sucesso.`
       });
 
+      // FASE 7: Invalidar queries para atualizar UI
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      queryClient.invalidateQueries({ queryKey: ['paees'] });
+      
       fetchPendingAuthorizations();
       return true;
     } catch (error: any) {

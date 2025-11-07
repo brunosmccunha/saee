@@ -150,6 +150,24 @@ export const useAuthorizationHistory = (paeeId: string) => {
 
       if (historyError) throw historyError;
 
+      // FASE 6: Se autorizado, marcar módulo 2 como completo
+      if (authData.authorized) {
+        const { error: moduleError } = await supabase
+          .from('paee_modules')
+          .upsert({
+            paee_id: paeeId,
+            module_number: 2,
+            module_data: authData,
+            completed: true
+          }, {
+            onConflict: 'paee_id,module_number'
+          });
+
+        if (moduleError) {
+          console.error('Erro ao marcar módulo 2 como completo:', moduleError);
+        }
+      }
+
       // Atualizar status do PAEE
       const newStatus = authData.authorized ? 'authorized' : 'denied';
       const { error: updateError } = await supabase
