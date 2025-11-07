@@ -306,7 +306,7 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
           student_id: selectedStudent,
           group_id: selectedGroup,
           status: 'Em elaboração',
-          authorization_status: 'pending',
+          authorization_status: 'draft',
           requires_reauthorization: false,
           created_by: userData.id
         })
