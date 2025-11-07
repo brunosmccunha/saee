@@ -118,6 +118,13 @@ export const usePAEEs = () => {
     mutationFn: async (id: string) => {
       console.log('[Delete PAEE] Chamando função RPC para exclusão:', id);
       
+      // Validar UUID antes de chamar RPC
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      if (!uuidRegex.test(id)) {
+        console.error('[Delete PAEE] ID inválido:', id);
+        throw new Error('ID inválido: não é um UUID válido');
+      }
+      
       const { data, error } = await supabase
         .rpc('delete_paee', { paee_id_param: id });
       
