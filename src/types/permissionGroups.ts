@@ -44,7 +44,7 @@ export interface Profile {
   id: string;
   group_id: string;
   name: string;
-  profile_type: 'student' | 'staff';
+  profile_type: 'student' | 'staff' | 'guardian';
   is_system_profile: boolean;
   created_at: string;
   updated_at: string;

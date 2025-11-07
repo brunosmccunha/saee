@@ -89,8 +89,12 @@ const BulkAddUsersDialog: React.FC<BulkAddUsersDialogProps> = ({
       }
 
       // Filtrar por tipo de perfil
+      const isGuardianProfile = profile.profile_type === 'guardian';
+      
       if (isStudentProfile) {
         query = query.eq('type', 'Estudante');
+      } else if (isGuardianProfile) {
+        query = query.eq('type', 'Responsável');
       } else {
         query = query.in('type', ['Docente', 'TAE', 'Colaborador Externo']);
       }

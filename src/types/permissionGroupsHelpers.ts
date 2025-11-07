@@ -18,8 +18,8 @@ export interface UseProfilesReturn {
   loading: boolean;
   fetchProfiles: (groupId: string) => Promise<void>;
   selectProfile: (profile: Profile) => Promise<Profile>;
-  createProfile: (name: string, groupId: string, profileType: 'student' | 'staff') => Promise<Profile | null>;
-  updateProfile: (id: string, name: string, groupId: string, profileType: 'student' | 'staff') => Promise<Profile | null>;
+  createProfile: (name: string, groupId: string, profileType: 'student' | 'staff' | 'guardian') => Promise<Profile | null>;
+  updateProfile: (id: string, name: string, groupId: string, profileType: 'student' | 'staff' | 'guardian') => Promise<Profile | null>;
   deleteProfile: (id: string) => Promise<{ success: boolean, groupId: string | null }>;
   deleteMultipleProfiles: (profileIds: string[]) => Promise<boolean>;
 }

@@ -16,7 +16,7 @@ import { Profile, Group } from '@/types/permissionGroups';
 interface ProfileFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (name: string, groupId: string, profileType: 'student' | 'staff') => Promise<boolean>;
+  onSubmit: (name: string, groupId: string, profileType: 'student' | 'staff' | 'guardian') => Promise<boolean>;
   profile?: Profile | null;
   groups: Group[];
 }
@@ -30,7 +30,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({
 }) => {
   const [name, setName] = useState('');
   const [groupId, setGroupId] = useState('');
-  const [profileType, setProfileType] = useState<'student' | 'staff'>('staff');
+  const [profileType, setProfileType] = useState<'student' | 'staff' | 'guardian'>('staff');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -94,13 +94,14 @@ const ProfileForm: React.FC<ProfileFormProps> = ({
 
           <div className="space-y-2">
             <Label htmlFor="profileType">Tipo de Perfil *</Label>
-            <Select value={profileType} onValueChange={(value: 'student' | 'staff') => setProfileType(value)}>
+            <Select value={profileType} onValueChange={(value: 'student' | 'staff' | 'guardian') => setProfileType(value)}>
               <SelectTrigger id="profileType">
                 <SelectValue placeholder="Selecione o tipo" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="staff">Servidores (Docente/TAE)</SelectItem>
                 <SelectItem value="student">Estudantes</SelectItem>
+                <SelectItem value="guardian">Responsáveis</SelectItem>
               </SelectContent>
             </Select>
           </div>

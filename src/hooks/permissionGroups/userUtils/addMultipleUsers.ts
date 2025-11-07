@@ -72,9 +72,15 @@ export const addMultipleUsersToProfile = async (
     }
 
     const isStudentProfile = profile.profile_type === 'student';
+    const isGuardianProfile = profile.profile_type === 'guardian';
+    
     const incompatibleUsers = users.filter(user => {
       const isStudent = user.type === 'Estudante';
-      return isStudentProfile ? !isStudent : isStudent;
+      const isGuardian = user.type === 'Responsável';
+      
+      if (isStudentProfile) return !isStudent;
+      if (isGuardianProfile) return !isGuardian;
+      return isStudent || isGuardian;
     });
 
     if (incompatibleUsers.length > 0) {

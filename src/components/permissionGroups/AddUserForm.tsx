@@ -81,9 +81,15 @@ const AddUserForm: React.FC<AddUserFormProps> = ({
     // Se não encontrou por identifier ou foi busca por nome, buscar vínculo compatível com o perfil
     if (!searchedBond && profile) {
       const isStudentProfile = profile.profile_type === 'student';
+      const isGuardianProfile = profile.profile_type === 'guardian';
+      
       searchedBond = allBonds?.find(bond => 
         bond.active && 
-        (isStudentProfile ? bond.type === 'Estudante' : bond.type !== 'Estudante')
+        (isStudentProfile 
+          ? bond.type === 'Estudante' 
+          : isGuardianProfile 
+            ? bond.type === 'Responsável'
+            : bond.type !== 'Estudante' && bond.type !== 'Responsável')
       );
     }
     
@@ -118,7 +124,9 @@ const AddUserForm: React.FC<AddUserFormProps> = ({
     // Validar compatibilidade de tipo
     if (profile && searchedBond) {
       const isStudentProfile = profile.profile_type === 'student';
+      const isGuardianProfile = profile.profile_type === 'guardian';
       const isStudentBond = searchedBond.type === 'Estudante';
+      const isGuardianBond = searchedBond.type === 'Responsável';
       
       if (isStudentProfile && !isStudentBond) {
         setError('Este usuário não possui vínculo de estudante. Use um usuário do tipo Estudante para este perfil.');
@@ -127,8 +135,15 @@ const AddUserForm: React.FC<AddUserFormProps> = ({
         return;
       }
       
-      if (!isStudentProfile && isStudentBond) {
-        setError('Este usuário é estudante. Use um usuário do tipo Docente ou TAE para este perfil de servidor.');
+      if (isGuardianProfile && !isGuardianBond) {
+        setError('Este usuário não possui vínculo de responsável. Cadastre um responsável vinculado a um estudante.');
+        setSelectedUser(null);
+        setFoundUsers([]);
+        return;
+      }
+      
+      if (!isStudentProfile && !isGuardianProfile && (isStudentBond || isGuardianBond)) {
+        setError('Este perfil é para servidores. Use um usuário do tipo Docente, TAE ou Colaborador Externo.');
         setSelectedUser(null);
         setFoundUsers([]);
         return;

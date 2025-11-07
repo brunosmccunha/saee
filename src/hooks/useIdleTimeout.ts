@@ -34,6 +34,7 @@ export const useIdleTimeout = ({
   }, []);
 
   const resetTimer = useCallback(() => {
+    console.log('🔄 [IdleTimeout] Resetando timer de inatividade');
     clearTimeouts();
     setIsWarning(false);
     
@@ -42,40 +43,73 @@ export const useIdleTimeout = ({
     }
 
     // Configurar aviso antes do timeout
+    const warningTime = timeoutMs - warningMs;
+    console.log(`⏰ [IdleTimeout] Configurando aviso para daqui a ${warningMs} min (${warningTime}ms)`);
+    
     warningTimeoutIdRef.current = setTimeout(() => {
+      console.log('⚠️ [IdleTimeout] AVISO: 2 minutos para logout automático');
       setIsWarning(true);
       if (onWarning) {
         onWarning();
       }
-    }, timeoutMs - warningMs);
+    }, warningTime);
 
     // Configurar logout por inatividade
+    console.log(`⏰ [IdleTimeout] Configurando logout para daqui a ${timeoutMinutes} min (${timeoutMs}ms)`);
     timeoutIdRef.current = setTimeout(() => {
+      console.log('🚪 [IdleTimeout] TIMEOUT: Executando logout por inatividade');
       onIdle();
     }, timeoutMs);
-  }, [timeoutMs, warningMs, onIdle, onWarning, onActivity, clearTimeouts]);
+  }, [timeoutMs, warningMs, onIdle, onWarning, onActivity, clearTimeouts, timeoutMinutes]);
 
   useEffect(() => {
-    const events = ['mousedown', 'keydown', 'scroll', 'touchstart', 'click', 'mousemove'];
+    console.log('🎬 [IdleTimeout] Inicializando sistema de timeout por inatividade');
+    
+    const events = [
+      'mousedown', 
+      'keydown', 
+      'scroll', 
+      'touchstart', 
+      'click', 
+      'mousemove',
+      'focus',        // Detectar quando usuário volta à janela
+      'touchmove',    // Detectar movimento em dispositivos móveis
+      'wheel'         // Detectar scroll com mouse wheel
+    ];
 
-    const handleActivity = () => {
+    const handleActivity = (event: Event) => {
+      console.log(`👆 [IdleTimeout] Atividade detectada: ${event.type}`);
       resetTimer();
+    };
+    
+    // Detectar quando usuário volta à aba
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        console.log('👁️ [IdleTimeout] Usuário voltou à aba');
+        resetTimer();
+      }
     };
 
     // Adicionar listeners para detectar atividade
     events.forEach(event => {
-      window.addEventListener(event, handleActivity);
+      window.addEventListener(event, handleActivity, { passive: true });
     });
+    
+    // Listener para mudança de visibilidade da aba
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     // Iniciar timer
+    console.log('▶️ [IdleTimeout] Iniciando timer inicial');
     resetTimer();
 
     // Cleanup
     return () => {
+      console.log('🛑 [IdleTimeout] Limpando listeners e timers');
       clearTimeouts();
       events.forEach(event => {
         window.removeEventListener(event, handleActivity);
       });
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [resetTimer, clearTimeouts]);
 

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Plus, Pencil, Trash, Power, PowerOff, Settings } from 'lucide-react';
 import {
@@ -8,6 +8,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { MoreVertical } from 'lucide-react';
+import { ConfirmDeleteDialog } from '@/components/ui/confirm-delete-dialog';
 
 interface QuickActionsProps {
   onAdd?: () => void;
@@ -18,6 +19,8 @@ interface QuickActionsProps {
   active?: boolean;
   compact?: boolean;
   addLabel?: string;
+  deleteTitle?: string;
+  deleteDescription?: string;
 }
 
 export const QuickActions: React.FC<QuickActionsProps> = ({
@@ -29,7 +32,22 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
   active = true,
   compact = false,
   addLabel,
+  deleteTitle,
+  deleteDescription,
 }) => {
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  
+  const handleDeleteClick = () => {
+    if (onDelete) {
+      setShowDeleteConfirm(true);
+    }
+  };
+  
+  const handleConfirmDelete = () => {
+    if (onDelete) {
+      onDelete();
+    }
+  };
   if (compact) {
     return (
       <DropdownMenu>
@@ -73,7 +91,7 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
             </DropdownMenuItem>
           )}
           {onDelete && (
-            <DropdownMenuItem onClick={onDelete} className="text-destructive">
+            <DropdownMenuItem onClick={handleDeleteClick} className="text-destructive">
               <Trash className="h-4 w-4 mr-2" />
               Excluir
             </DropdownMenuItem>
@@ -108,10 +126,18 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
         </Button>
       )}
       {onDelete && (
-        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onDelete}>
+        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleDeleteClick}>
           <Trash className="h-4 w-4 text-destructive" />
         </Button>
       )}
+      
+      <ConfirmDeleteDialog
+        open={showDeleteConfirm}
+        onOpenChange={setShowDeleteConfirm}
+        onConfirm={handleConfirmDelete}
+        title={deleteTitle}
+        description={deleteDescription}
+      />
     </div>
   );
 };
