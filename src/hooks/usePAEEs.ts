@@ -118,10 +118,8 @@ export const usePAEEs = () => {
     mutationFn: async (id: string) => {
       console.log('[Delete PAEE] Iniciando exclusão do PAEE:', id);
       
-      // ✅ FASE 3: Verificar dependências ANTES de deletar
-      console.log('[Delete PAEE] Verificando dependências...');
-      
-      // Verificar PEIs vinculados
+      // ✅ ETAPA 1: Verificar se há PEIs vinculados (BLOQUEIO CRÍTICO)
+      console.log('[Delete PAEE] Verificando PEIs vinculados...');
       const { data: peis, error: peisError } = await supabase
         .from('peis')
         .select('id')
@@ -136,11 +134,35 @@ export const usePAEEs = () => {
         );
       }
       
-      // FASE 1: Deletar notificações ANTES de deletar o PAEE
+      // ✅ ETAPA 2: Deletar notificações
       console.log('[Delete PAEE] Limpando notificações...');
       await deleteAuthorizationNotifications(id);
       
-      // FASE 2: Deletar o PAEE
+      // ✅ ETAPA 3: Deletar módulos PAEE
+      console.log('[Delete PAEE] Deletando módulos PAEE...');
+      const { error: modulesError } = await supabase
+        .from('paee_modules')
+        .delete()
+        .eq('paee_id', id);
+      
+      if (modulesError) {
+        console.error('[Delete PAEE] Erro ao deletar módulos:', modulesError);
+        throw new Error(`Erro ao deletar módulos: ${modulesError.message}`);
+      }
+      
+      // ✅ ETAPA 4: Deletar histórico de autorização
+      console.log('[Delete PAEE] Deletando histórico de autorização...');
+      const { error: historyError } = await supabase
+        .from('paee_authorization_history')
+        .delete()
+        .eq('paee_id', id);
+      
+      if (historyError) {
+        console.error('[Delete PAEE] Erro ao deletar histórico:', historyError);
+        throw new Error(`Erro ao deletar histórico: ${historyError.message}`);
+      }
+      
+      // ✅ ETAPA 5: Deletar o PAEE
       console.log('[Delete PAEE] Deletando PAEE do banco...');
       const { error } = await supabase
         .from('paees')
@@ -148,11 +170,11 @@ export const usePAEEs = () => {
         .eq('id', id);
 
       if (error) {
-        console.error('[Delete PAEE] Erro ao deletar:', error);
+        console.error('[Delete PAEE] Erro ao deletar PAEE:', error);
         throw error;
       }
       
-      console.log('[Delete PAEE] ✅ PAEE deletado com sucesso');
+      console.log('[Delete PAEE] ✅ PAEE e todas as dependências deletados com sucesso');
     },
     onSuccess: () => {
       // FASE 3: Invalidar TODAS as queries relacionadas
