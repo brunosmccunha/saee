@@ -26,7 +26,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { PAEEForm } from '@/components/peis/PAEEForm';
 import { PAEEDetailsDialog } from '@/components/peis/PAEEDetailsDialog';
-import { DeletePEIDialog } from '@/components/peis/DeletePEIDialog';
+import { DeletePAEEDialog } from '@/components/peis/DeletePAEEDialog';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { usePAEEs } from '@/hooks/usePAEEs';
 import { RoleBasedAccess } from '@/components/auth/RoleBasedAccess';
@@ -272,11 +272,11 @@ const PEIs: React.FC = () => {
         onPEIDeleted={() => fetchPAEEs()}
       />
 
-      <DeletePEIDialog
+      <DeletePAEEDialog
         isOpen={showDeleteDialog}
         onOpenChange={setShowDeleteDialog}
         onConfirm={handleConfirmDelete}
-        pei={selectedPEI}
+        paee={selectedPEI}
       />
     </MainLayout>
   );

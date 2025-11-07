@@ -74,7 +74,9 @@ export const AuthorizationTimeline: React.FC<AuthorizationTimelineProps> = ({
 
                     {entry.authorizer_was_minor && (
                       <Badge variant="secondary" className="text-xs">
-                        Menor de idade na época
+                        {currentAge !== null && currentAge < 18 
+                          ? 'Menor de idade' 
+                          : 'Era menor de idade'}
                       </Badge>
                     )}
                   </div>
@@ -98,7 +100,9 @@ export const AuthorizationTimeline: React.FC<AuthorizationTimelineProps> = ({
                     {' · '}
                     <span className="font-medium">
                       {entry.authorizer_was_minor 
-                        ? `Menor de idade: ${entry.authorizer_age_at_time} anos`
+                        ? currentAge !== null && currentAge < 18
+                          ? `Menor de idade: ${entry.authorizer_age_at_time} anos`
+                          : `Era menor de idade: ${entry.authorizer_age_at_time} anos`
                         : `Maior de idade: ${entry.authorizer_age_at_time} anos`}
                     </span>
                   </div>

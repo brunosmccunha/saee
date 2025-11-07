@@ -67,6 +67,8 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
   const [loadingStudents, setLoadingStudents] = useState(false);
   const [openStudentCombobox, setOpenStudentCombobox] = useState(false);
   const [searchValue, setSearchValue] = useState('');
+  const [isAdminGeral, setIsAdminGeral] = useState(false);
+  const [groupName, setGroupName] = useState('');
   const { toast} = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -95,16 +97,22 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
         `)
         .eq('user_id', (await supabase.from('users').select('id').eq('email', user.email).single()).data?.id);
       
-      // Verificar se tem perfil Administradores ou CLAI (exceto Administração Geral)
+      // Verificar se tem perfil Administradores ou CLAI
       const relevantProfile = userProfiles?.find(up => {
         const profile = (up.profile as any);
-        return (profile.name === 'Administradores' || profile.name === 'CLAI') 
-          && profile.group?.name !== 'Administração Geral';
+        // Verificar se é Administração Geral
+        if (profile.group?.name === 'Administração Geral') {
+          setIsAdminGeral(true);
+          return false; // Não auto-selecionar
+        }
+        return (profile.name === 'Administradores' || profile.name === 'CLAI');
       });
       
       if (relevantProfile) {
         const groupId = (relevantProfile.profile as any).group_id;
+        const gName = (relevantProfile.profile as any).group?.name;
         setSelectedGroup(groupId);
+        setGroupName(gName);
       }
     } catch (error) {
       console.error('Erro ao auto-selecionar grupo:', error);
@@ -334,23 +342,32 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
           <DialogTitle className={isMobile ? 'text-base' : 'text-lg'}>Criar Novo PAEE</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="group" className={isMobile ? 'text-sm' : ''}>Grupo *</Label>
-            <Select value={selectedGroup} onValueChange={setSelectedGroup}>
-              <SelectTrigger className={isMobile ? 'text-sm' : ''}>
-                <SelectValue placeholder="Selecione um grupo" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {groups.map(group => (
-                    <SelectItem key={group.id} value={group.id}>
-                      {group.name}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </div>
+          {isAdminGeral ? (
+            <div className="space-y-2">
+              <Label htmlFor="group" className={isMobile ? 'text-sm' : ''}>Grupo *</Label>
+              <Select value={selectedGroup} onValueChange={setSelectedGroup}>
+                <SelectTrigger className={isMobile ? 'text-sm' : ''}>
+                  <SelectValue placeholder="Selecione um grupo" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {groups.map(group => (
+                      <SelectItem key={group.id} value={group.id}>
+                        {group.name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <Label className={isMobile ? 'text-sm' : ''}>Grupo</Label>
+              <div className="p-2 border rounded-md bg-muted">
+                <span className="text-sm">{groupName}</span>
+              </div>
+            </div>
+          )}
 
           <div className="space-y-2">
             <Label htmlFor="student" className={isMobile ? 'text-sm' : ''}>Estudante *</Label>

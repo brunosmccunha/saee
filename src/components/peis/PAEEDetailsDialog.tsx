@@ -95,6 +95,16 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
 
 
   const handleCreatePEI = async () => {
+    // FASE 3: Validar autorização antes de criar PEI
+    if (paeeData?.authorization_status !== 'authorized') {
+      toast({
+        variant: "destructive",
+        title: "PAEE não autorizado",
+        description: "Não é possível criar PEI. O PAEE precisa ser autorizado pelo estudante/responsável primeiro."
+      });
+      return;
+    }
+
     if (!selectedBondId) {
       toast({
         title: "Erro",
