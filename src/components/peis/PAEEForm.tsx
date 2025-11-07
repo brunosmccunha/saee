@@ -243,16 +243,41 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
         throw new Error('Usuário não autenticado');
       }
 
+      console.log('[PAEE Create] 🚀 Iniciando criação de PAEE');
+      console.log('[PAEE Create] 👤 Usuário:', user.email);
+      console.log('[PAEE Create] 🏫 Grupo selecionado:', selectedGroup);
+      console.log('[PAEE Create] 🎓 Estudante selecionado:', selectedStudent);
+
       // Buscar o ID do usuário na tabela users
       const { data: userData, error: userError } = await supabase
         .from('users')
-        .select('id')
+        .select('id, email')
         .eq('email', user.email)
         .single();
 
-      if (userError) throw userError;
+      if (userError) {
+        console.error('[PAEE Create] ❌ Erro ao buscar usuário:', userError);
+        throw userError;
+      }
 
-      // FASE 4: Verificar se já existe PAEE (ampliado para múltiplos status)
+      console.log('[PAEE Create] ✅ ID do usuário:', userData.id);
+
+      // Verificar permissões do usuário
+      const { data: userProfiles } = await supabase
+        .from('user_profiles')
+        .select(`
+          profile:profiles!inner(
+            id,
+            name,
+            group_id,
+            group:groups!inner(id, name)
+          )
+        `)
+        .eq('user_id', userData.id);
+
+      console.log('[PAEE Create] 👥 Perfis do usuário:', userProfiles);
+
+      // Verificar se já existe PAEE
       const { data: existingPaee } = await supabase
         .from('paees')
         .select('id, status')
@@ -261,6 +286,7 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
         .maybeSingle();
 
       if (existingPaee) {
+        console.log('[PAEE Create] ⚠️ PAEE já existe:', existingPaee);
         toast({
           variant: "destructive",
           title: "PAEE já existe",
@@ -270,23 +296,33 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
         return;
       }
 
-      // FASE 4: Criar o PAEE com status 'draft' - não envia notificação automaticamente
+      console.log('[PAEE Create] ✅ Nenhum PAEE existente encontrado');
+      console.log('[PAEE Create] 📝 Tentando inserir PAEE...');
+
+      // Criar o PAEE
       const { data: paeeData, error: paeeError } = await supabase
         .from('paees')
         .insert({
           student_id: selectedStudent,
           group_id: selectedGroup,
           status: 'Em elaboração',
-          authorization_status: 'draft', // Inicia como rascunho
+          authorization_status: 'draft',
           requires_reauthorization: false,
           created_by: userData.id
         })
         .select()
         .single();
 
-      if (paeeError) throw paeeError;
+      if (paeeError) {
+        console.error('[PAEE Create] ❌ ERRO AO INSERIR PAEE:');
+        console.error('[PAEE Create] 📋 Mensagem:', paeeError.message);
+        console.error('[PAEE Create] 🔍 Detalhes:', paeeError.details);
+        console.error('[PAEE Create] 💡 Hint:', paeeError.hint);
+        console.error('[PAEE Create] 🔢 Code:', paeeError.code);
+        throw paeeError;
+      }
 
-      // Não criar notificação aqui - será criada manualmente no Módulo 2
+      console.log('[PAEE Create] ✅ PAEE criado com sucesso:', paeeData.id);
 
       toast({
         title: "PAEE criado",
@@ -294,18 +330,15 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
       });
 
       onOpenChange(false);
-      
-      // FASE 1: Invalidar cache de PAEEs
       queryClient.invalidateQueries({ queryKey: ['paees'] });
-      
-      // Redirecionar para a página de módulos PAEE
       navigate(`/paees/${paeeData.id}`);
+      
     } catch (error: any) {
-      console.error('Erro ao criar PAEE:', error);
+      console.error('[PAEE Create] ❌ ERRO GERAL:', error);
       toast({
         variant: "destructive",
         title: "Erro ao criar PAEE",
-        description: error.message,
+        description: error.message || 'Erro desconhecido ao criar PAEE',
       });
     } finally {
       setIsSubmitting(false);
