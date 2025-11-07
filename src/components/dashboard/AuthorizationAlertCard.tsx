@@ -31,8 +31,38 @@ export const AuthorizationAlertCard: React.FC = () => {
   }, []);
 
   const { pendingAuthorizations, loading } = useStudentAuthorization(studentId || undefined);
+  
+  // NOVO: Filtrar apenas autorizações de PAEEs que ainda existem
+  const [validAuthorizations, setValidAuthorizations] = React.useState<any[]>([]);
 
-  if (loading || !studentId || pendingAuthorizations.length === 0) {
+  React.useEffect(() => {
+    const validateAuthorizations = async () => {
+      if (!pendingAuthorizations || pendingAuthorizations.length === 0) {
+        setValidAuthorizations([]);
+        return;
+      }
+      
+      // Verificar se os PAEEs ainda existem
+      const paeeIds = pendingAuthorizations.map(p => p.id);
+      const { data: existingPaees } = await supabase
+        .from('paees')
+        .select('id')
+        .in('id', paeeIds);
+      
+      const existingIds = new Set(existingPaees?.map(p => p.id) || []);
+      
+      // Filtrar apenas autorizações de PAEEs existentes
+      const valid = pendingAuthorizations.filter(p => existingIds.has(p.id));
+      
+      console.log('[AuthCard] PAEEs válidos:', valid.length, 'de', pendingAuthorizations.length);
+      setValidAuthorizations(valid);
+    };
+    
+    validateAuthorizations();
+  }, [pendingAuthorizations]);
+
+  // Se não houver autorizações válidas ou ainda estiver carregando, não mostrar nada
+  if (loading || !studentId || validAuthorizations.length === 0) {
     return null;
   }
 
@@ -44,11 +74,11 @@ export const AuthorizationAlertCard: React.FC = () => {
           <CardTitle>Autorização Pendente</CardTitle>
         </div>
         <CardDescription>
-          Você tem {pendingAuthorizations.length} {pendingAuthorizations.length === 1 ? 'autorização pendente' : 'autorizações pendentes'} para PAEE
+          Você tem {validAuthorizations.length} {validAuthorizations.length === 1 ? 'autorização pendente' : 'autorizações pendentes'} para PAEE
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        {pendingAuthorizations.map((paee) => (
+        {validAuthorizations.map((paee) => (
           <div key={paee.id} className="flex items-center justify-between p-3 bg-background rounded-lg border">
             <div>
               <p className="font-medium">{paee.student?.name}</p>
