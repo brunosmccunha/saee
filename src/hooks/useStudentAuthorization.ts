@@ -1,44 +1,27 @@
-import { useState, useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from './use-toast';
-import { useQueryClient } from '@tanstack/react-query';
 
 export const useStudentAuthorization = (studentId?: string) => {
-  const [pendingAuthorizations, setPendingAuthorizations] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
   const { toast } = useToast();
-  // FASE 7: Adicionar queryClient
   const queryClient = useQueryClient();
 
-  useEffect(() => {
-    if (studentId) {
-      fetchPendingAuthorizations();
-    }
-  }, [studentId]);
+  // FASE 2: Usar React Query ao invés de useState
+  const { data: pendingAuthorizations = [], isLoading: loading } = useQuery({
+    queryKey: ['pending-authorizations', studentId],
+    queryFn: async () => {
+      if (!studentId) return [];
 
-  const fetchPendingAuthorizations = async () => {
-    if (!studentId) return;
-
-    setLoading(true);
-    try {
-      // Buscar informações do usuário atual
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user?.email) {
-        setLoading(false);
-        return;
-      }
+      if (!user?.email) return [];
 
-      const { data: currentUser, error: userError } = await supabase
+      const { data: currentUser } = await supabase
         .from('users')
         .select('id, type')
         .eq('email', user.email)
         .single();
 
-      if (userError || !currentUser) {
-        console.error('Erro ao buscar usuário:', userError);
-        setLoading(false);
-        return;
-      }
+      if (!currentUser) return [];
 
       let query = supabase
         .from('paees')
@@ -51,42 +34,26 @@ export const useStudentAuthorization = (studentId?: string) => {
           group:groups(name)
         `);
 
-      // Se for Responsável, buscar PAEEs de todos os menores vinculados
       if (currentUser.type === 'Responsável') {
-        const { data: minors, error: minorsError } = await supabase
+        const { data: minors } = await supabase
           .from('users')
           .select('id')
           .eq('responsible_id', currentUser.id);
 
-        if (minorsError) {
-          console.error('Erro ao buscar menores:', minorsError);
-          setLoading(false);
-          return;
-        }
-
         const minorIds = minors?.map(m => m.id) || [];
-        if (minorIds.length === 0) {
-          setPendingAuthorizations([]);
-          setLoading(false);
-          return;
-        }
-
+        if (minorIds.length === 0) return [];
         query = query.in('student_id', minorIds);
       } else {
-        // Se for Estudante, buscar apenas seus próprios PAEEs
         query = query.eq('student_id', studentId);
       }
 
-      const { data, error } = await query.in('authorization_status', ['pending', 'reauth_required']);
-
-      if (error) throw error;
-      setPendingAuthorizations(data || []);
-    } catch (error: any) {
-      console.error('Erro ao buscar autorizações pendentes:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+      const { data } = await query.in('authorization_status', ['pending', 'reauth_required']);
+      return data || [];
+    },
+    enabled: !!studentId,
+    staleTime: 30 * 1000,
+    gcTime: 2 * 60 * 1000,
+  });
 
   const authorizeAccess = async (paeeId: string, authorized: boolean, notes?: string) => {
     try {
@@ -137,11 +104,11 @@ export const useStudentAuthorization = (studentId?: string) => {
         description: `Sua decisão foi registrada com sucesso.`
       });
 
-      // FASE 7: Invalidar queries para atualizar UI
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      // FASE 4: Invalidar queries para atualizar UI
       queryClient.invalidateQueries({ queryKey: ['paees'] });
+      queryClient.invalidateQueries({ queryKey: ['pending-authorizations'] });
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
       
-      fetchPendingAuthorizations();
       return true;
     } catch (error: any) {
       toast({
@@ -157,6 +124,6 @@ export const useStudentAuthorization = (studentId?: string) => {
     pendingAuthorizations,
     loading,
     authorizeAccess,
-    refresh: fetchPendingAuthorizations
+    refresh: () => queryClient.invalidateQueries({ queryKey: ['pending-authorizations'] })
   };
 };

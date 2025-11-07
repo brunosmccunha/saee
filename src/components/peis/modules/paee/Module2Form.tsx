@@ -70,17 +70,26 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
     return age;
   };
 
-  useEffect(() => {
+  React.useEffect(() => {
     const checkUserRole = async () => {
       try {
+        console.log('[Auth] ===== CHECK USER ROLE =====');
+        console.log('[Auth] PAEE ID:', paeeId);
+        
         const { data: { user } } = await supabase.auth.getUser();
-        if (!user) return;
+        if (!user?.email) return;
+
+        console.log('[Auth] User email:', user.email);
 
         const { data: userData } = await supabase
           .from('users')
-          .select('id, type')
+          .select('id')
           .eq('email', user.email)
           .single();
+
+        if (!userData) return;
+
+        console.log('[Auth] User data:', userData);
 
         const { data: fetchedPaeeData } = await supabase
           .from('paees')
@@ -88,32 +97,76 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
             created_by,
             student_id,
             authorization_status,
-            student:users!paees_student_id_fkey(id, responsible_id)
+            requires_reauthorization,
+            student:users!paees_student_id_fkey(
+              id, 
+              responsible_id,
+              name,
+              birth_date
+            )
           `)
           .eq('id', paeeId)
           .single();
 
-        if (!userData || !fetchedPaeeData) return;
+        if (!fetchedPaeeData) return;
+
+        console.log('[Auth] PAEE Data fetched:', fetchedPaeeData);
+        console.log('[Auth] Student responsible_id:', fetchedPaeeData?.student?.responsible_id);
 
         setPaeeData(fetchedPaeeData);
 
-        // Se criou o PAEE = creator (CLAI/Admin)
-        if (fetchedPaeeData.created_by === userData.id) {
+        const studentData = fetchedPaeeData.student;
+        const responsibleId = studentData?.responsible_id;
+
+        console.log('[Auth] User ID:', userData.id);
+        console.log('[Auth] Responsible ID from student:', responsibleId);
+
+        // Determine user role
+        if (userData.id === fetchedPaeeData.student_id) {
+          console.log('[Auth] User is STUDENT');
+          setUserRole('authorizer');
+        } else if (responsibleId && userData.id === responsibleId) {
+          console.log('[Auth] User is RESPONSIBLE');
+          setUserRole('authorizer');
+        } else {
+          console.log('[Auth] User is CREATOR');
           setUserRole('creator');
         }
-        // Se é estudante ou responsável = authorizer
-        else if (
-          userData.id === fetchedPaeeData.student_id || 
-          userData.id === (fetchedPaeeData.student as any)?.responsible_id
-        ) {
-          setUserRole('authorizer');
-        }
+        
+        console.log('[Auth] User role determined:', userRole);
+        console.log('[Auth] ==============================');
       } catch (error) {
-        console.error('[Auth] Erro ao verificar papel do usuário:', error);
+        console.error('Erro ao verificar papel do usuário:', error);
+      } finally {
+        setLoading(false);
       }
     };
+
     checkUserRole();
   }, [paeeId]);
+
+  const refreshPaeeData = async () => {
+    try {
+      const { data: updatedData } = await supabase
+        .from('paees')
+        .select(`
+          created_by,
+          student_id,
+          authorization_status,
+          requires_reauthorization,
+          student:users!paees_student_id_fkey(id, responsible_id, name, birth_date)
+        `)
+        .eq('id', paeeId)
+        .single();
+      
+      if (updatedData) {
+        console.log('[Auth] PAEE data refreshed:', updatedData);
+        setPaeeData(updatedData);
+      }
+    } catch (error) {
+      console.error('[Auth] Erro ao recarregar PAEE data:', error);
+    }
+  };
 
   useEffect(() => {
     const fetchStudentData = async () => {
@@ -175,26 +228,36 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
     fetchStudentData();
   }, [paeeId]);
 
-  // FASE 4: Debounced auto-save
+  // FASE 4 & 5: Debounced auto-save com melhorias
   const debouncedSave = useCallback(
     (() => {
       let timeoutId: NodeJS.Timeout;
       return (value: any) => {
         clearTimeout(timeoutId);
         timeoutId = setTimeout(() => {
+          // Não salvar se for página de autorização standalone
+          if (window.location.pathname.includes('/paee-authorization/')) {
+            return;
+          }
           onSave(value, false);
-        }, 500);
+        }, 1000);
       };
     })(),
     [onSave]
   );
 
   useEffect(() => {
-    const subscription = form.watch((value) => {
+    const subscription = form.watch((value, { name }) => {
+      // Ignorar mudanças durante autorização
+      if (form.getValues('autoriza_avaliacao') === 'sim') {
+        return;
+      }
       debouncedSave(value);
     });
-    return () => subscription.unsubscribe();
-  }, [form.watch, debouncedSave]);
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [form, debouncedSave]);
 
   // Auto-preencher nome e data ao selecionar "Sim"
   useEffect(() => {
@@ -229,11 +292,16 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
   };
 
   const handleConfirmAuthorization = async () => {
+    console.log('[Auth] ===== AUTHORIZATION ATTEMPT =====');
     console.log('[Auth] Iniciando autorização...');
     const formValues = form.getValues();
     console.log('[Auth] Form values:', formValues);
+    const isMinor = currentAge !== null && currentAge < 18;
+    console.log('[Auth] Is Minor:', isMinor);
     console.log('[Auth] Current age:', currentAge);
     console.log('[Auth] User role:', userRole);
+    console.log('[Auth] Form valid:', form.formState.isValid);
+    console.log('[Auth] ===================================');
     
     // Validações
     if (!formValues.autoriza_avaliacao || formValues.autoriza_avaliacao !== 'sim') {
@@ -305,7 +373,6 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
       return;
     }
 
-    const isMinor = currentAge !== null && currentAge < 18;
     const authorizerType = isMinor ? 'responsible' : 'student';
 
     try {
@@ -350,16 +417,28 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
 
         onSave(formValues, true);
 
-        // FASE 7: Invalidar queries após autorização
+        // FASE 4 & 7: Invalidar queries após autorização
         queryClient.invalidateQueries({ queryKey: ['notifications'] });
         queryClient.invalidateQueries({ queryKey: ['paees'] });
+        queryClient.invalidateQueries({ queryKey: ['pending-authorizations'] });
+        queryClient.invalidateQueries({ queryKey: ['deadline-alerts'] });
         queryClient.invalidateQueries({ queryKey: ['paee-module-2-changes'] });
+
+        toast({
+          title: "Autorização confirmada",
+          description: "A autorização foi registrada com sucesso.",
+          duration: 5000
+        });
 
         // Se estiver na página standalone, redirecionar
         if (window.location.pathname.includes('/paee-authorization/')) {
           setTimeout(() => {
             navigate('/dashboard');
           }, 2000);
+        } else {
+          setTimeout(() => {
+            window.location.reload();
+          }, 1000);
         }
       }
     } catch (error: any) {
@@ -373,11 +452,25 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
   };
 
   const handleDenyAuthorization = async () => {
-    const formValues = form.getValues();
-    const isMinor = currentAge !== null && currentAge < 18;
-    const authorizerType = isMinor ? 'responsible' : 'student';
-
     try {
+      console.log('[Auth] ===== DENIAL ATTEMPT =====');
+      console.log('[Auth] User role:', userRole);
+      console.log('[Auth] PAEE status before:', paeeData?.authorization_status);
+      
+      if (userRole !== 'authorizer') {
+        toast({
+          variant: "destructive",
+          title: "Ação não permitida",
+          description: "Apenas o estudante ou responsável pode realizar esta ação."
+        });
+        console.log('[Auth] ================================');
+        return;
+      }
+
+      const formValues = form.getValues();
+      const isMinor = currentAge !== null && currentAge < 18;
+      const authorizerType = isMinor ? 'responsible' : 'student';
+
       const success = await addAuthorization({
         authorized: false,
         notes: formValues.notes || "Autorização negada pelo estudante/responsável",
@@ -404,9 +497,27 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
           duration: 5000
         });
 
-        // FASE 5: Invalidar queries após negar
+        // FASE 4 & 5: Invalidar queries após negar
         queryClient.invalidateQueries({ queryKey: ['notifications'] });
         queryClient.invalidateQueries({ queryKey: ['paees'] });
+        queryClient.invalidateQueries({ queryKey: ['pending-authorizations'] });
+        queryClient.invalidateQueries({ queryKey: ['deadline-alerts'] });
+
+        // FASE 3: Atualizar paeeData local
+        await refreshPaeeData();
+
+        console.log('[Auth] ================================');
+
+        // Redirecionar para dashboard se for página standalone
+        if (window.location.pathname.includes('/paee-authorization/')) {
+          setTimeout(() => {
+            navigate('/dashboard');
+          }, 2000);
+        } else {
+          setTimeout(() => {
+            window.location.reload();
+          }, 1000);
+        }
       }
     } catch (error: any) {
       console.error('[Auth] Erro ao negar autorização:', error);
@@ -562,22 +673,14 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
                       
                       queryClient.invalidateQueries({ queryKey: ['notifications'] });
                       queryClient.invalidateQueries({ queryKey: ['paees'] });
+                      queryClient.invalidateQueries({ queryKey: ['pending-authorizations'] });
+                      
+                      await refreshPaeeData();
                       
                       toast({
                         title: 'Solicitação reenviada',
                         description: 'A autorização foi solicitada novamente.'
                       });
-
-                      // Recarregar dados do PAEE
-                      const { data: updatedPaeeData } = await supabase
-                        .from('paees')
-                        .select('authorization_status')
-                        .eq('id', paeeId)
-                        .single();
-                      
-                      if (updatedPaeeData) {
-                        setPaeeData({ ...paeeData, authorization_status: updatedPaeeData.authorization_status });
-                      }
                     } catch (error: any) {
                       console.error('[Auth] Erro ao re-solicitar:', error);
                       toast({
