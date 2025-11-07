@@ -118,6 +118,24 @@ export const usePAEEs = () => {
     mutationFn: async (id: string) => {
       console.log('[Delete PAEE] Iniciando exclusão do PAEE:', id);
       
+      // ✅ FASE 3: Verificar dependências ANTES de deletar
+      console.log('[Delete PAEE] Verificando dependências...');
+      
+      // Verificar PEIs vinculados
+      const { data: peis, error: peisError } = await supabase
+        .from('peis')
+        .select('id')
+        .eq('paee_id', id);
+      
+      if (peisError) throw peisError;
+      
+      if (peis && peis.length > 0) {
+        throw new Error(
+          `Não é possível excluir este PAEE pois existem ${peis.length} PEI(s) vinculado(s). ` +
+          `Exclua os PEIs primeiro ou entre em contato com o suporte.`
+        );
+      }
+      
       // FASE 1: Deletar notificações ANTES de deletar o PAEE
       console.log('[Delete PAEE] Limpando notificações...');
       await deleteAuthorizationNotifications(id);
@@ -150,11 +168,11 @@ export const usePAEEs = () => {
         description: 'PAEE e notificações relacionadas excluídos com sucesso.',
       });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error('[Delete PAEE] ❌ Erro ao excluir PAEE:', error);
       toast({
-        title: 'Erro',
-        description: 'Não foi possível excluir o PAEE.',
+        title: 'Erro ao excluir PAEE',
+        description: error.message || 'Não foi possível excluir o PAEE.',
         variant: 'destructive',
       });
     }

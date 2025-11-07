@@ -42,12 +42,13 @@ export const AuthorizationAlertCard: React.FC = () => {
         return;
       }
       
-      // Verificar se os PAEEs ainda existem
+      // Verificar se os PAEEs ainda existem E se estão com status correto
       const paeeIds = pendingAuthorizations.map(p => p.id);
       const { data: existingPaees } = await supabase
         .from('paees')
-        .select('id')
-        .in('id', paeeIds);
+        .select('id, authorization_status')
+        .in('id', paeeIds)
+        .in('authorization_status', ['pending', 'reauth_required']); // ✅ FASE 4: Filtrar apenas pending/reauth_required
       
       const existingIds = new Set(existingPaees?.map(p => p.id) || []);
       

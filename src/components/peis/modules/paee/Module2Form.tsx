@@ -723,6 +723,53 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
                 <span className="text-xs text-muted-foreground mt-2 block">
                   Você será notificado assim que houver uma resposta.
                 </span>
+                
+                {/* ✅ FASE 2: Botão de cancelar solicitação */}
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="mt-3 w-full"
+                  onClick={async () => {
+                    try {
+                      console.log('[Auth] Cancelando solicitação...');
+                      
+                      // Deletar notificações antigas
+                      await deleteAuthorizationNotifications(paeeId);
+                      
+                      // Voltar para draft
+                      const { error } = await supabase
+                        .from('paees')
+                        .update({
+                          authorization_status: 'draft',
+                          last_authorization_change: new Date().toISOString()
+                        })
+                        .eq('id', paeeId);
+                      
+                      if (error) throw error;
+                      
+                      // Invalidar queries
+                      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+                      queryClient.invalidateQueries({ queryKey: ['paees'] });
+                      queryClient.invalidateQueries({ queryKey: ['pending-authorizations'] });
+                      
+                      await refreshPaeeData();
+                      
+                      toast({
+                        title: 'Solicitação cancelada',
+                        description: 'Você pode solicitar novamente quando quiser.'
+                      });
+                    } catch (error: any) {
+                      console.error('[Auth] Erro ao cancelar:', error);
+                      toast({
+                        variant: "destructive",
+                        title: 'Erro',
+                        description: error.message
+                      });
+                    }
+                  }}
+                >
+                  Cancelar Solicitação
+                </Button>
               </AlertDescription>
             </Alert>
           )}

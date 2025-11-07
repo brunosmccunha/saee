@@ -16,8 +16,8 @@ export const deleteAuthorizationNotifications = async (paeeId: string) => {
       .from('notifications')
       .select('id')
       .eq('document_id', paeeId)
-      .eq('document_type', 'paee')
-      .eq('type', 'authorization_required');
+      .eq('document_type', 'paee');
+    // ✅ FASE 1: Removido .eq('type', 'authorization_required') para deletar TODAS as notificações do PAEE
     
     if (countError) {
       console.error('[Notifications] Erro ao contar notificações:', countError);
@@ -37,8 +37,8 @@ export const deleteAuthorizationNotifications = async (paeeId: string) => {
       .from('notifications')
       .delete()
       .eq('document_id', paeeId)
-      .eq('document_type', 'paee')
-      .eq('type', 'authorization_required');
+      .eq('document_type', 'paee');
+    // ✅ FASE 1: Removido .eq('type', 'authorization_required') para deletar TODAS as notificações do PAEE
     
     if (error) {
       console.error('[Notifications] ❌ Erro ao deletar:', error);
