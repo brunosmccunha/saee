@@ -2555,7 +2555,7 @@ export type Database = {
         | "menu_reports"
         | "menu_demands"
         | "menu_settings"
-      profile_type: "student" | "staff"
+      profile_type: "student" | "staff" | "guardian"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -2718,7 +2718,7 @@ export const Constants = {
         "menu_demands",
         "menu_settings",
       ],
-      profile_type: ["student", "staff"],
+      profile_type: ["student", "staff", "guardian"],
     },
   },
 } as const
