@@ -403,44 +403,21 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
           throw moduleError;
         }
 
-        // FASE 3: Atualizar status do PAEE COM VERIFICAÇÃO
-        console.log('[Auth] Updating PAEE status to authorized...');
-        const { data: updateResult, error: statusError } = await supabase
-          .from('paees')
-          .update({
-            authorization_status: 'authorized',
-            status: 'Ativo',
-            requires_reauthorization: false,
-            last_authorization_change: new Date().toISOString()
-          })
-          .eq('id', paeeId)
-          .select();
+        console.log('[Auth] ✅ Authorization added successfully');
 
-        if (statusError) {
-          console.error('[Auth] ERROR updating status:', statusError);
-          throw statusError;
-        }
-
-        // ✅ NOVO: Verificar se realmente atualizou
-        if (!updateResult || updateResult.length === 0) {
-          throw new Error('Falha ao atualizar status do PAEE');
-        }
-        
-        console.log('[Auth] ✅ PAEE status confirmed:', updateResult[0].authorization_status);
-
-        // ✅ NOVO: Delay de 800ms para garantir que trigger executou
+        // ✅ Delay de 800ms para garantir que trigger executou
         await new Promise(resolve => setTimeout(resolve, 800));
 
         onSave(formValues, true);
 
-        // FASE 4: Invalidar queries após autorização
+        // Invalidar queries após autorização
         queryClient.invalidateQueries({ queryKey: ['notifications'] });
         queryClient.invalidateQueries({ queryKey: ['paees'] });
         queryClient.invalidateQueries({ queryKey: ['pending-authorizations'] });
         queryClient.invalidateQueries({ queryKey: ['deadline-alerts'] });
         queryClient.invalidateQueries({ queryKey: ['paee-module-2-changes'] });
 
-        // FASE 3: Atualizar paeeData local
+        // Atualizar paeeData local
         await new Promise(resolve => setTimeout(resolve, 300));
         await refreshPaeeData();
 
@@ -491,6 +468,10 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
       const isMinor = currentAge !== null && currentAge < 18;
       const authorizerType = isMinor ? 'responsible' : 'student';
 
+      // addAuthorization JÁ faz:
+      // 1. Insere no paee_authorization_history
+      // 2. Atualiza paees.authorization_status = 'denied'
+      // 3. Trigger limpa notificações
       const success = await addAuthorization({
         authorized: false,
         notes: formValues.notes || "Autorização negada pelo estudante/responsável",
@@ -498,30 +479,9 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
       });
 
       if (success) {
-        // FASE 3: Atualizar status no banco COM VERIFICAÇÃO
-        console.log('[Auth] Updating PAEE status to denied...');
-        const { data: updateResult, error: updateError } = await supabase
-          .from('paees')
-          .update({
-            authorization_status: 'denied',
-            last_authorization_change: new Date().toISOString()
-          })
-          .eq('id', paeeId)
-          .select();
-
-        if (updateError) {
-          console.error('[Auth] ERROR updating status:', updateError);
-          throw updateError;
-        }
-
-        // ✅ NOVO: Verificar se realmente atualizou
-        if (!updateResult || updateResult.length === 0) {
-          throw new Error('Falha ao atualizar status do PAEE');
-        }
+        console.log('[Auth] ✅ Authorization denied successfully');
         
-        console.log('[Auth] ✅ PAEE status confirmed:', updateResult[0].authorization_status);
-
-        // ✅ NOVO: Delay de 800ms para garantir que trigger executou
+        // ✅ Delay de 800ms para garantir que trigger executou
         await new Promise(resolve => setTimeout(resolve, 800));
 
         // Resetar formulário para permitir mudar de ideia
@@ -534,13 +494,13 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
           duration: 5000
         });
 
-        // FASE 4: Invalidar queries após negar
+        // Invalidar queries
         queryClient.invalidateQueries({ queryKey: ['notifications'] });
         queryClient.invalidateQueries({ queryKey: ['paees'] });
         queryClient.invalidateQueries({ queryKey: ['pending-authorizations'] });
         queryClient.invalidateQueries({ queryKey: ['deadline-alerts'] });
 
-        // FASE 3: Atualizar paeeData local COM DELAY
+        // Atualizar paeeData local COM DELAY
         await new Promise(resolve => setTimeout(resolve, 300));
         await refreshPaeeData();
 

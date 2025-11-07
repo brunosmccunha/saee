@@ -30,11 +30,30 @@ const Reports: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [raisData, setRaisData] = useState<any[]>([]);
   const [loadingRais, setLoadingRais] = useState(false);
+  const [userType, setUserType] = useState<string | null>(null);
   const { toast } = useToast();
   
   const { paees } = usePAEEs();
   const { peis } = usePEIs();
   const { peas } = usePEAs();
+
+  // Buscar tipo do usuário
+  useEffect(() => {
+    const fetchUserType = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user?.email) return;
+      
+      const { data } = await supabase
+        .from('users')
+        .select('type')
+        .eq('email', user.email)
+        .single();
+      
+      setUserType(data?.type || null);
+    };
+    
+    fetchUserType();
+  }, []);
 
   useEffect(() => {
     setSelectedId('');
@@ -380,6 +399,9 @@ const Reports: React.FC = () => {
     }
   };
 
+  // Verificar se pode ver estatísticas
+  const canViewStats = userType && !['Estudante', 'Responsável'].includes(userType);
+
   return (
     <MainLayout>
       <div className="space-y-6 py-6">
@@ -391,15 +413,19 @@ const Reports: React.FC = () => {
         </div>
 
         <Tabs defaultValue="export" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className={`grid w-full ${canViewStats ? 'grid-cols-3' : 'grid-cols-2'}`}>
             <TabsTrigger value="export">
               <FileDown className="h-4 w-4 mr-2" />
               Exportar Documentos
             </TabsTrigger>
-            <TabsTrigger value="stats">
-              <BarChart3 className="h-4 w-4 mr-2" />
-              Relatórios Estatísticos
-            </TabsTrigger>
+            
+            {canViewStats && (
+              <TabsTrigger value="stats">
+                <BarChart3 className="h-4 w-4 mr-2" />
+                Relatórios Estatísticos
+              </TabsTrigger>
+            )}
+            
             <TabsTrigger value="audit">
               <History className="h-4 w-4 mr-2" />
               Auditoria
@@ -523,21 +549,23 @@ const Reports: React.FC = () => {
                     </div>
                   </div>
                 </CardContent>
-              </Card>
-            )}
-          </TabsContent>
+            </Card>
+          )}
+        </TabsContent>
 
+        {canViewStats && (
           <TabsContent value="stats" className="space-y-6">
             <StatisticsOverview />
           </TabsContent>
+        )}
 
-          <TabsContent value="audit">
-            <AuditLogViewer />
-          </TabsContent>
-        </Tabs>
-      </div>
-    </MainLayout>
-  );
+        <TabsContent value="audit">
+          <AuditLogViewer />
+        </TabsContent>
+      </Tabs>
+    </div>
+  </MainLayout>
+);
 };
 
 export default Reports;

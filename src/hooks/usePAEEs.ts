@@ -19,9 +19,36 @@ export interface PAEE {
 }
 
 const fetchPAEEsData = async (): Promise<PAEE[]> => {
-  // CORREÇÃO: 2 queries simples ao invés de JOIN aninhado complexo
-  // Query 1: PAEEs com student básico (SEM bonds para evitar timeout)
-  const { data: paeesData, error } = await supabase
+  // FASE 1: Identificar tipo de usuário e filtro necessário
+  const { data: { user } } = await supabase.auth.getUser();
+  
+  let studentFilter: string[] | null = null;
+  
+  if (user) {
+    const { data: currentUser } = await supabase
+      .from('users')
+      .select('id, type')
+      .eq('email', user.email)
+      .single();
+
+    if (currentUser?.type === 'Responsável') {
+      // Buscar IDs dos estudantes vinculados
+      const { data: minors } = await supabase
+        .from('users')
+        .select('id')
+        .eq('responsible_id', currentUser.id);
+      
+      studentFilter = minors?.map(m => m.id) || [];
+      
+      // Se não tem dependentes, retornar vazio
+      if (studentFilter.length === 0) {
+        return [];
+      }
+    }
+  }
+
+  // FASE 2: Query principal COM FILTRO aplicado no banco
+  let query = supabase
     .from('paees')
     .select(`
       id,
@@ -34,10 +61,17 @@ const fetchPAEEsData = async (): Promise<PAEE[]> => {
       student:users!paees_student_id_fkey(id, name)
     `)
     .order('created_at', { ascending: false });
+  
+  // ✅ Aplicar filtro de responsible NA QUERY (server-side)
+  if (studentFilter) {
+    query = query.in('student_id', studentFilter);
+  }
+
+  const { data: paeesData, error } = await query;
 
   if (error) throw error;
 
-  // Query 2: Bonds dos estudantes (separado e rápido)
+  // FASE 3: Buscar bonds dos estudantes
   const studentIds = paeesData?.map(p => p.student_id).filter(Boolean) || [];
   let bondsMap: Record<string, string> = {};
 
@@ -54,41 +88,7 @@ const fetchPAEEsData = async (): Promise<PAEE[]> => {
     });
   }
 
-  // FASE 3: Filtrar PAEEs para responsáveis (só ver estudantes vinculados)
-  const { data: { user } } = await supabase.auth.getUser();
-  if (user) {
-    const { data: currentUser } = await supabase
-      .from('users')
-      .select('id, type, responsible_id')
-      .eq('email', user.email)
-      .single();
-
-    if (currentUser?.type === 'Responsável') {
-      // Buscar IDs dos estudantes que este responsável é responsável
-      const { data: minors } = await supabase
-        .from('users')
-        .select('id')
-        .eq('responsible_id', currentUser.id);
-      
-      const minorIds = minors?.map(m => m.id) || [];
-      
-      // Filtrar apenas PAEEs desses estudantes
-      const filteredData = (paeesData || []).filter(paee => 
-        minorIds.includes(paee.student_id)
-      );
-
-      return filteredData.map(paee => ({
-        ...paee,
-        student: {
-          id: paee.student_id,
-          name: (paee.student as any)?.name || '-',
-          identifier: bondsMap[paee.student_id] || '-'
-        }
-      }));
-    }
-  }
-
-  // Enriquecer PAEEs com identifier
+  // FASE 4: Enriquecer dados
   const enrichedData = (paeesData || []).map(paee => ({
     ...paee,
     student: {

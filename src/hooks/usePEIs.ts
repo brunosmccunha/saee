@@ -4,14 +4,46 @@ import { useToast } from '@/hooks/use-toast';
 import { PEI } from '@/types/peiTypes';
 
 const fetchPEIsData = async (paeeId?: string): Promise<PEI[]> => {
+  // Buscar tipo de usuário
+  const { data: { user } } = await supabase.auth.getUser();
+  let studentFilter: string[] | null = null;
+  
+  if (user) {
+    const { data: currentUser } = await supabase
+      .from('users')
+      .select('id, type')
+      .eq('email', user.email)
+      .single();
+
+    // Se for responsável, buscar apenas PEIs de seus dependentes
+    if (currentUser?.type === 'Responsável') {
+      const { data: minors } = await supabase
+        .from('users')
+        .select('id')
+        .eq('responsible_id', currentUser.id);
+      
+      studentFilter = minors?.map(m => m.id) || [];
+      
+      if (studentFilter.length === 0) {
+        return [];
+      }
+    }
+  }
+
   const { data, error } = await supabase
     .rpc('get_peis_with_relations', { p_paee_id: paeeId || null });
   
   if (error) throw error;
   if (!data) return [];
 
+  // Filtrar por responsável se necessário
+  let filteredData = data;
+  if (studentFilter) {
+    filteredData = data.filter(row => studentFilter!.includes(row.student_id));
+  }
+
   // Mapear resultado da função para estrutura PEI
-  return data.map(row => ({
+  return filteredData.map(row => ({
     id: row.pei_id,
     paee_id: row.paee_id,
     course_id: row.course_id,

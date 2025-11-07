@@ -12,6 +12,33 @@ export const useRAIs = () => {
     try {
       setLoading(true);
 
+      // 0. Buscar tipo de usuário e filtro necessário
+      const { data: { user } } = await supabase.auth.getUser();
+      let studentFilter: string[] | null = null;
+      
+      if (user) {
+        const { data: currentUser } = await supabase
+          .from('users')
+          .select('id, type')
+          .eq('email', user.email)
+          .single();
+
+        if (currentUser?.type === 'Responsável') {
+          const { data: minors } = await supabase
+            .from('users')
+            .select('id')
+            .eq('responsible_id', currentUser.id);
+          
+          studentFilter = minors?.map(m => m.id) || [];
+          
+          if (studentFilter.length === 0) {
+            setRais([]);
+            setLoading(false);
+            return;
+          }
+        }
+      }
+
       // 1. Buscar RAIs base
       const { data: raisData, error: raisError } = await supabase
         .from('rais')
@@ -94,7 +121,7 @@ export const useRAIs = () => {
       const usersMap = new Map(usersData?.map(u => [u.id, u]) || []);
 
       // Montar dados enriquecidos
-      const enrichedRais = raisData.map(rai => {
+      let enrichedRais = raisData.map(rai => {
         const pea = peasMap.get(rai.pea_id);
         if (!pea) return rai;
 
@@ -139,6 +166,14 @@ export const useRAIs = () => {
           }
         };
       });
+
+      // Filtrar por responsável se necessário
+      if (studentFilter) {
+        enrichedRais = enrichedRais.filter(rai => {
+          const studentId = (rai as any).pea?.pei_discipline?.pei?.paee?.student_id;
+          return studentId && studentFilter!.includes(studentId);
+        });
+      }
 
       setRais(enrichedRais as any);
     } catch (error: any) {

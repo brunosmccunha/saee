@@ -4,6 +4,31 @@ import { useToast } from '@/hooks/use-toast';
 import { PEA } from '@/types/peaTypes';
 
 const fetchPEAsData = async (): Promise<PEA[]> => {
+  // Buscar tipo de usuário e filtrar
+  const { data: { user } } = await supabase.auth.getUser();
+  let studentFilter: string[] | null = null;
+  
+  if (user) {
+    const { data: currentUser } = await supabase
+      .from('users')
+      .select('id, type')
+      .eq('email', user.email)
+      .single();
+
+    if (currentUser?.type === 'Responsável') {
+      const { data: minors } = await supabase
+        .from('users')
+        .select('id')
+        .eq('responsible_id', currentUser.id);
+      
+      studentFilter = minors?.map(m => m.id) || [];
+      
+      if (studentFilter.length === 0) {
+        return [];
+      }
+    }
+  }
+
   const { data, error } = await supabase
     .from('peas')
     .select(`
@@ -38,7 +63,7 @@ const fetchPEAsData = async (): Promise<PEA[]> => {
 
       const studentsMap = new Map(students?.map(s => [s.id, s]) || []);
       
-      const enrichedData = data.map(pea => {
+      let enrichedData = data.map(pea => {
         if (pea.pei_discipline?.pei?.paee?.student_id) {
           const student = studentsMap.get(pea.pei_discipline.pei.paee.student_id);
           return {
@@ -57,6 +82,13 @@ const fetchPEAsData = async (): Promise<PEA[]> => {
         }
         return pea;
       });
+
+      // Filtrar por responsável se necessário
+      if (studentFilter) {
+        enrichedData = enrichedData.filter(pea => 
+          studentFilter!.includes(pea.pei_discipline?.pei?.paee?.student_id)
+        );
+      }
 
       return enrichedData as any;
     }
