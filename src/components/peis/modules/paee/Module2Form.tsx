@@ -405,37 +405,39 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
 
         console.log('[Auth] ✅ Authorization added successfully');
 
-        // ✅ Delay de 800ms para garantir que trigger executou
-        await new Promise(resolve => setTimeout(resolve, 800));
-
         onSave(formValues, true);
 
-        // Invalidar queries após autorização
-        queryClient.invalidateQueries({ queryKey: ['notifications'] });
-        queryClient.invalidateQueries({ queryKey: ['paees'] });
-        queryClient.invalidateQueries({ queryKey: ['pending-authorizations'] });
-        queryClient.invalidateQueries({ queryKey: ['deadline-alerts'] });
-        queryClient.invalidateQueries({ queryKey: ['paee-module-2-changes'] });
+        // Invalidar queries IMEDIATAMENTE e aguardar
+        await queryClient.invalidateQueries({ queryKey: ['notifications'] });
+        await queryClient.invalidateQueries({ queryKey: ['paees'] });
+        await queryClient.invalidateQueries({ queryKey: ['pending-authorizations'] });
+        await queryClient.invalidateQueries({ queryKey: ['deadline-alerts'] });
+        await queryClient.invalidateQueries({ queryKey: ['paee-module-2-changes'] });
+        
+        console.log('[Auth] ✅ Queries invalidated');
+        
+        // Delay maior para garantir refetch
+        await new Promise(resolve => setTimeout(resolve, 1500));
 
         // Atualizar paeeData local
-        await new Promise(resolve => setTimeout(resolve, 300));
         await refreshPaeeData();
+        
+        console.log('[Auth] ✅ Local data refreshed');
 
         toast({
           title: "Autorização confirmada",
-          description: "A autorização foi registrada com sucesso.",
-          duration: 5000
+          description: "Redirecionando para o dashboard...",
+          duration: 3000
         });
 
+        // Delay antes de redirecionar
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
         // Se estiver na página standalone, redirecionar
         if (window.location.pathname.includes('/paee-authorization/')) {
-          setTimeout(() => {
-            navigate('/dashboard');
-          }, 2000);
+          navigate('/dashboard');
         } else {
-          setTimeout(() => {
-            window.location.reload();
-          }, 1000);
+          window.location.reload();
         }
       }
     } catch (error: any) {
@@ -450,7 +452,8 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
 
   const handleDenyAuthorization = async () => {
     try {
-      console.log('[Auth] ===== DENIAL ATTEMPT =====');
+      console.log('[Auth] ================================');
+      console.log('[Auth] Denying authorization...');
       console.log('[Auth] User role:', userRole);
       console.log('[Auth] PAEE status before:', paeeData?.authorization_status);
       
@@ -468,10 +471,6 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
       const isMinor = currentAge !== null && currentAge < 18;
       const authorizerType = isMinor ? 'responsible' : 'student';
 
-      // addAuthorization JÁ faz:
-      // 1. Insere no paee_authorization_history
-      // 2. Atualiza paees.authorization_status = 'denied'
-      // 3. Trigger limpa notificações
       const success = await addAuthorization({
         authorized: false,
         notes: formValues.notes || "Autorização negada pelo estudante/responsável",
@@ -481,40 +480,42 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
       if (success) {
         console.log('[Auth] ✅ Authorization denied successfully');
         
-        // ✅ Delay de 800ms para garantir que trigger executou
-        await new Promise(resolve => setTimeout(resolve, 800));
+        // Invalidar queries IMEDIATAMENTE e aguardar
+        await queryClient.invalidateQueries({ queryKey: ['notifications'] });
+        await queryClient.invalidateQueries({ queryKey: ['paees'] });
+        await queryClient.invalidateQueries({ queryKey: ['pending-authorizations'] });
+        await queryClient.invalidateQueries({ queryKey: ['deadline-alerts'] });
+        
+        console.log('[Auth] ✅ Queries invalidated');
+        
+        // Delay maior para garantir refetch
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        
+        // Atualizar paeeData local
+        await refreshPaeeData();
+        
+        console.log('[Auth] ✅ Local data refreshed');
 
-        // Resetar formulário para permitir mudar de ideia
+        // Resetar formulário
         form.setValue('autoriza_avaliacao', '');
         form.setValue('notes', '');
 
         toast({
           title: "Negação registrada",
-          description: "Se mudar de ideia, você pode autorizar selecionando 'Sim' novamente.",
-          duration: 5000
+          description: "Redirecionando para o dashboard...",
+          duration: 3000
         });
-
-        // Invalidar queries
-        queryClient.invalidateQueries({ queryKey: ['notifications'] });
-        queryClient.invalidateQueries({ queryKey: ['paees'] });
-        queryClient.invalidateQueries({ queryKey: ['pending-authorizations'] });
-        queryClient.invalidateQueries({ queryKey: ['deadline-alerts'] });
-
-        // Atualizar paeeData local COM DELAY
-        await new Promise(resolve => setTimeout(resolve, 300));
-        await refreshPaeeData();
 
         console.log('[Auth] ================================');
 
-        // Redirecionar para dashboard se for página standalone
+        // Delay antes de redirecionar
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
+        // Redirecionar para dashboard
         if (window.location.pathname.includes('/paee-authorization/')) {
-          setTimeout(() => {
-            navigate('/dashboard');
-          }, 2000);
+          navigate('/dashboard');
         } else {
-          setTimeout(() => {
-            window.location.reload();
-          }, 1000);
+          window.location.reload();
         }
       }
     } catch (error: any) {
