@@ -5,6 +5,7 @@ import { useToast } from '@/hooks/use-toast';
 import { UserBond } from '@/types/userBonds';
 import { useUserBonds } from '@/hooks/useUserBonds';
 import { useIdleTimeout } from '@/hooks/useIdleTimeout';
+import { cleanupOrphanNotifications } from '@/utils/cleanupOrphanNotifications';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -144,6 +145,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(session?.user ?? null);
       
       if (session?.user) {
+        // Limpar notificações órfãs ao fazer login
+        cleanupOrphanNotifications();
+        
         supabase
           .from('users')
           .select('id')

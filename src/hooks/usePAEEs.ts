@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { deleteAuthorizationNotifications } from '@/utils/notificationCleanup';
 
 export interface PAEE {
   id: string;
@@ -115,22 +116,42 @@ export const usePAEEs = () => {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
+      console.log('[Delete PAEE] Iniciando exclusão do PAEE:', id);
+      
+      // FASE 1: Deletar notificações ANTES de deletar o PAEE
+      console.log('[Delete PAEE] Limpando notificações...');
+      await deleteAuthorizationNotifications(id);
+      
+      // FASE 2: Deletar o PAEE
+      console.log('[Delete PAEE] Deletando PAEE do banco...');
       const { error } = await supabase
         .from('paees')
         .delete()
         .eq('id', id);
 
-      if (error) throw error;
+      if (error) {
+        console.error('[Delete PAEE] Erro ao deletar:', error);
+        throw error;
+      }
+      
+      console.log('[Delete PAEE] ✅ PAEE deletado com sucesso');
     },
     onSuccess: () => {
+      // FASE 3: Invalidar TODAS as queries relacionadas
       queryClient.invalidateQueries({ queryKey: ['paees'] });
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      queryClient.invalidateQueries({ queryKey: ['pending-authorizations'] });
+      queryClient.invalidateQueries({ queryKey: ['deadline-alerts'] });
+      
+      console.log('[Delete PAEE] ✅ Queries invalidadas');
+      
       toast({
         title: 'Sucesso',
-        description: 'PAEE excluído com sucesso.',
+        description: 'PAEE e notificações relacionadas excluídos com sucesso.',
       });
     },
     onError: (error) => {
-      console.error('Erro ao excluir PAEE:', error);
+      console.error('[Delete PAEE] ❌ Erro ao excluir PAEE:', error);
       toast({
         title: 'Erro',
         description: 'Não foi possível excluir o PAEE.',
