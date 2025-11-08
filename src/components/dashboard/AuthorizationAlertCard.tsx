@@ -46,7 +46,7 @@ export const AuthorizationAlertCard: React.FC = () => {
         .from('paees')
         .select('id, authorization_status')
         .in('id', paeeIds)
-        .in('authorization_status', ['pending', 'reauth_required']);
+        .in('authorization_status', ['pending', 'reauth_required', 'pending_authorization']);
       
       const existingIds = new Set(existingPaees?.map(p => p.id) || []);
       const valid = pendingAuthorizations.filter(p => existingIds.has(p.id));
