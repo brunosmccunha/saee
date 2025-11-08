@@ -62,27 +62,11 @@ export const roundRect = (
   radius: number,
   style: 'S' | 'F' | 'DF' = 'S'
 ) => {
-  // Limitar o raio ao menor valor entre o raio solicitado e metade da menor dimensão
+  // Limitar o raio para não exceder as dimensões do retângulo
   const r = Math.min(radius, width / 2, height / 2);
   
-  // Desenhar o caminho do retângulo arredondado
-  doc.lines(
-    [
-      [width - 2 * r, 0],
-      [r, r, width - r, r],
-      [0, height - 2 * r],
-      [r, r, r, height - r],
-      [-(width - 2 * r), 0],
-      [r, r, r, height - r],
-      [0, -(height - 2 * r)],
-      [r, r, r, r]
-    ],
-    x + r,
-    y,
-    [1, 1],
-    style,
-    true
-  );
+  // Usar o método nativo do jsPDF para retângulos arredondados
+  doc.roundedRect(x, y, width, height, r, r, style);
 };
 
 /**
