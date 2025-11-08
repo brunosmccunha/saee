@@ -38,7 +38,7 @@ export function NotificationBell() {
       ];
       
       if (authorizationTypes.includes(notification.type)) {
-        navigate(`/paee-modules/${notification.document_id}`);
+        navigate(`/paees/${notification.document_id}`);
         return;
       }
       
