@@ -35,7 +35,7 @@ serve(async (req) => {
     // Buscar solicitação
     const { data: request } = await supabaseClient
       .from('paee_authorization_requests')
-      .select('*, paee_id, response')
+      .select('*, paee_id, response, response_data, responded_by')
       .eq('id', requestId)
       .eq('status', 'authorization_draft')
       .single();
@@ -46,6 +46,15 @@ serve(async (req) => {
     const newRequestStatus = isAuthorized ? 'confirmed_authorized' : 'confirmed_denied';
     const newPaeeStatus = isAuthorized ? 'authorized' : 'denied';
     const paeeStatusText = isAuthorized ? 'Autorizado' : 'Não autorizado';
+
+    // Buscar dados do autorizador para o histórico
+    const { data: authorizerData } = await supabaseClient
+      .from('users')
+      .select('id, birth_date')
+      .eq('id', request.responded_by)
+      .single();
+
+    const authorizerAge = calculateAge(authorizerData?.birth_date || '2000-01-01');
 
     // Atualizar solicitação
     await supabaseClient
@@ -67,6 +76,20 @@ serve(async (req) => {
         requires_reauthorization: false,
       })
       .eq('id', request.paee_id);
+
+    // CRÍTICO: Atualizar o registro de histórico com a confirmação final
+    await supabaseClient
+      .from('paee_authorization_history')
+      .update({
+        confirmed: true,
+        confirmed_by: userData.id,
+        confirmed_at: new Date().toISOString(),
+      })
+      .eq('paee_id', request.paee_id)
+      .eq('authorized_by', request.responded_by)
+      .is('confirmed', null)
+      .order('created_at', { ascending: false })
+      .limit(1);
 
     // Marcar módulo 2 como completo
     await supabaseClient
@@ -99,3 +122,14 @@ serve(async (req) => {
     );
   }
 });
+
+function calculateAge(birthDate: string): number {
+  const today = new Date();
+  const birth = new Date(birthDate);
+  let age = today.getFullYear() - birth.getFullYear();
+  const monthDiff = today.getMonth() - birth.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+    age--;
+  }
+  return age;
+}

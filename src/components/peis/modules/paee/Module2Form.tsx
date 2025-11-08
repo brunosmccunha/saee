@@ -178,6 +178,20 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
           console.log('[Realtime] Authorization request changed:', payload);
           refreshRequest();
           refreshPaeeData();
+          fetchHistory(); // Atualizar histórico também
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'paee_authorization_history',
+          filter: `paee_id=eq.${paeeId}`
+        },
+        (payload) => {
+          console.log('[Realtime] Authorization history changed:', payload);
+          fetchHistory(); // Atualizar histórico quando houver mudanças
         }
       )
       .subscribe();
@@ -185,7 +199,7 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [paeeId]);
+  }, [paeeId, fetchHistory]);
 
   // FASE 3: Função para recarregar paeeData após negar/autorizar
   const refreshPaeeData = async () => {
