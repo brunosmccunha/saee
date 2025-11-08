@@ -41,7 +41,7 @@ serve(async (req) => {
 
     if (!request) throw new Error('Request not found');
 
-    // Atualizar status da solicitação
+    // Atualizar status da solicitação para 'cancelled' (NÃO deletar)
     const newStatus = cancelledBy === 'admin' ? 'cancelled_by_admin' : 'cancelled_by_authorizer';
     await supabaseClient
       .from('paee_authorization_requests')

@@ -604,14 +604,35 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
       {/* Interface para authorizer (Responsável/Estudante) */}
       {userRole === 'authorizer' && !hasNoResponsible && (
         <div className="space-y-6">
-          {/* CASO A: Sem solicitação ativa - Aguardando */}
-          {!activeRequest && paeeData?.authorization_status !== 'authorized' && (
-            <Alert>
-              <InfoIcon className="h-4 w-4" />
+          {/* CASO A: Sem solicitação ativa OU solicitação cancelada */}
+          {(!activeRequest || activeRequest?.status === 'cancelled_by_admin' || activeRequest?.status === 'cancelled_by_authorizer') && paeeData?.authorization_status !== 'authorized' && (
+            <Alert className="border-amber-200 bg-amber-50">
+              <AlertCircle className="h-4 w-4 text-amber-600" />
               <AlertDescription>
-                <strong>Aguardando Solicitação</strong>
+                <strong>Solicitação Cancelada</strong>
                 <br />
-                Você será notificado quando houver uma solicitação de autorização.
+                {activeRequest?.status?.includes('cancelled') 
+                  ? 'A solicitação anterior foi cancelada. Clique abaixo para criar uma nova solicitação e habilitar o formulário de autorização.'
+                  : 'Você será notificado quando houver uma solicitação de autorização.'
+                }
+                {activeRequest?.status?.includes('cancelled') && (
+                  <Button 
+                    className="mt-3 w-full"
+                    onClick={async () => {
+                      const success = await sendRequest();
+                      if (success) {
+                        await refreshPaeeData();
+                        await refreshRequest();
+                        toast({
+                          title: "Nova Solicitação Criada",
+                          description: "Agora você pode preencher o formulário de autorização"
+                        });
+                      }
+                    }}
+                  >
+                    Criar Nova Solicitação
+                  </Button>
+                )}
               </AlertDescription>
             </Alert>
           )}
