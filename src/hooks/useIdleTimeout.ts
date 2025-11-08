@@ -44,7 +44,8 @@ export const useIdleTimeout = ({
 
     // Configurar aviso antes do timeout
     const warningTime = timeoutMs - warningMs;
-    console.log(`⏰ [IdleTimeout] Configurando aviso para daqui a ${warningMs} min (${warningTime}ms)`);
+    const warningInMinutes = (warningTime / 1000 / 60).toFixed(1);
+    console.log(`⏰ [IdleTimeout] Configurando aviso para ${warningMinutes} min antes do timeout (em ${warningInMinutes} min)`);
     
     warningTimeoutIdRef.current = setTimeout(() => {
       console.log('⚠️ [IdleTimeout] AVISO: 2 minutos para logout automático');
@@ -66,28 +67,44 @@ export const useIdleTimeout = ({
     console.log('🎬 [IdleTimeout] Inicializando sistema de timeout por inatividade');
     
     const events = [
-      'mousedown', 
-      'keydown', 
-      'scroll', 
-      'touchstart', 
-      'click', 
-      'mousemove',
+      'mousedown',    // Clique/toque do mouse
+      'keydown',      // Tecla pressionada (digitação)
+      'scroll',       // Scroll na página
+      'touchstart',   // Toque inicial em dispositivos móveis
+      'click',        // Clique completo (mousedown + mouseup)
+      // 'mousemove', // ❌ REMOVIDO - não considerar movimento do mouse como atividade
       'focus',        // Detectar quando usuário volta à janela
-      'touchmove',    // Detectar movimento em dispositivos móveis
-      'wheel'         // Detectar scroll com mouse wheel
+      'touchmove',    // Movimento em dispositivos móveis (arrastar)
+      'wheel'         // Scroll com mouse wheel
     ];
 
     const handleActivity = (event: Event) => {
-      console.log(`👆 [IdleTimeout] Atividade detectada: ${event.type}`);
+      const timestamp = new Date().toLocaleTimeString('pt-BR');
+      console.log(`👆 [IdleTimeout] Atividade detectada: ${event.type} às ${timestamp}`);
       resetTimer();
     };
     
     // Detectar quando usuário volta à aba
     const handleVisibilityChange = () => {
       if (!document.hidden) {
-        console.log('👁️ [IdleTimeout] Usuário voltou à aba');
+        const timestamp = new Date().toLocaleTimeString('pt-BR');
+        console.log(`👁️ [IdleTimeout] Usuário voltou à aba às ${timestamp}`);
         resetTimer();
       }
+    };
+
+    // Detectar navegação entre páginas (evento customizado)
+    const handleNavigation = () => {
+      const timestamp = new Date().toLocaleTimeString('pt-BR');
+      console.log(`🧭 [IdleTimeout] Navegação detectada às ${timestamp}`);
+      resetTimer();
+    };
+
+    // Detectar abertura de diálogos (evento customizado)
+    const handleDialogOpened = () => {
+      const timestamp = new Date().toLocaleTimeString('pt-BR');
+      console.log(`📋 [IdleTimeout] Diálogo aberto às ${timestamp}`);
+      resetTimer();
     };
 
     // Adicionar listeners para detectar atividade
@@ -97,6 +114,36 @@ export const useIdleTimeout = ({
     
     // Listener para mudança de visibilidade da aba
     document.addEventListener('visibilitychange', handleVisibilityChange);
+    
+    // Listeners para eventos customizados
+    window.addEventListener('app-navigation', handleNavigation);
+    window.addEventListener('app-dialog-opened', handleDialogOpened);
+
+    // Observer para detectar abertura de diálogos do Radix UI
+    const dialogObserver = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        mutation.addedNodes.forEach((node) => {
+          if (node instanceof HTMLElement) {
+            // Detectar elementos de diálogo do Radix UI
+            if (
+              node.hasAttribute('data-state') || 
+              node.getAttribute('role') === 'dialog' ||
+              node.getAttribute('role') === 'alertdialog'
+            ) {
+              const timestamp = new Date().toLocaleTimeString('pt-BR');
+              console.log(`📋 [IdleTimeout] Diálogo aberto (via MutationObserver) às ${timestamp}`);
+              resetTimer();
+            }
+          }
+        });
+      });
+    });
+    
+    // Observar mudanças no body para detectar diálogos
+    dialogObserver.observe(document.body, {
+      childList: true,
+      subtree: true
+    });
 
     // Iniciar timer
     console.log('▶️ [IdleTimeout] Iniciando timer inicial');
@@ -110,6 +157,9 @@ export const useIdleTimeout = ({
         window.removeEventListener(event, handleActivity);
       });
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('app-navigation', handleNavigation);
+      window.removeEventListener('app-dialog-opened', handleDialogOpened);
+      dialogObserver.disconnect();
     };
   }, [resetTimer, clearTimeouts]);
 
