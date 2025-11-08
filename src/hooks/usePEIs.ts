@@ -124,10 +124,14 @@ export const usePEIs = (paeeId?: string) => {
       });
     },
     onError: (error: any) => {
+      const message = error.message?.includes('policy') || error.message?.includes('row-level security')
+        ? 'Você não tem permissão para criar PEI neste curso. Apenas coordenadores, membros da CLAI ou administradores do grupo podem criar PEIs.'
+        : error.message || 'Erro desconhecido ao criar PEI';
+      
       toast({
         variant: "destructive",
         title: "Erro ao criar PEI",
-        description: error.message
+        description: message
       });
     }
   });
