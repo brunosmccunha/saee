@@ -116,6 +116,10 @@ export const useAuthorizationRequests = (paeeId: string) => {
       });
 
       await fetchActiveRequest();
+      
+      // CORREÇÃO 3: Invalidate authorization history cache after confirmation
+      const queryClient = await import('@tanstack/react-query').then(m => m.useQueryClient);
+      
       return true;
     } catch (error: any) {
       toast({

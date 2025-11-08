@@ -46,6 +46,7 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
     currentAge,
     studentBirthDate,
     loading: historyLoading,
+    fetchHistory,
     checkMajorityTransition,
     addAuthorization,
   } = useAuthorizationHistory(paeeId);
@@ -300,10 +301,10 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
     };
   }, [form, debouncedSave]);
 
-  // Auto-preencher nome e data ao selecionar "Sim"
+  // CORREÇÃO 2: Auto-preencher nome e data ao fazer qualquer escolha (Autorizo ou Não autorizo)
   useEffect(() => {
     const subscription = form.watch((value, { name }) => {
-      if (name === 'autoriza_avaliacao' && value.autoriza_avaliacao === 'sim') {
+      if (name === 'autoriza_avaliacao' && value.autoriza_avaliacao) {
         const isMinor = currentAge !== null && currentAge < 18;
         const autoFillName = isMinor 
           ? (studentData?.responsible?.name || '')
@@ -314,10 +315,8 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
           form.setValue('nome_autorizador', autoFillName);
         }
         
-        // Auto-preencher data com a data atual no timezone brasileiro
-        if (!form.getValues('data_autorizacao')) {
-          form.setValue('data_autorizacao', getCurrentDateBR());
-        }
+        // CORREÇÃO 2: Auto-preencher data com a data atual no timezone brasileiro (sempre)
+        form.setValue('data_autorizacao', getCurrentDateBR());
       }
     });
     return () => subscription.unsubscribe();
@@ -479,6 +478,7 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
                         const success = await confirmResponse(activeRequest.id, 'follow');
                         if (success) {
                           await refreshPaeeData();
+                          await fetchHistory(); // CORREÇÃO 3: Force history refresh
                           toast({
                             title: "PAEE Autorizado",
                             description: "Módulos 3-6 liberados!"
@@ -498,6 +498,7 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
                         const success = await confirmResponse(activeRequest.id, 'conclude');
                         if (success) {
                           await refreshPaeeData();
+                          await fetchHistory(); // CORREÇÃO 3: Force history refresh
                           toast({
                             title: "PAEE Não Autorizado",
                             description: "Você pode reencaminhar a solicitação quando necessário."
@@ -680,15 +681,15 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
                     )}
                   />
 
-                  {/* Campos condicionais ao autorizar */}
-                  {form.watch('autoriza_avaliacao') === 'Autorizo' && (
+                  {/* CORREÇÃO 1: Campos obrigatórios para ambas as opções */}
+                  {form.watch('autoriza_avaliacao') && (
                     <>
                       <FormField
                         control={form.control}
                         name="nome_autorizador"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Nome Completo do Autorizador</FormLabel>
+                            <FormLabel>Nome Completo do Autorizador *</FormLabel>
                             <FormControl>
                               <Input {...field} placeholder={isMinor ? "Nome do responsável" : "Seu nome completo"} />
                             </FormControl>
@@ -701,7 +702,7 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
                         name="cpf_autorizador"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>CPF do Autorizador</FormLabel>
+                            <FormLabel>CPF do Autorizador *</FormLabel>
                             <FormControl>
                               <Input 
                                 {...field} 
@@ -722,7 +723,7 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
                           name="grau_parentesco"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Grau de Parentesco</FormLabel>
+                              <FormLabel>Grau de Parentesco *</FormLabel>
                               <Select value={field.value} onValueChange={field.onChange}>
                                 <FormControl>
                                   <SelectTrigger>
@@ -748,9 +749,15 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
                         name="data_autorizacao"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Data da Autorização</FormLabel>
+                            <FormLabel>Data da Autorização *</FormLabel>
                             <FormControl>
-                              <Input type="date" {...field} max={getCurrentDateBR()} />
+                              <Input 
+                                type="date" 
+                                {...field} 
+                                max={getCurrentDateBR()} 
+                                readOnly 
+                                className="bg-muted"
+                              />
                             </FormControl>
                           </FormItem>
                         )}
@@ -761,7 +768,7 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
                         name="assinatura"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Assinatura Digital</FormLabel>
+                            <FormLabel>Assinatura Digital *</FormLabel>
                             <FormControl>
                               <Input {...field} placeholder="Digite seu nome completo como assinatura" />
                             </FormControl>
@@ -802,24 +809,22 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
                           return;
                         }
 
-                        if (formValues.autoriza_avaliacao === 'Autorizo') {
-                          // Validar campos obrigatórios
-                          if (!formValues.nome_autorizador?.trim()) {
-                            toast({ variant: "destructive", title: "Nome obrigatório" });
-                            return;
-                          }
-                          if (!validateCPF(formValues.cpf_autorizador)) {
-                            toast({ variant: "destructive", title: "CPF inválido" });
-                            return;
-                          }
-                          if (!formValues.assinatura?.trim()) {
-                            toast({ variant: "destructive", title: "Assinatura obrigatória" });
-                            return;
-                          }
-                          if (!isValidAuthorizationDate(formValues.data_autorizacao)) {
-                            toast({ variant: "destructive", title: "Data inválida" });
-                            return;
-                          }
+                        // CORREÇÃO 1: Validar campos obrigatórios para AMBAS as opções (Autorizo e Não autorizo)
+                        if (!formValues.nome_autorizador?.trim()) {
+                          toast({ variant: "destructive", title: "Nome obrigatório", description: "Por favor, preencha o nome do autorizador" });
+                          return;
+                        }
+                        if (!validateCPF(formValues.cpf_autorizador)) {
+                          toast({ variant: "destructive", title: "CPF inválido", description: "Por favor, insira um CPF válido" });
+                          return;
+                        }
+                        if (!formValues.assinatura?.trim()) {
+                          toast({ variant: "destructive", title: "Assinatura obrigatória", description: "Por favor, assine digitalmente" });
+                          return;
+                        }
+                        if (!isValidAuthorizationDate(formValues.data_autorizacao)) {
+                          toast({ variant: "destructive", title: "Data inválida", description: "Por favor, selecione uma data válida" });
+                          return;
                         }
 
                         const success = await respondRequest(
