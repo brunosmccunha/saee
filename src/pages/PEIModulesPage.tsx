@@ -375,6 +375,13 @@ const PEIModulesPage: React.FC = () => {
   };
 
   const handleModuleChange = async (newModule: number) => {
+    // 1. Salvar módulo atual antes de trocar
+    const currentModuleData = modules?.modules[currentModule]?.data;
+    if (currentModuleData && Object.keys(currentModuleData).length > 0) {
+      await saveModule(currentModule, currentModuleData, false);
+    }
+    
+    // 2. Trocar de módulo
     setCurrentModule(newModule);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -488,7 +495,7 @@ const PEIModulesPage: React.FC = () => {
           <div className="flex justify-between">
             <Button
               variant="outline"
-              onClick={() => setCurrentModule(Math.max(7, currentModule - 1))}
+              onClick={() => handleModuleChange(Math.max(7, currentModule - 1))}
               disabled={currentModule === 7}
             >
               <ArrowLeft className="mr-2 h-4 w-4" />

@@ -29,7 +29,7 @@ export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave, peiId })
     }
   });
 
-  // Auto-save ao trocar de módulo (controlado pelo PEIModulesPage)
+  // Remover auto-save - salva apenas ao navegar entre módulos
 
   const estrategiasOptions = [
     'Ensino colaborativo – Coensino/Professor de apoio/Bidocência',
@@ -69,7 +69,7 @@ export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave, peiId })
         <Alert>
           <InfoIcon className="h-4 w-4" />
           <AlertDescription>
-            Defina as etapas para elaboração do PEI. Os dados são salvos automaticamente.
+            Defina as etapas para elaboração do PEI. Os dados são salvos ao trocar de módulo.
           </AlertDescription>
         </Alert>
 

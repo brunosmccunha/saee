@@ -28,7 +28,7 @@ export const Module9Form: React.FC<Module9FormProps> = ({ data, onSave }) => {
     }
   });
 
-  // Auto-save ao trocar de módulo (controlado pelo PEIModulesPage)
+  // Remover auto-save - salva apenas ao navegar entre módulos
 
   const equipesDocente = [
     'Professor(a) do ensino médio ou médio integrado',
@@ -80,7 +80,7 @@ export const Module9Form: React.FC<Module9FormProps> = ({ data, onSave }) => {
         <Alert>
           <InfoIcon className="h-4 w-4" />
           <AlertDescription>
-            Identifique a equipe responsável pela elaboração e acompanhamento do PEI.
+            Identifique a equipe responsável pela elaboração e acompanhamento do PEI. Os dados são salvos ao trocar de módulo.
           </AlertDescription>
         </Alert>
 

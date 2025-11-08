@@ -137,17 +137,13 @@ const PAEEModules: React.FC = () => {
 
   // Handler para mudança de módulo (sidebar ou botão)
   const handleModuleChange = async (newModule: number) => {
-    // Verificar se o módulo atual tem dados preenchidos
+    // 1. Salvar dados do módulo atual antes de sair
     const currentModuleData = modules?.modules[currentModule]?.data;
-    const currentModuleCompleted = modules?.modules[currentModule]?.completed;
-    
-    // Se tem dados e não está marcado como completo, marcar agora
-    if (currentModuleData && Object.keys(currentModuleData).length > 0 && !currentModuleCompleted) {
-      await markAsCompleted(currentModule);
-      setHasChanges(true);
+    if (currentModuleData && Object.keys(currentModuleData).length > 0) {
+      await saveModule(currentModule, currentModuleData, false);
     }
     
-    // Navegar para o novo módulo
+    // 2. Navegar para o novo módulo
     setCurrentModule(newModule);
   };
 
@@ -367,7 +363,7 @@ const PAEEModules: React.FC = () => {
           <div className="flex justify-between">
             <Button
               variant="outline"
-              onClick={() => setCurrentModule(Math.max(1, currentModule - 1))}
+              onClick={() => handleModuleChange(Math.max(1, currentModule - 1))}
               disabled={currentModule === 1}
             >
               <ArrowLeft className="mr-2 h-4 w-4" />

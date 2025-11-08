@@ -117,21 +117,14 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave }) => {
     fetchCurrentUser();
   }, []);
 
+  // Remover auto-save - salva apenas ao navegar entre módulos
   useEffect(() => {
-    let timeoutId: NodeJS.Timeout;
-    
     const subscription = form.watch((value) => {
-      clearTimeout(timeoutId);
-      timeoutId = setTimeout(() => {
-        onSave(value);
-      }, 1000);
+      // Apenas atualizar estado local, sem chamar onSave
+      // O PAEEModules.tsx vai salvar ao trocar de módulo
     });
-    
-    return () => {
-      clearTimeout(timeoutId);
-      subscription.unsubscribe();
-    };
-  }, [form.watch, onSave]);
+    return () => subscription.unsubscribe();
+  }, [form.watch]);
 
   const recursosNecessarios = form.watch('recursos_acessibilidade') || [];
   const mesmasAtividades = form.watch('mesmas_atividades');

@@ -156,21 +156,14 @@ export const Module3Form: React.FC<Module3FormProps> = ({ data, onSave, paeeId }
     }
   }, [paeeId]);
 
+  // Remover auto-save - salva apenas ao navegar entre módulos
   useEffect(() => {
-    let timeoutId: NodeJS.Timeout;
-    
     const subscription = form.watch((value) => {
-      clearTimeout(timeoutId);
-      timeoutId = setTimeout(() => {
-        onSave(value);
-      }, 1000);
+      // Apenas atualizar estado local, sem chamar onSave
+      // O PAEEModules.tsx vai salvar ao trocar de módulo
     });
-    
-    return () => {
-      clearTimeout(timeoutId);
-      subscription.unsubscribe();
-    };
-  }, [form.watch, onSave]);
+    return () => subscription.unsubscribe();
+  }, [form.watch]);
 
   const comportamentoOpcoes = [
     'Tranquilo(a)', 'Agitado(a)', 'Concentrado(a)', 'Impaciente', 

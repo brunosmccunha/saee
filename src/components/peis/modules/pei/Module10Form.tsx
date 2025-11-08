@@ -27,7 +27,7 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
     }
   });
 
-  // Auto-save ao trocar de módulo (controlado pelo PEIModulesPage)
+  // Remover auto-save - salva apenas ao navegar entre módulos
 
   const participacaoOpcoes = [
     'Não participa das atividades da sala',
@@ -108,7 +108,7 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
         <Alert>
           <InfoIcon className="h-4 w-4" />
           <AlertDescription>
-            Caracterização do estudante com deficiência na sala de aula comum.
+            Caracterização do estudante com deficiência na sala de aula comum. Os dados são salvos ao trocar de módulo.
           </AlertDescription>
         </Alert>
 
