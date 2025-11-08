@@ -20,22 +20,41 @@ export function NotificationBell() {
   const handleNotificationClick = (notification: any) => {
     markAsRead(notification.id);
 
-    // Se for notificação de autorização pendente, redirecionar para página de autorização
-    if (notification.type === 'authorization_required' && notification.document_type === 'paee') {
-      navigate(`/paee-authorization/${notification.document_id}`);
+    // Notificações relacionadas a autorizações de PAEE
+    if (notification.document_type === 'paee') {
+      // Para responsáveis: ir para página de autorização
+      if (notification.type === 'authorization_required') {
+        navigate(`/paee-authorization/${notification.document_id}`);
+        return;
+      }
+      
+      // Para administradores: ir para módulo 2 (continuar preenchimento)
+      const authorizationTypes = [
+        'authorization_response_received',
+        'authorization_confirmed',
+        'authorization_cancelled',
+        'reauthorization_required'
+      ];
+      
+      if (authorizationTypes.includes(notification.type)) {
+        navigate(`/paee-modules/${notification.document_id}`);
+        return;
+      }
+      
+      // Outros tipos de notificação de PAEE: ir para visualização
+      navigate(`/paee-view/${notification.document_id}`);
       return;
     }
 
-    // Rotas normais para visualização de documentos já autorizados
+    // Rotas normais para outros tipos de documentos
     const routes: Record<string, string> = {
-      'paee': `/paee-view/${notification.document_id}`,
       'pei': `/pei-view/${notification.document_id}`,
       'pea': `/pea-view/${notification.document_id}`,
       'rai': `/rai-view/${notification.document_id}`
     };
 
     if (notification.document_type && notification.document_id) {
-      navigate(routes[notification.document_type]);
+      navigate(routes[notification.document_type] || '/');
     }
   };
 
