@@ -75,6 +75,8 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
 
   const fetchStudentBonds = async (studentId: string) => {
     try {
+      console.log('🔗 [DEBUG] fetchStudentBonds - Student ID:', studentId);
+      
       const { data, error } = await supabase
         .from('user_bonds')
         .select(`
@@ -84,6 +86,9 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
         .eq('user_id', studentId)
         .eq('type', 'Estudante')
         .eq('active', true);
+      
+      console.log('🔗 [DEBUG] Bonds retornados do banco:', data);
+      console.log('🔗 [DEBUG] Quantidade de bonds:', data?.length);
       
       if (!error && data) {
         setStudentBonds(data);
@@ -95,6 +100,14 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
 
 
   const handleCreatePEI = async () => {
+    console.log('🔍 [DEBUG] ========== INICIANDO CRIAÇÃO DE PEI ==========');
+    console.log('📋 [DEBUG] PAEE ID recebido:', paeeId);
+    console.log('📋 [DEBUG] PAEE Data completo:', paeeData);
+    console.log('📋 [DEBUG] Student ID do PAEE:', paeeData?.student_id);
+    console.log('📋 [DEBUG] Selected Bond ID:', selectedBondId);
+    console.log('📋 [DEBUG] School Semester:', schoolSemester);
+    console.log('📋 [DEBUG] Todos os bonds disponíveis:', studentBonds);
+    
     // FASE 3: Validar autorização antes de criar PEI
     if (paeeData?.authorization_status !== 'authorized') {
       toast({
@@ -127,11 +140,16 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
       setCreatingPEI(true);
       
       // 1. Buscar dados do vínculo selecionado
+      console.log('🎓 [DEBUG] Buscando dados do bond ID:', selectedBondId);
       const { data: bondData, error: bondError } = await supabase
         .from('user_bonds')
         .select('id, course_id, turno')
         .eq('id', selectedBondId)
         .single();
+      
+      console.log('🎓 [DEBUG] Bond Data retornado do banco:', bondData);
+      console.log('🎓 [DEBUG] Course ID do bond:', bondData?.course_id);
+      console.log('🎓 [DEBUG] Turno do bond:', bondData?.turno);
 
       if (bondError || !bondData) {
         throw new Error('Vínculo não encontrado');
@@ -146,6 +164,9 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
 
       // 3. Buscar dados do usuário logado
       const { data: { user } } = await supabase.auth.getUser();
+      console.log('👤 [DEBUG] User autenticado (auth.users):', user?.email);
+      console.log('👤 [DEBUG] auth.uid():', user?.id);
+      
       if (!user?.email) throw new Error('Usuário não autenticado');
 
       const { data: currentUserData, error: userError } = await supabase
@@ -154,6 +175,8 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
         .eq('email', user.email)
         .single();
 
+      console.log('👤 [DEBUG] User ID (public.users):', currentUserData?.id);
+      
       if (userError || !currentUserData) {
         throw new Error('Dados do usuário não encontrados');
       }
@@ -163,19 +186,29 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
       // Não precisamos validar isso no frontend
 
       // 5. Criar PEI com course_id do vínculo
+      const insertObject = {
+        paee_id: paeeId,
+        bond_id: selectedBondId,
+        course_id: bondData.course_id, // ← Vem do vínculo
+        turno: bondData.turno,          // ← Vem do vínculo
+        school_semester: schoolSemester,
+        school_year: parseInt(schoolSemester.split('.')[0]),
+        coordinator_id: currentUserData.id,
+        created_by: currentUserData.id,
+        status: 'Em elaboração'
+      };
+      
+      console.log('💾 [DEBUG] ========== OBJETO A SER INSERIDO ==========');
+      console.log('💾 [DEBUG] Objeto completo:', insertObject);
+      console.log('💾 [DEBUG] paee_id:', insertObject.paee_id);
+      console.log('💾 [DEBUG] course_id:', insertObject.course_id);
+      console.log('💾 [DEBUG] bond_id:', insertObject.bond_id);
+      console.log('💾 [DEBUG] coordinator_id:', insertObject.coordinator_id);
+      console.log('💾 [DEBUG] created_by:', insertObject.created_by);
+      
       const { data, error } = await supabase
         .from('peis')
-        .insert({
-          paee_id: paeeId,
-          bond_id: selectedBondId,
-          course_id: bondData.course_id, // ← Vem do vínculo
-          turno: bondData.turno,          // ← Vem do vínculo
-          school_semester: schoolSemester,
-          school_year: parseInt(schoolSemester.split('.')[0]),
-          coordinator_id: currentUserData.id,
-          created_by: currentUserData.id,
-          status: 'Em elaboração'
-        })
+        .insert(insertObject)
         .select()
         .single();
 
