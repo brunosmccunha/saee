@@ -43,14 +43,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Sistema de timeout por inatividade (30 minutos)
   const handleIdleTimeout = async () => {
+    console.log('🚪 [AuthContext] handleIdleTimeout chamado - iniciando logout por inatividade');
+    
+    // Evitar múltiplas chamadas simultâneas
+    if (isIdleLogout) {
+      console.log('⚠️ [AuthContext] Logout já em andamento, ignorando');
+      return;
+    }
+    
     setIsIdleLogout(true);
     console.log('⏱️ Sessão expirada por inatividade');
     setShowIdleWarning(false);
     
     // Forçar logout completo e limpar storage
+    console.log('📤 [AuthContext] Executando signOut do Supabase');
     await supabase.auth.signOut({ scope: 'local' });
     
     // Limpar estados manualmente para garantir
+    console.log('🧹 [AuthContext] Limpando estados da sessão');
     setSession(null);
     setUser(null);
     setUserId(null);
@@ -61,14 +71,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       description: "Você foi desconectado após 30 minutos de inatividade.",
     });
     
-    // Resetar flag após 1 segundo
+    // Resetar flag após 2 segundos
     setTimeout(() => {
       setIsIdleLogout(false);
-    }, 1000);
+    }, 2000);
   };
 
   const handleIdleWarning = () => {
-    console.log('⚠️ Aviso de inatividade');
+    console.log('⚠️ [AuthContext] handleIdleWarning chamado - exibindo aviso');
     setShowIdleWarning(true);
   };
 

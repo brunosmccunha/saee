@@ -18,9 +18,21 @@ export const useIdleTimeout = ({
   const [isWarning, setIsWarning] = useState(false);
   const timeoutIdRef = useRef<NodeJS.Timeout | null>(null);
   const warningTimeoutIdRef = useRef<NodeJS.Timeout | null>(null);
+  
+  // Refs para armazenar callbacks e evitar closures stale
+  const onIdleRef = useRef(onIdle);
+  const onWarningRef = useRef(onWarning);
+  const onActivityRef = useRef(onActivity);
 
   const timeoutMs = timeoutMinutes * 60 * 1000;
   const warningMs = warningMinutes * 60 * 1000;
+  
+  // Atualizar refs quando callbacks mudarem
+  useEffect(() => {
+    onIdleRef.current = onIdle;
+    onWarningRef.current = onWarning;
+    onActivityRef.current = onActivity;
+  }, [onIdle, onWarning, onActivity]);
 
   const clearTimeouts = useCallback(() => {
     if (timeoutIdRef.current) {
@@ -34,34 +46,44 @@ export const useIdleTimeout = ({
   }, []);
 
   const resetTimer = useCallback(() => {
-    console.log('🔄 [IdleTimeout] Resetando timer de inatividade');
+    const now = new Date();
+    const timestamp = now.toLocaleTimeString('pt-BR');
+    console.log(`🔄 [IdleTimeout] Resetando timer de inatividade às ${timestamp}`);
     clearTimeouts();
     setIsWarning(false);
     
-    if (onActivity) {
-      onActivity();
+    if (onActivityRef.current) {
+      onActivityRef.current();
     }
 
     // Configurar aviso antes do timeout
     const warningTime = timeoutMs - warningMs;
     const warningInMinutes = (warningTime / 1000 / 60).toFixed(1);
+    const warningAt = new Date(Date.now() + warningTime);
     console.log(`⏰ [IdleTimeout] Configurando aviso para ${warningMinutes} min antes do timeout (em ${warningInMinutes} min)`);
+    console.log(`  → Aviso aparecerá em: ${warningAt.toLocaleTimeString('pt-BR')}`);
     
     warningTimeoutIdRef.current = setTimeout(() => {
-      console.log('⚠️ [IdleTimeout] AVISO: 2 minutos para logout automático');
+      const alertTime = new Date().toLocaleTimeString('pt-BR');
+      console.log(`⚠️ [IdleTimeout] AVISO DISPARADO às ${alertTime}: 2 minutos para logout automático`);
       setIsWarning(true);
-      if (onWarning) {
-        onWarning();
+      if (onWarningRef.current) {
+        console.log('📢 [IdleTimeout] Chamando callback onWarning');
+        onWarningRef.current();
       }
     }, warningTime);
 
     // Configurar logout por inatividade
+    const logoutAt = new Date(Date.now() + timeoutMs);
     console.log(`⏰ [IdleTimeout] Configurando logout para daqui a ${timeoutMinutes} min (${timeoutMs}ms)`);
+    console.log(`  → Logout ocorrerá em: ${logoutAt.toLocaleTimeString('pt-BR')}`);
     timeoutIdRef.current = setTimeout(() => {
-      console.log('🚪 [IdleTimeout] TIMEOUT: Executando logout por inatividade');
-      onIdle();
+      const logoutTime = new Date().toLocaleTimeString('pt-BR');
+      console.log(`🚪 [IdleTimeout] TIMEOUT DISPARADO às ${logoutTime}: Executando logout por inatividade`);
+      console.log('📢 [IdleTimeout] Chamando callback onIdle');
+      onIdleRef.current();
     }, timeoutMs);
-  }, [timeoutMs, warningMs, onIdle, onWarning, onActivity, clearTimeouts, timeoutMinutes]);
+  }, [timeoutMs, warningMs, clearTimeouts, timeoutMinutes, warningMinutes]);
 
   useEffect(() => {
     console.log('🎬 [IdleTimeout] Inicializando sistema de timeout por inatividade');
