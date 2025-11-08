@@ -193,7 +193,8 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
         turno: bondData.turno,
         school_semester: schoolSemester,
         school_year: parseInt(schoolSemester.split('.')[0]),
-        // coordinator_id e created_by são preenchidos automaticamente pelo trigger
+        coordinator_id: currentUserData.id, // ← Enviado explicitamente
+        created_by: currentUserData.id, // ← Enviado explicitamente
         status: 'Em elaboração'
       };
       
