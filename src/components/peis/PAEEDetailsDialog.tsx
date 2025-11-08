@@ -289,6 +289,12 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
         acc[module.module_number] = module;
         return acc;
       }, {});
+
+      // DEBUG: Ver exatamente o que foi carregado
+      console.log('[PAEEDetails] Módulos carregados:', modulesMap);
+      console.log('[PAEEDetails] Módulo 1 data:', modulesMap[1]?.module_data);
+      console.log('[PAEEDetails] Módulo 2 data:', modulesMap[2]?.module_data);
+
       setModules(modulesMap);
     } catch (error) {
       console.error("Error fetching PAEE details:", error);
@@ -1131,19 +1137,39 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
     switch (moduleNumber) {
       case 1:
         return (
-          <div className="grid grid-cols-2 gap-4">
-            {renderField("Ano de Ingresso", data.ano_ingresso)}
-            {renderField("Escolaridade Atual", data.escolaridade_atual)}
-            {renderField("Motivo do Encaminhamento", formatArray(data.motivo_encaminhamento))}
-            {renderField("Situação Acadêmica", data.situacao_academica)}
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              {renderField("Ano de Ingresso", data.ano_ingresso)}
+              {renderField("Escolaridade Atual", data.escolaridade_atual)}
+              {renderField("Motivo do Encaminhamento", formatArray(data.motivo_encaminhamento))}
+              {renderField("Situação Acadêmica", data.situacao_academica)}
+            </div>
+            
+            {/* DEBUG: Mostrar dados brutos se nada renderizar */}
+            {!data.ano_ingresso && !data.escolaridade_atual && 
+             !data.motivo_encaminhamento && !data.situacao_academica && (
+              <div className="text-xs text-muted-foreground mt-2 p-2 bg-muted/30 rounded">
+                <p className="font-semibold mb-1">Dados disponíveis mas não renderizados:</p>
+                <pre className="whitespace-pre-wrap">{JSON.stringify(data, null, 2)}</pre>
+              </div>
+            )}
           </div>
         );
       case 2:
+        const isAuthorized = data.autoriza_avaliacao === 'sim' || 
+                            data.autoriza_avaliacao === 'Autorizo' || 
+                            data.autoriza_avaliacao?.toLowerCase() === 'sim';
+        const isDenied = data.autoriza_avaliacao === 'nao' || 
+                        data.autoriza_avaliacao === 'Não autorizo' ||
+                        data.autoriza_avaliacao?.toLowerCase() === 'não';
+        
         return (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
-              {renderField("Autorização para avaliação", data.autoriza_avaliacao === 'sim' ? 'Sim' : data.autoriza_avaliacao === 'nao' ? 'Não' : data.autoriza_avaliacao)}
-              {data.autoriza_avaliacao === 'sim' && (
+              {renderField("Autorização para avaliação", data.autoriza_avaliacao)}
+              
+              {/* Aceitar múltiplos valores: 'sim', 'Autorizo', 'Sim' */}
+              {isAuthorized && (
                 <>
                   {renderField("Nome do autorizador", data.nome_autorizador)}
                   {renderField("CPF do autorizador", data.cpf_autorizador)}
@@ -1155,13 +1181,23 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
                   {renderField("Local", data.local_autorizacao)}
                 </>
               )}
-              {data.autoriza_avaliacao === 'nao' && (
+              
+              {isDenied && (
                 <>
                   {renderField("Motivo da não autorização", data.motivo_nao_autorizacao)}
                   {renderField("Observações", data.observacoes_nao_autorizacao)}
                 </>
               )}
             </div>
+            
+            {/* DEBUG: Mostrar dados brutos se nada renderizar */}
+            {!isAuthorized && !isDenied && data.autoriza_avaliacao && (
+              <div className="text-xs text-muted-foreground mt-2 p-2 bg-yellow-50 border border-yellow-200 rounded">
+                <p className="font-semibold mb-1">⚠️ Valor de autorização não reconhecido:</p>
+                <p>Valor recebido: <code className="bg-yellow-100 px-1 rounded">{data.autoriza_avaliacao}</code></p>
+                <p className="mt-1">Valores esperados: 'sim', 'Autorizo', 'nao', 'Não autorizo'</p>
+              </div>
+            )}
           </div>
         );
       case 3:
