@@ -201,7 +201,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
       fetchPEIs();
 
       // Navegar para módulos do PEI
-      navigate(`/peis/${data.id}`);
+      navigate(`/pei-modules/${data.id}`);
       onOpenChange(false);
     } catch (error: any) {
       console.error('Erro detalhado:', error);
