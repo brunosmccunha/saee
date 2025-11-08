@@ -70,10 +70,19 @@ export const Module5Form: React.FC<Module5FormProps> = ({ data, onSave }) => {
   });
 
   useEffect(() => {
+    let timeoutId: NodeJS.Timeout;
+    
     const subscription = form.watch((value) => {
-      onSave(value);
+      clearTimeout(timeoutId);
+      timeoutId = setTimeout(() => {
+        onSave(value);
+      }, 1000);
     });
-    return () => subscription.unsubscribe();
+    
+    return () => {
+      clearTimeout(timeoutId);
+      subscription.unsubscribe();
+    };
   }, [form.watch, onSave]);
 
   const frequentouCreche = form.watch('frequentou_creche');

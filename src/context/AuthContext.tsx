@@ -199,6 +199,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         throw signInError;
       }
 
+      // 🆕 Forçar atualização da sessão após login
+      const { data: { session: newSession } } = await supabase.auth.getSession();
+      console.log('🔐 Nova sessão estabelecida:', newSession?.user?.email);
+      
+      setSession(newSession);
+      setUser(newSession?.user ?? null);
+      
+      if (newSession?.user) {
+        const { data: userData } = await supabase
+          .from('users')
+          .select('id')
+          .eq('email', newSession.user.email)
+          .single();
+        
+        if (userData) {
+          setUserId(userData.id);
+        }
+      }
+
       toast({
         title: "Login realizado com sucesso",
         description: "Bem-vindo de volta!",

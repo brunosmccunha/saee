@@ -118,10 +118,19 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave }) => {
   }, []);
 
   useEffect(() => {
+    let timeoutId: NodeJS.Timeout;
+    
     const subscription = form.watch((value) => {
-      onSave(value);
+      clearTimeout(timeoutId);
+      timeoutId = setTimeout(() => {
+        onSave(value);
+      }, 1000);
     });
-    return () => subscription.unsubscribe();
+    
+    return () => {
+      clearTimeout(timeoutId);
+      subscription.unsubscribe();
+    };
   }, [form.watch, onSave]);
 
   const recursosNecessarios = form.watch('recursos_acessibilidade') || [];

@@ -37,10 +37,19 @@ export const Module1Form: React.FC<Module1FormProps> = ({ data, onSave }) => {
   }, [data, form]);
 
   useEffect(() => {
+    let timeoutId: NodeJS.Timeout;
+    
     const subscription = form.watch((value) => {
-      onSave(value);
+      clearTimeout(timeoutId);
+      timeoutId = setTimeout(() => {
+        onSave(value);
+      }, 1000);
     });
-    return () => subscription.unsubscribe();
+    
+    return () => {
+      clearTimeout(timeoutId);
+      subscription.unsubscribe();
+    };
   }, [form.watch, onSave]);
 
   return (

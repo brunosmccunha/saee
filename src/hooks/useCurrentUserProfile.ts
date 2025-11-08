@@ -39,7 +39,7 @@ export const useCurrentUserProfile = () => {
     };
 
     fetchProfile();
-  }, [user?.email]);
+  }, [user?.email, user?.id]);
 
   return { profileData, loading };
 };

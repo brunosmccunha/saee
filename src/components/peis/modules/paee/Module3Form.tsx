@@ -157,10 +157,19 @@ export const Module3Form: React.FC<Module3FormProps> = ({ data, onSave, paeeId }
   }, [paeeId]);
 
   useEffect(() => {
+    let timeoutId: NodeJS.Timeout;
+    
     const subscription = form.watch((value) => {
-      onSave(value);
+      clearTimeout(timeoutId);
+      timeoutId = setTimeout(() => {
+        onSave(value);
+      }, 1000);
     });
-    return () => subscription.unsubscribe();
+    
+    return () => {
+      clearTimeout(timeoutId);
+      subscription.unsubscribe();
+    };
   }, [form.watch, onSave]);
 
   const comportamentoOpcoes = [

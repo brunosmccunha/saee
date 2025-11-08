@@ -89,8 +89,7 @@ export const usePAEEModules = (paeeId: string) => {
         }
       }));
       
-      // Recarregar módulos do banco para garantir sincronização
-      await loadModules();
+      // ✅ Não recarregar do banco - usar estado local
       
       return true; // Indica que houve mudança
     } catch (error: any) {
@@ -103,7 +102,7 @@ export const usePAEEModules = (paeeId: string) => {
     } finally {
       setSaving(false);
     }
-  }, [paeeId, toast, loadModules]);
+  }, [paeeId, toast]);
   
   const markAsCompleted = async (moduleNumber: number) => {
     try {
