@@ -103,7 +103,7 @@ const renderResponsaveis = (doc: jsPDF, responsaveis: any[], yPos: number): numb
 // EXPORTAR PAEE
 // ===========================
 
-export const exportPAEEToPDF = async (paeeData: any) => {
+export const exportPAEEToPDF = (paeeData: any, previewMode: boolean = false): jsPDF => {
   const doc = new jsPDF();
   let pageNumber = 1;
   
@@ -249,14 +249,18 @@ export const exportPAEEToPDF = async (paeeData: any) => {
   // Rodapé final
   addFooter(doc, pageNumber);
   
-  doc.save(`PAEE_${paeeData.student?.name || 'documento'}_${Date.now()}.pdf`);
+  if (!previewMode) {
+    doc.save(`PAEE_${paeeData.student?.name || 'documento'}_${Date.now()}.pdf`);
+  }
+  
+  return doc;
 };
 
 // ===========================
 // EXPORTAR PEI
 // ===========================
 
-export const exportPEIToPDF = async (peiData: any) => {
+export const exportPEIToPDF = (peiData: any, previewMode: boolean = false): jsPDF => {
   const doc = new jsPDF();
   let pageNumber = 1;
   
@@ -391,14 +395,18 @@ export const exportPEIToPDF = async (peiData: any) => {
   
   addFooter(doc, pageNumber);
   
-  doc.save(`PEI_${peiData.paee?.student?.name || 'documento'}_${Date.now()}.pdf`);
+  if (!previewMode) {
+    doc.save(`PEI_${peiData.paee?.student?.name || 'documento'}_${Date.now()}.pdf`);
+  }
+  
+  return doc;
 };
 
 // ===========================
 // EXPORTAR PEA
 // ===========================
 
-export const exportPEAToPDF = async (peaData: any) => {
+export const exportPEAToPDF = (peaData: any, previewMode: boolean = false): jsPDF => {
   const doc = new jsPDF();
   let pageNumber = 1;
   
@@ -494,14 +502,18 @@ export const exportPEAToPDF = async (peaData: any) => {
   
   addFooter(doc, pageNumber);
   
-  doc.save(`PEA_${peaData.pei_discipline?.discipline?.name || 'documento'}_${Date.now()}.pdf`);
+  if (!previewMode) {
+    doc.save(`PEA_${peaData.pei_discipline?.discipline?.name || 'documento'}_${Date.now()}.pdf`);
+  }
+  
+  return doc;
 };
 
 // ===========================
 // EXPORTAR RAI
 // ===========================
 
-export const exportRAIToPDF = async (raiData: any) => {
+export const exportRAIToPDF = (raiData: any, previewMode: boolean = false): jsPDF => {
   const doc = new jsPDF();
   let pageNumber = 1;
   
@@ -642,7 +654,11 @@ export const exportRAIToPDF = async (raiData: any) => {
   
   addFooter(doc, pageNumber);
   
-  doc.save(`RAI_${raiData.pea?.pei_discipline?.discipline?.name || 'documento'}_${Date.now()}.pdf`);
+  if (!previewMode) {
+    doc.save(`RAI_${raiData.pea?.pei_discipline?.discipline?.name || 'documento'}_${Date.now()}.pdf`);
+  }
+  
+  return doc;
 };
 
 // ===========================

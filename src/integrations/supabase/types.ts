@@ -2517,6 +2517,9 @@ export type Database = {
           pei_school_semester: string
           pei_school_year: number
           rai_created_at: string
+          rai_created_by: string
+          rai_creator_email: string
+          rai_creator_name: string
           rai_id: string
           rai_periodicidade_avaliacao: string
           rai_prazo_conclusao: string

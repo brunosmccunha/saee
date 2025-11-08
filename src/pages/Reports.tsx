@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
-import { FileDown, Download, BarChart3, History } from 'lucide-react';
+import { FileDown, Download, BarChart3, History, Eye } from 'lucide-react';
 import { StudentDocumentSelector } from '@/components/reports/StudentDocumentSelector';
 import { useToast } from '@/hooks/use-toast';
 import { usePAEEs } from '@/hooks/usePAEEs';
@@ -22,6 +22,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { exportPAEEToPDF, exportPEIToPDF, exportPEAToPDF, exportRAIToPDF } from '@/utils/pdfExport';
 import { StatisticsOverview } from '@/components/reports/StatisticsOverview';
 import { AuditLogViewer } from '@/components/audit/AuditLogViewer';
+import { PDFPreviewDialog } from '@/components/reports/PDFPreviewDialog';
+import jsPDF from 'jspdf';
 
 const Reports: React.FC = () => {
   const [reportType, setReportType] = useState<'paees' | 'peis' | 'peas' | 'rais'>('paees');
@@ -31,6 +33,7 @@ const Reports: React.FC = () => {
   const [raisData, setRaisData] = useState<any[]>([]);
   const [loadingRais, setLoadingRais] = useState(false);
   const [userType, setUserType] = useState<string | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
   const { toast } = useToast();
   
   const { paees } = usePAEEs();
@@ -272,15 +275,21 @@ const Reports: React.FC = () => {
           if (modulesError) throw modulesError;
           
           // Mapear dados do RPC para formato esperado pelo exportRAIToPDF
-          const row = rpcData[0];
-          data = {
-            id: row.rai_id,
-            status: row.rai_status,
-            prazo_conclusao: row.rai_prazo_conclusao,
-            periodicidade_avaliacao: row.rai_periodicidade_avaliacao,
-            created_at: row.rai_created_at,
-            updated_at: row.rai_updated_at,
-            pea: {
+        const row = rpcData[0];
+        data = {
+          id: row.rai_id,
+          status: row.rai_status,
+          prazo_conclusao: row.rai_prazo_conclusao,
+          periodicidade_avaliacao: row.rai_periodicidade_avaliacao,
+          created_at: row.rai_created_at,
+          updated_at: row.rai_updated_at,
+          created_by: row.rai_created_by,
+          creator: {
+            id: row.rai_created_by,
+            name: row.rai_creator_name,
+            email: row.rai_creator_email
+          },
+          pea: {
               id: row.pea_id,
               status: row.pea_status,
               teacher_id: row.pea_teacher_id,
@@ -333,6 +342,33 @@ const Reports: React.FC = () => {
     }
   }, [selectedId]);
 
+  const generatePDFPreview = (): jsPDF => {
+    if (!documentData) {
+      throw new Error('Nenhum documento selecionado');
+    }
+    
+    let doc: jsPDF;
+    
+    switch (reportType) {
+      case 'paees':
+        doc = exportPAEEToPDF(documentData, true);
+        break;
+      case 'peis':
+        doc = exportPEIToPDF(documentData, true);
+        break;
+      case 'peas':
+        doc = exportPEAToPDF(documentData, true);
+        break;
+      case 'rais':
+        doc = exportRAIToPDF(documentData, true);
+        break;
+      default:
+        throw new Error('Tipo de documento inválido');
+    }
+    
+    return doc;
+  };
+
   const handleExportPDF = async () => {
     if (!documentData) {
       toast({
@@ -344,20 +380,18 @@ const Reports: React.FC = () => {
     }
     
     try {
-      switch (reportType) {
-        case 'paees':
-          await exportPAEEToPDF(documentData);
-          break;
-        case 'peis':
-          await exportPEIToPDF(documentData);
-          break;
-        case 'peas':
-          await exportPEAToPDF(documentData);
-          break;
-        case 'rais':
-          await exportRAIToPDF(documentData);
-          break;
-      }
+      const doc = generatePDFPreview();
+      
+      const filename = `${reportType.toUpperCase()}_${
+        documentData.student?.name || 
+        documentData.paee?.student?.name || 
+        documentData.pea?.pei_discipline?.pei?.paee?.student?.name || 
+        'documento'
+      }_${Date.now()}.pdf`;
+      
+      doc.save(filename);
+      
+      setShowPreview(false);
       
       toast({
         title: 'PDF exportado',
@@ -436,15 +470,34 @@ const Reports: React.FC = () => {
           </TabsList>
 
           <TabsContent value="export" className="space-y-6">
-            <div className="flex justify-end">
-              <Button
-                onClick={handleExportPDF}
-                disabled={!documentData || loading}
-              >
-                <Download className="mr-2 h-4 w-4" />
-                Exportar para PDF
-              </Button>
-            </div>
+            <Card>
+              <CardHeader>
+                <CardTitle>Exportar PDF</CardTitle>
+                <CardDescription>
+                  Visualize o PDF antes de exportar ou exporte diretamente
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="flex justify-end gap-2">
+                  <Button
+                    onClick={() => setShowPreview(true)}
+                    disabled={!documentData || loading}
+                    variant="outline"
+                  >
+                    <Eye className="mr-2 h-4 w-4" />
+                    Visualizar PDF
+                  </Button>
+                  
+                  <Button
+                    onClick={handleExportPDF}
+                    disabled={!documentData || loading}
+                  >
+                    <Download className="mr-2 h-4 w-4" />
+                    Exportar PDF
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
 
             <Card>
               <CardHeader>
@@ -565,10 +618,20 @@ const Reports: React.FC = () => {
         <TabsContent value="audit">
           <AuditLogViewer />
         </TabsContent>
-      </Tabs>
-    </div>
-  </MainLayout>
-);
+        </Tabs>
+      </div>
+
+      {documentData && (
+        <PDFPreviewDialog
+          open={showPreview}
+          onOpenChange={setShowPreview}
+          onConfirmExport={handleExportPDF}
+          generatePreview={generatePDFPreview}
+          documentType={reportType.toUpperCase()}
+        />
+      )}
+    </MainLayout>
+  );
 };
 
 export default Reports;
