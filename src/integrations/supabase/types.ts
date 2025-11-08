@@ -2362,6 +2362,10 @@ export type Database = {
         Args: { data_inicio: string; periodicidade: string }
         Returns: string
       }
+      can_create_pei: {
+        Args: { _course_id: string; _paee_id: string; _user_email: string }
+        Returns: boolean
+      }
       can_manage_user: { Args: { target_user_id: string }; Returns: boolean }
       can_user_view_pei: {
         Args: { pei_id: string; user_email: string }
