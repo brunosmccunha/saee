@@ -386,7 +386,7 @@ export const exportPEIToPDF = (peiData: any, previewMode: boolean = false): jsPD
       body: disciplineData,
       styles: { fontSize: 9 },
       headStyles: { 
-        fillColor: [0, 156, 59],
+        fillColor: [46, 125, 50],
         textColor: [255, 255, 255],
         fontStyle: 'bold'
       }

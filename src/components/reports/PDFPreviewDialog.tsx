@@ -62,16 +62,19 @@ export const PDFPreviewDialog: React.FC<PDFPreviewDialogProps> = ({
       setTotalPages(pdf.numPages);
       setCurrentPage(1);
       
-      // Aguardar um tick para garantir que o canvas existe
-      await new Promise(resolve => setTimeout(resolve, 0));
-      
-      // Verificar se canvas existe antes de renderizar
-      if (canvasRef.current) {
-        await renderPage(pdf, 1);
-      }
+      // Duplo requestAnimationFrame garante que o canvas está 100% renderizado
+      requestAnimationFrame(() => {
+        requestAnimationFrame(async () => {
+          if (canvasRef.current) {
+            await renderPage(pdf, 1);
+            setLoading(false);
+          } else {
+            setLoading(false);
+          }
+        });
+      });
     } catch (error) {
       console.error('Erro ao gerar preview:', error);
-    } finally {
       setLoading(false);
     }
   };

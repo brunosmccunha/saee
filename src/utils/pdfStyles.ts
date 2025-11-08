@@ -3,10 +3,10 @@ import jsPDF from 'jspdf';
 // Constantes de estilo compartilhadas
 export const PDF_STYLES = {
   colors: {
-    // Verde principal mais vibrante
-    primary: { r: 0, g: 156, b: 59 },
-    primaryDark: { r: 0, g: 120, b: 45 },
-    primaryLight: { r: 230, g: 247, b: 237 },
+    // Verde profissional suave
+    primary: { r: 46, g: 125, b: 50 },
+    primaryDark: { r: 27, g: 94, b: 32 },
+    primaryLight: { r: 232, g: 245, b: 233 },
     
     // Paleta de grays sofisticada
     gray50: { r: 249, g: 250, b: 251 },
@@ -205,42 +205,36 @@ export const addProfessionalHeader = (
   documentTitle: string,
   subtitle?: string
 ): void => {
-  const headerHeight = 35;
+  const headerHeight = 32;
   
-  // Fundo verde sólido e elegante
-  doc.setFillColor(0, 156, 59);
+  // Fundo verde profissional suave
+  doc.setFillColor(46, 125, 50);
   doc.rect(0, 0, 210, headerHeight, 'F');
   
-  // Linha decorativa superior discreta (verde mais claro)
-  doc.setFillColor(0, 180, 75);
+  // Linha decorativa superior discreta
+  doc.setFillColor(52, 168, 83);
   doc.rect(0, 0, 210, 0.8, 'F');
   
-  // Badge do tipo de documento (branco sólido)
-  const badgeWidth = 55;
-  const badgeHeight = 7;
-  const badgeX = 105 - badgeWidth / 2;
-  doc.setFillColor(255, 255, 255);
-  roundRect(doc, badgeX, 6, badgeWidth, badgeHeight, 2, 'F');
-  
-  // Texto do badge (verde escuro)
-  doc.setTextColor(0, 120, 45);
-  doc.setFontSize(7.5);
-  doc.setFont('helvetica', 'bold');
-  doc.text(documentType, 105, 10.5, { align: 'center' });
-  
-  // Título principal (branco, sem sombra)
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(16);
-  doc.setFont('helvetica', 'bold');
-  doc.text(documentTitle, 105, 21, { align: 'center' });
-  
-  // Subtítulo (branco suave)
-  doc.setFontSize(8.5);
+  // Tipo de documento (pequeno, acima do título)
+  doc.setTextColor(232, 245, 233);
+  doc.setFontSize(8);
   doc.setFont('helvetica', 'normal');
+  doc.text(documentType, 105, 11, { align: 'center' });
+  
+  // Título principal (branco)
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(15);
+  doc.setFont('helvetica', 'bold');
+  doc.text(documentTitle, 105, 19, { align: 'center' });
+  
+  // Subtítulo
+  doc.setFontSize(8);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(232, 245, 233);
   doc.text(
     subtitle || `Gerado em ${new Date().toLocaleDateString('pt-BR')}`,
     105,
-    28,
+    25,
     { align: 'center' }
   );
   
@@ -265,8 +259,8 @@ export const addSectionHeader = (
   doc.setLineWidth(0.3);
   roundRect(doc, 14, yPos, 182, 9, 2, 'S');
   
-  // Accent bar verde (mais fino e discreto)
-  doc.setFillColor(0, 156, 59);
+  // Accent bar verde suave
+  doc.setFillColor(46, 125, 50);
   doc.rect(14, yPos, 3, 9, 'F');
   
   // Título
@@ -287,15 +281,15 @@ export const addSubsectionHeader = (
   title: string,
   yPos: number
 ): number => {
-  // Título verde sem decorações excessivas
+  // Título verde suave
   doc.setFontSize(9.5);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(0, 156, 59);
+  doc.setTextColor(46, 125, 50);
   doc.text(title, 16, yPos);
   
   // Underline sutil
   const textWidth = doc.getTextWidth(title);
-  doc.setDrawColor(0, 156, 59);
+  doc.setDrawColor(46, 125, 50);
   doc.setLineWidth(0.8);
   doc.line(16, yPos + 1, 16 + textWidth, yPos + 1);
   
@@ -393,7 +387,7 @@ export const addArrayField = (
   
   if (!values || values.length === 0) {
     doc.setFont('helvetica', 'normal');
-    doc.setTextColor(156, 163, 175);
+    doc.setTextColor(0, 0, 0);
     doc.text('-', indent + 3, yPos);
     return yPos + 4;
   }
@@ -401,8 +395,8 @@ export const addArrayField = (
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(0, 0, 0);
   values.forEach((item) => {
-    // Bullet point
-    doc.setFillColor(0, 156, 59);
+    // Bullet point verde suave
+    doc.setFillColor(46, 125, 50);
     doc.circle(indent + 1.5, yPos - 1, 0.8, 'F');
     
     // Texto
@@ -451,22 +445,22 @@ export const addDocumentMetadata = (
   
   const boxHeight = 8 + (fieldsCount * 5) + 2;
   
-  // Card simples com borda verde
+  // Card simples com borda verde suave
   doc.setFillColor(255, 255, 255);
   roundRect(doc, 14, yPos, 182, boxHeight, 2, 'F');
   
-  doc.setDrawColor(0, 156, 59);
+  doc.setDrawColor(46, 125, 50);
   doc.setLineWidth(0.5);
   roundRect(doc, 14, yPos, 182, boxHeight, 2, 'S');
   
   // Header com fundo verde claro
-  doc.setFillColor(230, 247, 237);
+  doc.setFillColor(232, 245, 233);
   roundRect(doc, 14, yPos, 182, 8, 2, 'F');
   
   // Título
   doc.setFontSize(9.5);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(0, 120, 45);
+  doc.setTextColor(27, 94, 32);
   doc.text('Informações do Documento', 17, yPos + 5.5);
   
   // Metadados
