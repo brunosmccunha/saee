@@ -66,9 +66,10 @@ export const useStudentAuthorization = (studentId?: string) => {
       return data || [];
     },
     enabled: true,
-    staleTime: 10 * 1000, // CORREÇÃO 4: Reduced from 30s to 10s
+    staleTime: 5 * 1000, // 5 segundos para atualização rápida
     gcTime: 2 * 60 * 1000,
-    refetchOnWindowFocus: true, // CORREÇÃO 4: Added refetch on window focus
+    refetchOnWindowFocus: true,
+    refetchInterval: 5000, // Atualizar automaticamente a cada 5 segundos
   });
 
   const authorizeAccess = async (paeeId: string, authorized: boolean, notes?: string) => {

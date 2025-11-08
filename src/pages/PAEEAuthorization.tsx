@@ -128,7 +128,7 @@ const PAEEAuthorization: React.FC = () => {
     );
   }
 
-  if (authStatus === 'authorization_draft') {
+  if (authStatus === 'pending_authorization' || authStatus === 'authorization_draft') {
     return (
       <MainLayout>
         <div className="space-y-4 sm:space-y-6 py-6">
@@ -139,19 +139,31 @@ const PAEEAuthorization: React.FC = () => {
             </p>
           </div>
 
-          <Alert className="border-blue-200 bg-blue-50 dark:bg-blue-950 dark:border-blue-800">
-            <InfoIcon className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-            <AlertDescription>
-              Sua resposta foi enviada e está aguardando confirmação do administrador. 
-              Você pode revisar ou modificar sua decisão através do formulário abaixo.
-            </AlertDescription>
-          </Alert>
+          {authStatus === 'authorization_draft' ? (
+            <Alert className="border-blue-200 bg-blue-50 dark:bg-blue-950 dark:border-blue-800">
+              <InfoIcon className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+              <AlertDescription>
+                Sua resposta foi enviada e está aguardando confirmação do administrador. 
+                Você pode revisar ou modificar sua decisão através do formulário abaixo.
+              </AlertDescription>
+            </Alert>
+          ) : (
+            <Alert className="border-amber-200 bg-amber-50 dark:bg-amber-950 dark:border-amber-800">
+              <InfoIcon className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+              <AlertDescription>
+                A solicitação foi cancelada. Você pode enviar uma nova resposta usando o formulário abaixo.
+              </AlertDescription>
+            </Alert>
+          )}
 
           <Card>
             <CardHeader>
               <CardTitle>Módulo 2 - Autorização para Avaliação</CardTitle>
               <CardDescription>
-                Revise ou modifique sua resposta antes da confirmação final
+                {authStatus === 'authorization_draft' 
+                  ? 'Revise ou modifique sua resposta antes da confirmação final'
+                  : 'Complete o formulário para enviar sua decisão de autorização'
+                }
               </CardDescription>
             </CardHeader>
             <CardContent>

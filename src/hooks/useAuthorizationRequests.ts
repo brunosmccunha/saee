@@ -65,6 +65,13 @@ export const useAuthorizationRequests = (paeeId: string) => {
         description: "A solicitação foi cancelada com sucesso",
       });
 
+      // Invalidar todos os caches relevantes
+      const { useQueryClient } = await import('@tanstack/react-query');
+      const queryClient = useQueryClient();
+      queryClient.invalidateQueries({ queryKey: ['pending-authorizations'] });
+      queryClient.invalidateQueries({ queryKey: ['paees'] });
+      queryClient.invalidateQueries({ queryKey: ['paee_authorization_history', paeeId] });
+
       await fetchActiveRequest();
       return true;
     } catch (error: any) {

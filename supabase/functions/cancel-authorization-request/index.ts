@@ -52,11 +52,10 @@ serve(async (req) => {
       })
       .eq('id', requestId);
 
-    // Atualizar PAEE
-    const newPaeeStatus = cancelledBy === 'admin' ? 'draft' : 'pending_authorization';
+    // Atualizar PAEE - SEMPRE para pending_authorization (estado editável)
     await supabaseClient
       .from('paees')
-      .update({ authorization_status: newPaeeStatus })
+      .update({ authorization_status: 'pending_authorization' })
       .eq('id', request.paee_id);
 
     // Deletar notificações
