@@ -46,7 +46,7 @@ export const AuthorizationAlertCard: React.FC = () => {
         .from('paees')
         .select('id, authorization_status')
         .in('id', paeeIds)
-        .in('authorization_status', ['pending', 'reauth_required', 'pending_authorization']);
+        .in('authorization_status', ['pending', 'reauth_required', 'pending_authorization', 'authorization_draft']);
       
       const existingIds = new Set(existingPaees?.map(p => p.id) || []);
       const valid = pendingAuthorizations.filter(p => existingIds.has(p.id));
@@ -98,12 +98,18 @@ export const AuthorizationAlertCard: React.FC = () => {
                   Reautorização necessária
                 </Badge>
               )}
+              {paee.authorization_status === 'authorization_draft' && (
+                <Badge variant="outline" className="mt-1 border-blue-300 text-blue-700">
+                  <AlertCircle className="mr-1 h-3 w-3" />
+                  Aguardando confirmação
+                </Badge>
+              )}
             </div>
             <Button
               size="sm"
               onClick={() => navigate(`/paee-authorization/${paee.id}`)}
             >
-              Autorizar
+              {paee.authorization_status === 'authorization_draft' ? 'Revisar' : 'Autorizar'}
             </Button>
           </div>
         ))}
