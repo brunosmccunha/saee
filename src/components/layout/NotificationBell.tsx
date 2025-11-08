@@ -30,6 +30,7 @@ export function NotificationBell() {
       
       // Para administradores: ir para módulo 2 (continuar preenchimento)
       const authorizationTypes = [
+        'authorization_response_pending',
         'authorization_response_received',
         'authorization_confirmed',
         'authorization_cancelled',
