@@ -47,7 +47,7 @@ export const useStudentAuthorization = (studentId?: string) => {
         query = query.eq('student_id', studentId);
       }
 
-      const { data } = await query.in('authorization_status', ['pending', 'reauth_required', 'pending_authorization']);
+      const { data } = await query.in('authorization_status', ['pending', 'reauth_required', 'pending_authorization', 'authorization_draft']);
       return data || [];
     },
     enabled: !!studentId,

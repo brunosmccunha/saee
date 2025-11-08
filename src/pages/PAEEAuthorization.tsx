@@ -131,16 +131,16 @@ const PAEEAuthorization: React.FC = () => {
   if (authStatus === 'authorization_draft') {
     return (
       <MainLayout>
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-6 py-6">
           <div>
-            <h1 className="text-2xl font-bold">Autorização PAEE/PEI</h1>
-            <p className="text-muted-foreground">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Autorização PAEE/PEI</h1>
+            <p className="text-sm sm:text-base text-muted-foreground">
               Estudante: {paeeData.student_name} | Grupo: {paeeData.group_name}
             </p>
           </div>
 
-          <Alert className="border-blue-200 bg-blue-50">
-            <InfoIcon className="h-4 w-4 text-blue-600" />
+          <Alert className="border-blue-200 bg-blue-50 dark:bg-blue-950 dark:border-blue-800">
+            <InfoIcon className="h-4 w-4 text-blue-600 dark:text-blue-400" />
             <AlertDescription>
               Sua resposta foi enviada e está aguardando confirmação do administrador. 
               Você pode revisar ou modificar sua decisão através do formulário abaixo.
@@ -240,10 +240,10 @@ const PAEEAuthorization: React.FC = () => {
 
   return (
     <MainLayout>
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6 py-6">
         <div>
-          <h1 className="text-2xl font-bold">Autorização PAEE/PEI</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Autorização PAEE/PEI</h1>
+          <p className="text-sm sm:text-base text-muted-foreground">
             Estudante: {paeeData.student_name} | Grupo: {paeeData.group_name}
           </p>
         </div>
