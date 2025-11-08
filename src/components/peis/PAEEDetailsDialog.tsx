@@ -190,11 +190,10 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
         paee_id: paeeId,
         bond_id: selectedBondId,
         course_id: bondData.course_id, // ← Vem do vínculo
-        turno: bondData.turno,          // ← Vem do vínculo
+        turno: bondData.turno,
         school_semester: schoolSemester,
         school_year: parseInt(schoolSemester.split('.')[0]),
-        coordinator_id: currentUserData.id,  // ← Enviado explicitamente
-        created_by: currentUserData.id,      // ← Enviado explicitamente
+        // coordinator_id e created_by são preenchidos automaticamente pelo trigger
         status: 'Em elaboração'
       };
       
