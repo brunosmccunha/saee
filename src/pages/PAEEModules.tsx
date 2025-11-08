@@ -74,6 +74,13 @@ const PAEEModules: React.FC = () => {
     }
   }, [modules]);
 
+  // Inicializar module2Completed com dados do banco
+  useEffect(() => {
+    if (modules?.modules[2]?.completed) {
+      setModule2Completed(true);
+    }
+  }, [modules]);
+
   // Scroll to top when module changes
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -150,8 +157,12 @@ const PAEEModules: React.FC = () => {
   };
 
   const isModule2Authorized = () => {
-    // Verificar tanto o estado em tempo real quanto o estado local
-    return module2Completed || modules?.modules[2]?.completed === true;
+    // Verificar múltiplas fontes de verdade
+    return (
+      module2Completed || 
+      modules?.modules[2]?.completed === true ||
+      authorizationStatus === 'authorized'
+    );
   };
 
   const canAccessModule = (moduleNumber: number) => {
