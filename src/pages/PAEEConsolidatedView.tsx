@@ -352,40 +352,18 @@ export default function PAEEConsolidatedView() {
                       <Skeleton className="h-40" />
                     ) : getModuleData(5)?.module_data ? (
                       <div className="grid gap-4 p-4">
-                        <div><strong>Frequentou creche:</strong> {getModuleData(5).module_data.frequentou_creche}</div>
-                        {getModuleData(5).module_data.frequentou_creche === 'Sim' && (
-                          <>
-                            <div><strong>Onde:</strong> {getModuleData(5).module_data.creche_onde}</div>
-                            <div><strong>Período:</strong> {getModuleData(5).module_data.creche_periodo}</div>
-                          </>
-                        )}
-                        <div><strong>Frequentou pré-escola:</strong> {getModuleData(5).module_data.frequentou_preescola}</div>
-                        {getModuleData(5).module_data.frequentou_preescola === 'Sim' && (
-                          <>
-                            <div><strong>Onde:</strong> {getModuleData(5).module_data.preescola_onde}</div>
-                            <div><strong>Período:</strong> {getModuleData(5).module_data.preescola_periodo}</div>
-                          </>
-                        )}
-                        <div><strong>Alfabetizado:</strong> {getModuleData(5).module_data.foi_alfabetizado}</div>
-                        {getModuleData(5).module_data.foi_alfabetizado === 'Sim' && (
-                          <div><strong>Onde:</strong> {getModuleData(5).module_data.alfabetizado_onde}</div>
-                        )}
-                        <div><strong>Quantas escolas:</strong> {getModuleData(5).module_data.quantas_escolas}</div>
-                        <div><strong>Última escola:</strong> {getModuleData(5).module_data.ultima_escola}</div>
-                        <div><strong>Já reprovou:</strong> {getModuleData(5).module_data.ja_reprovou}</div>
-                        {getModuleData(5).module_data.ja_reprovou === 'Sim' && (
-                          <>
-                            <div><strong>Quantas:</strong> {getModuleData(5).module_data.quantas_reprovacoes}</div>
-                            <div><strong>Séries:</strong> {renderFieldValue(getModuleData(5).module_data.series_reprovadas)}</div>
-                          </>
-                        )}
-                        <div><strong>Recebeu AEE:</strong> {getModuleData(5).module_data.recebeu_aee}</div>
-                        {getModuleData(5).module_data.recebeu_aee === 'Sim' && (
-                          <>
-                            <div><strong>Onde:</strong> {getModuleData(5).module_data.aee_onde}</div>
-                            <div><strong>Período:</strong> {getModuleData(5).module_data.aee_periodo}</div>
-                          </>
-                        )}
+                        <div><strong>Frequentou creche:</strong> {renderFieldValue(getModuleData(5).module_data.frequentou_creche)}</div>
+                        <div><strong>Frequentou pré-escola:</strong> {renderFieldValue(getModuleData(5).module_data.frequentou_preescola)}</div>
+                        <div><strong>Onde foi alfabetizado:</strong> {renderFieldValue(getModuleData(5).module_data.alfabetizado_onde)}</div>
+                        <div><strong>Por quantas escolas passou:</strong> {renderFieldValue(getModuleData(5).module_data.quantas_escolas)}</div>
+                        <div><strong>Última escola - Nome:</strong> {renderFieldValue(getModuleData(5).module_data.ultima_escola_nome)}</div>
+                        <div><strong>Última escola - Endereço:</strong> {renderFieldValue(getModuleData(5).module_data.ultima_escola_endereco)}</div>
+                        <div><strong>Usava SRM:</strong> {renderFieldValue(getModuleData(5).module_data.usava_srm)}</div>
+                        <div><strong>Frequência SRM:</strong> {renderFieldValue(getModuleData(5).module_data.srm_frequencia)}</div>
+                        <div><strong>Recebeu AEE:</strong> {renderFieldValue(getModuleData(5).module_data.recebeu_aee)}</div>
+                        <div><strong>Acompanhamento escolar:</strong> {renderFieldValue(getModuleData(5).module_data.acompanhamento_escolar)}</div>
+                        <div><strong>Professor em sala:</strong> {renderFieldValue(getModuleData(5).module_data.professor_em_sala)}</div>
+                        <div><strong>Observações da família:</strong> {renderFieldValue(getModuleData(5).module_data.observacoes_familia)}</div>
                       </div>
                     ) : (
                       <p className="text-muted-foreground p-4">Módulo não preenchido</p>

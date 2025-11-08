@@ -169,10 +169,13 @@ const PAEEModules: React.FC = () => {
         return module4Fields.length >= 5;
       case 5:
         const module5Fields = [
-          data.frequentou_creche, data.frequentou_preescola, 
-          data.alfabetizado, data.ultima_escola_nome
+          data.frequentou_creche,
+          data.frequentou_preescola,
+          data.alfabetizado_onde,
+          data.quantas_escolas,
+          data.ultima_escola_nome
         ].filter(f => f !== undefined && f !== null && f !== '');
-        return module5Fields.length >= 4;
+        return module5Fields.length >= 3;
       case 6:
         const module6Fields = [
           data.forma_comunicacao, data.demonstrava_interesse,

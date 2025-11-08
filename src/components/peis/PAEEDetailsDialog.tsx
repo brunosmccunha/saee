@@ -678,7 +678,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
         )}
 
         {/* Alfabetização */}
-        {(data.alfabetizado) && (
+        {(data.alfabetizado_onde) && (
           <AccordionItem value="alfabetizacao">
             <AccordionTrigger>
               <div className="flex items-center">
@@ -687,25 +687,16 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
               </div>
             </AccordionTrigger>
             <AccordionContent>
-              <div className="space-y-3">
-                <div className="grid grid-cols-2 gap-4">
-                  {renderField("Alfabetizado", data.alfabetizado)}
-                  {renderField("Idade de alfabetização", data.idade_alfabetizacao)}
-                  {renderField("Estudava sozinho", data.estudava_sozinho)}
-                </div>
-                {data.alfabetizado_onde && (
-                  <div className="space-y-1">
-                    <p className="text-sm font-medium text-muted-foreground">Onde foi alfabetizado</p>
-                    <p className="text-sm whitespace-pre-wrap">{data.alfabetizado_onde}</p>
-                  </div>
-                )}
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-muted-foreground">Onde foi alfabetizado</p>
+                <p className="text-sm whitespace-pre-wrap">{data.alfabetizado_onde}</p>
               </div>
             </AccordionContent>
           </AccordionItem>
         )}
 
         {/* Trajetória Escolar */}
-        {(data.estudou_escola_especial || data.primeira_matricula) && (
+        {(data.quantas_escolas || data.professor_em_sala || data.retencao) && (
           <AccordionItem value="trajetoria">
             <AccordionTrigger>
               <div className="flex items-center">
@@ -715,9 +706,6 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
             </AccordionTrigger>
             <AccordionContent>
               <div className="grid grid-cols-2 gap-4">
-                {renderField("Estudou em escola especial", data.estudou_escola_especial)}
-                {renderField("Primeira matrícula", data.primeira_matricula)}
-                {renderField("Número de escolas", data.numero_escolas)}
                 {renderField("Quantas escolas", data.quantas_escolas)}
                 {renderField("Professor em sala", data.professor_em_sala)}
                 {renderField("Retenção", data.retencao)}
@@ -756,20 +744,20 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
         )}
 
         {/* SRM */}
-        {(data.frequentou_srm) && (
+        {(data.usava_srm) && (
           <AccordionItem value="srm">
             <AccordionTrigger>
               <div className="flex items-center">
                 <Laptop className="h-4 w-4 mr-2" />
                 SRM - Sala de Recursos Multifuncionais
-                {getSectionBadge(data, ['frequentou_srm', 'frequencia_srm', 'recursos_utilizados_srm'])}
               </div>
             </AccordionTrigger>
             <AccordionContent>
               <div className="grid grid-cols-2 gap-4">
-                {renderField("Frequentou SRM", data.frequentou_srm)}
-                {renderField("Frequência", data.frequencia_srm)}
-                {renderField("Recursos utilizados", data.recursos_utilizados_srm)}
+                {renderField("Usava SRM", data.usava_srm)}
+                {renderField("Frequência SRM", data.srm_frequencia)}
+                {renderField("Motivo do encaminhamento para AEE", data.srm_motivo_aee)}
+                {renderField("Mudanças percebidas após AEE", data.srm_mudancas)}
               </div>
             </AccordionContent>
           </AccordionItem>
@@ -835,7 +823,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
         )}
 
         {/* Acompanhamento Escolar */}
-        {data.acompanhamento_escolar && (
+        {(data.acompanhamento_escolar || data.professor_em_sala || data.estudava_sozinho) && (
           <AccordionItem value="acompanhamento">
             <AccordionTrigger>
               <div className="flex items-center">
@@ -844,8 +832,28 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
               </div>
             </AccordionTrigger>
             <AccordionContent>
+              <div className="grid grid-cols-2 gap-4">
+                {renderField("Acompanhamento escolar", data.acompanhamento_escolar)}
+                {renderField("Professor em sala", data.professor_em_sala)}
+                {renderField("Estudava sozinho", data.estudava_sozinho)}
+                {renderField("Especialidade de acompanhamento", data.especialidade_acompanhamento)}
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        )}
+        
+        {/* Observações da Família */}
+        {data.observacoes_familia && (
+          <AccordionItem value="observacoes-familia">
+            <AccordionTrigger>
+              <div className="flex items-center">
+                <FileText className="h-4 w-4 mr-2" />
+                Observações da Família
+              </div>
+            </AccordionTrigger>
+            <AccordionContent>
               <div className="space-y-1">
-                <p className="text-sm whitespace-pre-wrap">{data.acompanhamento_escolar}</p>
+                <p className="text-sm whitespace-pre-wrap">{data.observacoes_familia}</p>
               </div>
             </AccordionContent>
           </AccordionItem>
@@ -1486,9 +1494,10 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
                   <div className="flex items-center gap-2">
                     <span className="font-semibold">Módulo {moduleNum}</span>
                     <span className="text-muted-foreground">- {moduleTitles[moduleNum as keyof typeof moduleTitles]}</span>
-                    {modules[moduleNum]?.completed && (
-                      <Badge className="ml-2 bg-green-50 text-green-700 border-green-200 hover:bg-green-50 hover:text-green-700">Completo</Badge>
-                    )}
+                    {moduleNum === 2 
+                      ? modules[moduleNum]?.completed && <Badge className="ml-2 bg-green-50 text-green-700 border-green-200 hover:bg-green-50 hover:text-green-700">Completo</Badge>
+                      : modules[moduleNum]?.module_data && Object.keys(modules[moduleNum].module_data).length > 0 && <Badge className="ml-2 bg-green-50 text-green-700 border-green-200 hover:bg-green-50 hover:text-green-700">Completo</Badge>
+                    }
                   </div>
                 </AccordionTrigger>
                 <AccordionContent>
