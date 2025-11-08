@@ -159,14 +159,26 @@ const PAEEModules: React.FC = () => {
         ].filter(f => f !== undefined && f !== null && f !== '');
         return module3Fields.length >= 3;
       case 4:
+        // Verificar se existe pelo menos 1 responsável cadastrado
         if (data.responsaveis && Array.isArray(data.responsaveis) && data.responsaveis.length > 0) {
           return true;
         }
+        
+        // Ou verificar campos essenciais alternativos
         const module4Fields = [
-          data.mora_com, data.renda_familiar, data.acesso_internet,
-          data.dispositivos, data.quantidade_pessoas_casa
-        ].filter(f => f !== undefined && f !== null && f !== '');
-        return module4Fields.length >= 5;
+          data.membros_convivem,
+          data.renda_familiar,
+          data.acesso_internet,
+          data.possui_irmaos,
+          data.diagnostico_deficiencia_tea
+        ].filter(f => {
+          // Arrays devem ter pelo menos 1 item
+          if (Array.isArray(f)) return f.length > 0;
+          // Outros campos não podem ser vazios
+          return f !== undefined && f !== null && f !== '';
+        });
+        
+        return module4Fields.length >= 3;
       case 5:
         const module5Fields = [
           data.frequentou_creche,
@@ -250,12 +262,11 @@ const PAEEModules: React.FC = () => {
   };
 
   const handleFinalizePAEE = async () => {
-    // Garantir que módulo 6 está marcado como completo
+    // FASE 3: Salvar Módulo 6 antes de validar (se tiver dados)
     const module6Data = modules?.modules[6]?.data;
-    const module6Completed = modules?.modules[6]?.completed;
-    
-    if (module6Data && Object.keys(module6Data).length > 0 && !module6Completed) {
-      await markAsCompleted(6);
+    if (module6Data && Object.keys(module6Data).length > 0) {
+      const completed = isModuleComplete(6, module6Data);
+      await saveModule(6, module6Data, completed);
     }
 
     const incompleteModules = getIncompleteModules();
@@ -400,7 +411,15 @@ const PAEEModules: React.FC = () => {
           <RoleBasedAccess requiredPermission="edit_pei">
             <Module6Form 
               data={moduleData} 
-              onSave={(data) => updateModuleData(6, data)}
+              onSave={(data) => {
+                updateModuleData(6, data);
+                // Auto-salvar no banco após 2 segundos de inatividade
+                const timeoutId = setTimeout(() => {
+                  const completed = isModuleComplete(6, data);
+                  saveModule(6, data, completed);
+                }, 2000);
+                return () => clearTimeout(timeoutId);
+              }}
             />
           </RoleBasedAccess>
         );
