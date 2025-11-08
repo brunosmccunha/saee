@@ -13,6 +13,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { validateCPF } from '@/components/users/userUtils';
 import { useAuthorizationHistory } from '@/hooks/useAuthorizationHistory';
+import { useAuthorizationRequests } from '@/hooks/useAuthorizationRequests';
 import { AuthorizationTimeline } from './AuthorizationTimeline';
 import { ReauthorizationAlert } from './ReauthorizationAlert';
 import { Separator } from '@/components/ui/separator';
@@ -21,16 +22,6 @@ import { Card } from '@/components/ui/card';
 import { getCurrentDateBR, isValidAuthorizationDate } from '@/lib/dateUtils';
 import { useQueryClient } from '@tanstack/react-query';
 import { deleteAuthorizationNotifications } from '@/utils/notificationCleanup';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 
 interface Module2FormProps {
   data: any;
@@ -43,10 +34,6 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
   const [loading, setLoading] = useState(true);
   const [userRole, setUserRole] = useState<'creator' | 'authorizer' | null>(null);
   const [paeeData, setPaeeData] = useState<any>(null);
-  const [pendingDecision, setPendingDecision] = useState<{
-    type: 'authorize' | 'deny';
-    notes?: string;
-  } | null>(null);
   const { toast } = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -60,6 +47,17 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
     checkMajorityTransition,
     addAuthorization,
   } = useAuthorizationHistory(paeeId);
+  
+  const {
+    activeRequest,
+    loading: requestLoading,
+    sendRequest,
+    cancelRequest,
+    respondRequest,
+    confirmResponse,
+    reforwardAuthorization,
+    refreshRequest,
+  } = useAuthorizationRequests(paeeId);
   
   const form = useForm({
     defaultValues: data || {
@@ -160,18 +158,30 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
     checkUserRole();
   }, [paeeId]);
 
-  // Revalidar paeeData a cada 5 segundos quando for 'authorizer' e status pending
+  // Realtime listener para atualizar automaticamente
   useEffect(() => {
-    if (userRole !== 'authorizer') return;
-    if (!paeeData || paeeData.authorization_status !== 'pending') return;
-    
-    const interval = setInterval(() => {
-      console.log('[Module2] Auto-refreshing PAEE data...');
-      refreshPaeeData();
-    }, 5000);
-    
-    return () => clearInterval(interval);
-  }, [userRole, paeeData?.authorization_status]);
+    const channel = supabase
+      .channel(`paee-auth-${paeeId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'paee_authorization_requests',
+          filter: `paee_id=eq.${paeeId}`
+        },
+        (payload) => {
+          console.log('[Realtime] Authorization request changed:', payload);
+          refreshRequest();
+          refreshPaeeData();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [paeeId]);
 
   // FASE 3: Função para recarregar paeeData após negar/autorizar
   const refreshPaeeData = async () => {
@@ -320,298 +330,7 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
     return cpf;
   };
 
-  // Verificar se já existe uma resposta recente (últimas 24h)
-  const hasRecentResponse = useCallback(() => {
-    if (history.length === 0) return false;
-    
-    const lastResponse = history[0];
-    const lastResponseDate = new Date(lastResponse.authorization_date);
-    const hoursSinceLastResponse = (Date.now() - lastResponseDate.getTime()) / (1000 * 60 * 60);
-    
-    // Se última resposta foi há menos de 24h, bloquear
-    return hoursSinceLastResponse < 24;
-  }, [history]);
-
-  const handleConfirmAuthorization = async () => {
-    // ✅ VALIDAÇÃO: Impedir resposta duplicada
-    if (hasRecentResponse()) {
-      toast({
-        variant: "destructive",
-        title: "Resposta recente detectada",
-        description: "Você já respondeu esta solicitação nas últimas 24 horas. Aguarde uma nova solicitação.",
-      });
-      return;
-    }
-
-    console.log('[Auth] ===== AUTHORIZATION ATTEMPT =====');
-    console.log('[Auth] Iniciando autorização...');
-    const formValues = form.getValues();
-    console.log('[Auth] Form values:', formValues);
-    const isMinor = currentAge !== null && currentAge < 18;
-    console.log('[Auth] Is Minor:', isMinor);
-    console.log('[Auth] Current age:', currentAge);
-    console.log('[Auth] User role:', userRole);
-    console.log('[Auth] Form valid:', form.formState.isValid);
-    console.log('[Auth] ===================================');
-    
-    // Validações
-    if (!formValues.autoriza_avaliacao || formValues.autoriza_avaliacao !== 'sim') {
-      toast({
-        variant: "destructive",
-        title: "Erro",
-        description: "É necessário autorizar a avaliação",
-      });
-      return;
-    }
-
-    if (!formValues.nome_autorizador?.trim()) {
-      toast({
-        variant: "destructive",
-        title: "Erro",
-        description: "Nome do autorizador é obrigatório",
-      });
-      return;
-    }
-
-    if (!formValues.cpf_autorizador || !validateCPF(formValues.cpf_autorizador)) {
-      toast({
-        variant: "destructive",
-        title: "Erro",
-        description: "CPF inválido",
-      });
-      return;
-    }
-
-    if (!formValues.assinatura?.trim()) {
-      toast({
-        variant: "destructive",
-        title: "Erro",
-        description: "Assinatura digital é obrigatória",
-      });
-      return;
-    }
-
-    // Validar data de autorização
-    if (!formValues.data_autorizacao) {
-      toast({
-        variant: "destructive",
-        title: "Erro",
-        description: "Data de autorização é obrigatória",
-      });
-      return;
-    }
-
-    if (!isValidAuthorizationDate(formValues.data_autorizacao)) {
-      toast({
-        variant: "destructive",
-        title: "Data inválida",
-        description: "A data não pode ser futura",
-      });
-      return;
-    }
-
-    // Verificar similaridade da assinatura
-    const nameLower = formValues.nome_autorizador.toLowerCase().trim();
-    const signatureLower = formValues.assinatura.toLowerCase().trim();
-    const similarity = nameLower.includes(signatureLower) || signatureLower.includes(nameLower);
-    
-    if (!similarity && nameLower !== signatureLower) {
-      toast({
-        variant: "destructive",
-        title: "Assinatura inválida",
-        description: "A assinatura deve ser similar ao nome do autorizador",
-      });
-      return;
-    }
-
-    const authorizerType = isMinor ? 'responsible' : 'student';
-
-    try {
-      // Adicionar autorização ao histórico
-      const success = await addAuthorization({
-        authorized: true,
-        notes: formValues.notes || undefined,
-        authorizer_type: authorizerType,
-      });
-
-      if (success) {
-        // Marcar módulo como completo
-        const { error: moduleError } = await supabase
-          .from('paee_modules')
-          .upsert({
-            paee_id: paeeId,
-            module_number: 2,
-            module_data: formValues,
-            completed: true,
-          }, {
-            onConflict: 'paee_id,module_number'
-          });
-
-        if (moduleError) {
-          console.error('Erro ao marcar módulo como completo:', moduleError);
-          throw moduleError;
-        }
-
-        console.log('[Auth] ✅ Authorization added successfully');
-
-        onSave(formValues, true);
-
-        // Invalidar queries IMEDIATAMENTE e aguardar
-        await queryClient.invalidateQueries({ queryKey: ['notifications'] });
-        await queryClient.invalidateQueries({ queryKey: ['paees'] });
-        await queryClient.invalidateQueries({ queryKey: ['pending-authorizations'] });
-        await queryClient.invalidateQueries({ queryKey: ['deadline-alerts'] });
-        await queryClient.invalidateQueries({ queryKey: ['paee-module-2-changes'] });
-        
-        console.log('[Auth] ✅ Queries invalidated');
-        
-        // Delay maior para garantir refetch
-        await new Promise(resolve => setTimeout(resolve, 1500));
-
-        // Atualizar paeeData local
-        await refreshPaeeData();
-        
-        console.log('[Auth] ✅ Local data refreshed');
-
-        toast({
-          title: "Autorização confirmada",
-          description: "Redirecionando para o dashboard...",
-          duration: 3000
-        });
-
-        // Delay antes de redirecionar
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        // Se estiver na página standalone, redirecionar
-        if (window.location.pathname.includes('/paee-authorization/')) {
-          navigate('/dashboard');
-        } else {
-          window.location.reload();
-        }
-      }
-    } catch (error: any) {
-      console.error('[Auth] Erro detalhado:', error);
-      toast({
-        variant: "destructive",
-        title: "Erro ao autorizar",
-        description: error.message || 'Erro desconhecido'
-      });
-    }
-  };
-
-  const handleDenyAuthorization = async () => {
-    // ✅ VALIDAÇÃO: Impedir resposta duplicada
-    if (hasRecentResponse()) {
-      toast({
-        variant: "destructive",
-        title: "Resposta recente detectada",
-        description: "Você já respondeu esta solicitação nas últimas 24 horas. Aguarde uma nova solicitação.",
-      });
-      return;
-    }
-
-    try {
-      console.log('[Auth] ================================');
-      console.log('[Auth] Denying authorization...');
-      console.log('[Auth] User role:', userRole);
-      console.log('[Auth] PAEE status before:', paeeData?.authorization_status);
-      
-      if (userRole !== 'authorizer') {
-        toast({
-          variant: "destructive",
-          title: "Ação não permitida",
-          description: "Apenas o estudante ou responsável pode realizar esta ação."
-        });
-        console.log('[Auth] ================================');
-        return;
-      }
-
-      const formValues = form.getValues();
-      const isMinor = currentAge !== null && currentAge < 18;
-      const authorizerType = isMinor ? 'responsible' : 'student';
-
-      const success = await addAuthorization({
-        authorized: false,
-        notes: formValues.notes || "Autorização negada pelo estudante/responsável",
-        authorizer_type: authorizerType,
-      });
-
-      if (success) {
-        console.log('[Auth] ✅ Authorization denied successfully');
-        
-        // Invalidar queries IMEDIATAMENTE e aguardar
-        await queryClient.invalidateQueries({ queryKey: ['notifications'] });
-        await queryClient.invalidateQueries({ queryKey: ['paees'] });
-        await queryClient.invalidateQueries({ queryKey: ['pending-authorizations'] });
-        await queryClient.invalidateQueries({ queryKey: ['deadline-alerts'] });
-        
-        console.log('[Auth] ✅ Queries invalidated');
-        
-        // Delay maior para garantir refetch
-        await new Promise(resolve => setTimeout(resolve, 1500));
-        
-        // Atualizar paeeData local
-        await refreshPaeeData();
-        
-        console.log('[Auth] ✅ Local data refreshed');
-
-        // Resetar formulário
-        form.setValue('autoriza_avaliacao', '');
-        form.setValue('notes', '');
-
-        toast({
-          title: "Negação registrada",
-          description: "Redirecionando para o dashboard...",
-          duration: 3000
-        });
-
-        console.log('[Auth] ================================');
-
-        // Delay antes de redirecionar
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        // Redirecionar para dashboard
-        if (window.location.pathname.includes('/paee-authorization/')) {
-          navigate('/dashboard');
-        } else {
-          window.location.reload();
-        }
-      }
-    } catch (error: any) {
-      console.error('[Auth] Erro ao negar autorização:', error);
-      toast({
-        variant: "destructive",
-        title: "Erro ao registrar negação",
-        description: error.message
-      });
-    }
-  };
-
-  const handleConfirmPreviousAuthorization = async () => {
-    if (history.length === 0) return;
-
-    const lastAuth = history[0];
-    await addAuthorization({
-      authorized: true,
-      notes: `Confirmação da autorização anterior dada aos ${lastAuth.authorizer_age_at_time} anos`,
-      authorizer_type: 'student',
-    });
-  };
-
-  const handleNewDecision = () => {
-    // Resetar form para nova decisão
-    form.reset({
-      autoriza_avaliacao: '',
-      nome_autorizador: studentData?.name || '',
-      cpf_autorizador: '',
-      grau_parentesco: '',
-      data_autorizacao: getCurrentDateBR(),
-      assinatura: '',
-      notes: ''
-    });
-  };
-
-  if (loading || historyLoading) {
+  if (loading || historyLoading || requestLoading) {
     return (
       <div className="flex items-center justify-center p-8">
         <div className="text-center">
@@ -625,7 +344,6 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
   const isMinor = currentAge !== null && currentAge < 18;
   const hasNoResponsible = isMinor && !studentData?.responsible_id;
   const currentAuthorization = history.find(h => h.authorized);
-  const { recentlyBecameAdult } = checkMajorityTransition();
 
   return (
     <div className="space-y-6">
@@ -655,15 +373,6 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
         </Alert>
       )}
 
-      {/* Alert de reavaliação necessária */}
-      {requiresReauth && recentlyBecameAdult && history.length > 0 && (
-        <ReauthorizationAlert
-          lastAuthAge={history[0].authorizer_age_at_time}
-          currentAge={currentAge!}
-          onConfirmPrevious={handleConfirmPreviousAuthorization}
-          onNewDecision={handleNewDecision}
-        />
-      )}
 
       {/* Histórico de Autorizações */}
       {history.length > 0 && (
@@ -673,10 +382,10 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
         </>
       )}
 
-      {/* Interface diferente para creator vs authorizer */}
+      {/* Interface para creator (Admin/CLAI) */}
       {userRole === 'creator' && (
         <>
-          {/* FASE 5: Caso 1 - DRAFT: Precisa solicitar autorização pela primeira vez */}
+          {/* CASO 1: DRAFT - Primeira solicitação */}
           {paeeData?.authorization_status === 'draft' && (
             <Alert className="border-blue-200 bg-blue-50">
               <InfoIcon className="h-4 w-4 text-blue-600" />
@@ -688,38 +397,9 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
                 <Button 
                   className="mt-3 w-full"
                   onClick={async () => {
-                    try {
-                      // Atualizar status para pending
-                      const { error: updateError } = await supabase
-                        .from('paees')
-                        .update({
-                          authorization_status: 'pending',
-                          last_authorization_change: new Date().toISOString()
-                        })
-                        .eq('id', paeeId);
-                      
-                      if (updateError) throw updateError;
-                      
-                      // FASE 2: O trigger notify_authorization_required cria as notificações automaticamente
-                      // Não é necessário criar manualmente
-                      
-                      queryClient.invalidateQueries({ queryKey: ['notifications'] });
-                      queryClient.invalidateQueries({ queryKey: ['paees'] });
-                      queryClient.invalidateQueries({ queryKey: ['pending-authorizations'] });
-                      
+                    const success = await sendRequest();
+                    if (success) {
                       await refreshPaeeData();
-                      
-                      toast({
-                        title: 'Solicitação enviada',
-                        description: 'A autorização foi solicitada com sucesso.'
-                      });
-                    } catch (error: any) {
-                      console.error('[Auth] Erro ao solicitar:', error);
-                      toast({
-                        variant: "destructive",
-                        title: 'Erro',
-                        description: error.message
-                      });
                     }
                   }}
                 >
@@ -729,8 +409,8 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
             </Alert>
           )}
 
-          {/* FASE 5: Caso 2 - PENDING: Aguardando resposta */}
-          {paeeData?.authorization_status === 'pending' && (
+          {/* CASO 2: PENDING_AUTHORIZATION - Aguardando resposta */}
+          {paeeData?.authorization_status === 'pending_authorization' && (
             <Alert className="border-amber-200 bg-amber-50">
               <AlertCircle className="h-4 w-4 text-amber-600" />
               <AlertDescription>
@@ -744,47 +424,16 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
                   Você será notificado assim que houver uma resposta.
                 </span>
                 
-                {/* ✅ FASE 2: Botão de cancelar solicitação */}
                 <Button 
                   variant="outline" 
                   size="sm" 
                   className="mt-3 w-full"
                   onClick={async () => {
-                    try {
-                      console.log('[Auth] Cancelando solicitação...');
-                      
-                      // Deletar notificações antigas
-                      await deleteAuthorizationNotifications(paeeId);
-                      
-                      // Voltar para draft
-                      const { error } = await supabase
-                        .from('paees')
-                        .update({
-                          authorization_status: 'draft',
-                          last_authorization_change: new Date().toISOString()
-                        })
-                        .eq('id', paeeId);
-                      
-                      if (error) throw error;
-                      
-                      // Invalidar queries
-                      queryClient.invalidateQueries({ queryKey: ['notifications'] });
-                      queryClient.invalidateQueries({ queryKey: ['paees'] });
-                      queryClient.invalidateQueries({ queryKey: ['pending-authorizations'] });
-                      
-                      await refreshPaeeData();
-                      
-                      toast({
-                        title: 'Solicitação cancelada',
-                        description: 'Você pode solicitar novamente quando quiser.'
-                      });
-                    } catch (error: any) {
-                      console.error('[Auth] Erro ao cancelar:', error);
-                      toast({
-                        variant: "destructive",
-                        title: 'Erro',
-                        description: error.message
-                      });
+                    if (activeRequest?.id) {
+                      const success = await cancelRequest(activeRequest.id, 'admin');
+                      if (success) {
+                        await refreshPaeeData();
+                      }
                     }
                   }}
                 >
@@ -794,389 +443,451 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
             </Alert>
           )}
 
-          {/* FASE 5: Caso 3 - DENIED: Pode solicitar novamente */}
+          {/* CASO 3: AUTHORIZATION_DRAFT - Responsável respondeu, aguardando confirmação */}
+          {paeeData?.authorization_status === 'authorization_draft' && activeRequest && (
+            <Alert className="border-purple-200 bg-purple-50">
+              <InfoIcon className="h-4 w-4 text-purple-600" />
+              <AlertDescription>
+                <strong>Resposta Recebida - Aguardando Confirmação</strong>
+                <br />
+                {isMinor ? 'O responsável' : 'O estudante'} respondeu: <strong>"{activeRequest.response}"</strong>
+                <br />
+                <div className="mt-3 p-3 bg-white rounded-md border">
+                  <p className="text-sm"><strong>Nome:</strong> {activeRequest.response_data?.nome_autorizador}</p>
+                  <p className="text-sm"><strong>CPF:</strong> {activeRequest.response_data?.cpf_autorizador}</p>
+                  <p className="text-sm"><strong>Data:</strong> {activeRequest.response_data?.data_autorizacao}</p>
+                  <p className="text-sm"><strong>Assinatura:</strong> {activeRequest.response_data?.assinatura}</p>
+                  {activeRequest.response_data?.notes && (
+                    <p className="text-sm mt-2"><strong>Observações:</strong> {activeRequest.response_data.notes}</p>
+                  )}
+                </div>
+                
+                <div className="flex gap-2 mt-3">
+                  {activeRequest.response === 'Autorizo' && (
+                    <Button 
+                      className="flex-1"
+                      onClick={async () => {
+                        const success = await confirmResponse(activeRequest.id, 'follow');
+                        if (success) {
+                          await refreshPaeeData();
+                          toast({
+                            title: "PAEE Autorizado",
+                            description: "Módulos 3-6 liberados!"
+                          });
+                        }
+                      }}
+                    >
+                      SEGUIR (Liberar Módulos 3-6)
+                    </Button>
+                  )}
+                  
+                  {activeRequest.response === 'Não autorizo' && (
+                    <Button 
+                      variant="outline"
+                      className="flex-1"
+                      onClick={async () => {
+                        const success = await confirmResponse(activeRequest.id, 'conclude');
+                        if (success) {
+                          await refreshPaeeData();
+                          toast({
+                            title: "PAEE Não Autorizado",
+                            description: "Você pode reencaminhar a solicitação quando necessário."
+                          });
+                        }
+                      }}
+                    >
+                      CONCLUIR (Não liberar módulos)
+                    </Button>
+                  )}
+                </div>
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {/* CASO 4: DENIED - Pode reencaminhar */}
           {paeeData?.authorization_status === 'denied' && (
             <Alert variant="destructive">
-              <AlertTriangle className="h-4 w-4" />
+              <XCircle className="h-4 w-4" />
               <AlertDescription>
                 <strong>Autorização Negada</strong>
                 <br />
-                A solicitação foi negada. Você pode tentar novamente.
+                A solicitação foi negada. Você pode reencaminhar quando necessário.
                 <Button 
                   variant="outline" 
                   size="sm" 
                   className="mt-2 w-full"
                   onClick={async () => {
-                    try {
-                      // Deletar notificações antigas antes de criar nova
-                      await deleteAuthorizationNotifications(paeeId);
-
-                      await supabase
-                        .from('paees')
-                        .update({
-                          authorization_status: 'pending',
-                          requires_reauthorization: false,
-                          last_authorization_change: new Date().toISOString()
-                        })
-                        .eq('id', paeeId);
-                      
-                      // Criar nova notificação
-                      const isMinorStudent = calculateAge(studentData?.birth_date) < 18;
-                      const targetUserId = isMinorStudent ? studentData?.responsible_id : studentData?.id;
-                      
-                      if (targetUserId) {
-                        await supabase.from('notifications').insert({
-                          user_id: targetUserId,
-                          type: 'authorization_required',
-                          title: 'Nova Solicitação de Autorização PAEE',
-                          message: `Você tem uma nova solicitação de autorização para ${studentData?.name}`,
-                          document_type: 'paee',
-                          document_id: paeeId
-                        });
-                      }
-                      
-                      queryClient.invalidateQueries({ queryKey: ['notifications'] });
-                      queryClient.invalidateQueries({ queryKey: ['paees'] });
-                      queryClient.invalidateQueries({ queryKey: ['pending-authorizations'] });
-                      
+                    const success = await reforwardAuthorization();
+                    if (success) {
                       await refreshPaeeData();
-                      
-                      toast({
-                        title: 'Solicitação reenviada',
-                        description: 'A autorização foi solicitada novamente.'
-                      });
-                    } catch (error: any) {
-                      console.error('[Auth] Erro ao re-solicitar:', error);
-                      toast({
-                        variant: "destructive",
-                        title: 'Erro ao solicitar novamente',
-                        description: error.message
-                      });
                     }
                   }}
                 >
-                  Solicitar Autorização Novamente
+                  Reencaminhar Autorização
                 </Button>
               </AlertDescription>
             </Alert>
           )}
 
-          {/* FASE 5: Caso 4 - AUTHORIZED: Sucesso! */}
+          {/* CASO 5: AUTHORIZED - Sucesso! */}
           {paeeData?.authorization_status === 'authorized' && (
             <Alert className="border-green-200 bg-green-50">
               <CheckCircle className="h-4 w-4 text-green-600" />
               <AlertDescription>
                 <strong>Autorização Concedida!</strong>
                 <br />
-                O PAEE foi autorizado. Você pode continuar preenchendo os outros módulos.
+                O PAEE foi autorizado. Módulos 3-6 estão liberados.
+                
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="mt-3 w-full"
+                  onClick={async () => {
+                    const success = await reforwardAuthorization();
+                    if (success) {
+                      await refreshPaeeData();
+                      toast({
+                        title: "Reautorização Solicitada",
+                        description: "Uma nova solicitação foi enviada."
+                      });
+                    }
+                  }}
+                >
+                  Reencaminhar Autorização (se necessário)
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {/* CASO 6: DEACTIVATED - PAEE desativado */}
+          {paeeData?.authorization_status === 'deactivated' && (
+            <Alert variant="destructive">
+              <AlertTriangle className="h-4 w-4" />
+              <AlertDescription>
+                <strong>PAEE Desativado</strong>
+                <br />
+                Este PAEE foi desativado após reautorização negada.
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="mt-2 w-full"
+                  onClick={async () => {
+                    const success = await reforwardAuthorization();
+                    if (success) {
+                      await refreshPaeeData();
+                      toast({
+                        title: "Reativação Solicitada",
+                        description: "Uma nova solicitação foi enviada."
+                      });
+                    }
+                  }}
+                >
+                  Reativar PAEE
+                </Button>
               </AlertDescription>
             </Alert>
           )}
         </>
       )}
 
-      {/* Formulário de Nova Autorização - APENAS PARA AUTHORIZER */}
+      {/* Interface para authorizer (Responsável/Estudante) */}
       {userRole === 'authorizer' && !hasNoResponsible && (
         <div className="space-y-6">
-          <div>
-            <h3 className="text-lg font-semibold mb-2">
-              {history.length > 0 ? 'Nova Autorização' : 'Autorização de Avaliação'}
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              {isMinor 
-                ? 'Como o estudante é menor de 18 anos, a autorização deve ser dada pelo responsável legal.'
-                : 'Como maior de idade, o próprio estudante pode autorizar a avaliação.'
-              }
-            </p>
-          </div>
+          {/* CASO A: Sem solicitação ativa - Aguardando */}
+          {!activeRequest && paeeData?.authorization_status !== 'authorized' && (
+            <Alert>
+              <InfoIcon className="h-4 w-4" />
+              <AlertDescription>
+                <strong>Aguardando Solicitação</strong>
+                <br />
+                Você será notificado quando houver uma solicitação de autorização.
+              </AlertDescription>
+            </Alert>
+          )}
 
-          <Form {...form}>
-            <div className="space-y-4">
-              {/* Alert informativo */}
-              <Alert>
-                <InfoIcon className="h-4 w-4" />
-                <AlertDescription className="text-sm">
-                  {isMinor ? (
-                    <>
-                      <strong>Autorização do Responsável:</strong> É necessária a autorização do responsável legal 
-                      para dar continuidade à elaboração do Plano de Atendimento Educacional Especializado (PAEE).
-                    </>
-                  ) : (
-                    <>
-                      <strong>Autorização do Estudante:</strong> Como você é maior de idade, pode autorizar 
-                      pessoalmente a elaboração do seu Plano de Atendimento Educacional Especializado (PAEE).
-                    </>
-                  )}
-                </AlertDescription>
-              </Alert>
+          {/* CASO B: Solicitação PENDING - Formulário de Resposta */}
+          {activeRequest?.status === 'pending_authorization' && (
+            <div className="space-y-6">
+              <div>
+                <h3 className="text-lg font-semibold mb-2">
+                  Autorização de Avaliação
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  {isMinor 
+                    ? 'Como o estudante é menor de 18 anos, a autorização deve ser dada pelo responsável legal.'
+                    : 'Como maior de idade, o próprio estudante pode autorizar a avaliação.'
+                  }
+                </p>
+              </div>
 
-              {/* Pergunta de autorização */}
-              <FormField
-                control={form.control}
-                name="autoriza_avaliacao"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-base font-semibold">
-                      {isMinor 
-                        ? 'O responsável autoriza a avaliação e elaboração do PAEE?' 
-                        : 'Você autoriza a avaliação e elaboração do PAEE?'
-                      }
-                    </FormLabel>
-                    <FormControl>
-                      <RadioGroup
-                        value={field.value}
-                        onValueChange={field.onChange}
-                        className="flex flex-col space-y-2"
-                      >
-                        <div className="flex items-center space-x-2">
-                          <RadioGroupItem value="sim" id="autoriza-sim" />
-                          <Label htmlFor="autoriza-sim" className="cursor-pointer">Sim</Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <RadioGroupItem value="nao" id="autoriza-nao" />
-                          <Label htmlFor="autoriza-nao" className="cursor-pointer">Não</Label>
-                        </div>
-                      </RadioGroup>
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-
-              {/* Se negou a autorização */}
-              {form.watch('autoriza_avaliacao') === 'nao' && (
-                <>
-                  <Alert variant="destructive">
-                    <AlertTriangle className="h-4 w-4" />
-                    <AlertDescription>
-                      <strong>Autorização negada.</strong> Esta decisão será registrada, mas você poderá 
-                      reavaliar e autorizar o PAEE posteriormente.
-                    </AlertDescription>
-                  </Alert>
-
-                  <FormField
-                    control={form.control}
-                    name="notes"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Observações (opcional)</FormLabel>
-                        <FormControl>
-                          <Input {...field} placeholder="Motivo da negação..." />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    disabled={hasRecentResponse()}
-                    onClick={() => {
-                      const formValues = form.getValues();
-                      setPendingDecision({
-                        type: 'deny',
-                        notes: formValues.notes || "Autorização negada pelo estudante/responsável"
-                      });
-                    }}
-                    className="w-full"
-                  >
-                    <XCircle className="mr-2 h-4 w-4" />
-                    Preparar Negação
-                  </Button>
-
-                  <Alert className="mt-2">
+              <Form {...form}>
+                <div className="space-y-4">
+                  <Alert>
                     <InfoIcon className="h-4 w-4" />
-                    <AlertDescription className="text-xs">
-                      Sua negação será registrada, mas você pode mudar de ideia a qualquer momento voltando a esta página.
+                    <AlertDescription className="text-sm">
+                      {isMinor ? (
+                        <>
+                          <strong>Autorização do Responsável:</strong> É necessária a autorização do responsável legal 
+                          para dar continuidade à elaboração do Plano de Atendimento Educacional Especializado (PAEE).
+                        </>
+                      ) : (
+                        <>
+                          <strong>Autorização do Estudante:</strong> Como você é maior de idade, pode autorizar 
+                          pessoalmente a elaboração do seu Plano de Atendimento Educacional Especializado (PAEE).
+                        </>
+                      )}
                     </AlertDescription>
                   </Alert>
-                </>
-              )}
 
-              {/* Se autorizou */}
-              {form.watch('autoriza_avaliacao') === 'sim' && (
-                <div className="space-y-4 p-4 border rounded-lg bg-muted/30">
-                  <h4 className="font-semibold">Dados do Autorizador</h4>
-
+                  {/* Pergunta de autorização */}
                   <FormField
                     control={form.control}
-                    name="nome_autorizador"
+                    name="autoriza_avaliacao"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Nome Completo *</FormLabel>
+                        <FormLabel className="text-base font-semibold">
+                          {isMinor 
+                            ? 'O responsável autoriza a avaliação e elaboração do PAEE?' 
+                            : 'Você autoriza a avaliação e elaboração do PAEE?'
+                          }
+                        </FormLabel>
                         <FormControl>
-                          <Input {...field} placeholder="Nome completo" />
+                          <RadioGroup
+                            value={field.value}
+                            onValueChange={field.onChange}
+                            className="flex flex-col space-y-2"
+                          >
+                            <div className="flex items-center space-x-2">
+                              <RadioGroupItem value="Autorizo" id="autoriza-sim" />
+                              <Label htmlFor="autoriza-sim">Autorizo</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                              <RadioGroupItem value="Não autorizo" id="autoriza-nao" />
+                              <Label htmlFor="autoriza-nao">Não autorizo</Label>
+                            </div>
+                          </RadioGroup>
                         </FormControl>
                       </FormItem>
                     )}
                   />
 
-                  <FormField
-                    control={form.control}
-                    name="cpf_autorizador"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>CPF *</FormLabel>
-                        <FormControl>
-                          <Input
-                            {...field}
-                            placeholder="000.000.000-00"
-                            maxLength={14}
-                            onChange={(e) => {
-                              const formatted = formatCPF(e.target.value);
-                              field.onChange(formatted);
-                            }}
-                          />
-                        </FormControl>
-                        {field.value && !validateCPF(field.value) && (
-                          <p className="text-sm text-destructive">CPF inválido</p>
-                        )}
-                      </FormItem>
-                    )}
-                  />
-
-                  {isMinor && (
-                    <FormField
-                      control={form.control}
-                      name="grau_parentesco"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Grau de Parentesco *</FormLabel>
-                          <Select value={field.value} onValueChange={field.onChange}>
+                  {/* Campos condicionais ao autorizar */}
+                  {form.watch('autoriza_avaliacao') === 'Autorizo' && (
+                    <>
+                      <FormField
+                        control={form.control}
+                        name="nome_autorizador"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Nome Completo do Autorizador</FormLabel>
                             <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Selecione" />
-                              </SelectTrigger>
+                              <Input {...field} placeholder={isMinor ? "Nome do responsável" : "Seu nome completo"} />
                             </FormControl>
-                            <SelectContent>
-                              <SelectItem value="pai">Pai</SelectItem>
-                              <SelectItem value="mae">Mãe</SelectItem>
-                              <SelectItem value="avo">Avô/Avó</SelectItem>
-                              <SelectItem value="tio">Tio/Tia</SelectItem>
-                              <SelectItem value="tutor">Tutor Legal</SelectItem>
-                              <SelectItem value="outro">Outro</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </FormItem>
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="cpf_autorizador"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>CPF do Autorizador</FormLabel>
+                            <FormControl>
+                              <Input 
+                                {...field} 
+                                placeholder="000.000.000-00"
+                                onChange={(e) => {
+                                  const formatted = formatCPF(e.target.value);
+                                  field.onChange(formatted);
+                                }}
+                              />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+
+                      {isMinor && (
+                        <FormField
+                          control={form.control}
+                          name="grau_parentesco"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Grau de Parentesco</FormLabel>
+                              <Select value={field.value} onValueChange={field.onChange}>
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Selecione" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  <SelectItem value="Pai">Pai</SelectItem>
+                                  <SelectItem value="Mãe">Mãe</SelectItem>
+                                  <SelectItem value="Avô">Avô</SelectItem>
+                                  <SelectItem value="Avó">Avó</SelectItem>
+                                  <SelectItem value="Tutor Legal">Tutor Legal</SelectItem>
+                                  <SelectItem value="Outro">Outro</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </FormItem>
+                          )}
+                        />
                       )}
-                    />
+
+                      <FormField
+                        control={form.control}
+                        name="data_autorizacao"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Data da Autorização</FormLabel>
+                            <FormControl>
+                              <Input type="date" {...field} max={getCurrentDateBR()} />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="assinatura"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Assinatura Digital</FormLabel>
+                            <FormControl>
+                              <Input {...field} placeholder="Digite seu nome completo como assinatura" />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="notes"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Observações (opcional)</FormLabel>
+                            <FormControl>
+                              <Input {...field} placeholder="Observações adicionais" />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                    </>
                   )}
 
-                  <FormField
-                    control={form.control}
-                    name="data_autorizacao"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Data da Autorização *</FormLabel>
-                        <FormControl>
-                          <Input type="date" {...field} />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
+                  {/* Botões de Ação */}
+                  <div className="flex gap-2 mt-4">
+                    <Button 
+                      type="button"
+                      className="flex-1"
+                      onClick={async () => {
+                        const formValues = form.getValues();
+                        
+                        // Validações
+                        if (!formValues.autoriza_avaliacao) {
+                          toast({
+                            variant: "destructive",
+                            title: "Selecione uma opção",
+                            description: "Por favor, escolha Autorizo ou Não autorizo"
+                          });
+                          return;
+                        }
 
-                  <FormField
-                    control={form.control}
-                    name="assinatura"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Assinatura Digital *</FormLabel>
-                        <FormControl>
-                          <Input
-                            {...field}
-                            placeholder="Digite seu nome completo como assinatura"
-                          />
-                        </FormControl>
-                        <p className="text-xs text-muted-foreground">
-                          Digite seu nome completo como forma de assinatura digital
-                        </p>
-                      </FormItem>
-                    )}
-                  />
+                        if (formValues.autoriza_avaliacao === 'Autorizo') {
+                          // Validar campos obrigatórios
+                          if (!formValues.nome_autorizador?.trim()) {
+                            toast({ variant: "destructive", title: "Nome obrigatório" });
+                            return;
+                          }
+                          if (!validateCPF(formValues.cpf_autorizador)) {
+                            toast({ variant: "destructive", title: "CPF inválido" });
+                            return;
+                          }
+                          if (!formValues.assinatura?.trim()) {
+                            toast({ variant: "destructive", title: "Assinatura obrigatória" });
+                            return;
+                          }
+                          if (!isValidAuthorizationDate(formValues.data_autorizacao)) {
+                            toast({ variant: "destructive", title: "Data inválida" });
+                            return;
+                          }
+                        }
 
-                  <FormField
-                    control={form.control}
-                    name="notes"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Observações (opcional)</FormLabel>
-                        <FormControl>
-                          <Input {...field} placeholder="Observações adicionais..." />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
+                        const success = await respondRequest(
+                          activeRequest.id,
+                          formValues.autoriza_avaliacao,
+                          formValues
+                        );
 
-                  <Button
-                    type="button"
-                    disabled={hasRecentResponse()}
-                    onClick={() => {
-                      const formValues = form.getValues();
-                      setPendingDecision({
-                        type: 'authorize',
-                        notes: formValues.notes
-                      });
+                        if (success) {
+                          await refreshPaeeData();
+                          await refreshRequest();
+                        }
+                      }}
+                    >
+                      Enviar Resposta
+                    </Button>
+                  </div>
+                </div>
+              </Form>
+            </div>
+          )}
+
+          {/* CASO C: AUTHORIZATION_DRAFT - Responsável pode cancelar sua própria resposta */}
+          {activeRequest?.status === 'authorization_draft' && (
+            <Alert className="border-purple-200 bg-purple-50">
+              <InfoIcon className="h-4 w-4 text-purple-600" />
+              <AlertDescription>
+                <strong>Sua Resposta Foi Enviada</strong>
+                <br />
+                Você respondeu: <strong>"{activeRequest.response}"</strong>
+                <br />
+                Aguardando confirmação do administrador.
+                
+                <div className="mt-3 p-3 bg-white rounded-md border">
+                  <p className="text-sm"><strong>Nome:</strong> {activeRequest.response_data?.nome_autorizador}</p>
+                  <p className="text-sm"><strong>Data:</strong> {activeRequest.response_data?.data_autorizacao}</p>
+                </div>
+
+                <div className="flex gap-2 mt-3">
+                  <Button 
+                    variant="outline"
+                    size="sm"
+                    className="flex-1"
+                    onClick={async () => {
+                      const success = await cancelRequest(activeRequest.id, 'authorizer');
+                      if (success) {
+                        form.reset();
+                        await refreshPaeeData();
+                        await refreshRequest();
+                        toast({
+                          title: "Resposta Cancelada",
+                          description: "Você pode enviar uma nova resposta."
+                        });
+                      }
                     }}
-                    className="w-full"
                   >
-                    <CheckCircle className="mr-2 h-4 w-4" />
-                    Preparar Autorização
+                    Cancelar Minha Resposta
                   </Button>
                 </div>
-              )}
+              </AlertDescription>
+            </Alert>
+          )}
 
-              {/* Informação sobre salvamento automático */}
-              <Alert>
-                <InfoIcon className="h-4 w-4" />
-                <AlertDescription className="text-xs">
-                  As informações são salvas automaticamente conforme você preenche.
-                </AlertDescription>
-              </Alert>
-            </div>
-          </Form>
+          {/* CASO D: AUTHORIZED - Mostrar confirmação */}
+          {paeeData?.authorization_status === 'authorized' && (
+            <Alert className="border-green-200 bg-green-50">
+              <CheckCircle className="h-4 w-4 text-green-600" />
+              <AlertDescription>
+                <strong>Autorização Confirmada!</strong>
+                <br />
+                O PAEE foi autorizado com sucesso.
+              </AlertDescription>
+            </Alert>
+          )}
         </div>
       )}
 
-      {/* Dialog de confirmação */}
-      {pendingDecision && (
-        <AlertDialog open={!!pendingDecision} onOpenChange={() => setPendingDecision(null)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {pendingDecision.type === 'authorize' ? 'Confirmar Autorização' : 'Confirmar Negação'}
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                {pendingDecision.type === 'authorize' 
-                  ? 'Você está prestes a AUTORIZAR o acesso ao PAEE. Esta ação será registrada no histórico e não poderá ser desfeita nas próximas 24 horas.'
-                  : 'Você está prestes a NEGAR o acesso ao PAEE. Esta ação será registrada no histórico e não poderá ser desfeita nas próximas 24 horas.'
-                }
-                {pendingDecision.notes && (
-                  <div className="mt-3 p-2 bg-muted rounded">
-                    <p className="text-sm font-medium">Observações:</p>
-                    <p className="text-sm">{pendingDecision.notes}</p>
-                  </div>
-                )}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel onClick={() => setPendingDecision(null)}>
-                Cancelar
-              </AlertDialogCancel>
-              <AlertDialogAction
-                onClick={async () => {
-                  if (pendingDecision.type === 'authorize') {
-                    await handleConfirmAuthorization();
-                  } else {
-                    await handleDenyAuthorization();
-                  }
-                  setPendingDecision(null);
-                }}
-              >
-                {pendingDecision.type === 'authorize' ? 'Confirmar Autorização' : 'Confirmar Negação'}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      )}
     </div>
   );
 };
