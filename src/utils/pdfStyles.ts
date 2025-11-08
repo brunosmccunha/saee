@@ -224,21 +224,18 @@ export const addSectionHeader = (
   title: string,
   yPos: number
 ): number => {
-  // Fundo cinza
   doc.setFillColor(PDF_STYLES.colors.gray.r, PDF_STYLES.colors.gray.g, PDF_STYLES.colors.gray.b);
   doc.rect(12, yPos, 186, 8, 'F');
   
-  // Borda lateral verde
   doc.setFillColor(PDF_STYLES.colors.primary.r, PDF_STYLES.colors.primary.g, PDF_STYLES.colors.primary.b);
   doc.rect(12, yPos, 3, 8, 'F');
   
-  // Título
   doc.setFontSize(PDF_STYLES.fonts.sectionHeader);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(0, 0, 0);
   doc.text(title, 18, yPos + 5.5);
   
-  return yPos + 11;
+  return yPos + 12;
 };
 
 /**
@@ -254,14 +251,13 @@ export const addSubsectionHeader = (
   doc.setTextColor(PDF_STYLES.colors.primary.r, PDF_STYLES.colors.primary.g, PDF_STYLES.colors.primary.b);
   doc.text(title, PDF_STYLES.spacing.marginLeft, yPos);
   
-  // Linha decorativa abaixo
   doc.setDrawColor(PDF_STYLES.colors.primary.r, PDF_STYLES.colors.primary.g, PDF_STYLES.colors.primary.b);
   doc.setLineWidth(0.5);
   const textWidth = doc.getTextWidth(title);
   doc.line(PDF_STYLES.spacing.marginLeft, yPos + 1, PDF_STYLES.spacing.marginLeft + textWidth, yPos + 1);
   
   doc.setTextColor(PDF_STYLES.colors.black.r, PDF_STYLES.colors.black.g, PDF_STYLES.colors.black.b);
-  return yPos + 6;
+  return yPos + 7;
 };
 
 /**
@@ -280,17 +276,16 @@ export const addTextField = (
   
   doc.setFont('helvetica', 'normal');
   const valueText = value || '-';
-  const labelWidth = doc.getTextWidth(`${label}: `);
-  const maxWidth = PDF_STYLES.spacing.marginRight - indent - labelWidth - 2;
+  const labelWidth = doc.getTextWidth(`${label}:`);
+  const maxWidth = PDF_STYLES.spacing.marginRight - indent - labelWidth - 4;
   const splitText = doc.splitTextToSize(valueText, maxWidth);
   
   if (splitText.length === 1) {
-    doc.text(splitText[0], indent + labelWidth, yPos);
-    return yPos + PDF_STYLES.spacing.fieldGap;
+    doc.text(splitText[0], indent + labelWidth + 2, yPos);
+    return yPos + PDF_STYLES.spacing.fieldGap + 0.5;
   } else {
-    // Se for multi-linha, quebrar para baixo
-    doc.text(splitText, indent + 4, yPos + 3);
-    return yPos + (splitText.length * 3.5) + 2;
+    doc.text(splitText, indent + 4, yPos + 3.5);
+    return yPos + (splitText.length * 4) + 2;
   }
 };
 
@@ -307,20 +302,19 @@ export const addTextareaField = (
   doc.setFontSize(PDF_STYLES.fonts.small);
   doc.setFont('helvetica', 'bold');
   doc.text(`${label}:`, indent, yPos);
-  yPos += 4;
+  yPos += 5;
   
   doc.setFont('helvetica', 'normal');
   const valueText = value || '-';
-  const maxWidth = PDF_STYLES.spacing.marginRight - indent - 4;
+  const maxWidth = PDF_STYLES.spacing.marginRight - indent - 6;
   const splitText = doc.splitTextToSize(valueText, maxWidth);
   
-  // Box com fundo claro
-  const boxHeight = (splitText.length * 3.5) + 3;
+  const boxHeight = (splitText.length * 4) + 5;
   doc.setFillColor(250, 250, 250);
   doc.rect(indent, yPos - 2, 186 - indent + 12, boxHeight, 'F');
   
-  doc.text(splitText, indent + 2, yPos + 1);
-  return yPos + boxHeight + 2;
+  doc.text(splitText, indent + 2.5, yPos + 1.5);
+  return yPos + boxHeight + 3;
 };
 
 /**
@@ -336,20 +330,20 @@ export const addArrayField = (
   doc.setFontSize(PDF_STYLES.fonts.small);
   doc.setFont('helvetica', 'bold');
   doc.text(`${label}:`, indent, yPos);
-  yPos += 4;
+  yPos += 5;
   
   doc.setFont('helvetica', 'normal');
   if (!values || values.length === 0) {
-    doc.text('-', indent + 2, yPos);
-    return yPos + 4;
+    doc.text('-', indent + 3, yPos);
+    return yPos + 5;
   }
   
   values.forEach(item => {
-    doc.text(`• ${item}`, indent + 2, yPos);
-    yPos += 3.5;
+    doc.text(`• ${item}`, indent + 3, yPos);
+    yPos += 4.5;
   });
   
-  return yPos + 1;
+  return yPos + 2;
 };
 
 /**
@@ -379,45 +373,52 @@ export const addDocumentMetadata = (
   },
   yPos: number
 ): number => {
-  // Box com borda verde
+  const fieldsCount = [
+    metadata.createdBy,
+    metadata.createdAt,
+    metadata.status,
+    metadata.updatedAt
+  ].filter(Boolean).length;
+  
+  const boxHeight = 8 + (fieldsCount * 5) + 3;
+  
   doc.setDrawColor(PDF_STYLES.colors.primary.r, PDF_STYLES.colors.primary.g, PDF_STYLES.colors.primary.b);
   doc.setLineWidth(0.8);
-  doc.rect(12, yPos, 186, 32, 'S');
+  doc.rect(12, yPos, 186, boxHeight, 'S');
   
-  // Header do box
   doc.setFillColor(PDF_STYLES.colors.primaryLight.r, PDF_STYLES.colors.primaryLight.g, PDF_STYLES.colors.primaryLight.b);
   doc.rect(12, yPos, 186, 8, 'F');
   
   doc.setFontSize(10);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(PDF_STYLES.colors.primary.r, PDF_STYLES.colors.primary.g, PDF_STYLES.colors.primary.b);
-  doc.text('Informações do Documento', 14, yPos + 5.5);
+  doc.text('Informações do Documento', 16, yPos + 5.5);
   doc.setTextColor(PDF_STYLES.colors.black.r, PDF_STYLES.colors.black.g, PDF_STYLES.colors.black.b);
   
-  yPos += 12;
+  let currentY = yPos + 13;
   
   doc.setFontSize(PDF_STYLES.fonts.small);
   doc.setFont('helvetica', 'normal');
   
   if (metadata.createdBy) {
-    doc.text(`Criado por: ${metadata.createdBy}`, 16, yPos);
-    yPos += 4.5;
+    doc.text(`Criado por: ${metadata.createdBy}`, 16, currentY);
+    currentY += 5;
   }
   
   if (metadata.createdAt) {
-    doc.text(`Criado em: ${new Date(metadata.createdAt).toLocaleDateString('pt-BR')}`, 16, yPos);
-    yPos += 4.5;
+    doc.text(`Criado em: ${new Date(metadata.createdAt).toLocaleDateString('pt-BR')}`, 16, currentY);
+    currentY += 5;
   }
   
   if (metadata.status) {
-    doc.text(`Status: ${metadata.status}`, 16, yPos);
-    yPos += 4.5;
+    doc.text(`Status: ${metadata.status}`, 16, currentY);
+    currentY += 5;
   }
   
   if (metadata.updatedAt) {
-    doc.text(`Última atualização: ${new Date(metadata.updatedAt).toLocaleDateString('pt-BR')}`, 16, yPos);
-    yPos += 4.5;
+    doc.text(`Última atualização: ${new Date(metadata.updatedAt).toLocaleDateString('pt-BR')}`, 16, currentY);
+    currentY += 5;
   }
   
-  return yPos + 4;
+  return yPos + boxHeight + 5;
 };

@@ -130,8 +130,9 @@ const Reports: React.FC = () => {
           const { data: paeeData } = await supabase
             .from('paees')
             .select(`
-              id, group_id, student_id, status, created_at, updated_at,
+              id, group_id, student_id, status, created_at, updated_at, created_by,
               student:users!paees_student_id_fkey(id, name, identifier),
+              creator:users!paees_created_by_fkey(id, name, email),
               modules:paee_modules(id, module_number, module_data, completed)
             `)
             .eq('id', selectedId)
@@ -144,7 +145,8 @@ const Reports: React.FC = () => {
           const { data: peiData, error: peiError } = await supabase
             .from('peis')
             .select(`
-              id, paee_id, coordinator_id, school_year, school_semester, course_id, status, turno, created_at, updated_at,
+              id, paee_id, coordinator_id, school_year, school_semester, course_id, status, turno, created_at, updated_at, created_by,
+              creator:users!peis_created_by_fkey(id, name, email),
               paee:paees(
                 id, student_id,
                 student:users!paees_student_id_fkey(id, name)
@@ -196,7 +198,8 @@ const Reports: React.FC = () => {
           const { data: peaData, error: peaError } = await supabase
             .from('peas')
             .select(`
-              id, pei_discipline_id, teacher_id, status, prazo_conclusao, created_at, updated_at,
+              id, pei_discipline_id, teacher_id, status, prazo_conclusao, created_at, updated_at, created_by,
+              creator:users!peas_created_by_fkey(id, name, email),
               teacher:users!peas_teacher_id_fkey(id, name, email),
               pei_discipline:pei_disciplines(
                 id, needs_adaptation,
