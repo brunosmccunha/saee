@@ -32,7 +32,7 @@ export const useIdleTimeout = ({
   const RESET_COOLDOWN = 1000; // 1 segundo
 
   // Modo debug para testes (alterar para true para testar com timeout curto)
-  const DEBUG_MODE = true; // ✅ ATIVADO para testes
+  const DEBUG_MODE = false;
   const effectiveTimeoutMinutes = DEBUG_MODE ? 1 : timeoutMinutes; // 1 min no debug
   const effectiveWarningMinutes = DEBUG_MODE ? 0.5 : warningMinutes; // 30s no debug
 
