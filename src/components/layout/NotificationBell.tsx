@@ -20,7 +20,13 @@ export function NotificationBell() {
   const handleNotificationClick = (notification: any) => {
     markAsRead(notification.id);
 
-    // Navegar para o documento
+    // Se for notificação de autorização pendente, redirecionar para página de autorização
+    if (notification.type === 'authorization_required' && notification.document_type === 'paee') {
+      navigate(`/paee-authorization/${notification.document_id}`);
+      return;
+    }
+
+    // Rotas normais para visualização de documentos já autorizados
     const routes: Record<string, string> = {
       'paee': `/paee-view/${notification.document_id}`,
       'pei': `/pei-view/${notification.document_id}`,

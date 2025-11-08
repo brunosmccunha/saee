@@ -29,6 +29,8 @@ const Dashboard: React.FC = () => {
           <DeadlineAlertsCard />
           <RecentNotifications />
         </div>
+
+        <RecentActivity />
       </div>
     </MainLayout>
   );

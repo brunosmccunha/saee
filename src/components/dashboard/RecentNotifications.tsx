@@ -16,6 +16,13 @@ const RecentNotifications: React.FC = () => {
   const handleNotificationClick = (notification: any) => {
     markAsRead(notification.id);
     
+    // Se for notificação de autorização pendente, redirecionar para página de autorização
+    if (notification.type === 'authorization_required' && notification.document_type === 'paee') {
+      navigate(`/paee-authorization/${notification.document_id}`);
+      return;
+    }
+    
+    // Rotas normais para visualização de documentos já autorizados
     if (notification.document_type && notification.document_id) {
       const routes: Record<string, string> = {
         'paee': `/paee-view/${notification.document_id}`,
