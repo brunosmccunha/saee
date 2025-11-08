@@ -1,1 +1,22 @@
 project_id = "iecczpuwbxwhysgwwngd"
+
+[functions.authorize-paee]
+verify_jwt = true
+
+[functions.reset-user-password]
+verify_jwt = false
+
+[functions.send-authorization-request]
+verify_jwt = true
+
+[functions.cancel-authorization-request]
+verify_jwt = true
+
+[functions.respond-authorization]
+verify_jwt = true
+
+[functions.confirm-authorization-response]
+verify_jwt = true
+
+[functions.reforward-authorization]
+verify_jwt = true

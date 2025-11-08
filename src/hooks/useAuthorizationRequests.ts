@@ -79,7 +79,7 @@ export const useAuthorizationRequests = (paeeId: string) => {
 
   const respondRequest = async (requestId: string, response: string, responseData: any) => {
     try {
-      const { data, error } = await supabase.functions.invoke('authorize-paee', {
+      const { data, error } = await supabase.functions.invoke('respond-authorization', {
         body: { requestId, response, responseData },
       });
 

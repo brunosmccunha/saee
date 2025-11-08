@@ -1,0 +1,135 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const { requestId, response, responseData } = await req.json();
+
+    const supabaseClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+      { auth: { persistSession: false } }
+    );
+
+    const authHeader = req.headers.get('Authorization')!;
+    const token = authHeader.replace('Bearer ', '');
+    const { data: { user } } = await supabaseClient.auth.getUser(token);
+
+    if (!user) throw new Error('Unauthorized');
+
+    const { data: userData } = await supabaseClient
+      .from('users')
+      .select('id, birth_date')
+      .eq('email', user.email)
+      .single();
+
+    // Buscar solicitação
+    const { data: request } = await supabaseClient
+      .from('paee_authorization_requests')
+      .select('*, paee_id')
+      .eq('id', requestId)
+      .eq('status', 'pending_authorization')
+      .single();
+
+    if (!request) throw new Error('Request not found or already answered');
+
+    // Calcular idade
+    const age = calculateAge(userData.birth_date);
+
+    // Atualizar solicitação
+    await supabaseClient
+      .from('paee_authorization_requests')
+      .update({
+        status: 'authorization_draft',
+        response: response,
+        response_data: responseData,
+        responded_by: userData.id,
+        responded_at: new Date().toISOString(),
+      })
+      .eq('id', requestId);
+
+    // Atualizar PAEE
+    await supabaseClient
+      .from('paees')
+      .update({ authorization_status: 'authorization_draft' })
+      .eq('id', request.paee_id);
+
+    // Inserir no histórico
+    await supabaseClient
+      .from('paee_authorization_history')
+      .insert({
+        paee_id: request.paee_id,
+        authorized_by: userData.id,
+        authorized: response === 'Autorizo',
+        authorizer_was_minor: age < 18,
+        authorizer_age_at_time: age,
+        authorizer_type: age < 18 ? 'responsible' : 'student',
+        notes: responseData.notes,
+      });
+
+    // Deletar notificação do responsável
+    await supabaseClient
+      .from('notifications')
+      .delete()
+      .eq('document_id', request.paee_id)
+      .eq('document_type', 'paee')
+      .eq('user_id', userData.id);
+
+    // Criar notificação para Admin/CLAI
+    const { data: paeeData } = await supabaseClient
+      .from('paees')
+      .select('group_id')
+      .eq('id', request.paee_id)
+      .single();
+
+    const { data: admins } = await supabaseClient
+      .from('user_profiles')
+      .select('user_id, profiles!inner(group_id, name)')
+      .eq('profiles.group_id', paeeData.group_id)
+      .in('profiles.name', ['Administradores', 'CLAI']);
+
+    for (const admin of admins || []) {
+      await supabaseClient
+        .from('notifications')
+        .insert({
+          user_id: admin.user_id,
+          type: 'authorization_response_pending',
+          title: 'Resposta de Autorização Pendente',
+          message: `O responsável respondeu "${response}". Clique para confirmar.`,
+          document_type: 'paee',
+          document_id: request.paee_id,
+        });
+    }
+
+    return new Response(
+      JSON.stringify({ success: true }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error: any) {
+    console.error('Error:', error);
+    return new Response(
+      JSON.stringify({ error: error.message }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  }
+});
+
+function calculateAge(birthDate: string): number {
+  const today = new Date();
+  const birth = new Date(birthDate);
+  let age = today.getFullYear() - birth.getFullYear();
+  const monthDiff = today.getMonth() - birth.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+    age--;
+  }
+  return age;
+}

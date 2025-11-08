@@ -158,9 +158,9 @@ const PAEEModules: React.FC = () => {
     if (moduleNumber === 1) return true;
     if (moduleNumber === 2) return true;
     
-    // ✅ NOVA LÓGICA: Módulos 3-6 só liberados se autorizado
+    // Módulos 3-6 só liberados se autorizado
     if (moduleNumber >= 3 && moduleNumber <= 6) {
-      return authorizationStatus === 'authorized';
+      return isModule2Authorized();
     }
     
     return false;
