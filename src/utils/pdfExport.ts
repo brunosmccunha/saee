@@ -287,7 +287,7 @@ export const exportPEIToPDF = async (peiData: any) => {
   yPos += 2;
   
   // Metadados
-  ({ yPos, pageNumber } = checkNewPage(doc, yPos, 40, pageNumber, addFooter));
+  ({ yPos, pageNumber } = checkNewPage(doc, yPos, 40, pageNumber));
   yPos = addDocumentMetadata(doc, {
     createdBy: peiData.creator?.name || 'Não informado',
     createdAt: peiData.created_at,
@@ -300,7 +300,7 @@ export const exportPEIToPDF = async (peiData: any) => {
   // Módulos do PEI (7 a 11)
   if (peiData.modules && peiData.modules.length > 0) {
     peiData.modules.forEach((module: any) => {
-      ({ yPos, pageNumber } = checkNewPage(doc, yPos, 30, pageNumber, addFooter));
+      ({ yPos, pageNumber } = checkNewPage(doc, yPos, 30, pageNumber));
       
       yPos = addSectionHeader(doc, `Módulo ${module.module_number}`, yPos);
       
@@ -315,13 +315,13 @@ export const exportPEIToPDF = async (peiData: any) => {
       
       if (structure) {
         structure.forEach(field => {
-          ({ yPos, pageNumber } = checkNewPage(doc, yPos, 15, pageNumber, addFooter));
+          ({ yPos, pageNumber } = checkNewPage(doc, yPos, 15, pageNumber));
           yPos = addFieldFromDefinition(doc, field, filteredData, yPos);
         });
       } else {
         // Renderizar campos genéricos
         Object.entries(filteredData).forEach(([key, value]) => {
-          ({ yPos, pageNumber } = checkNewPage(doc, yPos, 15, pageNumber, addFooter));
+          ({ yPos, pageNumber } = checkNewPage(doc, yPos, 15, pageNumber));
           
           const label = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
           if (Array.isArray(value)) {
@@ -336,11 +336,11 @@ export const exportPEIToPDF = async (peiData: any) => {
       
       // Assinaturas
       if (moduleData.assinaturas && moduleData.assinaturas.length > 0) {
-        ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber, addFooter));
+        ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber));
         yPos = addSubsectionHeader(doc, 'Assinaturas', yPos);
         
         moduleData.assinaturas.forEach((assinatura: any) => {
-          ({ yPos, pageNumber } = checkNewPage(doc, yPos, 10, pageNumber, addFooter));
+          ({ yPos, pageNumber } = checkNewPage(doc, yPos, 10, pageNumber));
           
           const roleLabel = 'Coordenador';
           const signDate = formatDateField(assinatura.signed_at);
@@ -366,7 +366,7 @@ export const exportPEIToPDF = async (peiData: any) => {
   
   // Disciplinas
   if (peiData.disciplines && peiData.disciplines.length > 0) {
-    ({ yPos, pageNumber } = checkNewPage(doc, yPos, 50, pageNumber, addFooter));
+    ({ yPos, pageNumber } = checkNewPage(doc, yPos, 50, pageNumber));
     
     yPos = addSectionHeader(doc, 'Disciplinas', yPos);
     
@@ -389,7 +389,7 @@ export const exportPEIToPDF = async (peiData: any) => {
     });
   }
   
-  addFooter(pageNumber);
+  addFooter(doc, pageNumber);
   
   doc.save(`PEI_${peiData.paee?.student?.name || 'documento'}_${Date.now()}.pdf`);
 };
@@ -433,7 +433,7 @@ export const exportPEAToPDF = async (peaData: any) => {
   yPos += 2;
   
   // Metadados
-  ({ yPos, pageNumber } = checkNewPage(doc, yPos, 40, pageNumber, addFooter));
+  ({ yPos, pageNumber } = checkNewPage(doc, yPos, 40, pageNumber));
   yPos = addDocumentMetadata(doc, {
     createdBy: peaData.creator?.name || 'Não informado',
     createdAt: peaData.created_at,
@@ -446,7 +446,7 @@ export const exportPEAToPDF = async (peaData: any) => {
   // Conteúdo do PEA
   if (peaData.modules && peaData.modules.length > 0) {
     peaData.modules.forEach((module: any) => {
-      ({ yPos, pageNumber } = checkNewPage(doc, yPos, 30, pageNumber, addFooter));
+      ({ yPos, pageNumber } = checkNewPage(doc, yPos, 30, pageNumber));
       
       yPos = addSectionHeader(doc, 'Conteúdo do PEA', yPos);
       
@@ -460,17 +460,17 @@ export const exportPEAToPDF = async (peaData: any) => {
       
       // Renderizar campos estruturados
       PEA_MODULE_1_STRUCTURE.forEach(field => {
-        ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber, addFooter));
+        ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber));
         yPos = addFieldFromDefinition(doc, field, filteredData, yPos);
       });
       
       // Assinaturas
       if (moduleData.assinaturas && moduleData.assinaturas.length > 0) {
-        ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber, addFooter));
+        ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber));
         yPos = addSubsectionHeader(doc, 'Assinaturas', yPos);
         
         moduleData.assinaturas.forEach((assinatura: any) => {
-          ({ yPos, pageNumber } = checkNewPage(doc, yPos, 10, pageNumber, addFooter));
+          ({ yPos, pageNumber } = checkNewPage(doc, yPos, 10, pageNumber));
           
           const roleLabel = assinatura.role === 'docente_titular' ? 'Docente Titular' : 'Docente Substituto';
           const signDate = formatDateField(assinatura.signed_at);
@@ -492,7 +492,7 @@ export const exportPEAToPDF = async (peaData: any) => {
     });
   }
   
-  addFooter(pageNumber);
+  addFooter(doc, pageNumber);
   
   doc.save(`PEA_${peaData.pei_discipline?.discipline?.name || 'documento'}_${Date.now()}.pdf`);
 };
@@ -533,7 +533,7 @@ export const exportRAIToPDF = async (raiData: any) => {
   yPos += 2;
   
   // Metadados
-  ({ yPos, pageNumber } = checkNewPage(doc, yPos, 40, pageNumber, addFooter));
+  ({ yPos, pageNumber } = checkNewPage(doc, yPos, 40, pageNumber));
   yPos = addDocumentMetadata(doc, {
     createdBy: raiData.creator?.name || 'Não informado',
     createdAt: raiData.created_at,
@@ -554,7 +554,7 @@ export const exportRAIToPDF = async (raiData: any) => {
   // Conteúdo do RAI
   if (raiData.modules && raiData.modules.length > 0) {
     raiData.modules.forEach((module: any) => {
-      ({ yPos, pageNumber } = checkNewPage(doc, yPos, 30, pageNumber, addFooter));
+      ({ yPos, pageNumber } = checkNewPage(doc, yPos, 30, pageNumber));
       
       yPos = addSectionHeader(doc, 'Avaliação', yPos);
       
@@ -568,7 +568,7 @@ export const exportRAIToPDF = async (raiData: any) => {
       
       // Renderizar por seções
       Object.entries(RAI_MODULE_1_SECTIONS).forEach(([sectionTitle, fields]) => {
-        ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber, addFooter));
+        ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber));
         
         // Verificar se há dados nesta seção
         const hasData = fields.some(field => filteredData[field.key]);
@@ -577,7 +577,7 @@ export const exportRAIToPDF = async (raiData: any) => {
         yPos = addSubsectionHeader(doc, sectionTitle, yPos);
         
         fields.forEach(field => {
-          ({ yPos, pageNumber } = checkNewPage(doc, yPos, 15, pageNumber, addFooter));
+          ({ yPos, pageNumber } = checkNewPage(doc, yPos, 15, pageNumber));
           
           let value = filteredData[field.key];
           
@@ -600,25 +600,25 @@ export const exportRAIToPDF = async (raiData: any) => {
       
       // Campos antigos para compatibilidade
       if (filteredData.avancos_gerais) {
-        ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber, addFooter));
+        ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber));
         yPos = addTextareaField(doc, 'Avanços Gerais', filteredData.avancos_gerais, yPos);
       }
       if (filteredData.dificuldades_aprendizagem) {
-        ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber, addFooter));
+        ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber));
         yPos = addTextareaField(doc, 'Dificuldades de Aprendizagem', filteredData.dificuldades_aprendizagem, yPos);
       }
       if (filteredData.parecer) {
-        ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber, addFooter));
+        ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber));
         yPos = addTextareaField(doc, 'Parecer', filteredData.parecer, yPos);
       }
       
       // Assinaturas
       if (moduleData.assinaturas && moduleData.assinaturas.length > 0) {
-        ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber, addFooter));
+        ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber));
         yPos = addSubsectionHeader(doc, 'Assinaturas', yPos);
         
         moduleData.assinaturas.forEach((assinatura: any) => {
-          ({ yPos, pageNumber } = checkNewPage(doc, yPos, 10, pageNumber, addFooter));
+          ({ yPos, pageNumber } = checkNewPage(doc, yPos, 10, pageNumber));
           
           const roleLabel = assinatura.role === 'docente_titular' ? 'Docente Titular' : 'Docente Substituto';
           const signDate = formatDateField(assinatura.signed_at);
@@ -640,7 +640,7 @@ export const exportRAIToPDF = async (raiData: any) => {
     });
   }
   
-  addFooter(pageNumber);
+  addFooter(doc, pageNumber);
   
   doc.save(`RAI_${raiData.pea?.pei_discipline?.discipline?.name || 'documento'}_${Date.now()}.pdf`);
 };
@@ -748,7 +748,7 @@ export const exportStudentCompleteReportToPDF = async (reportData: any) => {
   yPos += 4;
   
   // Status do PAEE
-  ({ yPos, pageNumber } = checkNewPage(doc, yPos, 30, pageNumber, addFooter));
+  ({ yPos, pageNumber } = checkNewPage(doc, yPos, 30, pageNumber));
   yPos = addSubsectionHeader(doc, 'Status do PAEE', yPos);
   yPos = addTextField(doc, 'Status', reportData.paee?.status || 'N/A', yPos);
   yPos = addDateField(doc, 'Criado em', reportData.paee?.created_at, yPos);
@@ -758,7 +758,7 @@ export const exportStudentCompleteReportToPDF = async (reportData: any) => {
   // PEIs
   if (reportData.peis && reportData.peis.length > 0) {
     reportData.peis.forEach((pei: any, peiIndex: number) => {
-      ({ yPos, pageNumber } = checkNewPage(doc, yPos, 40, pageNumber, addFooter));
+      ({ yPos, pageNumber } = checkNewPage(doc, yPos, 40, pageNumber));
       
       yPos = addSectionHeader(doc, `PEI ${peiIndex + 1}`, yPos);
       
@@ -774,7 +774,7 @@ export const exportStudentCompleteReportToPDF = async (reportData: any) => {
       // Disciplinas do PEI
       if (pei.disciplines && pei.disciplines.length > 0) {
         pei.disciplines.forEach((discipline: any) => {
-          ({ yPos, pageNumber } = checkNewPage(doc, yPos, 30, pageNumber, addFooter));
+          ({ yPos, pageNumber } = checkNewPage(doc, yPos, 30, pageNumber));
           
           yPos = addSubsectionHeader(doc, `Disciplina: ${discipline.discipline?.name || 'N/A'}`, yPos);
           
@@ -804,7 +804,7 @@ export const exportStudentCompleteReportToPDF = async (reportData: any) => {
     });
   }
   
-  addFooter(pageNumber);
+  addFooter(doc, pageNumber);
   
   doc.save(`Relatorio-Completo-${student?.name || 'estudante'}-${Date.now()}.pdf`);
 };
