@@ -10,6 +10,10 @@ import {
 import { Button } from '@/components/ui/button';
 import { Download, Eye, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 import jsPDF from 'jspdf';
+import * as pdfjsLib from 'pdfjs-dist';
+
+// Configurar worker do PDF.js
+pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js`;
 
 interface PDFPreviewDialogProps {
   open: boolean;
@@ -31,6 +35,8 @@ export const PDFPreviewDialog: React.FC<PDFPreviewDialogProps> = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(0);
   const [pdfDoc, setPdfDoc] = useState<jsPDF | null>(null);
+  const [pdfDocument, setPdfDocument] = useState<any>(null);
+  const [isChangingPage, setIsChangingPage] = useState(false);
 
   useEffect(() => {
     if (open && generatePreview) {
@@ -41,14 +47,23 @@ export const PDFPreviewDialog: React.FC<PDFPreviewDialogProps> = ({
   const renderPreview = async () => {
     setLoading(true);
     try {
+      // Gerar PDF
       const doc = generatePreview();
       setPdfDoc(doc);
       
-      const pages = (doc as any).internal.pages.length - 1;
-      setTotalPages(pages);
+      // Converter para ArrayBuffer
+      const pdfArrayBuffer = doc.output('arraybuffer');
+      
+      // Carregar com PDF.js
+      const loadingTask = pdfjsLib.getDocument({ data: pdfArrayBuffer });
+      const pdf = await loadingTask.promise;
+      
+      setPdfDocument(pdf);
+      setTotalPages(pdf.numPages);
       setCurrentPage(1);
       
-      await renderPage(doc, 1);
+      // Renderizar primeira página
+      await renderPage(pdf, 1);
     } catch (error) {
       console.error('Erro ao gerar preview:', error);
     } finally {
@@ -56,35 +71,40 @@ export const PDFPreviewDialog: React.FC<PDFPreviewDialogProps> = ({
     }
   };
 
-  const renderPage = async (doc: jsPDF, pageNum: number) => {
+  const renderPage = async (pdf: any, pageNum: number) => {
     if (!canvasRef.current) return;
     
     const canvas = canvasRef.current;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const scale = 2;
-    canvas.width = 210 * scale;
-    canvas.height = 297 * scale;
+    // Obter página específica
+    const page = await pdf.getPage(pageNum);
+    
+    // Calcular escala para caber no container
+    const viewport = page.getViewport({ scale: 1.5 });
+    
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
     canvas.style.width = '100%';
     canvas.style.height = 'auto';
 
-    const imgData = doc.output('dataurlstring');
-    const img = new Image();
-    
-    img.onload = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    // Renderizar página no canvas
+    const renderContext = {
+      canvasContext: ctx,
+      viewport: viewport
     };
     
-    img.src = imgData;
+    await page.render(renderContext).promise;
   };
 
-  const handlePageChange = (direction: 'next' | 'prev') => {
+  const handlePageChange = async (direction: 'next' | 'prev') => {
     const newPage = direction === 'next' ? currentPage + 1 : currentPage - 1;
-    if (newPage >= 1 && newPage <= totalPages && pdfDoc) {
+    if (newPage >= 1 && newPage <= totalPages && pdfDocument) {
       setCurrentPage(newPage);
-      renderPage(pdfDoc, newPage);
+      setIsChangingPage(true);
+      await renderPage(pdfDocument, newPage);
+      setIsChangingPage(false);
     }
   };
 
@@ -122,9 +142,13 @@ export const PDFPreviewDialog: React.FC<PDFPreviewDialogProps> = ({
                     variant="outline"
                     size="sm"
                     onClick={() => handlePageChange('prev')}
-                    disabled={currentPage === 1}
+                    disabled={currentPage === 1 || isChangingPage}
                   >
-                    <ChevronLeft className="h-4 w-4" />
+                    {isChangingPage ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <ChevronLeft className="h-4 w-4" />
+                    )}
                   </Button>
                   <span className="text-sm font-medium">
                     Página {currentPage} de {totalPages}
@@ -133,9 +157,13 @@ export const PDFPreviewDialog: React.FC<PDFPreviewDialogProps> = ({
                     variant="outline"
                     size="sm"
                     onClick={() => handlePageChange('next')}
-                    disabled={currentPage === totalPages}
+                    disabled={currentPage === totalPages || isChangingPage}
                   >
-                    <ChevronRight className="h-4 w-4" />
+                    {isChangingPage ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <ChevronRight className="h-4 w-4" />
+                    )}
                   </Button>
                 </div>
               )}
