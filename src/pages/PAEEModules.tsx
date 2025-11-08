@@ -143,12 +143,54 @@ const PAEEModules: React.FC = () => {
     };
   }, [paee_id, supabase]);
 
+  // Função para validar se módulo está completo baseado em dados mínimos
+  const isModuleComplete = (moduleNumber: number, data: any): boolean => {
+    if (!data || Object.keys(data).length === 0) return false;
+    
+    switch (moduleNumber) {
+      case 1:
+        return !!data.ano_ingresso;
+      case 2:
+        return !!data.autoriza_avaliacao;
+      case 3:
+        const module3Fields = [
+          data.alimentar_se, data.vestir_se, data.forma_comunicacao,
+          data.comportamento_casa, data.socializa_colegas
+        ].filter(f => f !== undefined && f !== null && f !== '');
+        return module3Fields.length >= 3;
+      case 4:
+        if (data.responsaveis && Array.isArray(data.responsaveis) && data.responsaveis.length > 0) {
+          return true;
+        }
+        const module4Fields = [
+          data.mora_com, data.renda_familiar, data.acesso_internet,
+          data.dispositivos, data.quantidade_pessoas_casa
+        ].filter(f => f !== undefined && f !== null && f !== '');
+        return module4Fields.length >= 5;
+      case 5:
+        const module5Fields = [
+          data.frequentou_creche, data.frequentou_preescola, 
+          data.alfabetizado, data.ultima_escola_nome
+        ].filter(f => f !== undefined && f !== null && f !== '');
+        return module5Fields.length >= 4;
+      case 6:
+        const module6Fields = [
+          data.forma_comunicacao, data.demonstrava_interesse,
+          data.precisava_prova_adaptada
+        ].filter(f => f !== undefined && f !== null && f !== '');
+        return module6Fields.length >= 3;
+      default:
+        return false;
+    }
+  };
+
   // Handler para mudança de módulo (sidebar ou botão)
   const handleModuleChange = async (newModule: number) => {
     // 1. Salvar dados do módulo atual antes de sair
     const currentModuleData = modules?.modules[currentModule]?.data;
     if (currentModuleData && Object.keys(currentModuleData).length > 0) {
-      await saveModule(currentModule, currentModuleData, false);
+      const completed = isModuleComplete(currentModule, currentModuleData);
+      await saveModule(currentModule, currentModuleData, completed);
     }
     
     // 2. Navegar para o novo módulo
@@ -186,7 +228,7 @@ const PAEEModules: React.FC = () => {
     
     for (let i = 1; i <= 6; i++) {
       const moduleData = modules?.modules[i]?.data;
-      if (!moduleData || Object.keys(moduleData).length === 0) {
+      if (!isModuleComplete(i, moduleData)) {
         incomplete.push(i);
       }
     }

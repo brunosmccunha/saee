@@ -630,78 +630,13 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
           </AccordionTrigger>
           <AccordionContent>
             <div className="space-y-6">
-              {/* Expectativas */}
-              {(data.expectativas_familia || data.participacao_vida_escolar) && (
-                <div>
-                  <h4 className="font-semibold mb-3">🎯 Expectativas e Participação</h4>
-                  <div className="space-y-3">
-                    {data.expectativas_familia && (
-                      <div className="space-y-1">
-                        <p className="text-sm font-medium text-muted-foreground">Expectativas da família</p>
-                        <p className="text-sm whitespace-pre-wrap">{data.expectativas_familia}</p>
-                      </div>
-                    )}
-                    {data.participacao_vida_escolar && (
-                      <div className="space-y-1">
-                        <p className="text-sm font-medium text-muted-foreground">Participação na vida escolar</p>
-                        <p className="text-sm whitespace-pre-wrap">{data.participacao_vida_escolar}</p>
-                      </div>
-                    )}
-                    <div className="grid grid-cols-2 gap-4 mt-3">
-                      {renderField("Conhece direitos PcD", data.conhece_direitos_pcd)}
-                      {renderField("Conhece PAEE/PEI", data.conhece_paee_pei)}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Interesses */}
-              {(data.interesses_estudante || data.habilidades_estudante) && (
-                <div>
-                  <h4 className="font-semibold mb-3">✨ Interesses e Habilidades</h4>
-                  <div className="space-y-3">
-                    {data.interesses_estudante && (
-                      <div className="space-y-1">
-                        <p className="text-sm font-medium text-muted-foreground">Interesses do estudante</p>
-                        <p className="text-sm whitespace-pre-wrap">{data.interesses_estudante}</p>
-                      </div>
-                    )}
-                    {data.habilidades_estudante && (
-                      <div className="space-y-1">
-                        <p className="text-sm font-medium text-muted-foreground">Habilidades do estudante</p>
-                        <p className="text-sm whitespace-pre-wrap">{data.habilidades_estudante}</p>
-                      </div>
-                    )}
-                    {data.dificuldades_estudante && (
-                      <div className="space-y-1">
-                        <p className="text-sm font-medium text-muted-foreground">Dificuldades do estudante</p>
-                        <p className="text-sm whitespace-pre-wrap">{data.dificuldades_estudante}</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Desejos */}
-              {(data.desejos_familia || data.objetivos_familia) && (
-                <div>
-                  <h4 className="font-semibold mb-3">💭 Desejos e Objetivos</h4>
-                  <div className="space-y-3">
-                    {data.desejos_familia && (
-                      <div className="space-y-1">
-                        <p className="text-sm font-medium text-muted-foreground">Desejos da família</p>
-                        <p className="text-sm whitespace-pre-wrap">{data.desejos_familia}</p>
-                      </div>
-                    )}
-                    {data.objetivos_familia && (
-                      <div className="space-y-1">
-                        <p className="text-sm font-medium text-muted-foreground">Objetivos da família</p>
-                        <p className="text-sm whitespace-pre-wrap">{data.objetivos_familia}</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
+              {renderField("🎯 Objetivos Educacionais", data.objetivos_educacionais)}
+              {renderField("📊 Dificuldades e Facilidades", data.dificuldades_facilidades)}
+              {renderField("🛠️ Recursos de Apoio", data.recursos_apoio)}
+              {renderField("👤 Sugestão de Auxiliar", data.sugestao_auxiliar)}
+              {renderField("💭 Maior Desejo", data.maior_desejo)}
+              {renderField("🎨 Interesse Artístico", data.interesse_artistico)}
+              {renderField("🏃 Atividade Física", data.atividade_fisica)}
             </div>
           </AccordionContent>
         </AccordionItem>
@@ -717,7 +652,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
     return (
       <Accordion type="single" collapsible className="w-full">
         {/* Creche e Pré-escola */}
-        {(data.frequentou_creche || data.frequentou_pre_escola) && (
+        {(data.frequentou_creche || data.frequentou_preescola) && (
           <AccordionItem value="creche">
             <AccordionTrigger>
               <div className="flex items-center">
@@ -729,8 +664,14 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
               <div className="grid grid-cols-2 gap-4">
                 {renderField("Frequentou creche", data.frequentou_creche)}
                 {renderField("Idade início creche", data.idade_inicio_creche)}
-                {renderField("Frequentou pré-escola", data.frequentou_pre_escola)}
-                {renderField("Idade início pré-escola", data.idade_inicio_pre_escola)}
+                {renderField("Frequentou pré-escola", data.frequentou_preescola)}
+                {data.frequentou_preescola === 'sim' && (
+                  <>
+                    {renderField("Instituição da Pré-escola", data.preescola_instituicao)}
+                    {renderField("Período que Iniciou", data.preescola_periodo_inicio)}
+                    {renderField("Período que Terminou", data.preescola_periodo_fim)}
+                  </>
+                )}
               </div>
             </AccordionContent>
           </AccordionItem>
@@ -786,7 +727,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
         )}
 
         {/* Última Escola */}
-        {(data.nome_ultima_escola) && (
+        {(data.ultima_escola_nome) && (
           <AccordionItem value="ultima-escola">
             <AccordionTrigger>
               <div className="flex items-center">
@@ -796,14 +737,14 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
             </AccordionTrigger>
             <AccordionContent>
               <div className="grid grid-cols-2 gap-4">
-                {renderField("Nome da última escola", data.nome_ultima_escola)}
+                {renderField("Nome da última escola", data.ultima_escola_nome)}
                 {renderField("Tipo", data.tipo_ultima_escola)}
                 {renderField("Cidade", data.cidade_ultima_escola)}
                 {renderField("UF", data.uf_ultima_escola)}
                 {renderField("Nível de ensino", data.nivel_ensino_ultima_escola)}
                 {renderField("Turno", data.turno_ultima_escola)}
                 {renderField("Ano/Série", data.ano_serie_ultima_escola)}
-                {renderField("Ano de ingresso", data.ano_ingresso_ultima_escola)}
+                {renderField("Ano de ingresso", data.ultima_escola_ano_ingresso)}
                 {renderField("Ano de saída", data.ultima_escola_ano_saida)}
                 {renderField("Endereço", data.ultima_escola_endereco)}
                 {renderField("Idade de entrada", data.ultima_escola_idade_entrada)}
@@ -1481,7 +1422,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
     6: "Escolarização (instituição)"
   };
 
-  const completedModules = Object.values(modules).filter((m: any) => m.completed).length;
+  const completedModules = Object.values(modules).filter((m: any) => m.module_data && Object.keys(m.module_data).length > 0).length;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
