@@ -6,7 +6,7 @@ import { ModuleProgress } from '@/components/peis/modules/ModuleProgress';
 import { usePEIModules } from '@/hooks/usePEIModules';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, ArrowRight, Loader2, Bell } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Loader2, Bell, CheckCircle } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Menu } from 'lucide-react';
@@ -468,8 +468,19 @@ const PEIModulesPage: React.FC = () => {
                 <h1 className="text-3xl font-bold">
                   Módulo {currentModule}: {getModuleTitle(currentModule)}
                 </h1>
-                <p className="text-base text-muted-foreground">
-                  PEI · {saving ? 'Salvando...' : 'Salvo automaticamente'}
+                <p className="text-base text-muted-foreground flex items-center gap-2">
+                  PEI · 
+                  {saving ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span className="text-blue-600 dark:text-blue-400">Salvando...</span>
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle className="h-4 w-4" />
+                      <span className="text-green-600 dark:text-green-400">Salvo</span>
+                    </>
+                  )}
                 </p>
               </div>
             </div>

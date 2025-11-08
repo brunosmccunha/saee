@@ -52,6 +52,9 @@ export const usePAEEModules = (paeeId: string) => {
   const saveModule = useCallback(async (moduleNumber: number, data: any, completed: boolean = false) => {
     setSaving(true);
     
+    // 🆕 Garantir duração mínima de 500ms para visibilidade
+    const startTime = Date.now();
+    
     // DEBUG: Log para rastrear o que está sendo salvo
     console.log('[usePAEEModules] Salvando módulo:', {
       moduleNumber,
@@ -89,7 +92,11 @@ export const usePAEEModules = (paeeId: string) => {
         }
       }));
       
-      // ✅ Não recarregar do banco - usar estado local
+      // 🆕 Garantir que o spinner seja visível por pelo menos 500ms
+      const elapsed = Date.now() - startTime;
+      if (elapsed < 500) {
+        await new Promise(resolve => setTimeout(resolve, 500 - elapsed));
+      }
       
       return true; // Indica que houve mudança
     } catch (error: any) {

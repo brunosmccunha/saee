@@ -63,6 +63,10 @@ export const usePEIModules = (peiId: string) => {
     });
     
     setSaving(true);
+    
+    // 🆕 Garantir duração mínima de 500ms para visibilidade
+    const startTime = Date.now();
+    
     try {
       const { data: userData } = await supabase.auth.getUser();
       const { data: userRecord } = await supabase
@@ -134,7 +138,11 @@ export const usePEIModules = (peiId: string) => {
 
       console.log('[usePEIModules] Module saved successfully:', data);
       
-      // Não mostrar toast aqui - será mostrado no PEIModulesPage
+      // 🆕 Garantir que o spinner seja visível por pelo menos 500ms
+      const elapsed = Date.now() - startTime;
+      if (elapsed < 500) {
+        await new Promise(resolve => setTimeout(resolve, 500 - elapsed));
+      }
 
       // Atualizar estado local (padrão PAEE)
       setModules(prev => ({

@@ -30,6 +30,16 @@ const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
   
   const fullName = currentUserData?.name || user?.user_metadata?.name || user?.email || 'Usuário';
   
+  // 🆕 Log de debug
+  React.useEffect(() => {
+    console.log('🎭 [Header] Dados atuais:', {
+      authEmail: user?.email,
+      profileEmail: currentUserData?.email,
+      profileName: currentUserData?.name,
+      displayName: fullName
+    });
+  }, [user, currentUserData, fullName]);
+  
   // Extract first and last name from full name
   const getFirstAndLastName = (name: string) => {
     const nameParts = name.trim().split(' ').filter(part => part.length > 0);

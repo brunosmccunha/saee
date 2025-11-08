@@ -109,7 +109,36 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
       
-      console.log('Auth state change:', event, session?.user?.email);
+      console.log('🔐 [onAuthStateChange]', {
+        event,
+        newEmail: session?.user?.email,
+        currentEmail: user?.email,
+        timestamp: new Date().toISOString()
+      });
+      
+      // 🆕 VALIDAÇÃO: Só aceitar se for login inicial OU mesmo usuário
+      if (session?.user) {
+        // Se já existe um usuário logado, verificar se é o mesmo
+        if (user && user.email !== session.user.email) {
+          console.error('⚠️ Tentativa de trocar usuário detectada!', {
+            currentUser: user.email,
+            newUser: session.user.email,
+            event
+          });
+          
+          // 🛑 REJEITAR sessão de outro usuário
+          toast({
+            variant: "destructive",
+            title: "Erro de autenticação",
+            description: "Detectada tentativa de mudança de sessão. Por favor, faça logout e login novamente."
+          });
+          
+          // Manter sessão atual (não atualizar)
+          return;
+        }
+      }
+      
+      // ✅ Sessão válida - pode atualizar
       setSession(session);
       setUser(session?.user ?? null);
       
@@ -123,6 +152,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             .single()
             .then(({ data }) => {
               if (data) {
+                console.log('✅ userId atualizado:', data.id, 'para', session.user.email);
                 setUserId(data.id);
               }
             });
@@ -185,6 +215,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         throw new Error('Usuário não encontrado. Verifique seu e-mail.');
       }
 
+      // 🆕 LIMPAR completamente sessão anterior antes de login
+      console.log('🧹 Limpando sessão anterior...');
+      await supabase.auth.signOut({ scope: 'local' });
+
       // Tentar fazer login com Supabase Auth
       const { error: signInError } = await supabase.auth.signInWithPassword({
         email,
@@ -201,8 +235,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       // 🆕 Forçar atualização da sessão após login
       const { data: { session: newSession } } = await supabase.auth.getSession();
-      console.log('🔐 Nova sessão estabelecida:', newSession?.user?.email);
+      console.log('🔐 Nova sessão estabelecida:', {
+        email: newSession?.user?.email,
+        timestamp: new Date().toISOString(),
+        jwt: newSession?.access_token?.substring(0, 20) + '...'
+      });
       
+      // ✅ Atualizar estados MANUALMENTE (não esperar onAuthStateChange)
       setSession(newSession);
       setUser(newSession?.user ?? null);
       
@@ -215,6 +254,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         
         if (userData) {
           setUserId(userData.id);
+          console.log('✅ Login completo:', newSession.user.email, '→', userData.id);
         }
       }
 
