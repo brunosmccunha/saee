@@ -69,14 +69,13 @@ export const Module5Form: React.FC<Module5FormProps> = ({ data, onSave }) => {
     }
   });
 
-  // Remover auto-save - salva apenas ao navegar entre módulos
+  // Atualizar estado do PAEEModules quando usuário preencher
   useEffect(() => {
     const subscription = form.watch((value) => {
-      // Apenas atualizar estado local, sem chamar onSave
-      // O PAEEModules.tsx vai salvar ao trocar de módulo
+      onSave(value);
     });
     return () => subscription.unsubscribe();
-  }, [form.watch]);
+  }, [form, onSave]);
 
   const frequentouCreche = form.watch('frequentou_creche');
   const frequentouPreescola = form.watch('frequentou_preescola');

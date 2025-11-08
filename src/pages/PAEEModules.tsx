@@ -38,7 +38,8 @@ const PAEEModules: React.FC = () => {
   const { paee_id } = useParams<{ paee_id: string }>();
   const navigate = useNavigate();
   const [currentModule, setCurrentModule] = useState(1);
-  const { modules, loading, saving, saveModule, markAsCompleted } = usePAEEModules(paee_id!);
+  const { modules: modulesFromDB, loading, saving, saveModule, markAsCompleted } = usePAEEModules(paee_id!);
+  const [modules, setModules] = useState<any>(null);
   const isMobile = useIsMobile();
   const [module2Completed, setModule2Completed] = useState(false);
   const [requiresReauth, setRequiresReauth] = useState(false);
@@ -46,6 +47,13 @@ const PAEEModules: React.FC = () => {
   const [hasChanges, setHasChanges] = useState(false);
   const [authorizationStatus, setAuthorizationStatus] = useState<string | null>(null);
   const moduleHeaderRef = React.useRef<HTMLDivElement>(null);
+
+  // Sincronizar dados do banco com estado local
+  useEffect(() => {
+    if (modulesFromDB) {
+      setModules(modulesFromDB);
+    }
+  }, [modulesFromDB]);
 
   // Verificar authorization_status
   useEffect(() => {
@@ -266,6 +274,21 @@ const PAEEModules: React.FC = () => {
     }
   };
 
+  // Atualizar estado do módulo sem salvar no banco (economiza queries)
+  const updateModuleData = (moduleNumber: number, data: any) => {
+    setModules((prev: any) => ({
+      ...prev!,
+      modules: {
+        ...prev!.modules,
+        [moduleNumber]: {
+          data,
+          completed: prev!.modules[moduleNumber]?.completed || false,
+          updated_at: new Date().toISOString()
+        }
+      }
+    }));
+  };
+
   const renderModuleContent = () => {
     if (!canAccessModule(currentModule)) {
       return (
@@ -288,7 +311,7 @@ const PAEEModules: React.FC = () => {
           <RoleBasedAccess requiredPermission="edit_pei">
             <Module1Form 
               data={moduleData} 
-              onSave={(data) => saveModule(currentModule, data)}
+              onSave={(data) => updateModuleData(1, data)}
               paeeId={paee_id!}
             />
           </RoleBasedAccess>
@@ -304,7 +327,7 @@ const PAEEModules: React.FC = () => {
           <RoleBasedAccess requiredPermission="edit_pei">
             <Module3Form 
               data={moduleData} 
-              onSave={(data) => saveModule(currentModule, data)}
+              onSave={(data) => updateModuleData(3, data)}
               paeeId={paee_id!}
             />
           </RoleBasedAccess>
@@ -314,7 +337,7 @@ const PAEEModules: React.FC = () => {
           <RoleBasedAccess requiredPermission="edit_pei">
             <Module4Form 
               data={moduleData} 
-              onSave={(data) => saveModule(currentModule, data)}
+              onSave={(data) => updateModuleData(4, data)}
             />
           </RoleBasedAccess>
         );
@@ -323,7 +346,7 @@ const PAEEModules: React.FC = () => {
           <RoleBasedAccess requiredPermission="edit_pei">
             <Module5Form 
               data={moduleData} 
-              onSave={(data) => saveModule(currentModule, data)}
+              onSave={(data) => updateModuleData(5, data)}
             />
           </RoleBasedAccess>
         );
@@ -332,7 +355,7 @@ const PAEEModules: React.FC = () => {
           <RoleBasedAccess requiredPermission="edit_pei">
             <Module6Form 
               data={moduleData} 
-              onSave={(data) => saveModule(currentModule, data)}
+              onSave={(data) => updateModuleData(6, data)}
             />
           </RoleBasedAccess>
         );

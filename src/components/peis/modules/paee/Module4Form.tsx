@@ -120,6 +120,14 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
     }
   });
 
+  // Atualizar estado do PAEEModules quando usuário preencher
+  useEffect(() => {
+    const subscription = form.watch((value) => {
+      onSave(value);
+    });
+    return () => subscription.unsubscribe();
+  }, [form, onSave]);
+
   return (
     <Form {...form}>
       <form className="space-y-6">
