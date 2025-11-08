@@ -193,7 +193,8 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
         turno: bondData.turno,          // ← Vem do vínculo
         school_semester: schoolSemester,
         school_year: parseInt(schoolSemester.split('.')[0]),
-        // coordinator_id e created_by serão preenchidos pelo banco usando auth.uid()
+        coordinator_id: currentUserData.id,  // ← Enviado explicitamente
+        created_by: currentUserData.id,      // ← Enviado explicitamente
         status: 'Em elaboração'
       };
       
