@@ -27,6 +27,12 @@ export const useStudentAuthorization = (studentId?: string) => {
         email: user.email
       });
 
+      // CRÍTICO: Apenas Responsáveis e Estudantes podem ter autorizações pendentes
+      if (currentUser.type !== 'Responsável' && currentUser.type !== 'Estudante') {
+        console.log('[useStudentAuthorization] Usuário não é Responsável nem Estudante - retornando vazio');
+        return [];
+      }
+
       let query = supabase
         .from('paees')
         .select(`
@@ -49,10 +55,9 @@ export const useStudentAuthorization = (studentId?: string) => {
         
         if (minorIds.length === 0) return [];
         query = query.in('student_id', minorIds);
-      } else if (currentUser.type === 'Estudante') {
-        query = query.eq('student_id', currentUser.id);
       } else {
-        return [];
+        // Se chegou aqui, é Estudante
+        query = query.eq('student_id', currentUser.id);
       }
 
       const { data, error } = await query.in('authorization_status', ['pending', 'reauth_required', 'pending_authorization', 'authorization_draft']);
