@@ -193,8 +193,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
         turno: bondData.turno,          // ← Vem do vínculo
         school_semester: schoolSemester,
         school_year: parseInt(schoolSemester.split('.')[0]),
-        coordinator_id: currentUserData.id,
-        created_by: currentUserData.id,
+        // coordinator_id e created_by serão preenchidos pelo banco usando auth.uid()
         status: 'Em elaboração'
       };
       
@@ -203,8 +202,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
       console.log('💾 [DEBUG] paee_id:', insertObject.paee_id);
       console.log('💾 [DEBUG] course_id:', insertObject.course_id);
       console.log('💾 [DEBUG] bond_id:', insertObject.bond_id);
-      console.log('💾 [DEBUG] coordinator_id:', insertObject.coordinator_id);
-      console.log('💾 [DEBUG] created_by:', insertObject.created_by);
+      console.log('💾 [DEBUG] status:', insertObject.status);
       
       const { data, error } = await supabase
         .from('peis')
