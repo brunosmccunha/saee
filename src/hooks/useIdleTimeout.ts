@@ -6,6 +6,7 @@ interface UseIdleTimeoutOptions {
   onIdle: () => void;
   onWarning?: () => void;
   onActivity?: () => void;
+  enabled?: boolean;
 }
 
 export const useIdleTimeout = ({
@@ -13,7 +14,8 @@ export const useIdleTimeout = ({
   warningMinutes = 2,
   onIdle,
   onWarning,
-  onActivity
+  onActivity,
+  enabled = true
 }: UseIdleTimeoutOptions) => {
   const [isWarning, setIsWarning] = useState(false);
   const timeoutIdRef = useRef<NodeJS.Timeout | null>(null);
@@ -23,9 +25,23 @@ export const useIdleTimeout = ({
   const onIdleRef = useRef(onIdle);
   const onWarningRef = useRef(onWarning);
   const onActivityRef = useRef(onActivity);
+  
+  // Refs para throttle e contagem de resets
+  const lastResetRef = useRef<number>(0);
+  const resetCountRef = useRef(0);
+  const RESET_COOLDOWN = 1000; // 1 segundo
 
-  const timeoutMs = timeoutMinutes * 60 * 1000;
-  const warningMs = warningMinutes * 60 * 1000;
+  // Modo debug para testes (alterar para true para testar com timeout curto)
+  const DEBUG_MODE = false;
+  const effectiveTimeoutMinutes = DEBUG_MODE ? 1 : timeoutMinutes; // 1 min no debug
+  const effectiveWarningMinutes = DEBUG_MODE ? 0.5 : warningMinutes; // 30s no debug
+
+  const timeoutMs = effectiveTimeoutMinutes * 60 * 1000;
+  const warningMs = effectiveWarningMinutes * 60 * 1000;
+  
+  if (DEBUG_MODE) {
+    console.warn('⚠️ [IdleTimeout] MODO DEBUG ATIVO - Timeout em 1 minuto, aviso em 30 segundos');
+  }
   
   // Atualizar refs quando callbacks mudarem
   useEffect(() => {
@@ -46,9 +62,19 @@ export const useIdleTimeout = ({
   }, []);
 
   const resetTimer = useCallback(() => {
-    const now = new Date();
-    const timestamp = now.toLocaleTimeString('pt-BR');
-    console.log(`🔄 [IdleTimeout] Resetando timer de inatividade às ${timestamp}`);
+    const now = Date.now();
+    
+    // Evitar resets muito frequentes (throttle)
+    if (now - lastResetRef.current < RESET_COOLDOWN) {
+      console.log('🛡️ [IdleTimeout] Reset ignorado (cooldown ativo - menos de 1s desde último reset)');
+      return;
+    }
+    
+    lastResetRef.current = now;
+    resetCountRef.current += 1;
+    
+    const timestamp = new Date().toLocaleTimeString('pt-BR');
+    console.log(`🔄 [IdleTimeout] Reset #${resetCountRef.current} às ${timestamp}`);
     clearTimeouts();
     setIsWarning(false);
     
@@ -83,9 +109,15 @@ export const useIdleTimeout = ({
       console.log('📢 [IdleTimeout] Chamando callback onIdle');
       onIdleRef.current();
     }, timeoutMs);
-  }, [timeoutMs, warningMs, clearTimeouts, timeoutMinutes, warningMinutes]);
+  }, [timeoutMs, warningMs, clearTimeouts, effectiveTimeoutMinutes, effectiveWarningMinutes]);
 
   useEffect(() => {
+    if (!enabled) {
+      console.log('⏸️ [IdleTimeout] Sistema desabilitado (usuário não logado)');
+      clearTimeouts();
+      return;
+    }
+    
     console.log('🎬 [IdleTimeout] Inicializando sistema de timeout por inatividade');
     
     const events = [
@@ -141,32 +173,6 @@ export const useIdleTimeout = ({
     window.addEventListener('app-navigation', handleNavigation);
     window.addEventListener('app-dialog-opened', handleDialogOpened);
 
-    // Observer para detectar abertura de diálogos do Radix UI
-    const dialogObserver = new MutationObserver((mutations) => {
-      mutations.forEach((mutation) => {
-        mutation.addedNodes.forEach((node) => {
-          if (node instanceof HTMLElement) {
-            // Detectar elementos de diálogo do Radix UI
-            if (
-              node.hasAttribute('data-state') || 
-              node.getAttribute('role') === 'dialog' ||
-              node.getAttribute('role') === 'alertdialog'
-            ) {
-              const timestamp = new Date().toLocaleTimeString('pt-BR');
-              console.log(`📋 [IdleTimeout] Diálogo aberto (via MutationObserver) às ${timestamp}`);
-              resetTimer();
-            }
-          }
-        });
-      });
-    });
-    
-    // Observar mudanças no body para detectar diálogos
-    dialogObserver.observe(document.body, {
-      childList: true,
-      subtree: true
-    });
-
     // Iniciar timer
     console.log('▶️ [IdleTimeout] Iniciando timer inicial');
     resetTimer();
@@ -181,9 +187,8 @@ export const useIdleTimeout = ({
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('app-navigation', handleNavigation);
       window.removeEventListener('app-dialog-opened', handleDialogOpened);
-      dialogObserver.disconnect();
     };
-  }, [resetTimer, clearTimeouts]);
+  }, [enabled, resetTimer, clearTimeouts]);
 
   return {
     isWarning,

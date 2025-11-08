@@ -94,7 +94,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     warningMinutes: 2,
     onIdle: handleIdleTimeout,
     onWarning: handleIdleWarning,
-    onActivity: handleActivity
+    onActivity: handleActivity,
+    enabled: !!user, // Só ativar se usuário logado
   });
 
   const handleContinueSession = () => {
