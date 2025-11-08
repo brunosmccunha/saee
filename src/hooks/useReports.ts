@@ -15,7 +15,8 @@ export const useReports = () => {
         .from('paees')
         .select(`
           *,
-          student:users!paees_student_id_fkey(id, name, identifier)
+          student:users!paees_student_id_fkey(id, name, identifier),
+          creator:users!paees_created_by_fkey(id, name, email)
         `)
         .eq('id', paeeId)
         .single();
@@ -27,6 +28,7 @@ export const useReports = () => {
         .from('peis')
         .select(`
           *,
+          creator:users!peis_created_by_fkey(id, name, email),
           course_period:course_periods!peis_course_period_id_fkey(
             period_number,
             period_type,
@@ -48,8 +50,12 @@ export const useReports = () => {
               discipline:disciplines(id, name),
               pea:peas(
                 *,
+                creator:users!peas_created_by_fkey(id, name, email),
                 teacher:users!peas_teacher_id_fkey(id, name),
-                rai:rais(*)
+                rai:rais(
+                  *,
+                  creator:users!rais_created_by_fkey(id, name, email)
+                )
               )
             `)
             .eq('pei_id', pei.id);
