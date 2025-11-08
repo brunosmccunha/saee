@@ -11,7 +11,12 @@ export const useStudentAuthorization = (studentId?: string) => {
     queryKey: ['pending-authorizations'],
     queryFn: async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user?.email) return [];
+      if (!user?.email) {
+        console.log('[useStudentAuthorization] Usuário não autenticado');
+        return [];
+      }
+
+      console.log('[useStudentAuthorization] Buscando dados do usuário:', user.email);
 
       const { data: currentUser } = await supabase
         .from('users')
@@ -19,7 +24,10 @@ export const useStudentAuthorization = (studentId?: string) => {
         .eq('email', user.email)
         .single();
 
-      if (!currentUser) return [];
+      if (!currentUser) {
+        console.log('[useStudentAuthorization] Usuário não encontrado no banco');
+        return [];
+      }
 
       console.log('[useStudentAuthorization] Usuário atual:', {
         id: currentUser.id,
@@ -71,7 +79,7 @@ export const useStudentAuthorization = (studentId?: string) => {
       return data || [];
     },
     enabled: true,
-    staleTime: 5 * 1000, // 5 segundos para atualização rápida
+    staleTime: 0, // Sem cache - sempre executar queryFn
     gcTime: 2 * 60 * 1000,
     refetchOnWindowFocus: true,
     refetchInterval: 5000, // Atualizar automaticamente a cada 5 segundos

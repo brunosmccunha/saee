@@ -2,15 +2,29 @@ import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { AlertCircle, CheckCircle, XCircle } from 'lucide-react';
+import { AlertCircle, CheckCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useStudentAuthorization } from '@/hooks/useStudentAuthorization';
+import { useCurrentUserProfile } from '@/hooks/useCurrentUserProfile';
+import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
 export const AuthorizationAlertCard: React.FC = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { profileData } = useCurrentUserProfile();
   
   const { pendingAuthorizations, loading, refresh } = useStudentAuthorization(undefined);
+  
+  // Forçar invalidação de cache ao montar
+  React.useEffect(() => {
+    queryClient.invalidateQueries({ queryKey: ['pending-authorizations'] });
+  }, [queryClient]);
+  
+  // Não mostrar para usuários que não são Responsável ou Estudante
+  if (profileData && profileData.type !== 'Responsável' && profileData.type !== 'Estudante') {
+    return null;
+  }
   
   const [validAuthorizations, setValidAuthorizations] = React.useState<any[]>([]);
 
