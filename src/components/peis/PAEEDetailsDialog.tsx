@@ -203,7 +203,24 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
       console.log('💾 [DEBUG] paee_id:', insertObject.paee_id);
       console.log('💾 [DEBUG] course_id:', insertObject.course_id);
       console.log('💾 [DEBUG] bond_id:', insertObject.bond_id);
+      console.log('💾 [DEBUG] coordinator_id:', insertObject.coordinator_id);
+      console.log('💾 [DEBUG] created_by:', insertObject.created_by);
+      console.log('💾 [DEBUG] school_semester:', insertObject.school_semester);
+      console.log('💾 [DEBUG] school_year:', insertObject.school_year);
+      console.log('💾 [DEBUG] turno:', insertObject.turno);
       console.log('💾 [DEBUG] status:', insertObject.status);
+
+      // VALIDAÇÃO CRÍTICA: Verificar se coordinator_id e created_by estão presentes
+      if (!insertObject.coordinator_id) {
+        console.error('❌ [ERRO CRÍTICO] coordinator_id está null/undefined!');
+        console.error('❌ currentUserData:', currentUserData);
+        throw new Error(`coordinator_id está ${insertObject.coordinator_id}. currentUserData.id: ${currentUserData?.id}`);
+      }
+
+      if (!insertObject.created_by) {
+        console.error('❌ [ERRO CRÍTICO] created_by está null/undefined!');
+        throw new Error(`created_by está ${insertObject.created_by}`);
+      }
       
       const { data, error } = await supabase
         .from('peis')
