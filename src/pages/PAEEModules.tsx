@@ -189,19 +189,52 @@ const PAEEModules: React.FC = () => {
         ].filter(f => f !== undefined && f !== null && f !== '');
         return module5Fields.length >= 3;
       case 6:
-        // Módulo 6: Validar campos de texto, radio buttons e arrays
-        const textFields = ['historico_escolar', 'desenvolvimento_avancos', 'observacoes_pedagogicas'];
-        const radioFields = ['participa_atividades_sala', 'usa_tecnologia_assistiva'];
-        const arrayFields = ['forma_comunicacao', 'recursos_acessibilidade'];
+        // VALIDAÇÃO CORRETA: Usar campos REAIS do Module6Form.tsx
+        if (!data || Object.keys(data).length === 0) return false;
         
-        const filledTextFields = textFields.filter(field => data?.[field]?.trim());
-        const filledRadioFields = radioFields.filter(field => data?.[field] && data[field] !== '');
+        // Campos de texto principais do formulário
+        const textFields = [
+          'historico_escolar',
+          'disciplinas_dificuldade', 
+          'disciplinas_desempenho',
+          'dificuldades_facilidades_professores',
+          'observacoes_pedagogicas'
+        ];
+        
+        // Radio buttons principais do formulário
+        const radioFields = [
+          'mesmas_atividades',
+          'escola_dispunha_ta',
+          'teve_apoio_ta',
+          'precisava_prova_adaptada',
+          'registrou_desenvolvimento'
+        ];
+        
+        // Arrays (checkboxes) do formulário
+        const arrayFields = [
+          'recursos_acessibilidade',
+          'forma_comunicacao'
+        ];
+        
+        // Contar campos preenchidos
+        const filledTextFields = textFields.filter(field => 
+          data?.[field] && typeof data[field] === 'string' && data[field].trim().length > 0
+        );
+        
+        const filledRadioFields = radioFields.filter(field => 
+          data?.[field] && data[field] !== ''
+        );
+        
         const filledArrayFields = arrayFields.filter(field => 
           Array.isArray(data?.[field]) && data[field].length > 0
         );
         
-        // Considerar completo se tiver pelo menos 2 campos de texto + 2 radio OU 1 array preenchido
-        return (filledTextFields.length >= 2 && filledRadioFields.length >= 2) || 
+        // Considerar completo se tiver:
+        // - Pelo menos 2 campos de texto OU
+        // - Pelo menos 2 radio buttons OU  
+        // - Pelo menos 1 array preenchido
+        return filledTextFields.length >= 2 || 
+               filledRadioFields.length >= 2 || 
                filledArrayFields.length >= 1;
       default:
         return false;
@@ -271,12 +304,31 @@ const PAEEModules: React.FC = () => {
   };
 
   const handleFinalizePAEE = async () => {
-    // DEBUG: Log do estado do Módulo 6
     const module6Data = modules?.modules[6]?.data;
-    console.log('🔍 [DEBUG] Finalizando PAEE - Módulo 6:', {
+    
+    // DEBUG COMPLETO: Ver exatamente quais campos estão preenchidos
+    console.log('🔍 [DEBUG] Finalizando PAEE - Análise detalhada do Módulo 6:', {
       hasData: !!module6Data,
       keyCount: module6Data ? Object.keys(module6Data).length : 0,
-      data: module6Data
+      textFieldsFilled: [
+        'historico_escolar',
+        'disciplinas_dificuldade', 
+        'disciplinas_desempenho',
+        'dificuldades_facilidades_professores',
+        'observacoes_pedagogicas'
+      ].filter(f => module6Data?.[f]?.trim()),
+      radioFieldsFilled: [
+        'mesmas_atividades',
+        'escola_dispunha_ta',
+        'teve_apoio_ta',
+        'precisava_prova_adaptada',
+        'registrou_desenvolvimento'
+      ].filter(f => module6Data?.[f]),
+      arrayFieldsFilled: [
+        'recursos_acessibilidade',
+        'forma_comunicacao'
+      ].filter(f => Array.isArray(module6Data?.[f]) && module6Data[f].length > 0),
+      allData: module6Data
     });
     
     // Salvar dados do Módulo 6 antes de validar
