@@ -19,7 +19,7 @@ import { ReauthorizationAlert } from './ReauthorizationAlert';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import { getCurrentDateBR, isValidAuthorizationDate, formatDateTimeBR } from '@/lib/dateUtils';
+import { getCurrentDateBR, isValidAuthorizationDate, formatDateTimeBR, formatDateBR } from '@/lib/dateUtils';
 import { DateInputBR } from '@/components/ui/date-input-br';
 import { useQueryClient } from '@tanstack/react-query';
 import { deleteAuthorizationNotifications } from '@/utils/notificationCleanup';
@@ -376,13 +376,6 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
       )}
 
 
-      {/* Histórico de Autorizações */}
-      {history.length > 0 && (
-        <>
-          <AuthorizationTimeline history={history} currentAge={currentAge} />
-          <Separator />
-        </>
-      )}
 
       {/* Interface para creator (Admin/CLAI) */}
       {userRole === 'creator' && (
@@ -464,7 +457,8 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
                 <div className="mt-3 p-3 bg-white rounded-md border">
                   <p className="text-sm"><strong>Nome:</strong> {activeRequest.response_data?.nome_autorizador}</p>
                   <p className="text-sm"><strong>CPF:</strong> {activeRequest.response_data?.cpf_autorizador}</p>
-                  <p className="text-sm"><strong>Data:</strong> {activeRequest.responded_at ? formatDateTimeBR(activeRequest.responded_at) : 'N/A'}</p>
+                  <p className="text-sm"><strong>Data da Autorização:</strong> {activeRequest.response_data?.data_autorizacao ? formatDateBR(activeRequest.response_data.data_autorizacao) : 'N/A'}</p>
+                  <p className="text-sm"><strong>Enviado em:</strong> {activeRequest.responded_at ? formatDateTimeBR(activeRequest.responded_at) : 'N/A'}</p>
                   <p className="text-sm"><strong>Assinatura:</strong> {activeRequest.response_data?.assinatura}</p>
                   {activeRequest.response_data?.notes && (
                     <p className="text-sm mt-2"><strong>Observações:</strong> {activeRequest.response_data.notes}</p>
@@ -920,6 +914,14 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
             </Alert>
           )}
         </div>
+      )}
+
+      {/* Histórico de Autorizações - MOVIDO PARA BAIXO */}
+      {history.length > 0 && (
+        <>
+          <Separator className="my-8" />
+          <AuthorizationTimeline history={history} currentAge={currentAge} />
+        </>
       )}
 
     </div>

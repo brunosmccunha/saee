@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { useQueryClient } from '@tanstack/react-query';
 
 export const useAuthorizationRequests = (paeeId: string) => {
   const [activeRequest, setActiveRequest] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const fetchActiveRequest = async () => {
     try {
@@ -66,8 +68,6 @@ export const useAuthorizationRequests = (paeeId: string) => {
       });
 
       // Invalidar todos os caches relevantes
-      const { useQueryClient } = await import('@tanstack/react-query');
-      const queryClient = useQueryClient();
       queryClient.invalidateQueries({ queryKey: ['pending-authorizations'] });
       queryClient.invalidateQueries({ queryKey: ['paees'] });
       queryClient.invalidateQueries({ queryKey: ['paee_authorization_history', paeeId] });
@@ -122,10 +122,12 @@ export const useAuthorizationRequests = (paeeId: string) => {
         description: action === 'follow' ? "PAEE autorizado" : "PAEE não autorizado",
       });
 
+      // Invalidar cache do histórico
+      queryClient.invalidateQueries({ queryKey: ['paee_authorization_history', paeeId] });
+      queryClient.invalidateQueries({ queryKey: ['pending-authorizations'] });
+      queryClient.invalidateQueries({ queryKey: ['paees'] });
+
       await fetchActiveRequest();
-      
-      // CORREÇÃO 3: Invalidate authorization history cache after confirmation
-      const queryClient = await import('@tanstack/react-query').then(m => m.useQueryClient);
       
       return true;
     } catch (error: any) {
