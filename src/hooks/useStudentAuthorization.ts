@@ -8,20 +8,24 @@ export const useStudentAuthorization = (studentId?: string) => {
 
   // FASE 2: Usar React Query ao invés de useState
   const { data: pendingAuthorizations = [], isLoading: loading } = useQuery({
-    queryKey: ['pending-authorizations', studentId],
+    queryKey: ['pending-authorizations'],
     queryFn: async () => {
-      if (!studentId) return [];
-
       const { data: { user } } = await supabase.auth.getUser();
       if (!user?.email) return [];
 
       const { data: currentUser } = await supabase
         .from('users')
-        .select('id, type')
+        .select('id, type, birth_date')
         .eq('email', user.email)
         .single();
 
       if (!currentUser) return [];
+
+      console.log('[useStudentAuthorization] Usuário atual:', {
+        id: currentUser.id,
+        type: currentUser.type,
+        email: user.email
+      });
 
       let query = supabase
         .from('paees')
@@ -41,16 +45,27 @@ export const useStudentAuthorization = (studentId?: string) => {
           .eq('responsible_id', currentUser.id);
 
         const minorIds = minors?.map(m => m.id) || [];
+        console.log('[useStudentAuthorization] IDs dos menores:', minorIds);
+        
         if (minorIds.length === 0) return [];
         query = query.in('student_id', minorIds);
+      } else if (currentUser.type === 'Estudante') {
+        query = query.eq('student_id', currentUser.id);
       } else {
-        query = query.eq('student_id', studentId);
+        return [];
       }
 
-      const { data } = await query.in('authorization_status', ['pending', 'reauth_required', 'pending_authorization', 'authorization_draft']);
+      const { data, error } = await query.in('authorization_status', ['pending', 'reauth_required', 'pending_authorization', 'authorization_draft']);
+      
+      if (error) {
+        console.error('[useStudentAuthorization] Erro ao buscar:', error);
+        return [];
+      }
+      
+      console.log('[useStudentAuthorization] PAEEs retornados:', data?.length || 0);
       return data || [];
     },
-    enabled: !!studentId,
+    enabled: true,
     staleTime: 30 * 1000,
     gcTime: 2 * 60 * 1000,
   });

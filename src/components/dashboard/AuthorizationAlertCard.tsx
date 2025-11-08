@@ -9,28 +9,8 @@ import { supabase } from '@/integrations/supabase/client';
 
 export const AuthorizationAlertCard: React.FC = () => {
   const navigate = useNavigate();
-  const [studentId, setStudentId] = React.useState<string | null>(null);
-
-  React.useEffect(() => {
-    const fetchCurrentStudent = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const { data } = await supabase
-        .from('users')
-        .select('id, type')
-        .eq('email', user.email)
-        .single();
-
-      if (data && (data.type === 'Estudante' || data.type === 'Responsável')) {
-        setStudentId(data.id);
-      }
-    };
-
-    fetchCurrentStudent();
-  }, []);
-
-  const { pendingAuthorizations, loading, refresh } = useStudentAuthorization(studentId || undefined);
+  
+  const { pendingAuthorizations, loading, refresh } = useStudentAuthorization(undefined);
   
   const [validAuthorizations, setValidAuthorizations] = React.useState<any[]>([]);
 
@@ -71,7 +51,7 @@ export const AuthorizationAlertCard: React.FC = () => {
   }, [validAuthorizations, refresh]);
 
   // Se não houver autorizações válidas ou ainda estiver carregando, não mostrar nada
-  if (loading || !studentId || validAuthorizations.length === 0) {
+  if (loading || validAuthorizations.length === 0) {
     return null;
   }
 
