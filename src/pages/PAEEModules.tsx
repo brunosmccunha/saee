@@ -173,15 +173,17 @@ const PAEEModules: React.FC = () => {
     return false;
   };
 
-  const canFinalizePAEE = () => {
-    // Verificar se todos os módulos estão preenchidos
+  const getIncompleteModules = () => {
+    const incomplete: number[] = [];
+    
     for (let i = 1; i <= 6; i++) {
       const moduleData = modules?.modules[i]?.data;
       if (!moduleData || Object.keys(moduleData).length === 0) {
-        return false;
+        incomplete.push(i);
       }
     }
-    return true;
+    
+    return incomplete;
   };
 
   const createPEIsForPAEE = async () => {
@@ -203,12 +205,40 @@ const PAEEModules: React.FC = () => {
       await markAsCompleted(6);
     }
 
-    if (!canFinalizePAEE()) {
+    const incompleteModules = getIncompleteModules();
+
+    if (incompleteModules.length > 0) {
+      const moduleNames: { [key: number]: string } = {
+        1: 'Informações educacionais atuais',
+        2: 'Autorização para avaliação',
+        3: 'Dados pessoais do estudante',
+        4: 'Dados pessoais da família',
+        5: 'Escolarização prévia (família)',
+        6: 'Escolarização (instituição)'
+      };
+      
+      const incompleteList = incompleteModules
+        .map(num => `• Módulo ${num}: ${moduleNames[num]}`)
+        .join('\n');
+      
       toast({
         variant: "destructive",
         title: "PAEE incompleto",
-        description: "Complete todos os módulos antes de finalizar o PAEE."
+        description: (
+          <div className="space-y-2">
+            <p className="font-semibold">Complete os seguintes módulos:</p>
+            <div className="text-sm whitespace-pre-line">{incompleteList}</div>
+            <p className="text-xs text-muted-foreground mt-2">
+              Clique em "Anterior" ou "Próximo" para navegar até os módulos vazios.
+            </p>
+          </div>
+        ),
+        duration: 8000,
       });
+      
+      // Navegar automaticamente para o primeiro módulo incompleto
+      setCurrentModule(incompleteModules[0]);
+      
       return;
     }
 
