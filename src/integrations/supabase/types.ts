@@ -631,6 +631,155 @@ export type Database = {
           },
         ]
       }
+      paee_authorization_requests: {
+        Row: {
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          confirmed_at: string | null
+          confirmed_by: string | null
+          created_at: string | null
+          id: string
+          paee_id: string
+          requested_at: string | null
+          requested_by: string
+          responded_at: string | null
+          responded_by: string | null
+          response: string | null
+          response_data: Json | null
+          status: string
+          updated_at: string | null
+        }
+        Insert: {
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          created_at?: string | null
+          id?: string
+          paee_id: string
+          requested_at?: string | null
+          requested_by: string
+          responded_at?: string | null
+          responded_by?: string | null
+          response?: string | null
+          response_data?: Json | null
+          status?: string
+          updated_at?: string | null
+        }
+        Update: {
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          created_at?: string | null
+          id?: string
+          paee_id?: string
+          requested_at?: string | null
+          requested_by?: string
+          responded_at?: string | null
+          responded_by?: string | null
+          response?: string | null
+          response_data?: Json | null
+          status?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "paee_authorization_requests_cancelled_by_fkey"
+            columns: ["cancelled_by"]
+            isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "paee_authorization_requests_cancelled_by_fkey"
+            columns: ["cancelled_by"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "paee_authorization_requests_cancelled_by_fkey"
+            columns: ["cancelled_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paee_authorization_requests_confirmed_by_fkey"
+            columns: ["confirmed_by"]
+            isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "paee_authorization_requests_confirmed_by_fkey"
+            columns: ["confirmed_by"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "paee_authorization_requests_confirmed_by_fkey"
+            columns: ["confirmed_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paee_authorization_requests_paee_id_fkey"
+            columns: ["paee_id"]
+            isOneToOne: false
+            referencedRelation: "paees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paee_authorization_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "paee_authorization_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "paee_authorization_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paee_authorization_requests_responded_by_fkey"
+            columns: ["responded_by"]
+            isOneToOne: false
+            referencedRelation: "pea_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "paee_authorization_requests_responded_by_fkey"
+            columns: ["responded_by"]
+            isOneToOne: false
+            referencedRelation: "rai_editing_data"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "paee_authorization_requests_responded_by_fkey"
+            columns: ["responded_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       paee_modules: {
         Row: {
           completed: boolean

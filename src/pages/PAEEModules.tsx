@@ -44,23 +44,27 @@ const PAEEModules: React.FC = () => {
   const [requiresReauth, setRequiresReauth] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
+  const [authorizationStatus, setAuthorizationStatus] = useState<string | null>(null);
   const moduleHeaderRef = React.useRef<HTMLDivElement>(null);
 
-  // Verificar requires_reauthorization
+  // Verificar authorization_status
   useEffect(() => {
-    const checkReauth = async () => {
+    const checkAuthStatus = async () => {
       if (!paee_id) return;
       const { data } = await supabase
         .from('paees')
-        .select('requires_reauthorization')
+        .select('authorization_status, requires_reauthorization')
         .eq('id', paee_id)
         .single();
       
-      if (data?.requires_reauthorization) {
-        setRequiresReauth(true);
+      if (data) {
+        setAuthorizationStatus(data.authorization_status);
+        if (data.requires_reauthorization) {
+          setRequiresReauth(true);
+        }
       }
     };
-    checkReauth();
+    checkAuthStatus();
   }, [paee_id]);
 
   // Detectar se é edição
@@ -151,8 +155,15 @@ const PAEEModules: React.FC = () => {
   };
 
   const canAccessModule = (moduleNumber: number) => {
-    if (moduleNumber <= 2) return true;
-    return isModule2Authorized();
+    if (moduleNumber === 1) return true;
+    if (moduleNumber === 2) return true;
+    
+    // ✅ NOVA LÓGICA: Módulos 3-6 só liberados se autorizado
+    if (moduleNumber >= 3 && moduleNumber <= 6) {
+      return authorizationStatus === 'authorized';
+    }
+    
+    return false;
   };
 
   const canFinalizePAEE = () => {
