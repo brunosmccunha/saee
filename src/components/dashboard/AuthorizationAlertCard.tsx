@@ -16,17 +16,12 @@ export const AuthorizationAlertCard: React.FC = () => {
   
   const { pendingAuthorizations, loading, refresh } = useStudentAuthorization(undefined);
   
+  const [validAuthorizations, setValidAuthorizations] = React.useState<any[]>([]);
+
   // Forçar invalidação de cache ao montar
   React.useEffect(() => {
     queryClient.invalidateQueries({ queryKey: ['pending-authorizations'] });
   }, [queryClient]);
-  
-  // Não mostrar para usuários que não são Responsável ou Estudante
-  if (profileData && profileData.type !== 'Responsável' && profileData.type !== 'Estudante') {
-    return null;
-  }
-  
-  const [validAuthorizations, setValidAuthorizations] = React.useState<any[]>([]);
 
   React.useEffect(() => {
     const validateAuthorizations = async () => {
@@ -63,6 +58,11 @@ export const AuthorizationAlertCard: React.FC = () => {
     
     return () => clearInterval(interval);
   }, [validAuthorizations, refresh]);
+
+  // Não mostrar para usuários que não são Responsável ou Estudante
+  if (profileData && profileData.type !== 'Responsável' && profileData.type !== 'Estudante') {
+    return null;
+  }
 
   // Se não houver autorizações válidas ou ainda estiver carregando, não mostrar nada
   if (loading || validAuthorizations.length === 0) {
