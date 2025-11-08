@@ -9,6 +9,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { DateInputBR } from "@/components/ui/date-input-br";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { InfoIcon } from "lucide-react";
@@ -502,7 +503,7 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                           <FormItem>
                             <FormLabel>Data de nascimento</FormLabel>
                             <FormControl>
-                              <Input {...field} type="date" />
+                              <DateInputBR {...field} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -1629,7 +1630,7 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                         <FormItem>
                           <FormLabel>Data de início</FormLabel>
                           <FormControl>
-                            <Input {...field} type="date" />
+                            <DateInputBR {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -1643,7 +1644,7 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
                         <FormItem>
                           <FormLabel>Data de término (se houver)</FormLabel>
                           <FormControl>
-                            <Input {...field} type="date" />
+                            <DateInputBR {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>

@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { DateInputBR } from '@/components/ui/date-input-br';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -905,7 +906,7 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave }) => {
               <FormItem>
                 <FormLabel>Data de preenchimento</FormLabel>
                 <FormControl>
-                  <Input {...field} type="date" disabled className="bg-background" />
+                  <DateInputBR {...field} disabled className="bg-background" />
                 </FormControl>
               </FormItem>
             )}

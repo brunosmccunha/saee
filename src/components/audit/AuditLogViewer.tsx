@@ -13,6 +13,7 @@ import { Pagination, PaginationContent, PaginationItem, PaginationLink, Paginati
 import { History, Filter, RefreshCw, Copy, Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useAuditLogs, type AuditLog } from '@/hooks/useAuditLogs';
 import { useToast } from '@/hooks/use-toast';
+import { formatDateTimeBR } from '@/lib/dateUtils';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
@@ -176,7 +177,7 @@ export function AuditLogViewer() {
                     logs.map((log) => (
                       <TableRow key={log.id}>
                         <TableCell className="font-mono text-xs">
-                          {format(new Date(log.created_at), "dd/MM/yyyy HH:mm:ss", { locale: ptBR })}
+                          {formatDateTimeBR(log.created_at)}
                         </TableCell>
                         <TableCell>{getTableLabel(log.table_name)}</TableCell>
                         <TableCell>
@@ -322,7 +323,7 @@ export function AuditLogViewer() {
                 <>
                   {selectedLog.action === 'INSERT' ? 'Criação' : 
                    selectedLog.action === 'UPDATE' ? 'Atualização' : 'Exclusão'} · {' '}
-                  {format(new Date(selectedLog.created_at), "dd/MM/yyyy 'às' HH:mm:ss", { locale: ptBR })} · {' '}
+                  {formatDateTimeBR(selectedLog.created_at)} · {' '}
                   {selectedLog.user_email || 'Sistema'}
                 </>
               )}

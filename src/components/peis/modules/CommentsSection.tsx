@@ -4,8 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { MessageSquare, Trash2, Loader2 } from 'lucide-react';
 import { useComments } from '@/hooks/useComments';
-import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { formatDateTimeBR } from '@/lib/dateUtils';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -57,11 +56,7 @@ export function CommentsSection({ type, id }: CommentsSectionProps) {
   };
 
   const formatDate = (date: string) => {
-    try {
-      return format(new Date(date), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR });
-    } catch {
-      return date;
-    }
+    return formatDateTimeBR(date);
   };
 
   return (

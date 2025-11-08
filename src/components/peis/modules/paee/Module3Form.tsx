@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { DateInputBR } from '@/components/ui/date-input-br';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -222,7 +223,7 @@ export const Module3Form: React.FC<Module3FormProps> = ({ data, onSave, paeeId }
                     <FormItem>
                       <FormLabel>Data de nascimento *</FormLabel>
                       <FormControl>
-                        <Input {...field} type="date" disabled className="bg-muted" />
+                        <DateInputBR {...field} disabled className="bg-muted" />
                       </FormControl>
                     </FormItem>
                   )}

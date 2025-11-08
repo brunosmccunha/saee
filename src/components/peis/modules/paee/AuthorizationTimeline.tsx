@@ -2,8 +2,7 @@ import React from 'react';
 import { CheckCircle2, XCircle, User, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { formatDateTimeBR } from '@/lib/dateUtils';
 import { AuthorizationHistoryEntry } from '@/hooks/useAuthorizationHistory';
 
 interface AuthorizationTimelineProps {
@@ -96,7 +95,7 @@ export const AuthorizationTimeline: React.FC<AuthorizationTimelineProps> = ({
                   </div>
 
                   <div className="text-sm text-muted-foreground mt-1">
-                    {format(new Date(entry.authorization_date), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                    {formatDateTimeBR(entry.authorization_date)}
                     {' · '}
                     <span className="font-medium">
                       {entry.authorizer_was_minor 

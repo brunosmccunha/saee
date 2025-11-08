@@ -3,6 +3,12 @@
  * Garante que datas sejam sempre no timezone America/Sao_Paulo
  */
 
+import { formatInTimeZone, toZonedTime } from 'date-fns-tz';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+
+const BRAZIL_TIMEZONE = 'America/Sao_Paulo';
+
 /**
  * Retorna a data atual no formato yyyy-MM-dd (padrão HTML5 date input)
  * Usa timezone brasileiro para evitar problemas de UTC
@@ -10,13 +16,20 @@
 export const getCurrentDateBR = (): string => {
   const now = new Date();
   // Força timezone brasileiro
-  const brDate = new Date(now.toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
+  const brDate = new Date(now.toLocaleString('en-US', { timeZone: BRAZIL_TIMEZONE }));
   
   const year = brDate.getFullYear();
   const month = String(brDate.getMonth() + 1).padStart(2, '0');
   const day = String(brDate.getDate()).padStart(2, '0');
   
   return `${year}-${month}-${day}`;
+};
+
+/**
+ * Retorna a data/hora atual do Brasil em formato ISO
+ */
+export const getCurrentDateTimeBR = (): string => {
+  return formatInTimeZone(new Date(), BRAZIL_TIMEZONE, "yyyy-MM-dd'T'HH:mm:ssXXX");
 };
 
 /**
@@ -35,6 +48,33 @@ export const parseDateBR = (dateString: string): string => {
   if (!dateString) return '';
   const [day, month, year] = dateString.split('/');
   return `${year}-${month}-${day}`;
+};
+
+/**
+ * Formata timestamp UTC para formato brasileiro com timezone
+ * Converte UTC para America/Sao_Paulo e formata como "dd/MM/yyyy às HH:mm"
+ * 
+ * @param utcDate - String ISO ou objeto Date em UTC
+ * @returns String formatada no padrão brasileiro com hora local do Brasil
+ */
+export const formatDateTimeBR = (utcDate: string | Date): string => {
+  if (!utcDate) return '';
+  
+  try {
+    // Converte para timezone brasileiro
+    const date = typeof utcDate === 'string' ? new Date(utcDate) : utcDate;
+    
+    // Formata diretamente no timezone brasileiro
+    return formatInTimeZone(
+      date,
+      BRAZIL_TIMEZONE,
+      "dd/MM/yyyy 'às' HH:mm",
+      { locale: ptBR }
+    );
+  } catch (error) {
+    console.error('Erro ao formatar data:', error);
+    return '';
+  }
 };
 
 /**

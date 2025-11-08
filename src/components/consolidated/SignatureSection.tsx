@@ -4,6 +4,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { formatDateTimeBR } from '@/lib/dateUtils';
 
 interface Signature {
   user_name: string;
@@ -78,7 +79,7 @@ export const SignatureSection: React.FC<SignatureSectionProps> = ({
                       <div className="flex items-center gap-1.5 px-2 py-1 bg-muted rounded-md">
                         <span className="font-medium">Data:</span>
                         <span>
-                          {format(new Date(sig.signed_at), "dd 'de' MMMM 'de' yyyy 'às' HH:mm", { locale: ptBR })}
+                          {formatDateTimeBR(sig.signed_at)}
                         </span>
                       </div>
                     </div>
