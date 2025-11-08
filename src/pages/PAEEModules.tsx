@@ -411,15 +411,7 @@ const PAEEModules: React.FC = () => {
           <RoleBasedAccess requiredPermission="edit_pei">
             <Module6Form 
               data={moduleData} 
-              onSave={(data) => {
-                updateModuleData(6, data);
-                // Auto-salvar no banco após 2 segundos de inatividade
-                const timeoutId = setTimeout(() => {
-                  const completed = isModuleComplete(6, data);
-                  saveModule(6, data, completed);
-                }, 2000);
-                return () => clearTimeout(timeoutId);
-              }}
+              onSave={(data) => updateModuleData(6, data)}
             />
           </RoleBasedAccess>
         );
