@@ -32,7 +32,7 @@ export const useIdleTimeout = ({
   const RESET_COOLDOWN = 1000; // 1 segundo
 
   // Modo debug para testes (alterar para true para testar com timeout curto)
-  const DEBUG_MODE = false;
+  const DEBUG_MODE = true; // ✅ ATIVADO para testes
   const effectiveTimeoutMinutes = DEBUG_MODE ? 1 : timeoutMinutes; // 1 min no debug
   const effectiveWarningMinutes = DEBUG_MODE ? 0.5 : warningMinutes; // 30s no debug
 
@@ -121,13 +121,13 @@ export const useIdleTimeout = ({
     console.log('🎬 [IdleTimeout] Inicializando sistema de timeout por inatividade');
     
     const events = [
-      'mousedown',    // Clique/toque do mouse
-      'keydown',      // Tecla pressionada (digitação)
-      'scroll',       // Scroll na página
+      'mousedown',    // Clique/toque do mouse DENTRO do sistema
+      'keydown',      // Tecla pressionada (digitação) DENTRO do sistema
+      'scroll',       // Scroll na página DO sistema
       'touchstart',   // Toque inicial em dispositivos móveis
       'click',        // Clique completo (mousedown + mouseup)
       // 'mousemove', // ❌ REMOVIDO - não considerar movimento do mouse como atividade
-      'focus',        // Detectar quando usuário volta à janela
+      // 'focus',     // ❌ REMOVIDO - detecta apenas volta à janela, não atividade real
       'touchmove',    // Movimento em dispositivos móveis (arrastar)
       'wheel'         // Scroll com mouse wheel
     ];
@@ -136,15 +136,6 @@ export const useIdleTimeout = ({
       const timestamp = new Date().toLocaleTimeString('pt-BR');
       console.log(`👆 [IdleTimeout] Atividade detectada: ${event.type} às ${timestamp}`);
       resetTimer();
-    };
-    
-    // Detectar quando usuário volta à aba
-    const handleVisibilityChange = () => {
-      if (!document.hidden) {
-        const timestamp = new Date().toLocaleTimeString('pt-BR');
-        console.log(`👁️ [IdleTimeout] Usuário voltou à aba às ${timestamp}`);
-        resetTimer();
-      }
     };
 
     // Detectar navegação entre páginas (evento customizado)
@@ -166,9 +157,6 @@ export const useIdleTimeout = ({
       window.addEventListener(event, handleActivity, { passive: true });
     });
     
-    // Listener para mudança de visibilidade da aba
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    
     // Listeners para eventos customizados
     window.addEventListener('app-navigation', handleNavigation);
     window.addEventListener('app-dialog-opened', handleDialogOpened);
@@ -184,7 +172,6 @@ export const useIdleTimeout = ({
       events.forEach(event => {
         window.removeEventListener(event, handleActivity);
       });
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('app-navigation', handleNavigation);
       window.removeEventListener('app-dialog-opened', handleDialogOpened);
     };
