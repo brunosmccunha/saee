@@ -2366,10 +2366,15 @@ export type Database = {
         Args: { _course_id: string; _paee_id: string; _user_email: string }
         Returns: boolean
       }
-      can_create_pei_v2: {
-        Args: { _course_id: string; _paee_id: string; _user_id: string }
-        Returns: boolean
-      }
+      can_create_pei_v2:
+        | {
+            Args: { _course_id: string; _paee_id: string; _user_email: string }
+            Returns: boolean
+          }
+        | {
+            Args: { _course_id: string; _paee_id: string; _user_id: string }
+            Returns: boolean
+          }
       can_manage_user: { Args: { target_user_id: string }; Returns: boolean }
       can_user_view_pei: {
         Args: { pei_id: string; user_email: string }
