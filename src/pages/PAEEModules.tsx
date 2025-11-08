@@ -189,11 +189,20 @@ const PAEEModules: React.FC = () => {
         ].filter(f => f !== undefined && f !== null && f !== '');
         return module5Fields.length >= 3;
       case 6:
-        const module6Fields = [
-          data.forma_comunicacao, data.demonstrava_interesse,
-          data.precisava_prova_adaptada
-        ].filter(f => f !== undefined && f !== null && f !== '');
-        return module6Fields.length >= 3;
+        // Módulo 6: Validar campos de texto, radio buttons e arrays
+        const textFields = ['historico_escolar', 'desenvolvimento_avancos', 'observacoes_pedagogicas'];
+        const radioFields = ['participa_atividades_sala', 'usa_tecnologia_assistiva'];
+        const arrayFields = ['forma_comunicacao', 'recursos_acessibilidade'];
+        
+        const filledTextFields = textFields.filter(field => data?.[field]?.trim());
+        const filledRadioFields = radioFields.filter(field => data?.[field] && data[field] !== '');
+        const filledArrayFields = arrayFields.filter(field => 
+          Array.isArray(data?.[field]) && data[field].length > 0
+        );
+        
+        // Considerar completo se tiver pelo menos 2 campos de texto + 2 radio OU 1 array preenchido
+        return (filledTextFields.length >= 2 && filledRadioFields.length >= 2) || 
+               filledArrayFields.length >= 1;
       default:
         return false;
     }
@@ -262,11 +271,33 @@ const PAEEModules: React.FC = () => {
   };
 
   const handleFinalizePAEE = async () => {
-    // FASE 3: Salvar Módulo 6 antes de validar (se tiver dados)
+    // DEBUG: Log do estado do Módulo 6
     const module6Data = modules?.modules[6]?.data;
+    console.log('🔍 [DEBUG] Finalizando PAEE - Módulo 6:', {
+      hasData: !!module6Data,
+      keyCount: module6Data ? Object.keys(module6Data).length : 0,
+      data: module6Data
+    });
+    
+    // Salvar dados do Módulo 6 antes de validar
     if (module6Data && Object.keys(module6Data).length > 0) {
       const completed = isModuleComplete(6, module6Data);
-      await saveModule(6, module6Data, completed);
+      console.log('💾 [DEBUG] Salvando Módulo 6:', { completed });
+      const saved = await saveModule(6, module6Data, completed);
+      
+      if (!saved) {
+        console.error('❌ [DEBUG] Falha ao salvar Módulo 6');
+        toast({
+          variant: "destructive",
+          title: "Erro ao finalizar",
+          description: "Não foi possível salvar o Módulo 6. Tente novamente."
+        });
+        return;
+      }
+      
+      // Aguardar sincronização do estado
+      await new Promise(resolve => setTimeout(resolve, 500));
+      console.log('✅ [DEBUG] Módulo 6 salvo e sincronizado');
     }
 
     const incompleteModules = getIncompleteModules();
