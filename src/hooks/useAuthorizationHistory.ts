@@ -123,64 +123,28 @@ export const useAuthorizationHistory = (paeeId: string) => {
     }
 
     try {
-      // Buscar ID do usuário atual
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Usuário não autenticado');
-
-      const { data: userData } = await supabase
-        .from('users')
-        .select('id')
-        .eq('email', user.email)
-        .single();
-
-      if (!userData) throw new Error('Usuário não encontrado');
-
-      // Inserir no histórico
-      const { error: historyError } = await supabase
-        .from('paee_authorization_history')
-        .insert({
-          paee_id: paeeId,
-          authorized_by: userData.id,
+      console.log('[Auth] Calling Edge Function authorize-paee...');
+      
+      // ✅ Chamar Edge Function (bypassa RLS)
+      const { data, error } = await supabase.functions.invoke('authorize-paee', {
+        body: {
+          paeeId,
           authorized: authData.authorized,
-          authorizer_was_minor: currentAge < 18,
-          authorizer_age_at_time: currentAge,
-          authorizer_type: authData.authorizer_type,
           notes: authData.notes,
-        });
+          authorizerType: authData.authorizer_type,
+        },
+      });
 
-      if (historyError) throw historyError;
-
-      // FASE 6: Se autorizado, marcar módulo 2 como completo
-      if (authData.authorized) {
-        const { error: moduleError } = await supabase
-          .from('paee_modules')
-          .upsert({
-            paee_id: paeeId,
-            module_number: 2,
-            module_data: authData,
-            completed: true
-          }, {
-            onConflict: 'paee_id,module_number'
-          });
-
-        if (moduleError) {
-          console.error('Erro ao marcar módulo 2 como completo:', moduleError);
-        }
+      if (error) {
+        console.error('[Auth] Edge function error:', error);
+        throw error;
+      }
+      
+      if (!data?.success) {
+        throw new Error('Falha ao processar autorização');
       }
 
-      // Atualizar status do PAEE
-      const newStatus = authData.authorized ? 'authorized' : 'denied';
-      const { error: updateError } = await supabase
-        .from('paees')
-        .update({
-          authorization_status: newStatus,
-          last_authorization_change: new Date().toISOString(),
-          status: authData.authorized ? 'Autorizado' : 'Não autorizado',
-          requires_reauthorization: false,
-        })
-        .eq('id', paeeId);
-
-      if (updateError) throw updateError;
+      console.log('[Auth] ✅ Authorization processed:', data.status);
 
       toast({
         title: "Autorização registrada",

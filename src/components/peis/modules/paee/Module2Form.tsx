@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { InfoIcon, AlertTriangle, CheckCircle, AlertCircle } from 'lucide-react';
+import { InfoIcon, AlertTriangle, CheckCircle, AlertCircle, XCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
@@ -21,6 +21,16 @@ import { Card } from '@/components/ui/card';
 import { getCurrentDateBR, isValidAuthorizationDate } from '@/lib/dateUtils';
 import { useQueryClient } from '@tanstack/react-query';
 import { deleteAuthorizationNotifications } from '@/utils/notificationCleanup';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface Module2FormProps {
   data: any;
@@ -33,6 +43,10 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
   const [loading, setLoading] = useState(true);
   const [userRole, setUserRole] = useState<'creator' | 'authorizer' | null>(null);
   const [paeeData, setPaeeData] = useState<any>(null);
+  const [pendingDecision, setPendingDecision] = useState<{
+    type: 'authorize' | 'deny';
+    notes?: string;
+  } | null>(null);
   const { toast } = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -145,6 +159,19 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
 
     checkUserRole();
   }, [paeeId]);
+
+  // Revalidar paeeData a cada 5 segundos quando for 'authorizer' e status pending
+  useEffect(() => {
+    if (userRole !== 'authorizer') return;
+    if (!paeeData || paeeData.authorization_status !== 'pending') return;
+    
+    const interval = setInterval(() => {
+      console.log('[Module2] Auto-refreshing PAEE data...');
+      refreshPaeeData();
+    }, 5000);
+    
+    return () => clearInterval(interval);
+  }, [userRole, paeeData?.authorization_status]);
 
   // FASE 3: Função para recarregar paeeData após negar/autorizar
   const refreshPaeeData = async () => {
@@ -293,7 +320,29 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
     return cpf;
   };
 
+  // Verificar se já existe uma resposta recente (últimas 24h)
+  const hasRecentResponse = useCallback(() => {
+    if (history.length === 0) return false;
+    
+    const lastResponse = history[0];
+    const lastResponseDate = new Date(lastResponse.authorization_date);
+    const hoursSinceLastResponse = (Date.now() - lastResponseDate.getTime()) / (1000 * 60 * 60);
+    
+    // Se última resposta foi há menos de 24h, bloquear
+    return hoursSinceLastResponse < 24;
+  }, [history]);
+
   const handleConfirmAuthorization = async () => {
+    // ✅ VALIDAÇÃO: Impedir resposta duplicada
+    if (hasRecentResponse()) {
+      toast({
+        variant: "destructive",
+        title: "Resposta recente detectada",
+        description: "Você já respondeu esta solicitação nas últimas 24 horas. Aguarde uma nova solicitação.",
+      });
+      return;
+    }
+
     console.log('[Auth] ===== AUTHORIZATION ATTEMPT =====');
     console.log('[Auth] Iniciando autorização...');
     const formValues = form.getValues();
@@ -451,6 +500,16 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
   };
 
   const handleDenyAuthorization = async () => {
+    // ✅ VALIDAÇÃO: Impedir resposta duplicada
+    if (hasRecentResponse()) {
+      toast({
+        variant: "destructive",
+        title: "Resposta recente detectada",
+        description: "Você já respondeu esta solicitação nas últimas 24 horas. Aguarde uma nova solicitação.",
+      });
+      return;
+    }
+
     try {
       console.log('[Auth] ================================');
       console.log('[Auth] Denying authorization...');
@@ -910,10 +969,18 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
                   <Button
                     type="button"
                     variant="destructive"
-                    onClick={handleDenyAuthorization}
+                    disabled={hasRecentResponse()}
+                    onClick={() => {
+                      const formValues = form.getValues();
+                      setPendingDecision({
+                        type: 'deny',
+                        notes: formValues.notes || "Autorização negada pelo estudante/responsável"
+                      });
+                    }}
                     className="w-full"
                   >
-                    Registrar Negação
+                    <XCircle className="mr-2 h-4 w-4" />
+                    Preparar Negação
                   </Button>
 
                   <Alert className="mt-2">
@@ -1041,10 +1108,18 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
 
                   <Button
                     type="button"
-                    onClick={handleConfirmAuthorization}
-                    className="w-full bg-green-600 hover:bg-green-700"
+                    disabled={hasRecentResponse()}
+                    onClick={() => {
+                      const formValues = form.getValues();
+                      setPendingDecision({
+                        type: 'authorize',
+                        notes: formValues.notes
+                      });
+                    }}
+                    className="w-full"
                   >
-                    Confirmar Autorização
+                    <CheckCircle className="mr-2 h-4 w-4" />
+                    Preparar Autorização
                   </Button>
                 </div>
               )}
@@ -1059,6 +1134,48 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
             </div>
           </Form>
         </div>
+      )}
+
+      {/* Dialog de confirmação */}
+      {pendingDecision && (
+        <AlertDialog open={!!pendingDecision} onOpenChange={() => setPendingDecision(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {pendingDecision.type === 'authorize' ? 'Confirmar Autorização' : 'Confirmar Negação'}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {pendingDecision.type === 'authorize' 
+                  ? 'Você está prestes a AUTORIZAR o acesso ao PAEE. Esta ação será registrada no histórico e não poderá ser desfeita nas próximas 24 horas.'
+                  : 'Você está prestes a NEGAR o acesso ao PAEE. Esta ação será registrada no histórico e não poderá ser desfeita nas próximas 24 horas.'
+                }
+                {pendingDecision.notes && (
+                  <div className="mt-3 p-2 bg-muted rounded">
+                    <p className="text-sm font-medium">Observações:</p>
+                    <p className="text-sm">{pendingDecision.notes}</p>
+                  </div>
+                )}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel onClick={() => setPendingDecision(null)}>
+                Cancelar
+              </AlertDialogCancel>
+              <AlertDialogAction
+                onClick={async () => {
+                  if (pendingDecision.type === 'authorize') {
+                    await handleConfirmAuthorization();
+                  } else {
+                    await handleDenyAuthorization();
+                  }
+                  setPendingDecision(null);
+                }}
+              >
+                {pendingDecision.type === 'authorize' ? 'Confirmar Autorização' : 'Confirmar Negação'}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       )}
     </div>
   );
