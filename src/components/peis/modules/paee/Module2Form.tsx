@@ -22,6 +22,8 @@ import { Card } from '@/components/ui/card';
 import { getCurrentDateBR, isValidAuthorizationDate } from '@/lib/dateUtils';
 import { useQueryClient } from '@tanstack/react-query';
 import { deleteAuthorizationNotifications } from '@/utils/notificationCleanup';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
 interface Module2FormProps {
   data: any;
@@ -462,7 +464,7 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
                 <div className="mt-3 p-3 bg-white rounded-md border">
                   <p className="text-sm"><strong>Nome:</strong> {activeRequest.response_data?.nome_autorizador}</p>
                   <p className="text-sm"><strong>CPF:</strong> {activeRequest.response_data?.cpf_autorizador}</p>
-                  <p className="text-sm"><strong>Data:</strong> {activeRequest.response_data?.data_autorizacao}</p>
+                  <p className="text-sm"><strong>Data:</strong> {activeRequest.responded_at ? format(new Date(activeRequest.responded_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR }) : 'N/A'}</p>
                   <p className="text-sm"><strong>Assinatura:</strong> {activeRequest.response_data?.assinatura}</p>
                   {activeRequest.response_data?.notes && (
                     <p className="text-sm mt-2"><strong>Observações:</strong> {activeRequest.response_data.notes}</p>
@@ -853,7 +855,7 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
                 
                 <div className="mt-3 p-3 bg-white rounded-md border">
                   <p className="text-sm"><strong>Nome:</strong> {activeRequest.response_data?.nome_autorizador}</p>
-                  <p className="text-sm"><strong>Data:</strong> {activeRequest.response_data?.data_autorizacao}</p>
+                  <p className="text-sm"><strong>Data:</strong> {activeRequest.responded_at ? format(new Date(activeRequest.responded_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR }) : 'N/A'}</p>
                 </div>
 
                 <div className="flex gap-2 mt-3">

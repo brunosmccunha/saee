@@ -128,6 +128,45 @@ const PAEEAuthorization: React.FC = () => {
     );
   }
 
+  if (authStatus === 'authorization_draft') {
+    return (
+      <MainLayout>
+        <div className="space-y-6">
+          <div>
+            <h1 className="text-2xl font-bold">Autorização PAEE/PEI</h1>
+            <p className="text-muted-foreground">
+              Estudante: {paeeData.student_name} | Grupo: {paeeData.group_name}
+            </p>
+          </div>
+
+          <Alert className="border-blue-200 bg-blue-50">
+            <InfoIcon className="h-4 w-4 text-blue-600" />
+            <AlertDescription>
+              Sua resposta foi enviada e está aguardando confirmação do administrador. 
+              Você pode revisar ou modificar sua decisão através do formulário abaixo.
+            </AlertDescription>
+          </Alert>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Módulo 2 - Autorização para Avaliação</CardTitle>
+              <CardDescription>
+                Revise ou modifique sua resposta antes da confirmação final
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Module2Form 
+                data={{}}
+                onSave={handleSaveAuthorization}
+                paeeId={paee_id!}
+              />
+            </CardContent>
+          </Card>
+        </div>
+      </MainLayout>
+    );
+  }
+
   if (authStatus === 'denied') {
     return (
       <MainLayout>
