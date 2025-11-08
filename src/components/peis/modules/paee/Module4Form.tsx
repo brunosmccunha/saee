@@ -120,20 +120,13 @@ export const Module4Form = ({ data, onSave }: Module4FormProps) => {
     }
   });
 
-  useEffect(() => {
-    const subscription = form.watch((value) => {
-      onSave(value);
-    });
-    return () => subscription.unsubscribe();
-  }, [form, onSave]);
-
   return (
     <Form {...form}>
       <form className="space-y-6">
         <Alert>
           <InfoIcon className="h-4 w-4" />
           <AlertDescription>
-            Preencha as informações sobre a família e o desenvolvimento do estudante. Todos os dados são salvos automaticamente.
+            Preencha as informações sobre a família e o desenvolvimento do estudante. Os dados são salvos ao clicar em "Próximo" ou "Anterior".
           </AlertDescription>
         </Alert>
 

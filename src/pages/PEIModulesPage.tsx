@@ -386,6 +386,10 @@ const PEIModulesPage: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleNextModule = async () => {
+    await handleModuleChange(Math.min(11, currentModule + 1));
+  };
+
   // Scroll to top when module changes
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -489,6 +493,53 @@ const PEIModulesPage: React.FC = () => {
             </div>
             <div className="pb-4">
               {studentInfo && <StudentInfoHeader {...studentInfo} />}
+            </div>
+
+            {/* Botões de navegação no topo */}
+            <div className="flex justify-between items-center pb-4 border-b">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleModuleChange(Math.max(7, currentModule - 1))}
+                disabled={currentModule === 7}
+              >
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Anterior
+              </Button>
+
+              <span className="text-sm text-muted-foreground">
+                Módulo {currentModule} de 11 (PEI)
+              </span>
+
+              {currentModule === 11 ? (
+                isPeiFinalized ? (
+                  <Button
+                    size="sm"
+                    onClick={handleUpdatePEI}
+                    className="bg-blue-600 hover:bg-blue-700 text-white"
+                  >
+                    Atualizar PEI
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    onClick={handleFinalizePEI}
+                    className="bg-green-600 hover:bg-green-700 text-white"
+                  >
+                    Finalizar PEI
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </Button>
+                )
+              ) : (
+                <Button
+                  size="sm"
+                  onClick={handleNextModule}
+                >
+                  Próximo
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+              )}
             </div>
           </div>
         </div>

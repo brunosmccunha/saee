@@ -358,6 +358,43 @@ const PAEEModules: React.FC = () => {
             <div className="pb-4">
               <ModuleProgress modules={modules} totalModules={6} currentModule={currentModule} startModule={1} />
             </div>
+
+            {/* Botões de navegação no topo */}
+            <div className="flex justify-between items-center pb-4 border-b">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleModuleChange(Math.max(1, currentModule - 1))}
+                disabled={currentModule === 1}
+              >
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Anterior
+              </Button>
+
+              <span className="text-sm text-muted-foreground">
+                Módulo {currentModule} de 6
+              </span>
+
+              {currentModule === 6 ? (
+                <Button
+                  size="sm"
+                  onClick={handleFinalizePAEE}
+                  className="bg-green-600 hover:bg-green-700 text-white"
+                >
+                  Finalizar PAEE
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+              ) : (
+                <Button
+                  size="sm"
+                  onClick={handleNextModule}
+                  disabled={!canAccessModule(currentModule + 1)}
+                >
+                  Próximo
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+              )}
+            </div>
           </div>
         </div>
       </div>
