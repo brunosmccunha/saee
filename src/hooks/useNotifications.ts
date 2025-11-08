@@ -52,10 +52,11 @@ export const useNotifications = () => {
 
       return data as Notification[];
     },
-    staleTime: 2 * 60 * 1000, // 2 minutos
+    staleTime: 10 * 1000, // 10 segundos
     gcTime: 5 * 60 * 1000,
-    refetchOnWindowFocus: false,
-    refetchOnMount: false
+    refetchOnWindowFocus: true,
+    refetchOnMount: true,
+    refetchInterval: 30 * 1000 // Polling a cada 30s
   });
 
   const unreadCount = notifications.filter(n => !n.read).length;
@@ -92,6 +93,13 @@ export const useNotifications = () => {
           },
           (payload) => {
             const newNotification = payload.new as Notification;
+            
+            console.log('[🔔 REALTIME] Nova notificação recebida:', {
+              id: newNotification.id,
+              title: newNotification.title,
+              user_id: newNotification.user_id,
+              timestamp: new Date().toISOString()
+            });
             
             // Invalidar query para refetch
             queryClient.invalidateQueries({ queryKey: ['notifications'] });

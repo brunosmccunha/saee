@@ -399,6 +399,13 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
                   onClick={async () => {
                     const success = await sendRequest();
                     if (success) {
+                      toast({
+                        title: "✅ Solicitação Enviada",
+                        description: isMinor 
+                          ? "O responsável receberá uma notificação em breve" 
+                          : "Você receberá uma notificação em breve",
+                        duration: 5000
+                      });
                       await refreshPaeeData();
                     }
                   }}

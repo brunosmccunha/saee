@@ -2,6 +2,7 @@
 import React from 'react';
 import DashboardCards from '@/components/dashboard/DashboardCards';
 import RecentActivity from '@/components/dashboard/RecentActivity';
+import RecentNotifications from '@/components/dashboard/RecentNotifications';
 import MainLayout from '@/components/layout/MainLayout';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { DeadlineAlertsCard } from '@/components/dashboard/DeadlineAlertsCard';
@@ -26,7 +27,7 @@ const Dashboard: React.FC = () => {
 
         <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
           <DeadlineAlertsCard />
-          <RecentActivity />
+          <RecentNotifications />
         </div>
       </div>
     </MainLayout>
