@@ -205,53 +205,42 @@ export const addProfessionalHeader = (
   documentTitle: string,
   subtitle?: string
 ): void => {
-  const headerHeight = 40;
+  const headerHeight = 35;
   
-  // Simular gradiente com múltiplas camadas
-  const gradientSteps = 8;
-  for (let i = 0; i < gradientSteps; i++) {
-    const greenValue = 156 - (i * 8);
-    doc.setFillColor(0, greenValue, 59);
-    doc.rect(0, i * (headerHeight / gradientSteps), 210, headerHeight / gradientSteps, 'F');
-  }
+  // Fundo verde sólido e elegante
+  doc.setFillColor(0, 156, 59);
+  doc.rect(0, 0, 210, headerHeight, 'F');
   
-  // Linha decorativa superior brilhante
-  doc.setFillColor(0, 200, 80);
-  doc.rect(0, 0, 210, 1.5, 'F');
+  // Linha decorativa superior discreta (verde mais claro)
+  doc.setFillColor(0, 180, 75);
+  doc.rect(0, 0, 210, 0.8, 'F');
   
-  // Linha decorativa inferior
-  doc.setFillColor(0, 100, 40);
-  doc.rect(0, headerHeight - 1, 210, 1, 'F');
-  
-  // Badge do tipo de documento com canto arredondado
-  const badgeWidth = 60;
-  const badgeHeight = 8;
+  // Badge do tipo de documento (branco sólido)
+  const badgeWidth = 55;
+  const badgeHeight = 7;
   const badgeX = 105 - badgeWidth / 2;
-  doc.setFillColor(255, 255, 255, 0.2);
-  roundRect(doc, badgeX, 5, badgeWidth, badgeHeight, 2, 'F');
+  doc.setFillColor(255, 255, 255);
+  roundRect(doc, badgeX, 6, badgeWidth, badgeHeight, 2, 'F');
   
-  // Texto do badge
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(8);
+  // Texto do badge (verde escuro)
+  doc.setTextColor(0, 120, 45);
+  doc.setFontSize(7.5);
   doc.setFont('helvetica', 'bold');
-  doc.text(documentType, 105, 10, { align: 'center' });
+  doc.text(documentType, 105, 10.5, { align: 'center' });
   
-  // Título principal com sombra simulada
-  doc.setTextColor(0, 80, 30);
-  doc.setFontSize(18);
-  doc.text(documentTitle, 105.5, 23.5, { align: 'center' });
-  
+  // Título principal (branco, sem sombra)
   doc.setTextColor(255, 255, 255);
-  doc.text(documentTitle, 105, 23, { align: 'center' });
+  doc.setFontSize(16);
+  doc.setFont('helvetica', 'bold');
+  doc.text(documentTitle, 105, 21, { align: 'center' });
   
-  // Subtítulo
-  doc.setFontSize(9);
+  // Subtítulo (branco suave)
+  doc.setFontSize(8.5);
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(230, 250, 240);
   doc.text(
-    subtitle || `Gerado em ${new Date().toLocaleDateString('pt-BR')} às ${new Date().toLocaleTimeString('pt-BR')}`,
+    subtitle || `Gerado em ${new Date().toLocaleDateString('pt-BR')}`,
     105,
-    31,
+    28,
     { align: 'center' }
   );
   
@@ -267,30 +256,27 @@ export const addSectionHeader = (
   title: string,
   yPos: number
 ): number => {
-  // Sombra do card (simulada com offset)
-  doc.setFillColor(220, 220, 220);
-  roundRect(doc, 13, yPos + 1, 186, 10, 2, 'F');
+  // Card com fundo cinza muito claro
+  doc.setFillColor(249, 250, 251); // gray-50
+  roundRect(doc, 14, yPos, 182, 9, 2, 'F');
   
-  // Card principal
-  doc.setFillColor(PDF_STYLES.colors.gray100.r, PDF_STYLES.colors.gray100.g, PDF_STYLES.colors.gray100.b);
-  roundRect(doc, 12, yPos, 186, 10, 2, 'F');
+  // Borda sutil
+  doc.setDrawColor(229, 231, 235); // gray-200
+  doc.setLineWidth(0.3);
+  roundRect(doc, 14, yPos, 182, 9, 2, 'S');
   
-  // Accent bar verde à esquerda
-  doc.setFillColor(PDF_STYLES.colors.primary.r, PDF_STYLES.colors.primary.g, PDF_STYLES.colors.primary.b);
-  roundRect(doc, 12, yPos, 4, 10, 2, 'F');
-  
-  // Ícone decorativo
-  doc.setFillColor(PDF_STYLES.colors.primary.r, PDF_STYLES.colors.primary.g, PDF_STYLES.colors.primary.b);
-  doc.circle(19, yPos + 5, 1.5, 'F');
+  // Accent bar verde (mais fino e discreto)
+  doc.setFillColor(0, 156, 59);
+  doc.rect(14, yPos, 3, 9, 'F');
   
   // Título
-  doc.setFontSize(11);
+  doc.setFontSize(10.5);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(PDF_STYLES.colors.gray700.r, PDF_STYLES.colors.gray700.g, PDF_STYLES.colors.gray700.b);
-  doc.text(title, 23, yPos + 6.5);
+  doc.setTextColor(55, 65, 81); // gray-700
+  doc.text(title, 20, yPos + 6);
   
   doc.setTextColor(0, 0, 0);
-  return yPos + 14;
+  return yPos + 13;
 };
 
 /**
@@ -301,25 +287,20 @@ export const addSubsectionHeader = (
   title: string,
   yPos: number
 ): number => {
-  // Título
-  doc.setFontSize(10);
+  // Título verde sem decorações excessivas
+  doc.setFontSize(9.5);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(PDF_STYLES.colors.primary.r, PDF_STYLES.colors.primary.g, PDF_STYLES.colors.primary.b);
+  doc.setTextColor(0, 156, 59);
   doc.text(title, 16, yPos);
   
-  // Underline principal
+  // Underline sutil
   const textWidth = doc.getTextWidth(title);
-  doc.setDrawColor(PDF_STYLES.colors.primary.r, PDF_STYLES.colors.primary.g, PDF_STYLES.colors.primary.b);
-  doc.setLineWidth(1.2);
-  doc.line(16, yPos + 1.5, 16 + textWidth, yPos + 1.5);
-  
-  // Linha decorativa sutil
-  doc.setDrawColor(PDF_STYLES.colors.primary.r, PDF_STYLES.colors.primary.g, PDF_STYLES.colors.primary.b);
-  doc.setLineWidth(0.3);
-  doc.line(16, yPos + 2.5, 16 + textWidth + 20, yPos + 2.5);
+  doc.setDrawColor(0, 156, 59);
+  doc.setLineWidth(0.8);
+  doc.line(16, yPos + 1, 16 + textWidth, yPos + 1);
   
   doc.setTextColor(0, 0, 0);
-  return yPos + 8;
+  return yPos + 7;
 };
 
 /**
@@ -334,9 +315,9 @@ export const addTextField = (
 ): number => {
   doc.setFontSize(8.5);
   
-  // Label com cor destacada
+  // Label discreta
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(PDF_STYLES.colors.gray500.r, PDF_STYLES.colors.gray500.g, PDF_STYLES.colors.gray500.b);
+  doc.setTextColor(107, 114, 128); // gray-500
   doc.text(`${label}:`, indent, yPos);
   
   // Valor
@@ -344,15 +325,15 @@ export const addTextField = (
   doc.setTextColor(0, 0, 0);
   const valueText = value || '-';
   const labelWidth = doc.getTextWidth(`${label}:`);
-  const maxWidth = 196 - indent - labelWidth - 4;
+  const maxWidth = 194 - indent - labelWidth - 3;
   const splitText = doc.splitTextToSize(valueText, maxWidth);
   
   if (splitText.length === 1) {
-    doc.text(splitText[0], indent + labelWidth + 3, yPos);
-    return yPos + 5.5;
+    doc.text(splitText[0], indent + labelWidth + 2, yPos);
+    return yPos + 5;
   } else {
-    doc.text(splitText, indent + 4, yPos + 3.5);
-    return yPos + (splitText.length * 4) + 2;
+    doc.text(splitText, indent + 3, yPos + 3);
+    return yPos + (splitText.length * 4) + 1.5;
   }
 };
 
@@ -368,35 +349,30 @@ export const addTextareaField = (
 ): number => {
   doc.setFontSize(8.5);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(PDF_STYLES.colors.gray500.r, PDF_STYLES.colors.gray500.g, PDF_STYLES.colors.gray500.b);
+  doc.setTextColor(107, 114, 128);
   doc.text(`${label}:`, indent, yPos);
-  yPos += 5;
+  yPos += 4.5;
   
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(0, 0, 0);
   const valueText = value || '-';
-  const maxWidth = 196 - indent - 8;
+  const maxWidth = 194 - indent - 6;
   const splitText = doc.splitTextToSize(valueText, maxWidth);
   
-  const boxHeight = (splitText.length * 4) + 6;
-  const boxWidth = 186 - indent + 12;
+  const boxHeight = (splitText.length * 4) + 5;
+  const boxWidth = 182 - indent + 14;
   
-  // Sombra do card (simulada com offset)
-  doc.setFillColor(230, 230, 230);
-  roundRect(doc, indent + 0.5, yPos - 1.5, boxWidth, boxHeight, 2, 'F');
+  // Box com fundo muito claro e borda sutil
+  doc.setFillColor(249, 250, 251); // gray-50
+  roundRect(doc, indent, yPos - 1.5, boxWidth, boxHeight, 2, 'F');
   
-  // Card principal
-  doc.setFillColor(PDF_STYLES.colors.gray50.r, PDF_STYLES.colors.gray50.g, PDF_STYLES.colors.gray50.b);
-  roundRect(doc, indent, yPos - 2, boxWidth, boxHeight, 2, 'F');
-  
-  // Borda sutil
-  doc.setDrawColor(PDF_STYLES.colors.gray200.r, PDF_STYLES.colors.gray200.g, PDF_STYLES.colors.gray200.b);
+  doc.setDrawColor(229, 231, 235); // gray-200
   doc.setLineWidth(0.3);
-  roundRect(doc, indent, yPos - 2, boxWidth, boxHeight, 2, 'S');
+  roundRect(doc, indent, yPos - 1.5, boxWidth, boxHeight, 2, 'S');
   
   // Texto
   doc.text(splitText, indent + 3, yPos + 1.5);
-  return yPos + boxHeight + 3;
+  return yPos + boxHeight + 2.5;
 };
 
 /**
@@ -411,24 +387,29 @@ export const addArrayField = (
 ): number => {
   doc.setFontSize(8.5);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(PDF_STYLES.colors.gray500.r, PDF_STYLES.colors.gray500.g, PDF_STYLES.colors.gray500.b);
+  doc.setTextColor(107, 114, 128);
   doc.text(`${label}:`, indent, yPos);
-  yPos += 5;
+  yPos += 4.5;
+  
+  if (!values || values.length === 0) {
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(156, 163, 175);
+    doc.text('-', indent + 3, yPos);
+    return yPos + 4;
+  }
   
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(0, 0, 0);
-  
-  if (!values || values.length === 0) {
-    doc.text('-', indent + 3, yPos);
-    return yPos + 5;
-  }
-  
-  values.forEach(item => {
-    // Bullet colorido
-    doc.setFillColor(PDF_STYLES.colors.primary.r, PDF_STYLES.colors.primary.g, PDF_STYLES.colors.primary.b);
-    doc.circle(indent + 4.5, yPos - 1, 0.8, 'F');
-    doc.text(item, indent + 7, yPos);
-    yPos += 4.5;
+  values.forEach((item) => {
+    // Bullet point
+    doc.setFillColor(0, 156, 59);
+    doc.circle(indent + 1.5, yPos - 1, 0.8, 'F');
+    
+    // Texto
+    const maxWidth = 194 - indent - 6;
+    const splitText = doc.splitTextToSize(item, maxWidth);
+    doc.text(splitText, indent + 4, yPos);
+    yPos += splitText.length * 4 + 1;
   });
   
   return yPos + 2;
@@ -468,145 +449,104 @@ export const addDocumentMetadata = (
     metadata.updatedAt
   ].filter(Boolean).length;
   
-  const boxHeight = 10 + (fieldsCount * 5) + 3;
+  const boxHeight = 8 + (fieldsCount * 5) + 2;
   
-  // Sombra do card (simulada com offset verde claro)
-  doc.setFillColor(230, 247, 237);
-  roundRect(doc, 13, yPos + 1, 186, boxHeight, 3, 'F');
-  
-  // Card principal
+  // Card simples com borda verde
   doc.setFillColor(255, 255, 255);
-  roundRect(doc, 12, yPos, 186, boxHeight, 3, 'F');
+  roundRect(doc, 14, yPos, 182, boxHeight, 2, 'F');
   
-  // Borda verde
-  doc.setDrawColor(PDF_STYLES.colors.primary.r, PDF_STYLES.colors.primary.g, PDF_STYLES.colors.primary.b);
-  doc.setLineWidth(1);
-  roundRect(doc, 12, yPos, 186, boxHeight, 3, 'S');
+  doc.setDrawColor(0, 156, 59);
+  doc.setLineWidth(0.5);
+  roundRect(doc, 14, yPos, 182, boxHeight, 2, 'S');
   
   // Header com fundo verde claro
-  doc.setFillColor(PDF_STYLES.colors.primaryLight.r, PDF_STYLES.colors.primaryLight.g, PDF_STYLES.colors.primaryLight.b);
-  roundRect(doc, 12, yPos, 186, 10, 3, 'F');
+  doc.setFillColor(230, 247, 237);
+  roundRect(doc, 14, yPos, 182, 8, 2, 'F');
   
-  // Ícone decorativo
-  doc.setFillColor(PDF_STYLES.colors.primary.r, PDF_STYLES.colors.primary.g, PDF_STYLES.colors.primary.b);
-  doc.circle(18, yPos + 5, 1.8, 'F');
-  
-  // Título do header
-  doc.setFontSize(10);
+  // Título
+  doc.setFontSize(9.5);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(PDF_STYLES.colors.primaryDark.r, PDF_STYLES.colors.primaryDark.g, PDF_STYLES.colors.primaryDark.b);
-  doc.text('📄 Informações do Documento', 23, yPos + 6.5);
-  
-  // Linha separadora sutil
-  doc.setDrawColor(PDF_STYLES.colors.gray200.r, PDF_STYLES.colors.gray200.g, PDF_STYLES.colors.gray200.b);
-  doc.setLineWidth(0.3);
-  doc.line(16, yPos + 10, 194, yPos + 10);
+  doc.setTextColor(0, 120, 45);
+  doc.text('Informações do Documento', 17, yPos + 5.5);
   
   // Metadados
-  let currentY = yPos + 15;
+  let currentY = yPos + 13;
   doc.setFontSize(8.5);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(0, 0, 0);
   
   if (metadata.createdBy) {
     doc.setFont('helvetica', 'bold');
-    doc.setTextColor(PDF_STYLES.colors.gray500.r, PDF_STYLES.colors.gray500.g, PDF_STYLES.colors.gray500.b);
-    doc.text('Criado por:', 16, currentY);
+    doc.setTextColor(107, 114, 128);
+    doc.text('Criado por:', 17, currentY);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(0, 0, 0);
-    doc.text(metadata.createdBy, 40, currentY);
+    doc.text(metadata.createdBy, 38, currentY);
     currentY += 5;
   }
   
   if (metadata.createdAt) {
     doc.setFont('helvetica', 'bold');
-    doc.setTextColor(PDF_STYLES.colors.gray500.r, PDF_STYLES.colors.gray500.g, PDF_STYLES.colors.gray500.b);
-    doc.text('Criado em:', 16, currentY);
+    doc.setTextColor(107, 114, 128);
+    doc.text('Criado em:', 17, currentY);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(0, 0, 0);
-    doc.text(new Date(metadata.createdAt).toLocaleDateString('pt-BR'), 40, currentY);
+    doc.text(new Date(metadata.createdAt).toLocaleDateString('pt-BR'), 38, currentY);
     currentY += 5;
   }
   
   if (metadata.status) {
     doc.setFont('helvetica', 'bold');
-    doc.setTextColor(PDF_STYLES.colors.gray500.r, PDF_STYLES.colors.gray500.g, PDF_STYLES.colors.gray500.b);
-    doc.text('Status:', 16, currentY);
-    
-    // Badge de status com cor
-    const statusColors: Record<string, { bg: { r: number; g: number; b: number }; text: { r: number; g: number; b: number } }> = {
-      'Em andamento': { bg: { r: 254, g: 243, b: 199 }, text: { r: 146, g: 64, b: 14 } },
-      'Concluído': { bg: { r: 220, g: 252, b: 231 }, text: { r: 22, g: 101, b: 52 } },
-      'Pendente': { bg: { r: 254, g: 226, b: 226 }, text: { r: 153, g: 27, b: 27 } }
-    };
-    
-    const statusColor = statusColors[metadata.status] || 
-                       { bg: PDF_STYLES.colors.gray100, text: { r: 0, g: 0, b: 0 } };
-    
-    doc.setFillColor(statusColor.bg.r, statusColor.bg.g, statusColor.bg.b);
-    roundRect(doc, 38, currentY - 3, 30, 5, 1.5, 'F');
-    
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(statusColor.text.r, statusColor.text.g, statusColor.text.b);
-    doc.setFontSize(8);
-    doc.text(metadata.status, 40, currentY);
-    doc.setFontSize(8.5);
+    doc.setTextColor(107, 114, 128);
+    doc.text('Status:', 17, currentY);
+    doc.setFont('helvetica', 'normal');
     doc.setTextColor(0, 0, 0);
+    doc.text(metadata.status, 38, currentY);
     currentY += 5;
   }
   
   if (metadata.updatedAt) {
     doc.setFont('helvetica', 'bold');
-    doc.setTextColor(PDF_STYLES.colors.gray500.r, PDF_STYLES.colors.gray500.g, PDF_STYLES.colors.gray500.b);
-    doc.text('Atualizado em:', 16, currentY);
+    doc.setTextColor(107, 114, 128);
+    doc.text('Atualizado em:', 17, currentY);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(0, 0, 0);
-    doc.text(new Date(metadata.updatedAt).toLocaleDateString('pt-BR'), 45, currentY);
+    doc.text(new Date(metadata.updatedAt).toLocaleDateString('pt-BR'), 42, currentY);
     currentY += 5;
   }
   
   doc.setTextColor(0, 0, 0);
-  return yPos + boxHeight + 6;
+  return yPos + boxHeight + 5;
 };
 
 /**
  * Adiciona separador elegante
  */
 export const addSeparator = (doc: jsPDF, yPos: number): number => {
-  // Linha principal
-  doc.setDrawColor(PDF_STYLES.colors.gray200.r, PDF_STYLES.colors.gray200.g, PDF_STYLES.colors.gray200.b);
-  doc.setLineWidth(0.5);
+  doc.setDrawColor(229, 231, 235); // gray-200
+  doc.setLineWidth(0.3);
   doc.line(16, yPos, 194, yPos);
-  
-  // Detalhe decorativo no centro
-  doc.setFillColor(PDF_STYLES.colors.primary.r, PDF_STYLES.colors.primary.g, PDF_STYLES.colors.primary.b);
-  doc.circle(105, yPos, 1, 'F');
-  
-  return yPos + 5;
+  return yPos + 4;
 };
 
 /**
  * Adiciona rodapé moderno com número de página em círculo
  */
 export const addFooter = (doc: jsPDF, pageNumber: number) => {
-  // Linha decorativa superior
-  doc.setDrawColor(PDF_STYLES.colors.gray200.r, PDF_STYLES.colors.gray200.g, PDF_STYLES.colors.gray200.b);
+  // Linha superior discreta
+  doc.setDrawColor(229, 231, 235);
   doc.setLineWidth(0.3);
   doc.line(14, 283, 196, 283);
   
-  // Número da página em círculo
-  doc.setFillColor(PDF_STYLES.colors.primary.r, PDF_STYLES.colors.primary.g, PDF_STYLES.colors.primary.b);
-  doc.circle(105, 287, 3, 'F');
-  doc.setTextColor(255, 255, 255);
+  // Número da página
+  doc.setTextColor(107, 114, 128);
   doc.setFontSize(8);
-  doc.setFont('helvetica', 'bold');
-  doc.text(String(pageNumber), 105, 288.5, { align: 'center' });
+  doc.setFont('helvetica', 'normal');
+  doc.text(`Página ${pageNumber}`, 105, 287, { align: 'center' });
   
   // Nome do sistema
-  doc.setTextColor(PDF_STYLES.colors.gray500.r, PDF_STYLES.colors.gray500.g, PDF_STYLES.colors.gray500.b);
   doc.setFontSize(7.5);
-  doc.setFont('helvetica', 'normal');
-  doc.text(`Gerado pelo ${SYSTEM_NAME}`, 105, 293, { align: 'center' });
+  doc.text(`Gerado pelo ${SYSTEM_NAME}`, 105, 292, { align: 'center' });
   
   doc.setTextColor(0, 0, 0);
 };
