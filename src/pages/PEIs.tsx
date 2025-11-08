@@ -1,8 +1,7 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import MainLayout from '@/components/layout/MainLayout';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { 
   Table, 
@@ -12,28 +11,28 @@ import {
   TableHeader, 
   TableRow 
 } from '@/components/ui/table';
-import { 
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Eye, Pencil, Plus, Search, Trash, Ban, Check } from 'lucide-react';
+import { Eye, Pencil, Plus, Trash, Ban, Check } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { PAEEForm } from '@/components/peis/PAEEForm';
 import { PAEEDetailsDialog } from '@/components/peis/PAEEDetailsDialog';
 import { DeletePAEEDialog } from '@/components/peis/DeletePAEEDialog';
+import { PAEEFilters } from '@/components/peis/PAEEFilters';
+import { PAEEPagination } from '@/components/peis/PAEEPagination';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { usePAEEs } from '@/hooks/usePAEEs';
 import { RoleBasedAccess } from '@/components/auth/RoleBasedAccess';
 
 const PEIs: React.FC = () => {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [filters, setFilters] = useState({
+    search: '',
+    status: 'all',
+    sortBy: 'student_name',
+    sortOrder: 'asc' as 'asc' | 'desc'
+  });
   const [showPEIForm, setShowPEIForm] = useState(false);
   const [showDetailsDialog, setShowDetailsDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
@@ -43,6 +42,11 @@ const PEIs: React.FC = () => {
   const { paees, loading, deletePAEE, fetchPAEEs } = usePAEEs();
   const navigate = useNavigate();
   const { toast } = useToast();
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filters.search, filters.status, filters.sortBy, filters.sortOrder]);
 
   const handleViewPEI = (paee: any) => {
     setSelectedPaeeId(paee.id);
@@ -99,18 +103,56 @@ const PEIs: React.FC = () => {
     }
   };
 
-  const filteredData = paees.filter(paee => {
+  // Filter data
+  const filteredPaees = paees.filter(paee => {
     const studentName = paee.student?.name || '';
     const studentIdentifier = paee.student?.identifier || '';
     
     const matchesSearch = 
-      studentName.toLowerCase().includes(searchTerm.toLowerCase()) || 
-      studentIdentifier.includes(searchTerm);
+      studentName.toLowerCase().includes(filters.search.toLowerCase()) || 
+      studentIdentifier.includes(filters.search);
     
-    const matchesStatus = statusFilter === 'all' || paee.status === statusFilter;
+    const matchesStatus = filters.status === 'all' || paee.status === filters.status;
     
     return matchesSearch && matchesStatus;
   });
+
+  // Sort data
+  const sortedPaees = [...filteredPaees].sort((a, b) => {
+    let aValue: any;
+    let bValue: any;
+
+    switch (filters.sortBy) {
+      case 'student_name':
+        aValue = a.student?.name || '';
+        bValue = b.student?.name || '';
+        break;
+      case 'student_identifier':
+        aValue = a.student?.identifier || '';
+        bValue = b.student?.identifier || '';
+        break;
+      case 'status':
+        aValue = a.status;
+        bValue = b.status;
+        break;
+      case 'updated_at':
+      case 'created_at':
+        aValue = new Date(a[filters.sortBy]);
+        bValue = new Date(b[filters.sortBy]);
+        break;
+      default:
+        return 0;
+    }
+
+    if (aValue < bValue) return filters.sortOrder === 'asc' ? -1 : 1;
+    if (aValue > bValue) return filters.sortOrder === 'asc' ? 1 : -1;
+    return 0;
+  });
+
+  // Paginate data
+  const startIndex = (currentPage - 1) * pageSize;
+  const paginatedPaees = sortedPaees.slice(startIndex, startIndex + pageSize);
+  const totalPages = Math.ceil(sortedPaees.length / pageSize);
 
   return (
     <MainLayout>
@@ -136,33 +178,10 @@ const PEIs: React.FC = () => {
           </RoleBasedAccess>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-4">
-          <div className="relative w-full sm:w-64">
-            <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-500 h-4 w-4" />
-            <Input
-              placeholder="Buscar por nome ou matrícula"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-8"
-            />
-          </div>
-          
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-full sm:w-48">
-              <SelectValue placeholder="Filtrar por status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">Todos</SelectItem>
-                <SelectItem value="Em elaboração">Em elaboração</SelectItem>
-                <SelectItem value="Ativo">Ativo</SelectItem>
-                <SelectItem value="Em revisão">Em revisão</SelectItem>
-                <SelectItem value="Não autorizado">Não autorizado</SelectItem>
-                <SelectItem value="Inativo">Inativo</SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </div>
+        <PAEEFilters 
+          filters={filters}
+          onFiltersChange={setFilters}
+        />
 
         <div className="border rounded-md">
           <Table>
@@ -182,8 +201,8 @@ const PEIs: React.FC = () => {
                     Carregando...
                   </TableCell>
                 </TableRow>
-              ) : filteredData.length > 0 ? (
-                filteredData.map(paee => (
+              ) : paginatedPaees.length > 0 ? (
+                paginatedPaees.map(paee => (
                   <TableRow key={paee.id}>
                     <TableCell className="font-medium">{paee.student?.name || '-'}</TableCell>
                     <TableCell>{paee.student?.identifier || '-'}</TableCell>
@@ -251,13 +270,27 @@ const PEIs: React.FC = () => {
               ) : (
                 <TableRow>
                   <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                    Nenhum PAEE encontrado.
+                    {filters.search || filters.status !== 'all' 
+                      ? 'Nenhum PAEE encontrado com os filtros aplicados.' 
+                      : 'Nenhum PAEE cadastrado.'}
                   </TableCell>
                 </TableRow>
               )}
             </TableBody>
           </Table>
         </div>
+
+        <PAEEPagination 
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalCount={sortedPaees.length}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setCurrentPage(1);
+          }}
+        />
       </div>
 
       <PAEEForm
