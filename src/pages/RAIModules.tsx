@@ -4,12 +4,14 @@ import MainLayout from "@/components/layout/MainLayout";
 import { useRAIModule } from "@/hooks/useRAIModule";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Loader2, Save } from "lucide-react";
+import { ArrowLeft, Loader2, Save, AlertCircle } from "lucide-react";
 import { Module1Form } from "@/components/peis/modules/rai/Module1Form";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { StudentInfoHeader } from "@/components/peis/modules/StudentInfoHeader";
 import { ModuleContributors } from "@/components/peis/modules/ModuleContributors";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { useIsDocente } from "@/hooks/useIsDocente";
 
 const RAIModules: React.FC = () => {
   const { rai_id } = useParams<{ rai_id: string }>();
@@ -20,6 +22,7 @@ const RAIModules: React.FC = () => {
   const [peiId, setPeiId] = useState<string | null>(null);
   const [paeeId, setPaeeId] = useState<string | null>(null);
   const [studentInfo, setStudentInfo] = useState<any>(null);
+  const { canEdit, loading: loadingPermission } = useIsDocente(undefined, rai_id);
 
   useEffect(() => {
     if (!module?.rai) return;
@@ -152,6 +155,17 @@ const RAIModules: React.FC = () => {
 
       <div className="px-4 pt-6 pb-6">
         <div className="max-w-7xl mx-auto space-y-6">
+          {!loadingPermission && !canEdit && (
+            <Alert>
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>Modo Somente Leitura</AlertTitle>
+              <AlertDescription>
+                Você está visualizando este RAI em modo somente leitura. 
+                Apenas o professor da disciplina pode editá-lo.
+              </AlertDescription>
+            </Alert>
+          )}
+
           <ModuleContributors moduleType="rai" moduleId={module?.id} />
           
           <Card>
@@ -166,13 +180,15 @@ const RAIModules: React.FC = () => {
               Voltar
             </Button>
 
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={() => handleSave(false)}>
-                <Save className="mr-2 h-4 w-4" />
-                Salvar
-              </Button>
-              <Button onClick={() => handleSave(true)}>Salvar e Concluir</Button>
-            </div>
+            {canEdit && (
+              <div className="flex gap-2">
+                <Button variant="outline" onClick={() => handleSave(false)}>
+                  <Save className="mr-2 h-4 w-4" />
+                  Salvar
+                </Button>
+                <Button onClick={() => handleSave(true)}>Salvar e Concluir</Button>
+              </div>
+            )}
           </div>
         </div>
       </div>

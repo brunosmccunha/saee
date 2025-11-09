@@ -4,12 +4,14 @@ import MainLayout from '@/components/layout/MainLayout';
 import { usePEAModule } from '@/hooks/usePEAModule';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Loader2, Save } from 'lucide-react';
+import { ArrowLeft, Loader2, Save, AlertCircle, Bell } from 'lucide-react';
 import { Module1Form } from '@/components/peis/modules/pea/Module1Form';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { StudentInfoHeader } from '@/components/peis/modules/StudentInfoHeader';
 import { ModuleContributors } from '@/components/peis/modules/ModuleContributors';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { useIsDocente } from '@/hooks/useIsDocente';
 
 const PEAModules: React.FC = () => {
   const { pea_id } = useParams<{ pea_id: string }>();
@@ -21,6 +23,8 @@ const PEAModules: React.FC = () => {
   const [paeeId, setPaeeId] = useState<string | null>(null);
   const [studentInfo, setStudentInfo] = useState<any>(null);
   const [peiNeedsReview, setPeiNeedsReview] = useState(false);
+  const [updatedModules, setUpdatedModules] = useState<number[]>([]);
+  const { canEdit, loading: loadingPermission } = useIsDocente(pea_id);
 
   useEffect(() => {
     const fetchPEIInfo = async () => {
@@ -46,6 +50,17 @@ const PEAModules: React.FC = () => {
         const peiUpdated = new Date(data.pei_updated_at);
         const peaUpdated = new Date(data.pea_updated_at);
         setPeiNeedsReview(peiUpdated > peaUpdated);
+      }
+
+      // Buscar módulos atualizados
+      const { data: peaData } = await supabase
+        .from('peas')
+        .select('pei_modules_updated')
+        .eq('id', pea_id)
+        .single();
+      
+      if (peaData?.pei_modules_updated && Array.isArray(peaData.pei_modules_updated)) {
+        setUpdatedModules(peaData.pei_modules_updated as number[]);
       }
       
       setStudentInfo({
@@ -75,9 +90,13 @@ const PEAModules: React.FC = () => {
       if (pea_id && peiNeedsReview) {
         await supabase
           .from('peas')
-          .update({ pei_updated_at: null })
+          .update({ 
+            pei_updated_at: null,
+            pei_modules_updated: [] 
+          })
           .eq('id', pea_id);
         setPeiNeedsReview(false);
+        setUpdatedModules([]);
       }
 
       if (completed && pea_id) {
@@ -189,25 +208,27 @@ const PEAModules: React.FC = () => {
 
       <div className="px-4 pt-6 pb-6">
         <div className="max-w-7xl mx-auto space-y-6">
-          {peiNeedsReview && (
-            <div className="bg-orange-50 dark:bg-orange-950/20 border border-orange-500 rounded-lg p-4">
-              <div className="flex items-start gap-3">
-                <div className="flex-shrink-0">
-                  <svg className="h-5 w-5 text-orange-600" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-                  </svg>
-                </div>
-                <div className="flex-1">
-                  <h3 className="text-sm font-semibold text-orange-800 dark:text-orange-200">
-                    PEI foi atualizado
-                  </h3>
-                  <p className="text-sm text-orange-700 dark:text-orange-300 mt-1">
-                    O Plano Educacional Individualizado (PEI) foi modificado após a última edição deste PEA. 
-                    Revise as informações e atualize o PEA conforme necessário.
-                  </p>
-                </div>
-              </div>
-            </div>
+          {!loadingPermission && !canEdit && (
+            <Alert>
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>Modo Somente Leitura</AlertTitle>
+              <AlertDescription>
+                Você está visualizando este PEA em modo somente leitura. 
+                Apenas o professor da disciplina pode editá-lo.
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {peiNeedsReview && updatedModules.length > 0 && (
+            <Alert>
+              <Bell className="h-4 w-4" />
+              <AlertTitle>PEI Atualizado</AlertTitle>
+              <AlertDescription>
+                Os seguintes módulos do PEI foram atualizados: 
+                <strong> Módulo(s) {updatedModules.join(', ')}</strong>. 
+                Revise as informações e ajuste o PEA se necessário.
+              </AlertDescription>
+            </Alert>
           )}
 
           <ModuleContributors moduleType="pea" moduleId={module?.id} />
@@ -224,15 +245,17 @@ const PEAModules: React.FC = () => {
               Voltar
             </Button>
 
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={() => handleSave(false)}>
-                <Save className="mr-2 h-4 w-4" />
-                Salvar
-              </Button>
-              <Button onClick={() => handleSave(true)}>
-                Salvar e Concluir
-              </Button>
-            </div>
+            {canEdit && (
+              <div className="flex gap-2">
+                <Button variant="outline" onClick={() => handleSave(false)}>
+                  <Save className="mr-2 h-4 w-4" />
+                  Salvar
+                </Button>
+                <Button onClick={() => handleSave(true)}>
+                  Salvar e Concluir
+                </Button>
+              </div>
+            )}
           </div>
         </div>
       </div>

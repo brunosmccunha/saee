@@ -1160,6 +1160,7 @@ export type Database = {
           dias_aviso_antecipado: number | null
           id: string
           pei_discipline_id: string
+          pei_modules_updated: Json | null
           pei_updated_at: string | null
           periodicidade_avaliacao: string | null
           prazo_conclusao: string | null
@@ -1173,6 +1174,7 @@ export type Database = {
           dias_aviso_antecipado?: number | null
           id?: string
           pei_discipline_id: string
+          pei_modules_updated?: Json | null
           pei_updated_at?: string | null
           periodicidade_avaliacao?: string | null
           prazo_conclusao?: string | null
@@ -1186,6 +1188,7 @@ export type Database = {
           dias_aviso_antecipado?: number | null
           id?: string
           pei_discipline_id?: string
+          pei_modules_updated?: Json | null
           pei_updated_at?: string | null
           periodicidade_avaliacao?: string | null
           prazo_conclusao?: string | null
@@ -2671,6 +2674,10 @@ export type Database = {
       }
       user_is_pei_course_coordinator: {
         Args: { _pei_id: string; _user_email: string }
+        Returns: boolean
+      }
+      user_is_rai_teacher: {
+        Args: { _rai_id: string; _user_email: string }
         Returns: boolean
       }
       user_is_student_in_course: {

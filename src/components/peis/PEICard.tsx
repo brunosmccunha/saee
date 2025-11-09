@@ -19,9 +19,11 @@ interface PEICardProps {
   onViewModules?: (peiId: string) => void;
   onEdit?: (peiId: string) => void;
   onDelete?: (peiId: string) => void;
+  editablePEAs?: string[];
+  editableRAIs?: string[];
 }
 
-export function PEICard({ pei, rais = [], onViewModules, onEdit, onDelete }: PEICardProps) {
+export function PEICard({ pei, rais = [], onViewModules, onEdit, onDelete, editablePEAs = [], editableRAIs = [] }: PEICardProps) {
   const isMobile = useIsMobile();
   const [isOpen, setIsOpen] = useState(false);
   const navigate = useNavigate();
@@ -230,13 +232,15 @@ export function PEICard({ pei, rais = [], onViewModules, onEdit, onDelete }: PEI
                               <Eye className="h-3 w-3 sm:mr-1" />
                               {!isMobile && "Ver PEA"}
                             </Button>
-                            <Button
-                              variant="outline"
-                              size="xs"
-                              onClick={() => navigate(`/pea-modules/${discipline.pea.id}`)}
-                            >
-                              <Pencil className="h-3 w-3" />
-                            </Button>
+                            {editablePEAs.includes(discipline.pea.id) && (
+                              <Button
+                                variant="outline"
+                                size="xs"
+                                onClick={() => navigate(`/pea-modules/${discipline.pea.id}`)}
+                              >
+                                <Pencil className="h-3 w-3" />
+                              </Button>
+                            )}
                             {rais.find(r => r.pea_id === discipline.pea.id) && (
                               <>
                                 <Button
@@ -250,16 +254,18 @@ export function PEICard({ pei, rais = [], onViewModules, onEdit, onDelete }: PEI
                                   <Eye className="h-3 w-3 sm:mr-1" />
                                   {!isMobile && "Ver RAI"}
                                 </Button>
-                                <Button
-                                  variant="outline"
-                                  size="xs"
-                                  onClick={() => {
-                                    const rai = rais.find(r => r.pea_id === discipline.pea.id);
-                                    if (rai) navigate(`/rai-modules/${rai.id}`);
-                                  }}
-                                >
-                                  <Pencil className="h-3 w-3" />
-                                </Button>
+                                {editableRAIs.includes(rais.find(r => r.pea_id === discipline.pea.id)!.id) && (
+                                  <Button
+                                    variant="outline"
+                                    size="xs"
+                                    onClick={() => {
+                                      const rai = rais.find(r => r.pea_id === discipline.pea.id);
+                                      if (rai) navigate(`/rai-modules/${rai.id}`);
+                                    }}
+                                  >
+                                    <Pencil className="h-3 w-3" />
+                                  </Button>
+                                )}
                               </>
                             )}
                           </>

@@ -130,10 +130,30 @@ export const usePEIModules = (peiId: string) => {
 
       if (peiDisciplines && peiDisciplines.length > 0) {
         const disciplineIds = peiDisciplines.map(d => d.id);
-        await supabase
+        
+        // Buscar PEAs existentes para mesclar array de módulos
+        const { data: existingPeas } = await supabase
           .from('peas')
-          .update({ pei_updated_at: new Date().toISOString() })
+          .select('id, pei_modules_updated')
           .in('pei_discipline_id', disciplineIds);
+        
+        // Para cada PEA, adicionar módulo ao array (sem duplicatas)
+        for (const pea of existingPeas || []) {
+          const currentModules = Array.isArray(pea.pei_modules_updated) 
+            ? pea.pei_modules_updated as number[]
+            : [];
+          const updatedModules = Array.from(
+            new Set([...currentModules, moduleNumber])
+          ).sort((a, b) => a - b);
+          
+          await supabase
+            .from('peas')
+            .update({ 
+              pei_updated_at: new Date().toISOString(),
+              pei_modules_updated: updatedModules
+            })
+            .eq('id', pea.id);
+        }
       }
 
       console.log('[usePEIModules] Module saved successfully:', data);

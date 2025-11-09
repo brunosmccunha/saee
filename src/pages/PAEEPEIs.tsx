@@ -13,6 +13,15 @@ import { Skeleton } from '@/components/ui/skeleton';
 const fetchPAEEData = async (paeeId?: string) => {
   if (!paeeId) throw new Error('PAEE ID não fornecido');
 
+  // Buscar usuário atual
+  const { data: { user } } = await supabase.auth.getUser();
+  const userEmail = user?.email;
+
+  // Verificar se é admin
+  const { data: isAdmin } = await supabase.rpc('is_system_admin', {
+    user_email: userEmail || ''
+  });
+
   // Buscar PAEE
   const { data: paee, error: paeeError } = await supabase
     .from('paees')
@@ -74,7 +83,28 @@ const fetchPAEEData = async (paeeId?: string) => {
     pei_disciplines: (peiDisciplinesData || []).filter(d => d.pei_id === pei.id)
   }));
 
-  return { paee, peis: enrichedPeis };
+  // Determinar PEAs editáveis
+  const editablePEAs: string[] = [];
+  if (isAdmin) {
+    // Admin pode editar tudo
+    editablePEAs.push(...(peiDisciplinesData || []).flatMap(d => {
+      const peasArray = Array.isArray(d.peas) ? d.peas : [d.peas].filter(Boolean);
+      return peasArray.map((p: any) => p.id);
+    }));
+  } else if (userEmail) {
+    // Verificar quais PEAs o usuário é professor
+    editablePEAs.push(
+      ...(peiDisciplinesData || [])
+        .flatMap(d => {
+          const peasArray = Array.isArray(d.peas) ? d.peas : [d.peas].filter(Boolean);
+          return peasArray;
+        })
+        .filter((pea: any) => pea?.teacher?.email === userEmail)
+        .map((pea: any) => pea.id)
+    );
+  }
+
+  return { paee, peis: enrichedPeis, editablePEAs };
 };
 
 const PAEEPEIs: React.FC = () => {
@@ -292,12 +322,14 @@ const PAEEPEIs: React.FC = () => {
                                   >
                                     <Eye className="h-3 w-3" />
                                   </Button>
-                                  <Button
-                                    size="sm"
-                                    onClick={() => navigate(`/pea-modules/${pea.id}`)}
-                                  >
-                                    <Pencil className="h-3 w-3" />
-                                  </Button>
+                                  {data?.editablePEAs?.includes(pea.id) && (
+                                    <Button
+                                      size="sm"
+                                      onClick={() => navigate(`/pea-modules/${pea.id}`)}
+                                    >
+                                      <Pencil className="h-3 w-3" />
+                                    </Button>
+                                  )}
                                 </div>
                               </div>
                             );
