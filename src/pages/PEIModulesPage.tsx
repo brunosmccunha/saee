@@ -232,6 +232,30 @@ const PEIModulesPage: React.FC = () => {
 
           if (!peaError) {
             peasCreated++;
+            
+            // ✅ Criar notificação para o docente
+            const disciplineName = disciplineDetails.find(
+              d => d.id === peiDiscipline.discipline_id
+            )?.name || 'Disciplina';
+            
+            const { data: createdPea } = await supabase
+              .from('peas')
+              .select('id')
+              .eq('pei_discipline_id', peiDiscipline.id)
+              .single();
+            
+            if (createdPea) {
+              await supabase
+                .from('notifications')
+                .insert({
+                  user_id: teachers[0].user_id,
+                  type: 'pea_created',
+                  title: 'Novo PEA criado',
+                  message: `Um novo PEA foi criado para a disciplina "${disciplineName}". Por favor, preencha o plano de ensino adaptado.`,
+                  document_type: 'pea',
+                  document_id: createdPea.id
+                });
+            }
           }
         }
       }
@@ -279,12 +303,76 @@ const PEIModulesPage: React.FC = () => {
 
       const existingDisciplineIds = existingPeiDiscs?.map(d => d.discipline_id) || [];
 
-      // 3. Identificar disciplinas NOVAS (que não existiam antes)
+      // 3. Identificar disciplinas REMOVIDAS (que existiam mas não estão mais selecionadas)
+      const removedDisciplineIds = existingDisciplineIds.filter(
+        (id: string) => !selectedDisciplineIds.includes(id)
+      );
+
+      console.log('[PEI] Disciplinas removidas:', removedDisciplineIds);
+
+      // 4. Deletar pei_disciplines e PEAs das disciplinas removidas
+      if (removedDisciplineIds.length > 0) {
+        // Buscar IDs dos pei_disciplines a deletar
+        const peiDisciplinesToDelete = existingPeiDiscs?.filter(
+          pd => removedDisciplineIds.includes(pd.discipline_id)
+        ).map(pd => pd.id) || [];
+        
+        if (peiDisciplinesToDelete.length > 0) {
+          // 4.1. Buscar PEAs que serão deletados (para deletar notificações)
+          const { data: peasToDelete } = await supabase
+            .from('peas')
+            .select('id, teacher_id')
+            .in('pei_discipline_id', peiDisciplinesToDelete);
+          
+          if (peasToDelete && peasToDelete.length > 0) {
+            const peaIds = peasToDelete.map(p => p.id);
+            
+            // 4.2. Deletar notificações dos docentes PRIMEIRO
+            const { error: deleteNotifError } = await supabase
+              .from('notifications')
+              .delete()
+              .eq('document_type', 'pea')
+              .in('document_id', peaIds);
+            
+            if (deleteNotifError) {
+              console.error('[PEI] Erro ao deletar notificações:', deleteNotifError);
+            }
+            
+            console.log(`[PEI] ${peaIds.length} notificações de PEA deletadas`);
+          }
+          
+          // 4.3. Deletar PEAs (CASCADE deleta pea_modules, rai_modules, pea_rai_comments)
+          const { error: deletePeasError } = await supabase
+            .from('peas')
+            .delete()
+            .in('pei_discipline_id', peiDisciplinesToDelete);
+          
+          if (deletePeasError) throw deletePeasError;
+          
+          // 4.4. Deletar pei_disciplines
+          const { error: deletePeiDiscsError } = await supabase
+            .from('pei_disciplines')
+            .delete()
+            .in('id', peiDisciplinesToDelete);
+          
+          if (deletePeiDiscsError) throw deletePeiDiscsError;
+          
+          console.log(`[PEI] ${peiDisciplinesToDelete.length} pei_disciplines, PEAs e notificações removidos`);
+          
+          toast({
+            title: "Disciplinas removidas",
+            description: `${peiDisciplinesToDelete.length} disciplina(s) e seus PEAs foram removidos.`,
+            variant: "default"
+          });
+        }
+      }
+
+      // 5. Identificar disciplinas NOVAS (que não existiam antes)
       const newDisciplineIds = selectedDisciplineIds.filter(
         (id: string) => !existingDisciplineIds.includes(id)
       );
 
-      // 4. Criar pei_disciplines para disciplinas novas
+      // 6. Criar pei_disciplines para disciplinas novas
       const { data: userData } = await supabase.auth.getUser();
       const { data: currentUserData } = await supabase
         .from('users')
@@ -307,7 +395,7 @@ const PEIModulesPage: React.FC = () => {
 
         if (createError) throw createError;
 
-        // 5. Criar PEAs para as novas disciplinas
+        // 7. Criar PEAs para as novas disciplinas
         let peasCreated = 0;
         for (const peiDiscipline of createdPeiDisciplines || []) {
           const { data: teachers } = await supabase
@@ -318,32 +406,55 @@ const PEIModulesPage: React.FC = () => {
             .limit(1);
 
           if (teachers && teachers.length > 0) {
-            await supabase
+            const { data: newPea } = await supabase
               .from('peas')
               .insert({
                 pei_discipline_id: peiDiscipline.id,
                 teacher_id: teachers[0].user_id,
                 status: 'Em elaboração'
-              });
-            peasCreated++;
+              })
+              .select()
+              .single();
+            
+            if (newPea) {
+              peasCreated++;
+              
+              // ✅ Notificar docente do novo PEA
+              const { data: disciplineInfo } = await supabase
+                .from('disciplines')
+                .select('name')
+                .eq('id', peiDiscipline.discipline_id)
+                .single();
+
+              await supabase
+                .from('notifications')
+                .insert({
+                  user_id: teachers[0].user_id,
+                  type: 'pea_created',
+                  title: 'Novo PEA criado',
+                  message: `Um novo PEA foi criado para "${disciplineInfo?.name || 'disciplina'}". Preencha o plano adaptado.`,
+                  document_type: 'pea',
+                  document_id: newPea.id
+                });
+            }
           }
         }
 
         if (peasCreated > 0) {
           toast({
             title: "PEI atualizado com sucesso!",
-            description: `${peasCreated} novo(s) PEA(s) criado(s). Docentes serão notificados.`
+            description: `${peasCreated} novo(s) PEA(s) criado(s). Docentes foram notificados.`
           });
         }
       }
 
-      // 6. Atualizar timestamp do PEI para notificar docentes
+      // 8. Atualizar timestamp do PEI para notificar docentes
       await supabase
         .from('peis')
         .update({ updated_at: new Date().toISOString() })
         .eq('id', pei_id);
 
-      // 7. Marcar PEAs existentes para revisão
+      // 9. Marcar PEAs existentes para revisão
       const { data: allPeiDisciplines } = await supabase
         .from('pei_disciplines')
         .select('id')
