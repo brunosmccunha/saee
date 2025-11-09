@@ -2635,6 +2635,12 @@ export type Database = {
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
       unaccent: { Args: { "": string }; Returns: string }
+      update_peas_modules_bulk: {
+        Args: { p_discipline_ids: string[]; p_module_number: number }
+        Returns: {
+          updated_count: number
+        }[]
+      }
       user_can_access_pea_fast: {
         Args: { p_pea_id: string; p_user_email: string }
         Returns: boolean
