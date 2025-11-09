@@ -64,8 +64,6 @@ export const usePEIModules = (peiId: string) => {
     
     setSaving(true);
     
-    // 🆕 Garantir duração mínima de 500ms para visibilidade
-    const startTime = Date.now();
     
     try {
       const { data: userData } = await supabase.auth.getUser();
@@ -131,38 +129,22 @@ export const usePEIModules = (peiId: string) => {
       if (peiDisciplines && peiDisciplines.length > 0) {
         const disciplineIds = peiDisciplines.map(d => d.id);
         
-        // Buscar PEAs existentes para mesclar array de módulos
-        const { data: existingPeas } = await supabase
-          .from('peas')
-          .select('id, pei_modules_updated')
-          .in('pei_discipline_id', disciplineIds);
+        // 🚀 BULK UPDATE - 1 única requisição SQL otimizada
+        const { data: result, error: bulkError } = await supabase
+          .rpc('update_peas_modules_bulk', {
+            p_discipline_ids: disciplineIds,
+            p_module_number: moduleNumber
+          });
         
-        // Para cada PEA, adicionar módulo ao array (sem duplicatas)
-        for (const pea of existingPeas || []) {
-          const currentModules = Array.isArray(pea.pei_modules_updated) 
-            ? pea.pei_modules_updated as number[]
-            : [];
-          const updatedModules = Array.from(
-            new Set([...currentModules, moduleNumber])
-          ).sort((a, b) => a - b);
-          
-          await supabase
-            .from('peas')
-            .update({ 
-              pei_updated_at: new Date().toISOString(),
-              pei_modules_updated: updatedModules
-            })
-            .eq('id', pea.id);
+        if (bulkError) {
+          console.error('[usePEIModules] Erro no bulk update:', bulkError);
+          throw bulkError;
         }
+        
+        console.log(`[usePEIModules] ${result?.[0]?.updated_count || 0} PEAs atualizados em bulk`);
       }
 
       console.log('[usePEIModules] Module saved successfully:', data);
-      
-      // 🆕 Garantir que o spinner seja visível por pelo menos 500ms
-      const elapsed = Date.now() - startTime;
-      if (elapsed < 500) {
-        await new Promise(resolve => setTimeout(resolve, 500 - elapsed));
-      }
 
       // Atualizar estado local (padrão PAEE)
       setModules(prev => ({
