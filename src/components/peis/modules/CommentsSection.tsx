@@ -7,6 +7,7 @@ import { useComments } from '@/hooks/useComments';
 import { formatDateTimeBR } from '@/lib/dateUtils';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 
 interface CommentsSectionProps {
   type: 'paee' | 'pei' | 'pea' | 'rai';
@@ -18,6 +19,7 @@ export function CommentsSection({ type, id }: CommentsSectionProps) {
   const [newComment, setNewComment] = useState('');
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [commentToDelete, setCommentToDelete] = useState<{id: string, userName: string} | null>(null);
   const { toast } = useToast();
 
   React.useEffect(() => {
@@ -124,7 +126,12 @@ export function CommentsSection({ type, id }: CommentsSectionProps) {
                     <Button 
                       variant="ghost" 
                       size="sm"
-                      onClick={() => deleteComment(comment.id)}
+                      onClick={() => {
+                        setCommentToDelete({
+                          id: comment.id,
+                          userName: comment.user.name
+                        });
+                      }}
                       className="text-destructive hover:text-destructive"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -137,6 +144,34 @@ export function CommentsSection({ type, id }: CommentsSectionProps) {
           </div>
         )}
       </CardContent>
+
+      <AlertDialog 
+        open={!!commentToDelete} 
+        onOpenChange={(open) => !open && setCommentToDelete(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir o comentário de <strong>{commentToDelete?.userName}</strong>? Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (commentToDelete) {
+                  deleteComment(commentToDelete.id);
+                  setCommentToDelete(null);
+                }
+              }}
+              className="bg-destructive hover:bg-destructive/90"
+            >
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }

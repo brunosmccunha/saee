@@ -9,6 +9,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 
 interface Module8FormProps {
   data: any;
@@ -19,6 +20,7 @@ interface Module8FormProps {
 export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId }) => {
   const [disciplines, setDisciplines] = useState<any[]>([]);
   const [selectedPeriod, setSelectedPeriod] = useState<string>("");
+  const [disciplineToRemove, setDisciplineToRemove] = useState<{id: string, name: string} | null>(null);
   const { toast } = useToast();
 
   const form = useForm({
@@ -142,11 +144,10 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
                         variant="ghost"
                         size="sm"
                         onClick={() => {
-                          const newValue = selectedDisciplines.filter(
-                            (id: string) => id !== cd.discipline_id
-                          );
-                          form.setValue('disciplinas_selecionadas', newValue);
-                          console.log('[Module8] Discipline removed:', cd.discipline?.name);
+                          setDisciplineToRemove({
+                            id: cd.discipline_id,
+                            name: cd.discipline?.name || 'esta disciplina'
+                          });
                         }}
                         className="text-destructive hover:text-destructive"
                       >
@@ -219,6 +220,38 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
         )}
         </div>
       </form>
+
+      <AlertDialog 
+        open={!!disciplineToRemove} 
+        onOpenChange={(open) => !open && setDisciplineToRemove(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar remoção</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja remover <strong>{disciplineToRemove?.name}</strong> da lista de disciplinas selecionadas para adaptação curricular?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (disciplineToRemove) {
+                  const newValue = selectedDisciplines.filter(
+                    (id: string) => id !== disciplineToRemove.id
+                  );
+                  form.setValue('disciplinas_selecionadas', newValue);
+                  console.log('[Module8] Discipline removed:', disciplineToRemove.name);
+                  setDisciplineToRemove(null);
+                }
+              }}
+              className="bg-destructive hover:bg-destructive/90"
+            >
+              Remover
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Form>
   );
 };
