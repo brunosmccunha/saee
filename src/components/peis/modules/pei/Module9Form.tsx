@@ -28,7 +28,12 @@ export const Module9Form: React.FC<Module9FormProps> = ({ data, onSave }) => {
     }
   });
 
-  // Remover auto-save - salva apenas ao navegar entre módulos
+  useEffect(() => {
+    const subscription = form.watch((value) => {
+      onSave(value);
+    });
+    return () => subscription.unsubscribe();
+  }, [form, onSave]);
 
   const equipesDocente = [
     'Professor(a) do ensino médio ou médio integrado',

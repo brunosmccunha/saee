@@ -27,13 +27,18 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
     }
   });
 
+  useEffect(() => {
+    const subscription = form.watch((value) => {
+      onSave(value);
+    });
+    return () => subscription.unsubscribe();
+  }, [form, onSave]);
+
   // Debug: verificar dados carregados
   useEffect(() => {
     console.log('[Module8] Props data:', data);
     console.log('[Module8] Form values:', form.getValues());
   }, [data]);
-
-  // Auto-save ao trocar de módulo (controlado pelo PEIModulesPage)
 
   useEffect(() => {
     const fetchData = async () => {

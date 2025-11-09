@@ -94,7 +94,12 @@ export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
     }
   });
 
-  // Auto-save ao trocar de módulo (controlado pelo PEIModulesPage)
+  useEffect(() => {
+    const subscription = form.watch((value) => {
+      onSave(value);
+    });
+    return () => subscription.unsubscribe();
+  }, [form, onSave]);
 
   return (
     <Form {...form}>

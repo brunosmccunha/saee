@@ -27,7 +27,12 @@ export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
     }
   });
 
-  // Remover auto-save - salva apenas ao navegar entre módulos
+  useEffect(() => {
+    const subscription = form.watch((value) => {
+      onSave(value);
+    });
+    return () => subscription.unsubscribe();
+  }, [form, onSave]);
 
   const participacaoOpcoes = [
     'Não participa das atividades da sala',
