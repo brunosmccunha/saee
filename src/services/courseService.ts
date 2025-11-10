@@ -70,10 +70,12 @@ export const fetchCoursesData = async () => {
         : null,
       periods: item.periods?.map((period: any) => ({
         ...period,
-        disciplines: period.disciplines?.map((cd: any) => ({
-          ...cd.discipline,
-          teachers: cd.discipline.teachers || []
-        })) || []
+        disciplines: period.disciplines
+          ?.filter((cd: any) => cd.discipline !== null)
+          .map((cd: any) => ({
+            ...cd.discipline,
+            teachers: cd.discipline?.teachers || []
+          })) || []
       })) || []
     })) || [];
     
