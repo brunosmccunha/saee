@@ -205,13 +205,9 @@ export function PEICard({ pei, rais = [], onViewModules, onEdit, onDelete, edita
                                      RAI Concluído
                                    </Badge>
                                 );
-                              } else if (!rai) {
-                                return (
-                                  <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-200 text-xs">
-                                    RAI Pendente
-                                  </Badge>
-                                );
                               }
+                              // RAI será criado automaticamente pelo trigger
+                              return null;
                             })()}
                           </div>
                         ) : (

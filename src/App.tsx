@@ -77,6 +77,21 @@ const AppContent = () => {
       <Route path="/pei-consolidated/:pei_id" element={<ProtectedRoute><PEIConsolidatedView /></ProtectedRoute>} />
       <Route path="/pea-consolidated/:pea_id" element={<ProtectedRoute><PEAConsolidatedView /></ProtectedRoute>} />
       <Route path="/rai-consolidated/:rai_id" element={<ProtectedRoute><RAIConsolidatedView /></ProtectedRoute>} />
+      
+      {/* Rotas de redirecionamento para visualização */}
+      <Route 
+        path="/pei-view/:pei_id" 
+        element={<Navigate to={`/pei-consolidated/${window.location.pathname.split('/').pop()}`} replace />}
+      />
+      <Route 
+        path="/pea-view/:pea_id" 
+        element={<Navigate to={`/pea-consolidated/${window.location.pathname.split('/').pop()}`} replace />}
+      />
+      <Route 
+        path="/rai-view/:rai_id" 
+        element={<Navigate to={`/rai-consolidated/${window.location.pathname.split('/').pop()}`} replace />}
+      />
+      
       <Route path="/usuarios" element={<ProtectedRoute><Users /></ProtectedRoute>} />
       <Route path="/grupos-permissao" element={<ProtectedRoute><PermissionGroups /></ProtectedRoute>} />
       <Route path="/cursos" element={<ProtectedRoute><Courses /></ProtectedRoute>} />
