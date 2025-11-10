@@ -4,7 +4,8 @@ import MainLayout from '@/components/layout/MainLayout';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, Eye, Pencil, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Eye, Pencil, RefreshCw, FileText, Calendar } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -69,7 +70,8 @@ const fetchPAEEData = async (paeeId?: string) => {
         status,
         pei_updated_at,
         updated_at,
-        teacher:users!peas_teacher_id_fkey(name, email)
+        teacher:users!peas_teacher_id_fkey(name, email),
+        rais(id, status)
       )
     `)
     .in('pei_id', peiIds);
@@ -322,13 +324,37 @@ const PAEEPEIs: React.FC = () => {
                                   </div>
                                 </div>
                                 <div className="flex gap-1 ml-2">
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => navigate(`/pea-consolidated/${pea.id}`)}
-                                  >
-                                    <Eye className="h-3 w-3" />
-                                  </Button>
+                                  <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                      <Button size="sm" variant="outline">
+                                        <Eye className="h-3 w-3 mr-1" />
+                                        Ver
+                                      </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end" className="w-48">
+                                      <DropdownMenuItem 
+                                        onClick={() => navigate(`/pea-consolidated/${pea.id}`)}
+                                        className="cursor-pointer"
+                                      >
+                                        <FileText className="mr-2 h-4 w-4" />
+                                        Ver PEA
+                                      </DropdownMenuItem>
+                                      
+                                      {pea.rais && pea.rais.length > 0 && (
+                                        <DropdownMenuItem 
+                                          onClick={() => navigate(`/rai-consolidated/${pea.rais[0].id}`)}
+                                          className="cursor-pointer"
+                                        >
+                                          <Calendar className="mr-2 h-4 w-4" />
+                                          <span className="flex-1">Ver RAI</span>
+                                          <Badge variant="outline" className="ml-2 text-xs">
+                                            {pea.rais[0].status}
+                                          </Badge>
+                                        </DropdownMenuItem>
+                                      )}
+                                    </DropdownMenuContent>
+                                  </DropdownMenu>
+                                  
                                   {data?.editablePEAs?.includes(pea.id) && (
                                     <Button
                                       size="sm"
