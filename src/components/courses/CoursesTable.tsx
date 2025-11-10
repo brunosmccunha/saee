@@ -19,6 +19,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { RoleBasedAccess } from '@/components/auth/RoleBasedAccess';
 
 interface CoursesTableProps {
   courses: Course[];
@@ -160,13 +161,15 @@ const CoursesTable: React.FC<CoursesTableProps> = ({
                           {course.active ? <PowerOff className="mr-2 h-4 w-4" /> : <Power className="mr-2 h-4 w-4" />}
                           {course.active ? 'Desativar' : 'Ativar'}
                         </DropdownMenuItem>
-                        <DropdownMenuItem 
-                          onClick={(e) => { e.stopPropagation(); onDelete(course); }}
-                          className="text-red-600"
-                        >
-                          <Trash className="mr-2 h-4 w-4" />
-                          Excluir
-                        </DropdownMenuItem>
+                        <RoleBasedAccess requiredPermission="delete_course">
+                          <DropdownMenuItem 
+                            onClick={(e) => { e.stopPropagation(); onDelete(course); }}
+                            className="text-red-600"
+                          >
+                            <Trash className="mr-2 h-4 w-4" />
+                            Excluir
+                          </DropdownMenuItem>
+                        </RoleBasedAccess>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   ) : (
@@ -189,15 +192,17 @@ const CoursesTable: React.FC<CoursesTableProps> = ({
                       >
                         {course.active ? <PowerOff className="h-3 w-3" /> : <Power className="h-3 w-3" />}
                       </Button>
-                      <Button 
-                        variant="outline" 
-                        size="sm"
-                        className="h-8 w-8 p-0 text-red-500 hover:text-red-700"
-                        onClick={() => onDelete(course)}
-                        title="Excluir curso"
-                      >
-                        <Trash className="h-3 w-3" />
-                      </Button>
+                      <RoleBasedAccess requiredPermission="delete_course">
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          className="h-8 w-8 p-0 text-red-500 hover:text-red-700"
+                          onClick={() => onDelete(course)}
+                          title="Excluir curso"
+                        >
+                          <Trash className="h-3 w-3" />
+                        </Button>
+                      </RoleBasedAccess>
                     </div>
                   )}
                 </TableCell>
