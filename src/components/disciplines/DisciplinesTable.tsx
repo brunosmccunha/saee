@@ -159,10 +159,12 @@ export const DisciplinesTable: React.FC<DisciplinesTableProps> = ({
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-48">
-                      <DropdownMenuItem onClick={() => onManageUsers && onManageUsers(discipline)}>
-                        <Users className="mr-2 h-4 w-4" />
-                        Gerenciar Professores
-                      </DropdownMenuItem>
+                      {!isDocente && (
+                        <DropdownMenuItem onClick={() => onManageUsers && onManageUsers(discipline)}>
+                          <Users className="mr-2 h-4 w-4" />
+                          Gerenciar Professores
+                        </DropdownMenuItem>
+                      )}
                       {!isDocente && (
                         <>
                           <DropdownMenuItem onClick={() => onToggleStatus && onToggleStatus(discipline.id, !discipline.active)}>
@@ -186,15 +188,17 @@ export const DisciplinesTable: React.FC<DisciplinesTableProps> = ({
                   </DropdownMenu>
                 ) : (
                   <div className="flex justify-end gap-1">
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      className="h-8 w-8 p-0"
-                      onClick={() => onManageUsers && onManageUsers(discipline)}
-                      title="Gerenciar Professores"
-                    >
-                      <Users className="h-3 w-3" />
-                    </Button>
+                    {!isDocente && (
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        className="h-8 w-8 p-0"
+                        onClick={() => onManageUsers && onManageUsers(discipline)}
+                        title="Gerenciar Professores"
+                      >
+                        <Users className="h-3 w-3" />
+                      </Button>
+                    )}
                     {!isDocente && (
                       <>
                         <Button 
