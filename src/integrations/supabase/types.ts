@@ -2685,10 +2685,9 @@ export type Database = {
         Args: { p_pei_id: string; p_user_email: string }
         Returns: boolean
       }
-      user_can_view_rai_module: {
-        Args: { p_rai_id: string; p_user_email: string }
-        Returns: boolean
-      }
+      user_can_view_rai_module:
+        | { Args: { p_rai_id: string }; Returns: boolean }
+        | { Args: { p_rai_id: string; p_user_email: string }; Returns: boolean }
       user_has_dependencies: { Args: { user_uuid: string }; Returns: Json }
       user_has_profile_in_group: {
         Args: { _group_id: string; _profile_name: string; _user_email: string }
