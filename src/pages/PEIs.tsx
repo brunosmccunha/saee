@@ -167,8 +167,7 @@ const PEIs: React.FC = () => {
             </p>
           </div>
           <RoleBasedAccess 
-            requiredPermissions={['edit_pei', 'add_pei']} 
-            requireAll={true}
+            requiredPermission="add_paee"
             fallback={null}
           >
             <Button 

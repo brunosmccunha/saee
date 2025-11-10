@@ -4,7 +4,8 @@ export const DEFAULT_PERMISSIONS: Record<string, PermissionType[]> = {
   // Perfis de Estudantes
   'Estudante': [
     'menu_dashboard',
-    'view_pei'
+    'view_pei',
+    'view_paee'
   ],
   
   // Perfis de Coordenação
@@ -33,8 +34,8 @@ export const DEFAULT_PERMISSIONS: Record<string, PermissionType[]> = {
     'menu_courses',
     'menu_reports',
     'view_pei',
-    'view_paee',
     'edit_pei',
+    'view_paee',
     'view_course',
     'view_report'
   ],
