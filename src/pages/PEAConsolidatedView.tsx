@@ -59,7 +59,7 @@ export default function PEAConsolidatedView() {
             )
           `)
           .eq('id', pea_id)
-          .single();
+          .maybeSingle();
 
         if (error) {
           console.error('❌ [PEAConsolidatedView] Erro na query do PEA:', {
