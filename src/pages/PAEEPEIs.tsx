@@ -255,6 +255,22 @@ const PAEEPEIs: React.FC = () => {
         <div className="space-y-6">
           {peis.map(pei => {
             const peiDisciplines = (pei as any).pei_disciplines || [];
+            
+            // DEBUG: Verificar estrutura dos dados
+            console.log('🔍 [PAEEPEIs] PEI:', pei.id);
+            console.log('🔍 [PAEEPEIs] Disciplines:', peiDisciplines.length);
+            peiDisciplines.forEach((d: any, idx: number) => {
+              console.log(`  📚 Disciplina ${idx}:`, {
+                id: d.id,
+                name: d.discipline?.name,
+                hasPeas: !!d.peas,
+                peasLength: Array.isArray(d.peas) ? d.peas.length : 0,
+                peas: d.peas,
+                hasRais: d.peas?.[0]?.rais ? true : false,
+                raisLength: d.peas?.[0]?.rais?.length || 0
+              });
+            });
+            
             const totalPEAs = peiDisciplines.reduce((acc: number, disc: any) => {
               const peasArray = Array.isArray(disc.peas) ? disc.peas : [];
               return acc + peasArray.length;
@@ -267,6 +283,8 @@ const PAEEPEIs: React.FC = () => {
               const peasArray = Array.isArray(disc.peas) ? disc.peas : [];
               return acc + peasArray.filter((p: any) => p.status === 'concluído').length;
             }, 0);
+            
+            console.log('📊 [PAEEPEIs] Stats:', { totalPEAs, emElaboracao, concluidos });
 
             return (
               <Card key={pei.id} className="hover:shadow-md transition-shadow overflow-hidden">
