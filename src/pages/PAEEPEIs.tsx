@@ -76,6 +76,10 @@ const fetchPAEEData = async (paeeId?: string) => {
     `)
     .in('pei_id', peiIds);
 
+  console.log('🔍 [PAEEPEIs] PEI IDs:', peiIds);
+  console.log('🔍 [PAEEPEIs] PEI Disciplines Data:', peiDisciplinesData);
+  console.log('🔍 [PAEEPEIs] Disciplines Error:', disciplinesError);
+
   if (disciplinesError) {
     console.error('Erro ao buscar disciplinas:', disciplinesError);
   }
@@ -85,6 +89,8 @@ const fetchPAEEData = async (paeeId?: string) => {
     ...pei,
     pei_disciplines: (peiDisciplinesData || []).filter(d => d.pei_id === pei.id)
   }));
+
+  console.log('🔍 [PAEEPEIs] Enriched PEIs:', enrichedPeis);
 
   // Determinar PEAs editáveis
   const editablePEAs: string[] = [];
