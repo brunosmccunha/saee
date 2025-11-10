@@ -66,7 +66,7 @@ const fetchPAEEData = async (paeeId?: string) => {
       id,
       pei_id,
       discipline:disciplines(id, name),
-      peas(
+      peas!peas_pei_discipline_id_fkey(
         id,
         status,
         pei_updated_at,
