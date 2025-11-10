@@ -65,14 +65,7 @@ const fetchPAEEData = async (paeeId?: string) => {
     .select(`
       id,
       pei_id,
-      discipline:disciplines(id, name),
-      peas!peas_pei_discipline_id_fkey(
-        id,
-        status,
-        pei_updated_at,
-        updated_at,
-        teacher:users!peas_teacher_id_fkey(name, email)
-      )
+      discipline:disciplines(id, name)
     `)
     .in('pei_id', peiIds);
 
@@ -83,9 +76,43 @@ const fetchPAEEData = async (paeeId?: string) => {
     throw disciplinesError;
   }
 
+  // BUSCAR PEAs SEPARADAMENTE (RLS funciona melhor em queries diretas)
+  const peiDisciplineIds = (peiDisciplinesData || []).map(d => d.id);
+  
+  let peasData: any[] = [];
+  if (peiDisciplineIds.length > 0) {
+    const startPeas = performance.now();
+    const { data: peas, error: peasError } = await supabase
+      .from('peas')
+      .select(`
+        id,
+        status,
+        pei_updated_at,
+        updated_at,
+        pei_discipline_id,
+        teacher:users!peas_teacher_id_fkey(name, email)
+      `)
+      .in('pei_discipline_id', peiDisciplineIds);
+    
+    console.log(`⏱️ [PAEEPEIs] PEAs carregados em ${(performance.now() - startPeas).toFixed(0)}ms`);
+    
+    if (peasError) {
+      console.error('❌ [PAEEPEIs] Erro ao buscar PEAs:', peasError);
+    } else {
+      peasData = peas || [];
+      console.log(`✅ [PAEEPEIs] ${peasData.length} PEAs encontrados`);
+    }
+  }
+
+  // Enriquecer disciplinas com seus PEAs
+  const disciplinesWithPeas = (peiDisciplinesData || []).map(disc => ({
+    ...disc,
+    peas: peasData.filter(p => p.pei_discipline_id === disc.id)
+  }));
+
   // BUSCAR RAIs SEPARADAMENTE para evitar erro 500
-  const peaIds = (peiDisciplinesData || [])
-    .flatMap(d => Array.isArray(d.peas) ? d.peas : [])
+  const peaIds = disciplinesWithPeas
+    .flatMap(d => d.peas)
     .map((p: any) => p.id)
     .filter(Boolean);
 
@@ -108,14 +135,12 @@ const fetchPAEEData = async (paeeId?: string) => {
   }
 
   // ENRIQUECER PEAs com seus RAIs
-  const enrichedDisciplinesData = (peiDisciplinesData || []).map(disc => ({
+  const enrichedDisciplinesData = disciplinesWithPeas.map(disc => ({
     ...disc,
-    peas: Array.isArray(disc.peas) 
-      ? disc.peas.map((pea: any) => ({
-          ...pea,
-          rais: raisData.filter(r => r.pea_id === pea.id)
-        }))
-      : []
+    peas: disc.peas.map((pea: any) => ({
+      ...pea,
+      rais: raisData.filter(r => r.pea_id === pea.id)
+    }))
   }));
 
   console.log('✅ [PAEEPEIs] Dados enriquecidos:', {
