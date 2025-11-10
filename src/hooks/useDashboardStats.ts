@@ -5,15 +5,19 @@ import { useAuth } from '@/context/AuthContext';
 export interface DashboardStats {
   totalPaees: number;
   totalPeis: number;
+  totalPeas: number;
+  totalRais: number;
   totalUsers: number;
   totalCourses: number;
   totalDisciplines: number;
   loading: boolean;
   userType?: string;
+  dominantProfile?: 'admin' | 'clai' | 'coordenador' | 'docente' | 'user';
+  isDocente?: boolean;
 }
 
 const fetchDashboardStats = async (userEmail?: string): Promise<Omit<DashboardStats, 'loading'>> => {
-  // Buscar tipo de usuário
+  // Buscar tipo de usuário e perfis
   let userType = 'staff';
   let userId: string | null = null;
   
@@ -29,6 +33,26 @@ const fetchDashboardStats = async (userEmail?: string): Promise<Omit<DashboardSt
       userId = userData.id;
     }
   }
+
+  // Buscar perfis do usuário
+  const { data: userProfiles } = await supabase
+    .from('user_profiles')
+    .select('profile:profiles(id, name, group_id)')
+    .eq('user_id', userId);
+
+  const profileNames = userProfiles?.map((up: any) => up.profile?.name) || [];
+  const groupId = userProfiles?.[0]?.profile?.group_id;
+
+  // Determinar perfil dominante
+  const isAdmin = profileNames.includes('Administradores');
+  const isCLAI = profileNames.includes('CLAI');
+  const isCoordenador = profileNames.includes('Coordenadores de Cursos');
+  const isDocente = profileNames.includes('Professores') || userType === 'Docente';
+  
+  const dominantProfile = isAdmin ? 'admin' : 
+                          isCLAI ? 'clai' : 
+                          isCoordenador ? 'coordenador' : 
+                          isDocente ? 'docente' : 'user';
   // Estudantes e Responsáveis veem apenas seus próprios dados
   if (userType === 'Estudante' || userType === 'Responsável') {
     const { count: paeeCount } = await supabase
@@ -44,28 +68,140 @@ const fetchDashboardStats = async (userEmail?: string): Promise<Omit<DashboardSt
     return {
       totalPaees: paeeCount || 0,
       totalPeis: peiData?.length || 0,
+      totalPeas: 0,
+      totalRais: 0,
       totalUsers: 0,
       totalCourses: 0,
       totalDisciplines: 0,
-      userType
+      userType,
+      dominantProfile: 'user'
     };
   }
 
-  // Docentes veem estatísticas de suas disciplinas e PEAs/RAIs
-  if (userType === 'Docente') {
+  // ADMIN ou CLAI: Ver tudo do grupo
+  if (isAdmin || isCLAI) {
+    const [paeesData, peisData, peasData, raisData, usersData, coursesData, disciplinesData] = await Promise.all([
+      supabase.from('paees').select('*', { count: 'exact', head: true }).eq('group_id', groupId),
+      supabase.from('peis').select('id, paee:paees!inner(group_id)').eq('paee.group_id', groupId),
+      supabase.from('peas').select('id, pei_discipline:pei_disciplines!inner(pei:peis!inner(paee:paees!inner(group_id)))').eq('pei_discipline.pei.paee.group_id', groupId),
+      supabase.from('rais').select('id, pea:peas!inner(pei_discipline:pei_disciplines!inner(pei:peis!inner(paee:paees!inner(group_id))))').eq('pea.pei_discipline.pei.paee.group_id', groupId),
+      supabase.from('users').select('*', { count: 'exact', head: true }),
+      supabase.from('courses').select('*', { count: 'exact', head: true }).eq('active', true),
+      supabase.from('disciplines').select('*', { count: 'exact', head: true }).eq('active', true)
+    ]);
+
+    return {
+      totalPaees: paeesData.count || 0,
+      totalPeis: peisData.data?.length || 0,
+      totalPeas: peasData.data?.length || 0,
+      totalRais: raisData.data?.length || 0,
+      totalUsers: usersData.count || 0,
+      totalCourses: coursesData.count || 0,
+      totalDisciplines: disciplinesData.count || 0,
+      userType,
+      dominantProfile,
+      isDocente
+    };
+  }
+
+  // COORDENADOR: Ver dados do curso
+  if (isCoordenador) {
+    const { data: courses } = await supabase
+      .from('courses')
+      .select('id')
+      .eq('coordenador_id', userId)
+      .eq('active', true);
+
+    const courseIds = courses?.map(c => c.id) || [];
+
+    const [peisData, peasData] = await Promise.all([
+      supabase.from('peis').select('id, paee:paees!inner(id)').in('course_id', courseIds),
+      supabase.from('peas').select('id, pei_discipline:pei_disciplines!inner(pei:peis!inner(course_id))').in('pei_discipline.pei.course_id', courseIds)
+    ]);
+
+    // Se também é docente, buscar dados das disciplinas
+    let docenteStats = { paees: 0, peis: 0, peas: 0, rais: 0, disciplines: 0 };
+    if (isDocente) {
+      const { data: userDisciplines } = await supabase
+        .from('user_disciplines')
+        .select('discipline_id')
+        .eq('user_id', userId)
+        .eq('active', true);
+
+      const disciplineIds = userDisciplines?.map(ud => ud.discipline_id) || [];
+
+      const [peiDisciplinesData, docentePeasData] = await Promise.all([
+        supabase.from('pei_disciplines').select('pei_id, pei:peis!inner(paee:paees!inner(id))').in('discipline_id', disciplineIds),
+        supabase.from('peas').select('id').eq('teacher_id', userId)
+      ]);
+
+      const paeeIds = [...new Set(peiDisciplinesData.data?.map((pd: any) => pd.pei?.paee?.id).filter(Boolean))];
+      const peiIds = [...new Set(peiDisciplinesData.data?.map((pd: any) => pd.pei_id).filter(Boolean))];
+      const peaIds = docentePeasData.data?.map((p: any) => p.id) || [];
+
+      const { count: raiCount } = await supabase
+        .from('rais')
+        .select('*', { count: 'exact', head: true })
+        .in('pea_id', peaIds);
+
+      docenteStats = {
+        paees: paeeIds.length,
+        peis: peiIds.length,
+        peas: docentePeasData.data?.length || 0,
+        rais: raiCount || 0,
+        disciplines: disciplineIds.length
+      };
+    }
+
+    return {
+      totalPaees: docenteStats.paees,
+      totalPeis: (peisData.data?.length || 0) + docenteStats.peis,
+      totalPeas: (peasData.data?.length || 0) + docenteStats.peas,
+      totalRais: docenteStats.rais,
+      totalUsers: 0,
+      totalCourses: courseIds.length,
+      totalDisciplines: docenteStats.disciplines,
+      userType,
+      dominantProfile,
+      isDocente
+    };
+  }
+
+  // DOCENTE: Ver dados das suas disciplinas
+  if (isDocente) {
     const { data: userDisciplines } = await supabase
       .from('user_disciplines')
       .select('discipline_id')
       .eq('user_id', userId)
       .eq('active', true);
-    
+
+    const disciplineIds = userDisciplines?.map(ud => ud.discipline_id) || [];
+
+    const [peiDisciplinesData, peasData] = await Promise.all([
+      supabase.from('pei_disciplines').select('pei_id, pei:peis!inner(paee:paees!inner(id))').in('discipline_id', disciplineIds),
+      supabase.from('peas').select('id').eq('teacher_id', userId)
+    ]);
+
+    const paeeIds = [...new Set(peiDisciplinesData.data?.map((pd: any) => pd.pei?.paee?.id).filter(Boolean))];
+    const peiIds = [...new Set(peiDisciplinesData.data?.map((pd: any) => pd.pei_id).filter(Boolean))];
+    const peaIds = peasData.data?.map((p: any) => p.id) || [];
+
+    const { count: raiCount } = await supabase
+      .from('rais')
+      .select('*', { count: 'exact', head: true })
+      .in('pea_id', peaIds);
+
     return {
-      totalPaees: 0,
-      totalPeis: 0,
+      totalPaees: paeeIds.length,
+      totalPeis: peiIds.length,
+      totalPeas: peasData.data?.length || 0,
+      totalRais: raiCount || 0,
       totalUsers: 0,
       totalCourses: 0,
-      totalDisciplines: userDisciplines?.length || 0,
-      userType
+      totalDisciplines: disciplineIds.length,
+      userType,
+      dominantProfile,
+      isDocente: true
     };
   }
 
@@ -81,10 +217,13 @@ const fetchDashboardStats = async (userEmail?: string): Promise<Omit<DashboardSt
   return {
     totalPaees: paeesData.count || 0,
     totalPeis: peisData.count || 0,
+    totalPeas: 0,
+    totalRais: 0,
     totalUsers: usersData.count || 0,
     totalCourses: coursesData.count || 0,
     totalDisciplines: disciplinesData.count || 0,
-    userType
+    userType,
+    dominantProfile: 'user'
   };
 };
 
@@ -103,10 +242,14 @@ export const useDashboardStats = () => {
   return {
     totalPaees: data?.totalPaees || 0,
     totalPeis: data?.totalPeis || 0,
+    totalPeas: data?.totalPeas || 0,
+    totalRais: data?.totalRais || 0,
     totalUsers: data?.totalUsers || 0,
     totalCourses: data?.totalCourses || 0,
     totalDisciplines: data?.totalDisciplines || 0,
     userType: data?.userType,
+    dominantProfile: data?.dominantProfile,
+    isDocente: data?.isDocente,
     loading: isLoading
   };
 };

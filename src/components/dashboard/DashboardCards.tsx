@@ -1,10 +1,9 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { FileText, Users, Book, GraduationCap, BookOpen } from 'lucide-react';
+import { FileText, Users, Book, GraduationCap, BookOpen, ClipboardList } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useDashboardStats } from '@/hooks/useDashboardStats';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useIsMobile } from '@/hooks/use-mobile';
 
 interface DashboardCardProps {
   title: string;
@@ -42,13 +41,137 @@ const DashboardCard: React.FC<DashboardCardProps> = ({
 };
 
 const DashboardCards: React.FC = () => {
-  const { totalPaees, totalPeis, totalUsers, totalCourses, totalDisciplines, userType, loading } = useDashboardStats();
+  const { 
+    totalPaees, 
+    totalPeis,
+    totalPeas,
+    totalRais,
+    totalUsers, 
+    totalCourses, 
+    totalDisciplines, 
+    userType,
+    dominantProfile,
+    isDocente,
+    loading 
+  } = useDashboardStats();
 
   if (loading) {
+    const cardCount = dominantProfile === 'docente' ? 5 : 
+                      dominantProfile === 'coordenador' ? 4 :
+                      dominantProfile === 'admin' || dominantProfile === 'clai' ? 5 : 2;
+    
+    return (
+      <div className={`grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 ${cardCount > 3 ? 'xl:grid-cols-5' : ''}`}>
+        {[...Array(cardCount)].map((_, i) => (
+          <Card key={i} className="p-6">
+            <Skeleton className="h-4 w-20 mb-2" />
+            <Skeleton className="h-8 w-16 mb-2" />
+            <Skeleton className="h-3 w-32" />
+          </Card>
+        ))}
+      </div>
+    );
+  }
+
+  // DOCENTE: Ver dados das suas disciplinas
+  if (dominantProfile === 'docente') {
+    const cards = [
+      {
+        title: "PAEEs",
+        count: totalPaees,
+        description: "Estudantes com PAEE nas minhas disciplinas",
+        icon: <FileText className="h-4 w-4 text-white" />,
+        linkTo: "/peis",
+        color: "bg-brasil-green"
+      },
+      {
+        title: "PEIs",
+        count: totalPeis,
+        description: "PEIs com minhas disciplinas",
+        icon: <GraduationCap className="h-4 w-4 text-white" />,
+        linkTo: "/peis",
+        color: "bg-blue-500"
+      },
+      {
+        title: "Meus PEAs",
+        count: totalPeas,
+        description: "Planos de Ensino Adaptado",
+        icon: <BookOpen className="h-4 w-4 text-white" />,
+        linkTo: "/peis",
+        color: "bg-purple-500"
+      },
+      {
+        title: "Meus RAIs",
+        count: totalRais,
+        description: "Relatórios de Acompanhamento",
+        icon: <ClipboardList className="h-4 w-4 text-white" />,
+        linkTo: "/peis",
+        color: "bg-amber-500"
+      },
+      {
+        title: "Disciplinas",
+        count: totalDisciplines,
+        description: "Disciplinas que leciono",
+        icon: <Book className="h-4 w-4 text-white" />,
+        linkTo: "/disciplinas",
+        color: "bg-rose-500"
+      }
+    ];
+
     return (
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        {[1, 2, 3, 4, 5].map(i => (
-          <Skeleton key={i} className="h-32 w-full" />
+        {cards.map((card, idx) => (
+          <DashboardCard key={idx} {...card} />
+        ))}
+      </div>
+    );
+  }
+
+  // COORDENADOR: Ver dados do curso + suas disciplinas
+  if (dominantProfile === 'coordenador') {
+    const cards = [
+      {
+        title: "PEIs do Curso",
+        count: totalPeis,
+        description: "PEIs dos cursos que coordeno",
+        icon: <GraduationCap className="h-4 w-4 text-white" />,
+        linkTo: "/peis",
+        color: "bg-blue-500"
+      },
+      {
+        title: "PEAs do Curso",
+        count: totalPeas,
+        description: "Planos de Ensino Adaptado",
+        icon: <BookOpen className="h-4 w-4 text-white" />,
+        linkTo: "/peis",
+        color: "bg-purple-500"
+      },
+      {
+        title: "Cursos",
+        count: totalCourses,
+        description: "Cursos que coordeno",
+        icon: <Book className="h-4 w-4 text-white" />,
+        linkTo: "/cursos",
+        color: "bg-brasil-green"
+      }
+    ];
+
+    // Se também é docente, adicionar cards de disciplinas
+    if (isDocente && totalDisciplines > 0) {
+      cards.push({
+        title: "Minhas Disciplinas",
+        count: totalDisciplines,
+        description: "Disciplinas que leciono",
+        icon: <Book className="h-4 w-4 text-white" />,
+        linkTo: "/disciplinas",
+        color: "bg-rose-500"
+      });
+    }
+
+    return (
+      <div className={`grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 ${cards.length > 3 ? 'xl:grid-cols-4' : ''}`}>
+        {cards.map((card, idx) => (
+          <DashboardCard key={idx} {...card} />
         ))}
       </div>
     );
@@ -92,37 +215,7 @@ const DashboardCards: React.FC = () => {
     );
   }
 
-  // Dashboard para Docentes
-  if (userType === 'Docente') {
-    const cardData = [
-      {
-        title: "Minhas Disciplinas",
-        count: totalDisciplines,
-        description: "Disciplinas que leciono",
-        icon: <BookOpen className="h-4 w-4 text-white" />,
-        linkTo: "/disciplinas",
-        color: "bg-rose-500"
-      }
-    ];
-
-    return (
-      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
-        {cardData.map((card, index) => (
-          <DashboardCard
-            key={index}
-            title={card.title}
-            count={card.count}
-            description={card.description}
-            icon={card.icon}
-            linkTo={card.linkTo}
-            color={card.color}
-          />
-        ))}
-      </div>
-    );
-  }
-
-  // Dashboard completo para Coordenadores, CLAI e Admins
+  // Dashboard completo para CLAI e Admins
   const cardData = [
     {
       title: "PAEEs Cadastrados",

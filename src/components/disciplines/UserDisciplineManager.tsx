@@ -18,6 +18,13 @@ interface UserDisciplineManagerProps {
   discipline: Discipline | null;
 }
 
+interface CourseContext {
+  course_name: string;
+  period_number: number;
+  period_type: string;
+  turnos: string[];
+}
+
 interface TeacherAssignment {
   id: string;
   user_id: string;
@@ -28,6 +35,7 @@ interface TeacherAssignment {
     identifier: string;
     email: string;
   };
+  contexts?: CourseContext[];
 }
 
 export const UserDisciplineManager: React.FC<UserDisciplineManagerProps> = ({
@@ -49,6 +57,7 @@ export const UserDisciplineManager: React.FC<UserDisciplineManagerProps> = ({
     
     setLoading(true);
     try {
+      // Buscar atribuições de professores
       const { data: userDisciplines, error: udError } = await supabase
         .from('user_disciplines')
         .select(`
@@ -62,11 +71,45 @@ export const UserDisciplineManager: React.FC<UserDisciplineManagerProps> = ({
             email
           )
         `)
-        .eq('discipline_id', discipline.id);
+        .eq('discipline_id', discipline.id)
+        .eq('active', true);
 
       if (udError) throw udError;
 
-      setAssignments(userDisciplines || []);
+      // Buscar contextos de curso/período para esta disciplina
+      const { data: courseContexts, error: ctxError } = await supabase
+        .from('course_disciplines')
+        .select(`
+          id,
+          course_period:course_periods!inner(
+            period_number,
+            period_type,
+            course:courses!inner(
+              name,
+              turnos
+            )
+          )
+        `)
+        .eq('discipline_id', discipline.id)
+        .eq('active', true);
+
+      if (ctxError) throw ctxError;
+
+      // Agrupar contextos
+      const contexts: CourseContext[] = courseContexts?.map((ctx: any) => ({
+        course_name: ctx.course_period?.course?.name || '',
+        period_number: ctx.course_period?.period_number || 0,
+        period_type: ctx.course_period?.period_type || 'period',
+        turnos: ctx.course_period?.course?.turnos || []
+      })) || [];
+
+      // Adicionar contextos a cada atribuição
+      const assignmentsWithContexts = userDisciplines?.map(assignment => ({
+        ...assignment,
+        contexts
+      })) || [];
+
+      setAssignments(assignmentsWithContexts);
     } catch (error) {
       console.error('Erro ao buscar atribuições:', error);
     } finally {
@@ -122,16 +165,35 @@ export const UserDisciplineManager: React.FC<UserDisciplineManagerProps> = ({
             ) : (
               assignments.map((assignment) => (
                 <Card key={assignment.id} className="p-4">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <p className="font-medium text-lg">{assignment.user?.name}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {assignment.user?.identifier} • {assignment.user?.email}
-                      </p>
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <p className="font-medium text-lg">{assignment.user?.name}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {assignment.user?.identifier} • {assignment.user?.email}
+                        </p>
+                      </div>
+                      <Badge className={getRoleColor(assignment.role)}>
+                        {getRoleLabel(assignment.role)}
+                      </Badge>
                     </div>
-                    <Badge className={getRoleColor(assignment.role)}>
-                      {getRoleLabel(assignment.role)}
-                    </Badge>
+                    
+                    {assignment.contexts && assignment.contexts.length > 0 && (
+                      <div className="space-y-2">
+                        <p className="text-xs font-medium text-muted-foreground">
+                          Esta disciplina está nos seguintes cursos:
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {assignment.contexts.map((ctx, idx) => (
+                            <Badge key={idx} variant="outline" className="text-xs font-normal">
+                              {ctx.course_name} • 
+                              {ctx.period_type === 'year' ? ` ${ctx.period_number}º Ano` : ` ${ctx.period_number}º Período`}
+                              {ctx.turnos && ctx.turnos.length > 0 && ` • ${ctx.turnos.join(', ')}`}
+                            </Badge>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </Card>
               ))
