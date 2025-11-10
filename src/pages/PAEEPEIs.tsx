@@ -9,6 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Skeleton } from '@/components/ui/skeleton';
+import { RoleBasedAccess } from '@/components/auth/RoleBasedAccess';
 
 const fetchPAEEData = async (paeeId?: string) => {
   if (!paeeId) throw new Error('PAEE ID não fornecido');
@@ -262,13 +263,19 @@ const PAEEPEIs: React.FC = () => {
                       <Eye className="mr-2 h-4 w-4" />
                       Visualizar PEI
                     </Button>
-                    <Button
-                      size="sm"
-                      onClick={() => navigate(`/pei-modules/${pei.id}`)}
+                    <RoleBasedAccess 
+                      requiredPermissions={['edit_pei', 'add_pei']} 
+                      requireAll={true}
+                      fallback={null}
                     >
-                      <Pencil className="mr-2 h-4 w-4" />
-                      Editar PEI
-                    </Button>
+                      <Button
+                        size="sm"
+                        onClick={() => navigate(`/pei-modules/${pei.id}`)}
+                      >
+                        <Pencil className="mr-2 h-4 w-4" />
+                        Editar PEI
+                      </Button>
+                    </RoleBasedAccess>
                   </div>
 
                   {/* Listagem de PEAs */}
