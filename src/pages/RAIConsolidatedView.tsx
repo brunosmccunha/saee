@@ -8,9 +8,10 @@ import { ConsolidatedSection } from '@/components/consolidated/ConsolidatedSecti
 import { TableOfContents } from '@/components/consolidated/TableOfContents';
 import { SignatureSection } from '@/components/consolidated/SignatureSection';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ThumbsUp, MessageSquare, Brain, FileText, Loader2 } from 'lucide-react';
+import { ThumbsUp, MessageSquare, Brain, FileText, Loader2, FileCheck } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { CommentsSection } from '@/components/peis/modules/CommentsSection';
 import MainLayout from '@/components/layout/MainLayout';
 import { useAuth } from '@/context/AuthContext';
@@ -122,6 +123,27 @@ export default function RAIConsolidatedView() {
   const canEdit = user?.email === raiInfo?.pea?.teacher?.email || 
                   user?.email?.includes('@admin');
 
+  // Ações rápidas para navegação entre documentos
+  const quickActions = (
+    <div className="flex gap-2 flex-wrap">
+      <Badge variant="outline" className="flex items-center gap-1">
+        <FileCheck className="h-3 w-3" />
+        Visualizando RAI
+      </Badge>
+      
+      {raiInfo?.pea?.id && (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => navigate(`/pea-consolidated/${raiInfo.pea.id}`)}
+        >
+          <FileText className="mr-2 h-4 w-4" />
+          Ver PEA Relacionado
+        </Button>
+      )}
+    </div>
+  );
+
   return (
     <MainLayout>
       <div className="container mx-auto p-4 md:p-6 space-y-6">
@@ -135,6 +157,7 @@ export default function RAIConsolidatedView() {
         turno={raiInfo.pea?.pei_discipline?.pei?.turno}
         onEdit={canEdit ? () => navigate(`/rai-modules/${rai_id}`) : undefined}
         onBack={handleBack}
+        quickActions={quickActions}
       />
 
       <div className={`${isMobile ? 'space-y-4' : 'grid grid-cols-[300px_1fr] gap-6'}`}>

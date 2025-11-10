@@ -8,8 +8,9 @@ import { ConsolidatedSection } from '@/components/consolidated/ConsolidatedSecti
 import { TableOfContents } from '@/components/consolidated/TableOfContents';
 import { SignatureSection } from '@/components/consolidated/SignatureSection';
 import { Skeleton } from '@/components/ui/skeleton';
-import { BookOpen, Target, FileText, Lightbulb, ClipboardCheck, Library, Calendar, ArrowLeft } from 'lucide-react';
+import { BookOpen, Target, FileText, Lightbulb, ClipboardCheck, Library, Calendar, ArrowLeft, FileCheck } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { format } from 'date-fns';
@@ -26,6 +27,7 @@ export default function PEAConsolidatedView() {
   const isMobile = useIsMobile();
   const [peaInfo, setPeaInfo] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [raiId, setRaiId] = useState<string | null>(null);
   const { module } = usePEAModule(pea_id || '');
 
   useEffect(() => {
@@ -96,6 +98,25 @@ export default function PEAConsolidatedView() {
 
     fetchPEAInfo();
   }, [pea_id, toast]);
+
+  // Buscar RAI associado ao PEA
+  useEffect(() => {
+    const fetchRAI = async () => {
+      if (!pea_id) return;
+      
+      const { data } = await supabase
+        .from('rais')
+        .select('id')
+        .eq('pea_id', pea_id)
+        .maybeSingle();
+      
+      if (data) {
+        setRaiId(data.id);
+      }
+    };
+    
+    fetchRAI();
+  }, [pea_id]);
 
   const moduleData = module?.module_data || {};
 
@@ -182,6 +203,27 @@ export default function PEAConsolidatedView() {
   const canEdit = user?.email === peaInfo?.teacher?.email || 
                   user?.email?.includes('@admin');
 
+  // Ações rápidas para navegação entre documentos
+  const quickActions = (
+    <div className="flex gap-2 flex-wrap">
+      <Badge variant="outline" className="flex items-center gap-1">
+        <FileCheck className="h-3 w-3" />
+        Visualizando PEA
+      </Badge>
+      
+      {raiId && (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => navigate(`/rai-consolidated/${raiId}`)}
+        >
+          <FileText className="mr-2 h-4 w-4" />
+          Ver RAI Associado
+        </Button>
+      )}
+    </div>
+  );
+
   return (
     <MainLayout>
       <div className="container mx-auto p-4 md:p-6 space-y-6">
@@ -195,6 +237,7 @@ export default function PEAConsolidatedView() {
         turno={peaInfo.pei_discipline?.pei?.turno}
         onEdit={canEdit ? () => navigate(`/pea-modules/${pea_id}`) : undefined}
         onBack={handleBack}
+        quickActions={quickActions}
       />
 
       <div className={`${isMobile ? 'space-y-4' : 'grid grid-cols-[250px_1fr] gap-6'}`}>
