@@ -2418,6 +2418,7 @@ export type Database = {
         }[]
       }
       get_bond_usage_info: { Args: { p_bond_id: string }; Returns: Json }
+      get_current_user_id: { Args: never; Returns: string }
       get_deadline_alerts_enriched: {
         Args: never
         Returns: {
@@ -2588,6 +2589,12 @@ export type Database = {
       }
       get_user_active_bond: { Args: { user_email: string }; Returns: string }
       get_user_group_id: { Args: { user_email: string }; Returns: string }
+      get_user_minor_students: {
+        Args: { p_user_id: string }
+        Returns: {
+          student_id: string
+        }[]
+      }
       get_user_permissions: {
         Args: { _user_email: string }
         Returns: {
