@@ -50,6 +50,14 @@ export const useDeadlineAlerts = () => {
       try {
         const { data, error } = await supabase.rpc('get_deadline_alerts_enriched');
 
+        console.log('🔍 DEBUG Alertas RPC:', {
+          total: data?.length || 0,
+          userEmail: user.email,
+          error: error?.message,
+          hasData: !!data,
+          firstAlert: data?.[0]
+        });
+
         if (error) throw error;
 
         // A RLS do banco já filtra os alertas corretamente
