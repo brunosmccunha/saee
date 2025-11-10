@@ -19,8 +19,11 @@ import {
   ClipboardCheck, 
   Shield,
   Lightbulb,
-  FileText
+  FileText,
+  ArrowLeft
 } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { useIsMobile } from '@/hooks/use-mobile';
 import MainLayout from '@/components/layout/MainLayout';
 
@@ -135,7 +138,19 @@ export default function PEIConsolidatedView() {
     return (
       <MainLayout>
         <div className="container mx-auto p-4 md:p-6">
-          <p>PEI não encontrado.</p>
+          <Card>
+            <CardContent className="p-8 text-center">
+              <FileText className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+              <h3 className="text-lg font-semibold mb-2">Documento não encontrado</h3>
+              <p className="text-muted-foreground mb-4">
+                Este PEI não existe ou foi removido do sistema.
+              </p>
+              <Button onClick={handleBack}>
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Voltar
+              </Button>
+            </CardContent>
+          </Card>
         </div>
       </MainLayout>
     );

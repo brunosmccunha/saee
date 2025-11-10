@@ -36,14 +36,6 @@ export const Module1Form: React.FC<Module1FormProps> = ({ data, onSave }) => {
     }
   }, [data, form]);
 
-  // Sincronizar valores do formulário com o componente pai
-  useEffect(() => {
-    const subscription = form.watch((value) => {
-      onSave(value);
-    });
-    return () => subscription.unsubscribe();
-  }, [form, onSave]);
-
   return (
     <Form {...form}>
       <div className="space-y-6">

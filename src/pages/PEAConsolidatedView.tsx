@@ -8,7 +8,8 @@ import { ConsolidatedSection } from '@/components/consolidated/ConsolidatedSecti
 import { TableOfContents } from '@/components/consolidated/TableOfContents';
 import { SignatureSection } from '@/components/consolidated/SignatureSection';
 import { Skeleton } from '@/components/ui/skeleton';
-import { BookOpen, Target, FileText, Lightbulb, ClipboardCheck, Library, Calendar } from 'lucide-react';
+import { BookOpen, Target, FileText, Lightbulb, ClipboardCheck, Library, Calendar, ArrowLeft } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -98,7 +99,19 @@ export default function PEAConsolidatedView() {
     return (
       <MainLayout>
         <div className="container mx-auto p-4 md:p-6">
-          <p>PEA não encontrado.</p>
+          <Card>
+            <CardContent className="p-8 text-center">
+              <FileText className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+              <h3 className="text-lg font-semibold mb-2">Documento não encontrado</h3>
+              <p className="text-muted-foreground mb-4">
+                Este PEA não existe ou foi removido do sistema.
+              </p>
+              <Button onClick={handleBack}>
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Voltar
+              </Button>
+            </CardContent>
+          </Card>
         </div>
       </MainLayout>
     );

@@ -47,8 +47,16 @@ const PAEEView: React.FC = () => {
       <MainLayout>
         <div className="py-6">
           <Card>
-            <CardContent className="py-8 text-center text-muted-foreground">
-              PAEE não encontrado.
+            <CardContent className="p-8 text-center">
+              <FileText className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+              <h3 className="text-lg font-semibold mb-2">Documento não encontrado</h3>
+              <p className="text-muted-foreground mb-4">
+                Este PAEE não existe ou foi removido do sistema.
+              </p>
+              <Button onClick={() => navigate(-1)}>
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Voltar
+              </Button>
             </CardContent>
           </Card>
         </div>
