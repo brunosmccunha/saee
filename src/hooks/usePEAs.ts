@@ -40,7 +40,10 @@ const fetchPEAsData = async (): Promise<PEA[]> => {
           id,
           school_year,
           school_semester,
-          paee:paees(student_id)
+          paee:paees(
+            student_id,
+            student:users!paees_student_id_fkey(id, name, identifier)
+          )
         )
       ),
       teacher:users!peas_teacher_id_fkey(id, name, email)
