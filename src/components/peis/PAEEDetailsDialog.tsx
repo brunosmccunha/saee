@@ -69,7 +69,12 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
 
   useEffect(() => {
     if (open && paeeId) {
+      console.log('[PAEEDetails] Dialog aberto, recarregando dados...');
       fetchData();
+    } else {
+      // Limpar dados ao fechar
+      setModules({});
+      setPaeeData(null);
     }
   }, [paeeId, open]);
 
@@ -314,14 +319,29 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
       if (modulesError) throw modulesError;
 
       const modulesMap = modulesData.reduce((acc: any, module: any) => {
-        acc[module.module_number] = module;
+        acc[module.module_number] = {
+          ...module,
+          // Garantir que module_data seja objeto, não string
+          module_data: typeof module.module_data === 'string' 
+            ? JSON.parse(module.module_data) 
+            : module.module_data
+        };
         return acc;
       }, {});
 
-      // DEBUG: Ver exatamente o que foi carregado
-      console.log('[PAEEDetails] Módulos carregados:', modulesMap);
-      console.log('[PAEEDetails] Módulo 1 data:', modulesMap[1]?.module_data);
-      console.log('[PAEEDetails] Módulo 2 data:', modulesMap[2]?.module_data);
+      // DEBUG DETALHADO: Ver exatamente o que foi carregado
+      console.log('[PAEEDetails] ========== DEBUG MÓDULOS ==========');
+      console.log('[PAEEDetails] Módulos raw do banco:', modulesData);
+      console.log('[PAEEDetails] Módulos mapeados:', modulesMap);
+      Object.keys(modulesMap).forEach(key => {
+        console.log(`[PAEEDetails] Módulo ${key}:`, {
+          completed: modulesMap[key].completed,
+          hasModuleData: !!modulesMap[key].module_data,
+          moduleDataType: typeof modulesMap[key].module_data,
+          moduleDataKeys: modulesMap[key].module_data ? Object.keys(modulesMap[key].module_data) : []
+        });
+      });
+      console.log('[PAEEDetails] ==========================================');
 
       setModules(modulesMap);
     } catch (error) {

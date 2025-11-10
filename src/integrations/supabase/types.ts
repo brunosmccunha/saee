@@ -2524,28 +2524,31 @@ export type Database = {
       get_rai_for_export: {
         Args: { p_rai_id: string }
         Returns: {
+          course_id: string
+          course_name: string
+          course_period_id: string
           discipline_id: string
           discipline_name: string
+          paee_id: string
           pea_id: string
-          pea_status: string
-          pea_teacher_id: string
+          pea_id_full: string
+          pei_discipline_id: string
           pei_id: string
-          pei_school_semester: string
-          pei_school_year: number
+          period_number: number
+          period_type: string
+          prazo_conclusao: string
           rai_created_at: string
-          rai_created_by: string
-          rai_creator_email: string
-          rai_creator_name: string
           rai_id: string
-          rai_periodicidade_avaliacao: string
-          rai_prazo_conclusao: string
           rai_status: string
-          rai_updated_at: string
+          school_semester: string
+          school_year: number
           student_id: string
           student_identifier: string
           student_name: string
           teacher_email: string
+          teacher_id: string
           teacher_name: string
+          turno: string
         }[]
       }
       get_rai_full_data_by_id: {

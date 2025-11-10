@@ -290,22 +290,13 @@ const Reports: React.FC = () => {
         data = {
           id: row.rai_id,
           status: row.rai_status,
-          prazo_conclusao: row.rai_prazo_conclusao,
-          periodicidade_avaliacao: row.rai_periodicidade_avaliacao,
+          prazo_conclusao: row.prazo_conclusao,
           created_at: row.rai_created_at,
-          updated_at: row.rai_updated_at,
-          created_by: row.rai_created_by,
-          creator: {
-            id: row.rai_created_by,
-            name: row.rai_creator_name,
-            email: row.rai_creator_email
-          },
           pea: {
               id: row.pea_id,
-              status: row.pea_status,
-              teacher_id: row.pea_teacher_id,
+              teacher_id: row.teacher_id,
               teacher: {
-                id: row.pea_teacher_id,
+                id: row.teacher_id,
                 name: row.teacher_name,
                 email: row.teacher_email
               },
@@ -317,8 +308,8 @@ const Reports: React.FC = () => {
                 },
                 pei: {
                   id: row.pei_id,
-                  school_year: row.pei_school_year,
-                  school_semester: row.pei_school_semester,
+                  school_year: row.school_year,
+                  school_semester: row.school_semester,
                   paee: {
                     id: row.student_id,
                     student: {
