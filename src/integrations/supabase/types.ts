@@ -2458,6 +2458,18 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      get_discipline_teachers: {
+        Args: { p_discipline_id: string }
+        Returns: {
+          discipline_id: string
+          id: string
+          role: string
+          user_email: string
+          user_id: string
+          user_identifier: string
+          user_name: string
+        }[]
+      }
       get_pea_editing_data: {
         Args: { p_pea_id: string }
         Returns: {

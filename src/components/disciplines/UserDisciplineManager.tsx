@@ -62,29 +62,16 @@ export const UserDisciplineManager: React.FC<UserDisciplineManagerProps> = ({
         disciplineName: discipline.name
       });
       
-      // Buscar atribuições de professores
+      // Buscar atribuições usando RPC function
       const { data: userDisciplines, error: udError } = await supabase
-        .from('user_disciplines')
-        .select(`
-          id,
-          user_id,
-          discipline_id,
-          role,
-          user:users!user_disciplines_user_id_fkey (
-            name,
-            identifier,
-            email
-          )
-        `)
-        .eq('discipline_id', discipline.id)
-        .eq('active', true);
+        .rpc('get_discipline_teachers', { p_discipline_id: discipline.id });
 
       if (udError) {
-        console.error('[UserDisciplineManager] ❌ Erro ao buscar user_disciplines:', udError);
+        console.error('[UserDisciplineManager] ❌ Erro ao buscar professores:', udError);
         throw udError;
       }
       
-      console.log('[UserDisciplineManager] ✅ user_disciplines retornados:', {
+      console.log('[UserDisciplineManager] ✅ Professores retornados:', {
         count: userDisciplines?.length,
         data: userDisciplines
       });
@@ -116,9 +103,17 @@ export const UserDisciplineManager: React.FC<UserDisciplineManagerProps> = ({
         turnos: ctx.course_period?.course?.turnos || []
       })) || [];
 
-      // Adicionar contextos a cada atribuição
-      const assignmentsWithContexts = userDisciplines?.map(assignment => ({
-        ...assignment,
+      // Mapear dados da RPC para o formato esperado (RPC já retorna dados flat)
+      const assignmentsWithContexts = userDisciplines?.map((teacher: any) => ({
+        id: teacher.id,
+        user_id: teacher.user_id,
+        discipline_id: teacher.discipline_id,
+        role: teacher.role,
+        user: {
+          name: teacher.user_name,
+          identifier: teacher.user_identifier,
+          email: teacher.user_email
+        },
         contexts
       })) || [];
 
