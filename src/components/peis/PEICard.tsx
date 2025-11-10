@@ -6,6 +6,7 @@ import { ChevronDown, ChevronRight, FileText, BookOpen, Plus, Eye, Pencil, Trash
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import type { RAI } from '@/hooks/useRAIsByPEAs';
+import { RoleBasedAccess } from '@/components/auth/RoleBasedAccess';
 import {
   Collapsible,
   CollapsibleContent,
@@ -119,23 +120,35 @@ export function PEICard({ pei, rais = [], onViewModules, onEdit, onDelete, edita
               <Eye className="h-3.5 w-3.5 mr-1.5" />
               Visualizar
             </Button>
-            <Button
-              variant="outline"
-              size="xs"
-              onClick={() => onEdit?.(pei.id)}
-              className="flex-1 sm:flex-initial sm:min-w-[80px]"
+            <RoleBasedAccess 
+              requiredPermissions={['edit_pei', 'add_pei']} 
+              requireAll={true}
+              fallback={null}
             >
-              <Pencil className="h-3.5 w-3.5 mr-1.5" />
-              Editar
-            </Button>
-            <Button
-              variant="outline"
-              size="xs"
-              onClick={() => onDelete?.(pei.id)}
-              className="text-destructive hover:text-destructive sm:min-w-[40px]"
+              <Button
+                variant="outline"
+                size="xs"
+                onClick={() => onEdit?.(pei.id)}
+                className="flex-1 sm:flex-initial sm:min-w-[80px]"
+              >
+                <Pencil className="h-3.5 w-3.5 mr-1.5" />
+                Editar
+              </Button>
+            </RoleBasedAccess>
+            <RoleBasedAccess 
+              requiredPermissions={['edit_pei', 'add_pei']} 
+              requireAll={true}
+              fallback={null}
             >
-              <Trash2 className="h-3.5 w-3.5" />
-            </Button>
+              <Button
+                variant="outline"
+                size="xs"
+                onClick={() => onDelete?.(pei.id)}
+                className="text-destructive hover:text-destructive sm:min-w-[40px]"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            </RoleBasedAccess>
           </div>
         </div>
       </CardHeader>
