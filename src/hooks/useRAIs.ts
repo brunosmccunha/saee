@@ -23,13 +23,43 @@ export const useRAIs = () => {
           .eq('email', user.email)
           .single();
 
-        if (currentUser?.type === 'Responsável') {
-          const { data: minors } = await supabase
-            .from('users')
-            .select('id')
-            .eq('responsible_id', currentUser.id);
+      if (currentUser?.type === 'Responsável') {
+        const { data: minors } = await supabase
+          .from('users')
+          .select('id')
+          .eq('responsible_id', currentUser.id);
+        
+        studentFilter = minors?.map(m => m.id) || [];
+        
+        if (studentFilter.length === 0) {
+          setRais([]);
+          setLoading(false);
+          return;
+        }
+      }
+      
+      // Filtro para coordenadores
+      if (currentUser?.type === 'Docente') {
+        // Buscar cursos que o usuário coordena
+        const { data: coordinatedCourses } = await supabase
+          .from('courses')
+          .select('id')
+          .eq('coordenador_id', currentUser.id);
+        
+        if (coordinatedCourses && coordinatedCourses.length > 0) {
+          const courseIds = coordinatedCourses.map(c => c.id);
           
-          studentFilter = minors?.map(m => m.id) || [];
+          // Buscar estudantes desses cursos via PAEEs → PEIs → courses
+          const { data: courseStudents } = await supabase
+            .from('peis')
+            .select('paee:paees(student_id)')
+            .in('course_id', courseIds);
+          
+          const courseStudentIds = courseStudents
+            ?.map(p => p.paee?.student_id)
+            .filter(Boolean) as string[] || [];
+          
+          studentFilter = courseStudentIds;
           
           if (studentFilter.length === 0) {
             setRais([]);
@@ -37,6 +67,7 @@ export const useRAIs = () => {
             return;
           }
         }
+      }
       }
 
       // 1. Buscar RAIs base

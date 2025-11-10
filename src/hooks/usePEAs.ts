@@ -52,52 +52,16 @@ const fetchPEAsData = async (): Promise<PEA[]> => {
 
   if (error) throw error;
 
-  // Buscar dados de estudantes e enriquecer
-  if (data && data.length > 0) {
-    const studentIds = data
-      .map(pea => pea.pei_discipline?.pei?.paee?.student_id)
-      .filter(Boolean) as string[];
-    
-    if (studentIds.length > 0) {
-      const { data: students } = await supabase
-        .from('users')
-        .select('id, name, identifier')
-        .in('id', studentIds);
-
-      const studentsMap = new Map(students?.map(s => [s.id, s]) || []);
-      
-      let enrichedData = data.map(pea => {
-        if (pea.pei_discipline?.pei?.paee?.student_id) {
-          const student = studentsMap.get(pea.pei_discipline.pei.paee.student_id);
-          return {
-            ...pea,
-            pei_discipline: {
-              ...pea.pei_discipline,
-              pei: {
-                ...pea.pei_discipline.pei,
-                paee: {
-                  student_id: pea.pei_discipline.pei.paee.student_id,
-                  student: student || { id: pea.pei_discipline.pei.paee.student_id, name: '-', identifier: '-' }
-                }
-              }
-            }
-          };
-        }
-        return pea;
-      });
-
-      // Filtrar por responsável se necessário
-      if (studentFilter) {
-        enrichedData = enrichedData.filter(pea => 
-          studentFilter!.includes(pea.pei_discipline?.pei?.paee?.student_id)
-        );
-      }
-
-      return enrichedData as any;
-    }
+  // Filtrar por responsável se necessário
+  let filteredData = data || [];
+  if (studentFilter && filteredData.length > 0) {
+    filteredData = filteredData.filter(pea => 
+      pea.pei_discipline?.pei?.paee?.student_id &&
+      studentFilter.includes(pea.pei_discipline.pei.paee.student_id)
+    );
   }
-  
-  return (data || []) as any;
+
+  return filteredData as any;
 };
 
 export const usePEAs = () => {
