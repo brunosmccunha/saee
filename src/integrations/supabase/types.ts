@@ -2588,7 +2588,6 @@ export type Database = {
       }
       get_user_active_bond: { Args: { user_email: string }; Returns: string }
       get_user_group_id: { Args: { user_email: string }; Returns: string }
-      get_user_id_from_jwt: { Args: never; Returns: string }
       get_user_permissions: {
         Args: { _user_email: string }
         Returns: {
