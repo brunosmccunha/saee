@@ -668,11 +668,10 @@ const PEIModulesPage: React.FC = () => {
           <div className="flex justify-between">
             <Button
               variant="outline"
-              onClick={() => handleModuleChange(Math.max(7, currentModule - 1))}
-              disabled={currentModule === 7}
+              onClick={() => navigate(`/pei-consolidated/${pei_id}`)}
             >
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Módulo Anterior
+              Voltar
             </Button>
 
             {currentModule === 11 ? (

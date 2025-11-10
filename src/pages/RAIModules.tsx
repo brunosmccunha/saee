@@ -107,11 +107,7 @@ const RAIModules: React.FC = () => {
   };
 
   const handleBack = () => {
-    if (paeeId) {
-      navigate(`/paee-peis/${paeeId}`);
-    } else {
-      navigate(-1);
-    }
+    navigate(`/rai-consolidated/${rai_id}`);
   };
 
   if (loading) {

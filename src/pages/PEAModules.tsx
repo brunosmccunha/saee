@@ -160,11 +160,7 @@ const PEAModules: React.FC = () => {
   };
 
   const handleBack = () => {
-    if (paeeId) {
-      navigate(`/paee-peis/${paeeId}`);
-    } else {
-      navigate(-1);
-    }
+    navigate(`/pea-consolidated/${pea_id}`);
   };
 
   const handleFormChange = (data: any) => {
