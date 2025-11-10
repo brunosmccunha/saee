@@ -41,11 +41,22 @@ export const useDeadlineAlerts = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  console.log('🔍 [useDeadlineAlerts] Hook executado:', {
+    hasUser: !!user,
+    userEmail: user?.email,
+    userId: user?.id
+  });
+
   // Query otimizada usando materialized view via RPC
   const { data: enrichedAlerts = [], isLoading: loading } = useQuery({
     queryKey: ['deadline-alerts-enriched', user?.email],
     queryFn: async () => {
-      if (!user?.email) return [];
+      console.log('🔍 [useDeadlineAlerts] QueryFn executada para:', user?.email);
+      
+      if (!user?.email) {
+        console.warn('🔍 [useDeadlineAlerts] User ou email não encontrado');
+        return [];
+      }
 
       try {
         const { data, error } = await supabase.rpc('get_deadline_alerts_enriched');
