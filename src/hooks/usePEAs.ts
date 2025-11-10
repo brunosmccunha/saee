@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { PEA } from '@/types/peaTypes';
@@ -76,13 +77,16 @@ export const usePEAs = () => {
     refetchOnWindowFocus: false,
   });
 
-  if (error) {
-    toast({
-      variant: "destructive",
-      title: "Erro ao carregar PEAs",
-      description: (error as Error).message
-    });
-  }
+  // Mostrar toast de erro apenas quando o erro mudar
+  useEffect(() => {
+    if (error) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao carregar PEAs",
+        description: (error as Error).message
+      });
+    }
+  }, [error, toast]);
 
   const fetchPEAs = () => {
     queryClient.invalidateQueries({ queryKey: ['peas'] });
