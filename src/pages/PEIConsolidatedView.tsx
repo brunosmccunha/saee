@@ -96,6 +96,22 @@ export default function PEIConsolidatedView() {
   const mod10 = getModuleData(10);
   const mod11 = getModuleData(11);
 
+  // Debug log para entender os dados dos módulos
+  useEffect(() => {
+    if (modules) {
+      console.log('📊 [PEIConsolidatedView] Dados dos módulos PEI:', {
+        peiId: pei_id,
+        totalModules: Object.keys(modules?.modules || {}).length,
+        moduleData: Object.entries(modules?.modules || {}).map(([num, mod]: any) => ({
+          module: num,
+          hasData: !!mod?.data,
+          dataKeys: Object.keys(mod?.data || {}),
+          completed: mod?.completed
+        }))
+      });
+    }
+  }, [modules, pei_id]);
+
   const sections = [
     { id: 'modulo-7', title: 'Etapas para Elaboração do PEI', hasContent: Object.keys(mod7).length > 0 },
     { id: 'modulo-8', title: 'Caracterização do Processo Educativo', hasContent: Object.keys(mod8).length > 0 },

@@ -36,7 +36,13 @@ export const Module1Form: React.FC<Module1FormProps> = ({ data, onSave }) => {
     }
   }, [data, form]);
 
-  // Manter como está - PEA tem apenas 1 módulo com save manual
+  // Sincronizar valores do formulário com o componente pai
+  useEffect(() => {
+    const subscription = form.watch((value) => {
+      onSave(value);
+    });
+    return () => subscription.unsubscribe();
+  }, [form, onSave]);
 
   return (
     <Form {...form}>
