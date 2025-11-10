@@ -52,28 +52,9 @@ export const useDeadlineAlerts = () => {
 
         if (error) throw error;
 
-        // Buscar tipo de usuário para filtrar
-        const { data: userData } = await supabase
-          .from('users')
-          .select('id, type')
-          .eq('email', user.email)
-          .single();
-
-        if (!userData) return [];
-
-        const userType = userData.type;
-        const userId = userData.id;
-
-        // Filtrar alertas e mapear para estrutura compatível
-        const filtered = (data || []).filter((alert: any) => {
-          if (userType === 'Estudante' || userType === 'Responsável') {
-            return alert.responsavel_id === userId;
-          }
-          return alert.responsavel_id === userId || alert.coordenador_id === userId;
-        });
-
-        // Mapear para estrutura compatível com versão anterior
-        return filtered.map((alert: any) => ({
+        // A RLS do banco já filtra os alertas corretamente
+        // Não precisamos filtrar novamente no cliente
+        return (data || []).map((alert: any) => ({
           ...alert,
           estudante: alert.estudante_nome ? {
             id: '',
