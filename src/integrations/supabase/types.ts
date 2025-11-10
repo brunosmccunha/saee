@@ -2731,10 +2731,12 @@ export type Database = {
         Args: { _group_id: string; _profile_name: string; _user_email: string }
         Returns: boolean
       }
-      user_is_course_coordinator: {
-        Args: { _course_id: string; _user_id: string }
-        Returns: boolean
-      }
+      user_is_course_coordinator:
+        | {
+            Args: { p_course_id: string; p_user_email: string }
+            Returns: boolean
+          }
+        | { Args: { _course_id: string; _user_id: string }; Returns: boolean }
       user_is_discipline_teacher: {
         Args: { _pei_discipline_id: string; _user_id: string }
         Returns: boolean

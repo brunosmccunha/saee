@@ -63,7 +63,7 @@ const CourseForm: React.FC<CourseFormProps> = ({
       setActive(course.active ?? true);
     } else {
       setName('');
-      setGroupId(userGroupId || 'none');
+      setGroupId('none');
       setNivel('');
       setFormacao('');
       setCoordenadorId(null);
@@ -263,21 +263,18 @@ const CourseForm: React.FC<CourseFormProps> = ({
             <Select 
               value={groupId} 
               onValueChange={setGroupId}
-              disabled={!isGlobalAdmin && !!userGroupId}
             >
               <SelectTrigger id="group">
                 <SelectValue placeholder="Selecione o grupo (opcional)" />
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  {isGlobalAdmin && <SelectItem value="none">Nenhum</SelectItem>}
-                  {groups
-                    .filter(group => isGlobalAdmin || group.id === userGroupId)
-                    .map((group) => (
-                      <SelectItem key={group.id} value={group.id}>
-                        {group.name}
-                      </SelectItem>
-                    ))}
+                  <SelectItem value="none">Nenhum</SelectItem>
+                  {groups.map((group) => (
+                    <SelectItem key={group.id} value={group.id}>
+                      {group.name}
+                    </SelectItem>
+                  ))}
                 </SelectGroup>
               </SelectContent>
             </Select>
