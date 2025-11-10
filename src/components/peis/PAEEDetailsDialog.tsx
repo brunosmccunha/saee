@@ -69,15 +69,9 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
 
   useEffect(() => {
     if (open && paeeId) {
-      console.log('🔍 [PAEEDetailsDialog] Estado atual:', {
-        paeeId,
-        hasData: !!paeeData,
-        modulesCount: modules ? Object.keys(modules).length : 0,
-        completedModules: modules ? Object.values(modules).filter((m: any) => m?.completed).length : 0
-      });
       fetchData();
     }
-  }, [paeeId, open, paeeData, modules]);
+  }, [paeeId, open]);
 
   const fetchStudentBonds = async (studentId: string) => {
     try {
