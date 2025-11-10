@@ -2654,7 +2654,7 @@ export type Database = {
         Returns: boolean
       }
       user_can_view_paee_by_teaching: {
-        Args: { _paee_id: string; _user_email: string }
+        Args: { p_paee_id: string; p_user_email: string }
         Returns: boolean
       }
       user_has_dependencies: { Args: { user_uuid: string }; Returns: Json }
