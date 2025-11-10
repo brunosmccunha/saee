@@ -26,7 +26,15 @@ export const ConsolidatedSection: React.FC<ConsolidatedSectionProps> = ({
     return child !== null && child !== undefined;
   });
 
-  if (hideIfEmpty && !hasContent) return null;
+  if (hideIfEmpty && !hasContent) {
+    return (
+      <Card className="border-dashed border-muted-foreground/30">
+        <CardContent className="p-6 text-center">
+          <p className="text-sm text-muted-foreground">Esta seção ainda não foi preenchida</p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card 
