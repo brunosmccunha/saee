@@ -1,9 +1,10 @@
-
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Plus } from 'lucide-react';
 import { DisciplinesTable } from '@/components/disciplines/DisciplinesTable';
+import { DisciplinesFilters } from '@/components/disciplines/DisciplinesFilters';
+import { DisciplinesPagination } from '@/components/disciplines/DisciplinesPagination';
 import { DisciplineForm } from '@/components/disciplines/DisciplineForm';
 import { EditDisciplineDialog } from '@/components/disciplines/EditDisciplineDialog';
 import { DeleteDisciplineDialog } from '@/components/disciplines/DeleteDisciplineDialog';
@@ -17,8 +18,10 @@ import { supabase } from '@/integrations/supabase/client';
 
 const Disciplines: React.FC = () => {
   const { 
-    disciplines, 
+    disciplines,
+    totalCount,
     loading, 
+    fetchDisciplines,
     createDiscipline, 
     toggleDisciplineStatus,
     deleteDiscipline 
@@ -31,6 +34,14 @@ const Disciplines: React.FC = () => {
   const [selectedDiscipline, setSelectedDiscipline] = useState<Discipline | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [userType, setUserType] = useState<string | null>(null);
+  
+  // Filtros e paginação
+  const [filters, setFilters] = useState({ search: '', status: 'all' });
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const [sortBy, setSortBy] = useState<'name' | 'created_at'>('name');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  
   const { toast } = useToast();
   const isMobile = useIsMobile();
   const { user } = useAuth();
@@ -49,6 +60,43 @@ const Disciplines: React.FC = () => {
     getUserType();
   }, [user]);
 
+  // Fetch disciplines com debounce
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchDisciplines({
+        page: currentPage,
+        pageSize,
+        search: filters.search,
+        status: filters.status,
+        sortBy,
+        sortOrder
+      });
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [currentPage, pageSize, filters, sortBy, sortOrder]);
+
+  const handleFiltersChange = (newFilters: { search: string; status: string }) => {
+    setFilters(newFilters);
+    setCurrentPage(1);
+  };
+
+  const handlePageSizeChange = (newPageSize: number) => {
+    setPageSize(newPageSize);
+    setCurrentPage(1);
+  };
+
+  const handleSort = (field: 'name' | 'created_at') => {
+    if (sortBy === field) {
+      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortBy(field);
+      setSortOrder('asc');
+    }
+  };
+
+  const totalPages = Math.ceil(totalCount / pageSize);
+
   const handleCreateDiscipline = async (data: { 
     name: string; 
     description?: string;
@@ -58,6 +106,14 @@ const Disciplines: React.FC = () => {
       const success = await createDiscipline(data);
       if (success) {
         setShowCreateForm(false);
+        fetchDisciplines({
+          page: currentPage,
+          pageSize,
+          search: filters.search,
+          status: filters.status,
+          sortBy,
+          sortOrder
+        });
       }
       return success;
     } finally {
@@ -102,11 +158,27 @@ const Disciplines: React.FC = () => {
     if (success) {
       setShowDeleteDialog(false);
       setSelectedDiscipline(null);
+      fetchDisciplines({
+        page: currentPage,
+        pageSize,
+        search: filters.search,
+        status: filters.status,
+        sortBy,
+        sortOrder
+      });
     }
   };
 
   const handleToggleStatus = async (disciplineId: string, active: boolean) => {
     await toggleDisciplineStatus(disciplineId, active);
+    fetchDisciplines({
+      page: currentPage,
+      pageSize,
+      search: filters.search,
+      status: filters.status,
+      sortBy,
+      sortOrder
+    });
   };
 
   const handleManageUsers = (discipline: Discipline) => {
@@ -137,6 +209,10 @@ const Disciplines: React.FC = () => {
         </div>
 
         <Card className="p-4 sm:p-6">
+          <DisciplinesFilters
+            filters={filters}
+            onFiltersChange={handleFiltersChange}
+          />
           <DisciplinesTable
             disciplines={disciplines}
             loading={loading}
@@ -145,6 +221,17 @@ const Disciplines: React.FC = () => {
             onDelete={userType !== 'Docente' ? handleDeleteDiscipline : undefined}
             onManageUsers={handleManageUsers}
             isDocente={userType === 'Docente'}
+            sortBy={sortBy}
+            sortOrder={sortOrder}
+            onSort={handleSort}
+          />
+          <DisciplinesPagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalCount={totalCount}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={handlePageSizeChange}
           />
         </Card>
 

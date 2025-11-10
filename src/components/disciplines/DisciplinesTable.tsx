@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { 
   Table, 
@@ -9,7 +8,7 @@ import {
   TableRow 
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { Pencil, Trash2, Users, MoreHorizontal, Power, PowerOff } from 'lucide-react';
+import { Pencil, Trash2, Users, MoreHorizontal, Power, PowerOff, ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react';
 import { Discipline } from '@/hooks/useDisciplines';
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
@@ -29,6 +28,9 @@ interface DisciplinesTableProps {
   onEdit?: (discipline: Discipline) => void;
   onManageUsers?: (discipline: Discipline) => void;
   isDocente?: boolean;
+  sortBy: 'name' | 'created_at';
+  sortOrder: 'asc' | 'desc';
+  onSort: (field: 'name' | 'created_at') => void;
 }
 
 export const DisciplinesTable: React.FC<DisciplinesTableProps> = ({
@@ -38,9 +40,35 @@ export const DisciplinesTable: React.FC<DisciplinesTableProps> = ({
   onToggleStatus,
   onEdit,
   onManageUsers,
-  isDocente = false
+  isDocente = false,
+  sortBy,
+  sortOrder,
+  onSort,
 }) => {
   const isMobile = useIsMobile();
+
+  const SortIcon = ({ field }: { field: 'name' | 'created_at' }) => {
+    if (sortBy !== field) {
+      return <ChevronsUpDown className="ml-2 h-4 w-4 text-muted-foreground" />;
+    }
+    return sortOrder === 'asc' ? (
+      <ChevronUp className="ml-2 h-4 w-4" />
+    ) : (
+      <ChevronDown className="ml-2 h-4 w-4" />
+    );
+  };
+
+  const SortableHeader = ({ field, children }: { field: 'name' | 'created_at'; children: React.ReactNode }) => (
+    <TableHead
+      className="cursor-pointer hover:bg-accent/50 transition-colors"
+      onClick={() => onSort(field)}
+    >
+      <div className="flex items-center">
+        {children}
+        <SortIcon field={field} />
+      </div>
+    </TableHead>
+  );
 
   const formatDate = (dateString: string) => {
     try {
@@ -103,9 +131,9 @@ export const DisciplinesTable: React.FC<DisciplinesTableProps> = ({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="min-w-[150px]">Nome</TableHead>
+            <SortableHeader field="name">Nome</SortableHeader>
             {!isMobile && <TableHead className="min-w-[200px]">Descrição</TableHead>}
-            {!isMobile && <TableHead className="min-w-[120px]">Criado em</TableHead>}
+            {!isMobile && <SortableHeader field="created_at">Criado em</SortableHeader>}
             <TableHead className="text-right min-w-[120px]">Ações</TableHead>
           </TableRow>
         </TableHeader>

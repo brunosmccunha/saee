@@ -32,15 +32,32 @@ export interface UserDiscipline {
 
 export const useDisciplines = () => {
   const [disciplines, setDisciplines] = useState<Discipline[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
   const [userDisciplines, setUserDisciplines] = useState<UserDiscipline[]>([]);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
   const { user } = useAuth();
 
   // Fetch all disciplines
-  const fetchDisciplines = async () => {
+  const fetchDisciplines = async (params?: {
+    page?: number;
+    pageSize?: number;
+    search?: string;
+    status?: string;
+    sortBy?: 'name' | 'created_at';
+    sortOrder?: 'asc' | 'desc';
+  }) => {
     setLoading(true);
     try {
+      const {
+        page = 1,
+        pageSize = 25,
+        search = '',
+        status = 'all',
+        sortBy = 'name',
+        sortOrder = 'asc'
+      } = params || {};
+
       // Verificar se é docente
       const { data: userData } = await supabase
         .from('users')
@@ -50,8 +67,18 @@ export const useDisciplines = () => {
 
       let query = supabase
         .from('disciplines')
-        .select('id, name, description, group_id, active, created_at, updated_at')
-        .order('name');
+        .select('id, name, description, group_id, active, created_at, updated_at', { count: 'exact' });
+
+      // Filtros
+      if (search) {
+        query = query.ilike('name', `%${search}%`);
+      }
+
+      if (status === 'active') {
+        query = query.eq('active', true);
+      } else if (status === 'inactive') {
+        query = query.eq('active', false);
+      }
 
       // Se for docente, filtrar apenas suas disciplinas
       if (userData?.type === 'Docente') {
@@ -65,18 +92,28 @@ export const useDisciplines = () => {
           const disciplineIds = userDisciplines.map(ud => ud.discipline_id);
           query = query.in('id', disciplineIds);
         } else {
-          // Se não tem disciplinas, retorna array vazio
           setDisciplines([]);
+          setTotalCount(0);
           setLoading(false);
           return;
         }
       }
 
-      const { data, error } = await query;
+      // Ordenação
+      const ascending = sortOrder === 'asc';
+      query = query.order(sortBy, { ascending });
+
+      // Paginação
+      const from = (page - 1) * pageSize;
+      const to = from + pageSize - 1;
+      query = query.range(from, to);
+
+      const { data, error, count } = await query;
 
       if (error) throw error;
       
       setDisciplines(data || []);
+      setTotalCount(count || 0);
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -318,6 +355,7 @@ export const useDisciplines = () => {
 
   return {
     disciplines,
+    totalCount,
     userDisciplines,
     loading,
     fetchDisciplines,
