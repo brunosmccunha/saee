@@ -28,6 +28,10 @@ export const Module1Form: React.FC<Module1FormProps> = ({ data, onSave }) => {
     }
   });
 
+  // Watch para detectar mudanças nos campos
+  const formValues = form.watch();
+
+  // Sincronizar dados externos com o formulário
   useEffect(() => {
     if (data) {
       Object.keys(data).forEach((key) => {
@@ -35,6 +39,23 @@ export const Module1Form: React.FC<Module1FormProps> = ({ data, onSave }) => {
       });
     }
   }, [data, form]);
+
+  // Propagar mudanças para o componente pai com debounce
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      // Preservar campos de conclusão se existirem
+      const dataToSave = {
+        ...formValues,
+        // Manter assinaturas e data de conclusão se já existirem
+        ...(data?.assinaturas && { assinaturas: data.assinaturas }),
+        ...(data?.data_conclusao && { data_conclusao: data.data_conclusao }),
+        ...(data?.concluido_por && { concluido_por: data.concluido_por })
+      };
+      onSave(dataToSave);
+    }, 300); // Debounce de 300ms
+
+    return () => clearTimeout(timer);
+  }, [formValues, onSave, data?.assinaturas, data?.data_conclusao, data?.concluido_por]);
 
   return (
     <Form {...form}>
