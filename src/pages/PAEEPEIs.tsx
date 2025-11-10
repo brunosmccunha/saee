@@ -262,7 +262,7 @@ const PAEEPEIs: React.FC = () => {
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="flex flex-col sm:flex-row gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <Button
                       variant="outline"
                       size="sm"
@@ -284,6 +284,69 @@ const PAEEPEIs: React.FC = () => {
                         Editar PEI
                       </Button>
                     </RoleBasedAccess>
+
+                    {/* Dropdown Ver PEAs */}
+                    {peiDisciplines.some((d: any) => d.peas && d.peas.length > 0) && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="outline" size="sm">
+                            <FileText className="mr-2 h-4 w-4" />
+                            Ver PEAs ({peiDisciplines.filter((d: any) => d.peas && d.peas.length > 0).length})
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="w-80">
+                          {peiDisciplines
+                            .filter((d: any) => d.peas && d.peas.length > 0)
+                            .map((discipline: any) => {
+                              const pea = discipline.peas[0];
+                              return (
+                                <DropdownMenuItem
+                                  key={discipline.id}
+                                  onClick={() => navigate(`/pea-consolidated/${pea.id}`)}
+                                  className="flex items-center justify-between gap-2 cursor-pointer"
+                                >
+                                  <span className="truncate">{discipline.discipline?.name || 'Sem nome'}</span>
+                                  <Badge variant={pea.status === 'concluído' ? 'default' : 'secondary'} className="shrink-0 text-xs">
+                                    {pea.status}
+                                  </Badge>
+                                </DropdownMenuItem>
+                              );
+                            })}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
+
+                    {/* Dropdown Ver RAIs */}
+                    {peiDisciplines.some((d: any) => d.peas?.[0]?.rais && d.peas[0].rais.length > 0) && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="outline" size="sm">
+                            <Calendar className="mr-2 h-4 w-4" />
+                            Ver RAIs ({peiDisciplines.filter((d: any) => d.peas?.[0]?.rais && d.peas[0].rais.length > 0).length})
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="w-80">
+                          {peiDisciplines
+                            .filter((d: any) => d.peas?.[0]?.rais && d.peas[0].rais.length > 0)
+                            .map((discipline: any) => {
+                              const pea = discipline.peas[0];
+                              const rai = pea.rais[0];
+                              return (
+                                <DropdownMenuItem
+                                  key={discipline.id}
+                                  onClick={() => navigate(`/rai-consolidated/${rai.id}`)}
+                                  className="flex items-center justify-between gap-2 cursor-pointer"
+                                >
+                                  <span className="truncate">{discipline.discipline?.name || 'Sem nome'}</span>
+                                  <Badge variant={rai.status === 'concluído' ? 'default' : 'secondary'} className="shrink-0 text-xs">
+                                    {rai.status}
+                                  </Badge>
+                                </DropdownMenuItem>
+                              );
+                            })}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
                   </div>
 
                   {/* Listagem de PEAs */}
