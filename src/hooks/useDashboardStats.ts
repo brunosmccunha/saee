@@ -37,11 +37,12 @@ const fetchDashboardStats = async (userEmail?: string): Promise<Omit<DashboardSt
   // Buscar perfis do usuário
   const { data: userProfiles } = await supabase
     .from('user_profiles')
-    .select('profile:profiles(id, name, group_id)')
+    .select('profile:profiles(id, name, group_id, group:groups(name))')
     .eq('user_id', userId);
 
   const profileNames = userProfiles?.map((up: any) => up.profile?.name) || [];
   const groupId = userProfiles?.[0]?.profile?.group_id;
+  const groupName = userProfiles?.[0]?.profile?.group?.name;
 
   // Determinar perfil dominante
   const isAdmin = profileNames.includes('Administradores');
@@ -78,13 +79,23 @@ const fetchDashboardStats = async (userEmail?: string): Promise<Omit<DashboardSt
     };
   }
 
-  // ADMIN ou CLAI: Ver tudo do grupo
+  // ADMIN ou CLAI: Ver tudo do grupo (ou tudo se for "Administração Geral")
   if (isAdmin || isCLAI) {
+    const isGlobalAdmin = groupName === 'Administração Geral';
+    
     const [paeesData, peisData, peasData, raisData, usersData, coursesData, disciplinesData] = await Promise.all([
-      supabase.from('paees').select('*', { count: 'exact', head: true }).eq('group_id', groupId),
-      supabase.from('peis').select('id, paee:paees!inner(group_id)').eq('paee.group_id', groupId),
-      supabase.from('peas').select('id, pei_discipline:pei_disciplines!inner(pei:peis!inner(paee:paees!inner(group_id)))').eq('pei_discipline.pei.paee.group_id', groupId),
-      supabase.from('rais').select('id, pea:peas!inner(pei_discipline:pei_disciplines!inner(pei:peis!inner(paee:paees!inner(group_id))))').eq('pea.pei_discipline.pei.paee.group_id', groupId),
+      isGlobalAdmin 
+        ? supabase.from('paees').select('*', { count: 'exact', head: true })
+        : supabase.from('paees').select('*', { count: 'exact', head: true }).eq('group_id', groupId),
+      isGlobalAdmin
+        ? supabase.from('peis').select('id')
+        : supabase.from('peis').select('id, paee:paees!inner(group_id)').eq('paee.group_id', groupId),
+      isGlobalAdmin
+        ? supabase.from('peas').select('id')
+        : supabase.from('peas').select('id, pei_discipline:pei_disciplines!inner(pei:peis!inner(paee:paees!inner(group_id)))').eq('pei_discipline.pei.paee.group_id', groupId),
+      isGlobalAdmin
+        ? supabase.from('rais').select('id')
+        : supabase.from('rais').select('id, pea:peas!inner(pei_discipline:pei_disciplines!inner(pei:peis!inner(paee:paees!inner(group_id))))').eq('pea.pei_discipline.pei.paee.group_id', groupId),
       supabase.from('users').select('*', { count: 'exact', head: true }),
       supabase.from('courses').select('*', { count: 'exact', head: true }).eq('active', true),
       supabase.from('disciplines').select('*', { count: 'exact', head: true }).eq('active', true)

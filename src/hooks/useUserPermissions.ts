@@ -16,17 +16,19 @@ export const useUserPermissions = () => {
       });
 
       if (error) {
-        console.warn('Erro ao buscar permissões (fallback):', error);
+        console.error('❌ Erro ao buscar permissões:', error);
         return [];
       }
 
-      return (data || []).map((r: any) => r.permission as PermissionType);
+      const perms = (data || []).map((r: any) => r.permission as PermissionType);
+      console.log('🔐 Permissões carregadas para', user.email, ':', perms);
+      return perms;
     },
     enabled: !!user?.email,
-    staleTime: 30 * 60 * 1000, // 30 minutos - cache agressivo
-    gcTime: 60 * 60 * 1000, // 1 hora
-    refetchOnWindowFocus: false,
-    refetchOnMount: false
+    staleTime: 5 * 60 * 1000, // 5 minutos (reduzido)
+    gcTime: 10 * 60 * 1000, // 10 minutos (reduzido)
+    refetchOnWindowFocus: true, // Ativar refetch ao focar janela
+    refetchOnMount: true // Ativar refetch ao montar componente
   });
 
   const hasPermission = (permission: PermissionType): boolean => {
