@@ -121,7 +121,7 @@ const Disciplines: React.FC = () => {
           <div>
             <h1 className={`${isMobile ? 'text-xl' : 'text-2xl'} font-bold tracking-tight`}>Disciplinas</h1>
             <p className={`text-muted-foreground ${isMobile ? 'text-sm' : 'text-base'}`}>
-              Gerencie as disciplinas e seus professores responsáveis.
+              Visualize as disciplinas e seus professores responsáveis.
             </p>
           </div>
           {userType !== 'Docente' && (
