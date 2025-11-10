@@ -28,6 +28,41 @@ const fetchPEAsData = async (): Promise<PEA[]> => {
         return [];
       }
     }
+    
+    // Filtro para coordenadores
+    if (currentUser?.type === 'Docente') {
+      // Buscar cursos que o usuário coordena
+      const { data: coordinatedCourses } = await supabase
+        .from('courses')
+        .select('id')
+        .eq('coordenador_id', currentUser.id);
+      
+      if (coordinatedCourses && coordinatedCourses.length > 0) {
+        const courseIds = coordinatedCourses.map(c => c.id);
+        
+        // Buscar via paees → peis → courses (caminho correto)
+        const { data: paeesList } = await supabase
+          .from('paees')
+          .select(`
+            student_id,
+            peis!inner(
+              id,
+              course_id
+            )
+          `)
+          .in('peis.course_id', courseIds);
+        
+        const courseStudentIds = paeesList
+          ?.map(p => p.student_id)
+          .filter(Boolean) as string[] || [];
+        
+        studentFilter = courseStudentIds;
+        
+        if (studentFilter.length === 0) {
+          return [];
+        }
+      }
+    }
   }
 
   const { data, error } = await supabase

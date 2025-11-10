@@ -2610,6 +2610,10 @@ export type Database = {
         Args: { target_group_id: string; user_email: string }
         Returns: boolean
       }
+      is_pea_teacher: {
+        Args: { p_pea_id: string; p_user_id: string }
+        Returns: boolean
+      }
       is_system_admin: { Args: { user_email: string }; Returns: boolean }
       pei_has_dependencies: { Args: { pei_uuid: string }; Returns: Json }
       period_has_disciplines: {

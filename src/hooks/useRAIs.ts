@@ -49,14 +49,20 @@ export const useRAIs = () => {
         if (coordinatedCourses && coordinatedCourses.length > 0) {
           const courseIds = coordinatedCourses.map(c => c.id);
           
-          // Buscar estudantes desses cursos via PAEEs → PEIs → courses
-          const { data: courseStudents } = await supabase
-            .from('peis')
-            .select('paee:paees(student_id)')
-            .in('course_id', courseIds);
+          // CORRIGIDO: Buscar via paees → peis → courses (caminho correto)
+          const { data: paeesList } = await supabase
+            .from('paees')
+            .select(`
+              student_id,
+              peis!inner(
+                id,
+                course_id
+              )
+            `)
+            .in('peis.course_id', courseIds);
           
-          const courseStudentIds = courseStudents
-            ?.map(p => p.paee?.student_id)
+          const courseStudentIds = paeesList
+            ?.map(p => p.student_id)
             .filter(Boolean) as string[] || [];
           
           studentFilter = courseStudentIds;
