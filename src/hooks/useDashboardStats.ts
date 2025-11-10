@@ -114,13 +114,44 @@ const fetchDashboardStats = async (userEmail?: string): Promise<Omit<DashboardSt
 
     const courseIds = courses?.map(c => c.id) || [];
 
-    const [peisData, peasData] = await Promise.all([
-      supabase.from('peis').select('id, paee:paees!inner(id)').in('course_id', courseIds),
-      supabase.from('peas').select('id, pei_discipline:pei_disciplines!inner(pei:peis!inner(course_id))').in('pei_discipline.pei.course_id', courseIds)
-    ]);
+    // Buscar PAEEs do curso (via peis)
+    const { data: paeeData } = await supabase
+      .from('peis')
+      .select('paee_id, paee:paees!inner(id, student_id)')
+      .in('course_id', courseIds);
+    
+    const paeeIds = [...new Set(paeeData?.map(p => p.paee_id).filter(Boolean))];
 
-    // Se também é docente, buscar dados das disciplinas
-    let docenteStats = { paees: 0, peis: 0, peas: 0, rais: 0, disciplines: 0 };
+    // Buscar PEIs do curso
+    const { data: peisData } = await supabase
+      .from('peis')
+      .select('id')
+      .in('course_id', courseIds);
+
+    // Buscar PEAs do curso
+    const { data: peasData } = await supabase
+      .from('peas')
+      .select('id, pei_discipline:pei_disciplines!inner(pei:peis!inner(id, course_id))')
+      .in('pei_discipline.pei.course_id', courseIds);
+
+    // Buscar RAIs do curso (via PEAs)
+    const peaIdsFromCourse = peasData?.map(p => p.id) || [];
+    const { count: raiCount } = await supabase
+      .from('rais')
+      .select('*', { count: 'exact', head: true })
+      .in('pea_id', peaIdsFromCourse);
+
+    // Stats base do coordenador
+    let coordStats = {
+      paees: paeeIds.length,
+      peis: peisData?.length || 0,
+      peas: peasData?.length || 0,
+      rais: raiCount || 0,
+      courses: courseIds.length,
+      disciplines: 0
+    };
+
+    // Se também é docente E TEM disciplinas, adicionar dados do docente
     if (isDocente) {
       const { data: userDisciplines } = await supabase
         .from('user_disciplines')
@@ -130,37 +161,46 @@ const fetchDashboardStats = async (userEmail?: string): Promise<Omit<DashboardSt
 
       const disciplineIds = userDisciplines?.map(ud => ud.discipline_id) || [];
 
-      const [peiDisciplinesData, docentePeasData] = await Promise.all([
-        supabase.from('pei_disciplines').select('pei_id, pei:peis!inner(paee:paees!inner(id))').in('discipline_id', disciplineIds),
-        supabase.from('peas').select('id').eq('teacher_id', userId)
-      ]);
+      // Só buscar se tiver disciplinas
+      if (disciplineIds.length > 0) {
+        const [peiDisciplinesData, docentePeasData] = await Promise.all([
+          supabase.from('pei_disciplines').select('pei_id, pei:peis!inner(paee:paees!inner(id))').in('discipline_id', disciplineIds),
+          supabase.from('peas').select('id').eq('teacher_id', userId)
+        ]);
 
-      const paeeIds = [...new Set(peiDisciplinesData.data?.map((pd: any) => pd.pei?.paee?.id).filter(Boolean))];
-      const peiIds = [...new Set(peiDisciplinesData.data?.map((pd: any) => pd.pei_id).filter(Boolean))];
-      const peaIds = docentePeasData.data?.map((p: any) => p.id) || [];
+        const docentePaeeIds = [...new Set(peiDisciplinesData.data?.map((pd: any) => pd.pei?.paee?.id).filter(Boolean))];
+        const docentePeiIds = [...new Set(peiDisciplinesData.data?.map((pd: any) => pd.pei_id).filter(Boolean))];
+        const docentePeaIds = docentePeasData.data?.map((p: any) => p.id) || [];
 
-      const { count: raiCount } = await supabase
-        .from('rais')
-        .select('*', { count: 'exact', head: true })
-        .in('pea_id', peaIds);
+        const { count: docenteRaiCount } = await supabase
+          .from('rais')
+          .select('*', { count: 'exact', head: true })
+          .in('pea_id', docentePeaIds);
 
-      docenteStats = {
-        paees: paeeIds.length,
-        peis: peiIds.length,
-        peas: docentePeasData.data?.length || 0,
-        rais: raiCount || 0,
-        disciplines: disciplineIds.length
-      };
+        // Combinar stats (sem duplicar)
+        const allPaeeIds = [...new Set([...paeeIds, ...docentePaeeIds])];
+        const allPeiIds = [...new Set([...peisData?.map(p => p.id) || [], ...docentePeiIds])];
+        const allPeaIds = [...new Set([...peaIdsFromCourse, ...docentePeaIds])];
+
+        coordStats = {
+          paees: allPaeeIds.length,
+          peis: allPeiIds.length,
+          peas: allPeaIds.length,
+          rais: (raiCount || 0) + (docenteRaiCount || 0),
+          courses: courseIds.length,
+          disciplines: disciplineIds.length
+        };
+      }
     }
 
     return {
-      totalPaees: docenteStats.paees,
-      totalPeis: (peisData.data?.length || 0) + docenteStats.peis,
-      totalPeas: (peasData.data?.length || 0) + docenteStats.peas,
-      totalRais: docenteStats.rais,
+      totalPaees: coordStats.paees,
+      totalPeis: coordStats.peis,
+      totalPeas: coordStats.peas,
+      totalRais: coordStats.rais,
       totalUsers: 0,
-      totalCourses: courseIds.length,
-      totalDisciplines: docenteStats.disciplines,
+      totalCourses: coordStats.courses,
+      totalDisciplines: coordStats.disciplines,
       userType,
       dominantProfile,
       isDocente
