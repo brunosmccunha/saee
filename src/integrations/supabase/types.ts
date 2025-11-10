@@ -2669,6 +2669,10 @@ export type Database = {
         Args: { p_pea_id: string; p_user_email: string }
         Returns: boolean
       }
+      user_can_view_pei_module: {
+        Args: { p_pei_id: string; p_user_email: string }
+        Returns: boolean
+      }
       user_can_view_rai_module: {
         Args: { p_rai_id: string; p_user_email: string }
         Returns: boolean
