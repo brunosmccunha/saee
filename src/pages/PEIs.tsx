@@ -234,8 +234,7 @@ const PEIs: React.FC = () => {
                           <Eye className="h-4 w-4" />
                         </Button>
                         <RoleBasedAccess 
-                          requiredPermissions={['edit_pei', 'add_pei']} 
-                          requireAll={true}
+                          requiredPermission="edit_paee"
                           fallback={null}
                         >
                           <Button 
@@ -248,8 +247,7 @@ const PEIs: React.FC = () => {
                           </Button>
                         </RoleBasedAccess>
                         <RoleBasedAccess 
-                          requiredPermissions={['edit_pei', 'add_pei']} 
-                          requireAll={true}
+                          requiredPermission="edit_paee"
                           fallback={null}
                         >
                           <Button 
@@ -266,8 +264,7 @@ const PEIs: React.FC = () => {
                           </Button>
                         </RoleBasedAccess>
                         <RoleBasedAccess 
-                          requiredPermissions={['edit_pei', 'add_pei']} 
-                          requireAll={true}
+                          requiredPermission="delete_paee"
                           fallback={null}
                         >
                           <Button 

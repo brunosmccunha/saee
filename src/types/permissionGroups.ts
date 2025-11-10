@@ -2,6 +2,7 @@
 export type PermissionType = 
   | 'view_dashboard'
   | 'add_pei' | 'edit_pei' | 'delete_pei' | 'view_pei'
+  | 'add_paee' | 'edit_paee' | 'delete_paee' | 'view_paee'
   | 'add_user' | 'edit_user' | 'delete_user' | 'view_user'
   | 'add_group' | 'edit_group' | 'delete_group' | 'view_group'
   | 'add_course' | 'edit_course' | 'delete_course' | 'view_course'
