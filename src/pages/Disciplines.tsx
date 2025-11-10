@@ -1,13 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Plus } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Info } from 'lucide-react';
 import { DisciplinesTable } from '@/components/disciplines/DisciplinesTable';
 import { DisciplinesFilters } from '@/components/disciplines/DisciplinesFilters';
 import { DisciplinesPagination } from '@/components/disciplines/DisciplinesPagination';
-import { DisciplineForm } from '@/components/disciplines/DisciplineForm';
 import { EditDisciplineDialog } from '@/components/disciplines/EditDisciplineDialog';
-import { DeleteDisciplineDialog } from '@/components/disciplines/DeleteDisciplineDialog';
 import { UserDisciplineManager } from '@/components/disciplines/UserDisciplineManager';
 import { useDisciplines, Discipline } from '@/hooks/useDisciplines';
 import MainLayout from '@/components/layout/MainLayout';
@@ -22,14 +20,10 @@ const Disciplines: React.FC = () => {
     totalCount,
     loading, 
     fetchDisciplines,
-    createDiscipline, 
-    toggleDisciplineStatus,
-    deleteDiscipline 
+    updateDiscipline
   } = useDisciplines();
   
-  const [showCreateForm, setShowCreateForm] = useState(false);
   const [showEditDialog, setShowEditDialog] = useState(false);
-  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showUserManager, setShowUserManager] = useState(false);
   const [selectedDiscipline, setSelectedDiscipline] = useState<Discipline | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -97,67 +91,21 @@ const Disciplines: React.FC = () => {
 
   const totalPages = Math.ceil(totalCount / pageSize);
 
-  const handleCreateDiscipline = async (data: { 
-    name: string; 
-    description?: string;
-  }) => {
-    setIsSubmitting(true);
-    try {
-      const success = await createDiscipline(data);
-      if (success) {
-        setShowCreateForm(false);
-        fetchDisciplines({
-          page: currentPage,
-          pageSize,
-          search: filters.search,
-          status: filters.status,
-          sortBy,
-          sortOrder
-        });
-      }
-      return success;
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
   const handleEditDiscipline = (discipline: Discipline) => {
     setSelectedDiscipline(discipline);
     setShowEditDialog(true);
   };
 
-  const handleUpdateDiscipline = async (data: { name: string; description?: string }) => {
+  const handleUpdateDiscipline = async (data: { description?: string }) => {
     if (!selectedDiscipline) return false;
     
     setIsSubmitting(true);
     try {
-      // Note: This would need to be implemented in the useDisciplines hook
-      // For now, we'll show a success message
+      await updateDiscipline(selectedDiscipline.id, data);
       toast({
-        title: "Disciplina atualizada",
-        description: "Disciplina atualizada com sucesso",
+        title: "Descrição atualizada",
+        description: "A descrição da disciplina foi atualizada com sucesso.",
       });
-      return true;
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleDeleteDiscipline = (disciplineId: string) => {
-    const discipline = disciplines.find(d => d.id === disciplineId);
-    if (discipline) {
-      setSelectedDiscipline(discipline);
-      setShowDeleteDialog(true);
-    }
-  };
-
-  const handleConfirmDelete = async () => {
-    if (!selectedDiscipline) return;
-    
-    const success = await deleteDiscipline(selectedDiscipline.id);
-    if (success) {
-      setShowDeleteDialog(false);
-      setSelectedDiscipline(null);
       fetchDisciplines({
         page: currentPage,
         pageSize,
@@ -166,19 +114,18 @@ const Disciplines: React.FC = () => {
         sortBy,
         sortOrder
       });
+      return true;
+    } catch (error) {
+      console.error('Erro ao atualizar disciplina:', error);
+      toast({
+        title: "Erro ao atualizar disciplina",
+        description: "Ocorreu um erro ao atualizar a disciplina.",
+        variant: "destructive",
+      });
+      return false;
+    } finally {
+      setIsSubmitting(false);
     }
-  };
-
-  const handleToggleStatus = async (disciplineId: string, active: boolean) => {
-    await toggleDisciplineStatus(disciplineId, active);
-    fetchDisciplines({
-      page: currentPage,
-      pageSize,
-      search: filters.search,
-      status: filters.status,
-      sortBy,
-      sortOrder
-    });
   };
 
   const handleManageUsers = (discipline: Discipline) => {
@@ -189,24 +136,21 @@ const Disciplines: React.FC = () => {
   return (
     <MainLayout>
       <div className="space-y-4 sm:space-y-6 py-6">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div>
-            <h1 className={`${isMobile ? 'text-xl' : 'text-2xl'} font-bold tracking-tight`}>Disciplinas</h1>
-            <p className={`text-muted-foreground ${isMobile ? 'text-sm' : 'text-base'}`}>
-              Visualize as disciplinas e seus professores responsáveis.
-            </p>
-          </div>
-          {userType !== 'Docente' && (
-            <Button
-              onClick={() => setShowCreateForm(true)}
-              className={`bg-brasil-green hover:bg-brasil-green/90 ${isMobile ? 'w-full text-sm' : ''}`}
-              size={isMobile ? 'sm' : 'default'}
-            >
-              <Plus className={`mr-2 ${isMobile ? 'h-3 w-3' : 'h-4 w-4'}`} />
-              Adicionar Disciplina
-            </Button>
-          )}
+        <div>
+          <h1 className={`${isMobile ? 'text-xl' : 'text-2xl'} font-bold tracking-tight`}>Disciplinas</h1>
+          <p className={`text-muted-foreground ${isMobile ? 'text-sm' : 'text-base'}`}>
+            Visualize as disciplinas e seus professores responsáveis.
+          </p>
         </div>
+
+        <Alert>
+          <Info className="h-4 w-4" />
+          <AlertDescription>
+            Esta página é para <strong>visualização</strong> de disciplinas. 
+            Para gerenciar disciplinas, períodos e turnos, acesse a página de{' '}
+            <a href="/cursos" className="underline font-medium hover:text-foreground">Cursos</a>.
+          </AlertDescription>
+        </Alert>
 
         <Card className="p-4 sm:p-6">
           <DisciplinesFilters
@@ -217,8 +161,6 @@ const Disciplines: React.FC = () => {
             disciplines={disciplines}
             loading={loading}
             onEdit={userType !== 'Docente' ? handleEditDiscipline : undefined}
-            onToggleStatus={userType !== 'Docente' ? handleToggleStatus : undefined}
-            onDelete={userType !== 'Docente' ? handleDeleteDiscipline : undefined}
             onManageUsers={handleManageUsers}
             isDocente={userType === 'Docente'}
             sortBy={sortBy}
@@ -235,26 +177,12 @@ const Disciplines: React.FC = () => {
           />
         </Card>
 
-        <DisciplineForm
-          open={showCreateForm}
-          onOpenChange={setShowCreateForm}
-          onSubmit={handleCreateDiscipline}
-          isSubmitting={isSubmitting}
-        />
-
         <EditDisciplineDialog
           open={showEditDialog}
           onOpenChange={setShowEditDialog}
           discipline={selectedDiscipline}
           onSave={handleUpdateDiscipline}
           isSubmitting={isSubmitting}
-        />
-
-        <DeleteDisciplineDialog
-          isOpen={showDeleteDialog}
-          onOpenChange={setShowDeleteDialog}
-          onConfirm={handleConfirmDelete}
-          discipline={selectedDiscipline}
         />
 
         {selectedDiscipline && (

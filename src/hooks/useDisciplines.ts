@@ -185,8 +185,8 @@ export const useDisciplines = () => {
 
   // Update a discipline
   const updateDiscipline = async (id: string, disciplineData: { 
-    name: string; 
-    code: string; 
+    name?: string; 
+    code?: string; 
     description?: string;
     group_id?: string;
   }) => {

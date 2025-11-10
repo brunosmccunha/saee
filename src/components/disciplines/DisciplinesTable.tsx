@@ -8,7 +8,7 @@ import {
   TableRow 
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { Pencil, Trash2, Users, MoreHorizontal, Power, PowerOff, ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react';
+import { Pencil, Users, MoreHorizontal, ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react';
 import { Discipline } from '@/hooks/useDisciplines';
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
@@ -23,8 +23,6 @@ import { useIsMobile } from '@/hooks/use-mobile';
 interface DisciplinesTableProps {
   disciplines: Discipline[];
   loading: boolean;
-  onDelete?: (disciplineId: string) => void;
-  onToggleStatus?: (disciplineId: string, active: boolean) => void;
   onEdit?: (discipline: Discipline) => void;
   onManageUsers?: (discipline: Discipline) => void;
   isDocente?: boolean;
@@ -36,8 +34,6 @@ interface DisciplinesTableProps {
 export const DisciplinesTable: React.FC<DisciplinesTableProps> = ({
   disciplines,
   loading,
-  onDelete,
-  onToggleStatus,
   onEdit,
   onManageUsers,
   isDocente = false,
@@ -187,74 +183,39 @@ export const DisciplinesTable: React.FC<DisciplinesTableProps> = ({
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-48">
-                      {!isDocente && (
-                        <DropdownMenuItem onClick={() => onManageUsers && onManageUsers(discipline)}>
-                          <Users className="mr-2 h-4 w-4" />
-                          Gerenciar Professores
+                      <DropdownMenuItem onClick={() => onManageUsers && onManageUsers(discipline)}>
+                        <Users className="mr-2 h-4 w-4" />
+                        Ver Professores
+                      </DropdownMenuItem>
+                      {!isDocente && onEdit && (
+                        <DropdownMenuItem onClick={() => onEdit(discipline)}>
+                          <Pencil className="mr-2 h-4 w-4" />
+                          Editar Descrição
                         </DropdownMenuItem>
-                      )}
-                      {!isDocente && (
-                        <>
-                          <DropdownMenuItem onClick={() => onToggleStatus && onToggleStatus(discipline.id, !discipline.active)}>
-                            {discipline.active ? <PowerOff className="mr-2 h-4 w-4" /> : <Power className="mr-2 h-4 w-4" />}
-                            {discipline.active ? 'Desativar' : 'Ativar'}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => onEdit && onEdit(discipline)}>
-                            <Pencil className="mr-2 h-4 w-4" />
-                            Editar
-                          </DropdownMenuItem>
-                          <DropdownMenuItem 
-                            onClick={() => onDelete && onDelete(discipline.id)}
-                            className="text-red-600"
-                          >
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Excluir
-                          </DropdownMenuItem>
-                        </>
                       )}
                     </DropdownMenuContent>
                   </DropdownMenu>
                 ) : (
                   <div className="flex justify-end gap-1">
-                    {!isDocente && (
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      className="h-8 w-8 p-0"
+                      onClick={() => onManageUsers && onManageUsers(discipline)}
+                      title="Ver Professores"
+                    >
+                      <Users className="h-3 w-3" />
+                    </Button>
+                    {!isDocente && onEdit && (
                       <Button 
                         variant="outline" 
                         size="sm"
                         className="h-8 w-8 p-0"
-                        onClick={() => onManageUsers && onManageUsers(discipline)}
-                        title="Gerenciar Professores"
+                        onClick={() => onEdit(discipline)}
+                        title="Editar Descrição"
                       >
-                        <Users className="h-3 w-3" />
+                        <Pencil className="h-3 w-3" />
                       </Button>
-                    )}
-                    {!isDocente && (
-                      <>
-                        <Button 
-                          variant="outline" 
-                          size="sm"
-                          className="h-8 w-8 p-0"
-                          onClick={() => onToggleStatus && onToggleStatus(discipline.id, !discipline.active)}
-                          title={discipline.active ? "Desativar" : "Ativar"}
-                        >
-                          {discipline.active ? <PowerOff className="h-3 w-3" /> : <Power className="h-3 w-3" />}
-                        </Button>
-                        <Button 
-                          variant="outline" 
-                          size="sm"
-                          className="h-8 w-8 p-0"
-                          onClick={() => onEdit && onEdit(discipline)}
-                        >
-                          <Pencil className="h-3 w-3" />
-                        </Button>
-                        <Button 
-                          variant="outline" 
-                          size="sm"
-                          className="h-8 w-8 p-0 text-red-500 hover:text-red-700"
-                          onClick={() => onDelete && onDelete(discipline.id)}
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
-                      </>
                     )}
                   </div>
                 )}

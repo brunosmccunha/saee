@@ -18,7 +18,7 @@ interface EditDisciplineDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   discipline: Discipline | null;
-  onSave: (data: { name: string; description?: string }) => Promise<boolean>;
+  onSave: (data: { description?: string }) => Promise<boolean>;
   isSubmitting: boolean;
 }
 
@@ -53,7 +53,6 @@ export const EditDisciplineDialog: React.FC<EditDisciplineDialogProps> = ({
     if (!discipline) return;
     
     const success = await onSave({
-      name: formData.name,
       description: formData.description || undefined
     });
     
@@ -68,7 +67,7 @@ export const EditDisciplineDialog: React.FC<EditDisciplineDialogProps> = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className={isMobile ? 'text-base' : 'text-lg'}>Editar Disciplina</DialogTitle>
+          <DialogTitle className={isMobile ? 'text-base' : 'text-lg'}>Editar Descrição da Disciplina</DialogTitle>
         </DialogHeader>
         
         <div className="space-y-4 py-2">
@@ -78,13 +77,16 @@ export const EditDisciplineDialog: React.FC<EditDisciplineDialogProps> = ({
               id="name"
               name="name"
               value={formData.name}
-              onChange={handleInputChange}
-              className={isMobile ? 'text-sm' : ''}
+              disabled
+              className={`${isMobile ? 'text-sm' : ''} bg-muted cursor-not-allowed`}
             />
+            <p className="text-xs text-muted-foreground">
+              O nome só pode ser alterado através da página de Cursos.
+            </p>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="description" className={isMobile ? 'text-sm' : ''}>Descrição (opcional)</Label>
+            <Label htmlFor="description" className={isMobile ? 'text-sm' : ''}>Descrição</Label>
             <Textarea
               id="description"
               name="description"
@@ -92,6 +94,7 @@ export const EditDisciplineDialog: React.FC<EditDisciplineDialogProps> = ({
               onChange={handleInputChange}
               className={isMobile ? 'text-sm' : ''}
               rows={3}
+              placeholder="Adicione uma descrição para esta disciplina..."
             />
           </div>
         </div>
@@ -107,7 +110,7 @@ export const EditDisciplineDialog: React.FC<EditDisciplineDialogProps> = ({
           </Button>
           <Button 
             onClick={handleSubmit}
-            disabled={isSubmitting || !formData.name.trim()}
+            disabled={isSubmitting}
             className={`bg-brasil-green hover:bg-brasil-green/90 ${isMobile ? 'w-full' : ''}`}
           >
             {isSubmitting ? "Salvando..." : "Salvar"}
