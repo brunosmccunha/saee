@@ -85,25 +85,6 @@ export default function PEAConsolidatedView() {
     { id: 'periodicidade', title: 'Periodicidade e Prazos', hasContent: !!(peaInfo?.periodicidade_avaliacao || moduleData?.periodicidade_avaliacao || peaInfo?.prazo_conclusao) }
   ];
 
-  if (loading) {
-    return (
-      <MainLayout>
-        <div className="container mx-auto p-4 md:p-6 space-y-6">
-          <Skeleton className="h-32 w-full" />
-          <Skeleton className="h-96 w-full" />
-        </div>
-      </MainLayout>
-  );
-  }
-
-  const student = peaInfo.pei_discipline?.pei?.paee?.student;
-  const course = peaInfo.pei_discipline?.pei?.course;
-  const discipline = peaInfo.pei_discipline?.discipline;
-
-  // Validação de permissão de edição
-  const canEdit = user?.email === peaInfo?.teacher?.email || 
-                  user?.email?.includes('@admin');
-
   const handleBack = () => {
     const paeeId = peaInfo?.pei_discipline?.pei?.paee?.id;
     if (paeeId) {
@@ -123,6 +104,17 @@ export default function PEAConsolidatedView() {
     };
     return periodicidade ? labels[periodicidade] || periodicidade : '';
   };
+
+  if (loading) {
+    return (
+      <MainLayout>
+        <div className="container mx-auto p-4 md:p-6 space-y-6">
+          <Skeleton className="h-32 w-full" />
+          <Skeleton className="h-96 w-full" />
+        </div>
+      </MainLayout>
+    );
+  }
 
   if (!peaInfo) {
     return (
@@ -145,6 +137,14 @@ export default function PEAConsolidatedView() {
       </MainLayout>
     );
   }
+
+  const student = peaInfo.pei_discipline?.pei?.paee?.student;
+  const course = peaInfo.pei_discipline?.pei?.course;
+  const discipline = peaInfo.pei_discipline?.discipline;
+
+  // Validação de permissão de edição
+  const canEdit = user?.email === peaInfo?.teacher?.email || 
+                  user?.email?.includes('@admin');
 
   return (
     <MainLayout>
