@@ -20,26 +20,11 @@ export const usePEIModules = (peiId: string) => {
   const { toast } = useToast();
 
   const fetchModules = useCallback(async () => {
-    console.log('🚀 [usePEIModules] Iniciando fetch para peiId:', peiId);
-    
-    if (!peiId) {
-      console.log('⚠️ [usePEIModules] peiId vazio, abortando');
-      return;
-    }
+    if (!peiId) return;
     
     try {
       setLoading(true);
-      
-      // Verificar token JWT do cliente
-      const { data: { session } } = await supabase.auth.getSession();
-      console.log('🔐 [usePEIModules] Token atual:', {
-        email: session?.user?.email,
-        exp: session?.expires_at,
-        valid: session ? 'sim' : 'não',
-        hasToken: !!session?.access_token
-      });
-      
-      console.log('📊 [usePEIModules] Executando query...');
+      const startTime = performance.now();
       
       const { data, error } = await supabase
         .from('pei_modules')
@@ -47,16 +32,12 @@ export const usePEIModules = (peiId: string) => {
         .eq('pei_id', peiId)
         .order('module_number');
 
+      console.log(`⏱️ [usePEIModules] Módulos carregados em ${(performance.now() - startTime).toFixed(0)}ms`);
+
       if (error) {
-        console.error('❌ [usePEIModules] Erro na query:', error);
+        console.error('❌ [usePEIModules] Erro:', error);
         throw error;
       }
-      
-      console.log('✅ [usePEIModules] Dados recebidos:', {
-        count: data?.length || 0,
-        modules: data?.map(m => m.module_number) || [],
-        sampleData: data?.[0] ? `Módulo ${data[0].module_number}` : 'nenhum'
-      });
       
       // Transformar array em objeto (padrão PAEE)
       const modulesMap = (data || []).reduce((acc, mod) => ({
@@ -68,15 +49,9 @@ export const usePEIModules = (peiId: string) => {
         }
       }), {});
 
-      console.log('🗂️ [usePEIModules] Módulos transformados:', {
-        keys: Object.keys(modulesMap),
-        totalKeys: Object.keys(modulesMap).length,
-        sample: modulesMap[7] ? 'Módulo 7 presente' : 'Módulo 7 ausente'
-      });
-
       setModules({ pei_id: peiId, modules: modulesMap });
     } catch (error: any) {
-      console.error('💥 [usePEIModules] Exceção capturada:', error);
+      console.error('❌ [usePEIModules] Erro:', error);
       toast({
         variant: "destructive",
         title: "Erro ao carregar módulos",
@@ -84,7 +59,6 @@ export const usePEIModules = (peiId: string) => {
       });
     } finally {
       setLoading(false);
-      console.log('🏁 [usePEIModules] Fetch finalizado');
     }
   }, [peiId, toast]);
 

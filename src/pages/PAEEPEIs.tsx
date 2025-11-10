@@ -59,6 +59,7 @@ const fetchPAEEData = async (paeeId?: string) => {
   // OTIMIZADO: Buscar disciplinas e PEAs em batch usando IN
   const peiIds = peisData.map(p => p.id);
   
+  const startDisciplines = performance.now();
   const { data: peiDisciplinesData, error: disciplinesError } = await supabase
     .from('pei_disciplines')
     .select(`
@@ -70,40 +71,77 @@ const fetchPAEEData = async (paeeId?: string) => {
         status,
         pei_updated_at,
         updated_at,
-        teacher:users!peas_teacher_id_fkey(name, email),
-        rais(id, status)
+        teacher:users!peas_teacher_id_fkey(name, email)
       )
     `)
     .in('pei_id', peiIds);
 
-  console.log('🔍 [PAEEPEIs] PEI IDs:', peiIds);
-  console.log('🔍 [PAEEPEIs] PEI Disciplines Data:', peiDisciplinesData);
-  console.log('🔍 [PAEEPEIs] Disciplines Error:', disciplinesError);
+  console.log(`⏱️ [PAEEPEIs] Disciplinas carregadas em ${(performance.now() - startDisciplines).toFixed(0)}ms`);
 
   if (disciplinesError) {
-    console.error('Erro ao buscar disciplinas:', disciplinesError);
+    console.error('❌ [PAEEPEIs] Erro ao buscar disciplinas:', disciplinesError);
+    throw disciplinesError;
   }
 
-  // Montar estrutura de dados manualmente
-  const enrichedPeis = peisData.map(pei => ({
-    ...pei,
-    pei_disciplines: (peiDisciplinesData || []).filter(d => d.pei_id === pei.id)
+  // BUSCAR RAIs SEPARADAMENTE para evitar erro 500
+  const peaIds = (peiDisciplinesData || [])
+    .flatMap(d => Array.isArray(d.peas) ? d.peas : [])
+    .map((p: any) => p.id)
+    .filter(Boolean);
+
+  let raisData: any[] = [];
+  if (peaIds.length > 0) {
+    const startRais = performance.now();
+    const { data: rais, error: raisError } = await supabase
+      .from('rais')
+      .select('id, status, pea_id')
+      .in('pea_id', peaIds);
+    
+    console.log(`⏱️ [PAEEPEIs] RAIs carregados em ${(performance.now() - startRais).toFixed(0)}ms`);
+    
+    if (raisError) {
+      console.error('❌ [PAEEPEIs] Erro ao buscar RAIs:', raisError);
+    } else {
+      raisData = rais || [];
+      console.log(`✅ [PAEEPEIs] ${raisData.length} RAIs encontrados`);
+    }
+  }
+
+  // ENRIQUECER PEAs com seus RAIs
+  const enrichedDisciplinesData = (peiDisciplinesData || []).map(disc => ({
+    ...disc,
+    peas: Array.isArray(disc.peas) 
+      ? disc.peas.map((pea: any) => ({
+          ...pea,
+          rais: raisData.filter(r => r.pea_id === pea.id)
+        }))
+      : []
   }));
 
-  console.log('🔍 [PAEEPEIs] Enriched PEIs:', enrichedPeis);
+  console.log('✅ [PAEEPEIs] Dados enriquecidos:', {
+    totalDisciplines: enrichedDisciplinesData.length,
+    totalPEAs: enrichedDisciplinesData.flatMap(d => d.peas).length,
+    totalRAIs: raisData.length
+  });
 
-  // Determinar PEAs editáveis
+  // Montar estrutura de dados manualmente usando dados enriquecidos
+  const enrichedPeis = peisData.map(pei => ({
+    ...pei,
+    pei_disciplines: enrichedDisciplinesData.filter(d => d.pei_id === pei.id)
+  }));
+
+  // Determinar PEAs editáveis usando dados enriquecidos
   const editablePEAs: string[] = [];
   if (isAdmin) {
     // Admin pode editar tudo
-    editablePEAs.push(...(peiDisciplinesData || []).flatMap(d => {
+    editablePEAs.push(...enrichedDisciplinesData.flatMap(d => {
       const peasArray = Array.isArray(d.peas) ? d.peas : [d.peas].filter(Boolean);
       return peasArray.map((p: any) => p.id);
     }));
   } else if (userEmail) {
     // Verificar quais PEAs o usuário é professor
     editablePEAs.push(
-      ...(peiDisciplinesData || [])
+      ...enrichedDisciplinesData
         .flatMap(d => {
           const peasArray = Array.isArray(d.peas) ? d.peas : [d.peas].filter(Boolean);
           return peasArray;
