@@ -2383,6 +2383,18 @@ export type Database = {
         Args: { pei_id: string; user_email: string }
         Returns: boolean
       }
+      can_view_pea: {
+        Args: { p_pea_id: string; p_user_id: string }
+        Returns: boolean
+      }
+      can_view_pei_discipline: {
+        Args: { p_pei_discipline_id: string; p_user_id: string }
+        Returns: boolean
+      }
+      can_view_rai: {
+        Args: { p_rai_id: string; p_user_id: string }
+        Returns: boolean
+      }
       check_password_strength: { Args: { password: string }; Returns: boolean }
       course_has_dependencies: {
         Args: { course_uuid: string }
