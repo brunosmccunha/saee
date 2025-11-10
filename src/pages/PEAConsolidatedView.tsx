@@ -40,28 +40,29 @@ export default function PEAConsolidatedView() {
       try {
         console.log('🚀 [PEAConsolidatedView] Iniciando carregamento do PEA:', pea_id);
         
-        const { data, error } = await supabase
-          .from('peas')
-          .select(`
-            *,
-            teacher:users!peas_teacher_id_fkey(id, name, email),
-            pei_discipline:pei_disciplines(
+      const { data, error } = await supabase
+        .from('peas')
+        .select(`
+          *,
+          teacher:users!peas_teacher_id_fkey(id, name, email),
+          pei_discipline:pei_disciplines(
+            id,
+            discipline:disciplines(id, name),
+            pei:peis(
               id,
-              discipline:disciplines(id, name),
-              pei:peis(
+              paee:paees(
                 id,
-                paee:paees(
-                  student:users!paees_student_id_fkey(id, name, identifier)
-                ),
-                course:courses(id, name),
-                school_year,
-                school_semester,
-                turno
-              )
+                student:users!paees_student_id_fkey(id, name, identifier)
+              ),
+              course:courses(id, name),
+              school_year,
+              school_semester,
+              turno
             )
-          `)
-          .eq('id', pea_id)
-          .maybeSingle();
+          )
+        `)
+        .eq('id', pea_id)
+        .maybeSingle();
 
         if (error) {
           console.error('❌ [PEAConsolidatedView] Erro na query do PEA:', {
