@@ -2765,6 +2765,10 @@ export type Database = {
         | "menu_reports"
         | "menu_demands"
         | "menu_settings"
+        | "add_paee"
+        | "edit_paee"
+        | "delete_paee"
+        | "view_paee"
       profile_type: "student" | "staff" | "guardian"
     }
     CompositeTypes: {
@@ -2927,6 +2931,10 @@ export const Constants = {
         "menu_reports",
         "menu_demands",
         "menu_settings",
+        "add_paee",
+        "edit_paee",
+        "delete_paee",
+        "view_paee",
       ],
       profile_type: ["student", "staff", "guardian"],
     },
