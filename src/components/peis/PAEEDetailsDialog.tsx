@@ -318,21 +318,30 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
 
       if (modulesError) throw modulesError;
 
+      console.log('[PAEEDetails] ========== ANTES DO REDUCE ==========');
+      console.log('[PAEEDetails] modulesData raw:', modulesData);
+      modulesData.forEach((m: any) => {
+        console.log(`[PAEEDetails] Módulo ${m.module_number}:`, {
+          completed: m.completed,
+          hasData: !!m.module_data,
+          dataType: typeof m.module_data,
+          dataKeys: m.module_data ? Object.keys(m.module_data).length : 0,
+          firstKeys: m.module_data ? Object.keys(m.module_data).slice(0, 5) : []
+        });
+      });
+      console.log('[PAEEDetails] =======================================');
+      
+      // Supabase já retorna JSONB como objeto, não precisa parse
       const modulesMap = modulesData.reduce((acc: any, module: any) => {
         acc[module.module_number] = {
           ...module,
-          // Garantir que module_data seja objeto, não string
-          module_data: typeof module.module_data === 'string' 
-            ? JSON.parse(module.module_data) 
-            : module.module_data
+          module_data: module.module_data || {}
         };
         return acc;
       }, {});
 
-      // DEBUG DETALHADO: Ver exatamente o que foi carregado
-      console.log('[PAEEDetails] ========== DEBUG MÓDULOS ==========');
-      console.log('[PAEEDetails] Módulos raw do banco:', modulesData);
-      console.log('[PAEEDetails] Módulos mapeados:', modulesMap);
+      console.log('[PAEEDetails] ========== DEPOIS DO REDUCE ==========');
+      console.log('[PAEEDetails] modulesMap:', modulesMap);
       Object.keys(modulesMap).forEach(key => {
         console.log(`[PAEEDetails] Módulo ${key}:`, {
           completed: modulesMap[key].completed,

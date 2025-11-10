@@ -57,6 +57,11 @@ export const UserDisciplineManager: React.FC<UserDisciplineManagerProps> = ({
     
     setLoading(true);
     try {
+      console.log('[UserDisciplineManager] 🔍 Buscando professores para:', {
+        disciplineId: discipline.id,
+        disciplineName: discipline.name
+      });
+      
       // Buscar atribuições de professores
       const { data: userDisciplines, error: udError } = await supabase
         .from('user_disciplines')
@@ -74,7 +79,15 @@ export const UserDisciplineManager: React.FC<UserDisciplineManagerProps> = ({
         .eq('discipline_id', discipline.id)
         .eq('active', true);
 
-      if (udError) throw udError;
+      if (udError) {
+        console.error('[UserDisciplineManager] ❌ Erro ao buscar user_disciplines:', udError);
+        throw udError;
+      }
+      
+      console.log('[UserDisciplineManager] ✅ user_disciplines retornados:', {
+        count: userDisciplines?.length,
+        data: userDisciplines
+      });
 
       // Buscar contextos de curso/período para esta disciplina
       const { data: courseContexts, error: ctxError } = await supabase
