@@ -30,9 +30,14 @@ export default function PEAConsolidatedView() {
 
   useEffect(() => {
     const fetchPEAInfo = async () => {
-      if (!pea_id) return;
+      if (!pea_id) {
+        console.log('⚠️ [PEAConsolidatedView] pea_id não fornecido');
+        return;
+      }
 
       try {
+        console.log('🚀 [PEAConsolidatedView] Iniciando carregamento do PEA:', pea_id);
+        
         const { data, error } = await supabase
           .from('peas')
           .select(`
@@ -56,13 +61,33 @@ export default function PEAConsolidatedView() {
           .eq('id', pea_id)
           .single();
 
-        if (error) throw error;
+        if (error) {
+          console.error('❌ [PEAConsolidatedView] Erro na query do PEA:', {
+            pea_id,
+            errorMessage: error.message,
+            errorCode: error.code,
+            errorDetails: error.details,
+            errorHint: error.hint,
+            fullError: error
+          });
+          throw error;
+        }
+        
+        console.log('✅ [PEAConsolidatedView] PEA carregado com sucesso:', {
+          pea_id: data?.id,
+          teacher: data?.teacher?.name,
+          discipline: data?.pei_discipline?.discipline?.name,
+          student: data?.pei_discipline?.pei?.paee?.student?.name
+        });
+        
         setPeaInfo(data);
       } catch (error: any) {
+        console.error('❌ [PEAConsolidatedView] ERRO CRÍTICO ao carregar PEA:', error);
         toast({
           variant: 'destructive',
           title: 'Erro ao carregar PEA',
-          description: error.message
+          description: `${error.message}${error.hint ? ` (Dica: ${error.hint})` : ''}`,
+          duration: 10000
         });
       } finally {
         setLoading(false);
@@ -106,6 +131,7 @@ export default function PEAConsolidatedView() {
   };
 
   if (loading) {
+    console.log('⏳ [PEAConsolidatedView] Aguardando carregamento...');
     return (
       <MainLayout>
         <div className="container mx-auto p-4 md:p-6 space-y-6">
@@ -117,6 +143,7 @@ export default function PEAConsolidatedView() {
   }
 
   if (!peaInfo) {
+    console.error('❌ [PEAConsolidatedView] PEA não encontrado após carregamento');
     return (
       <MainLayout>
         <div className="container mx-auto p-4 md:p-6">
@@ -125,7 +152,10 @@ export default function PEAConsolidatedView() {
               <FileText className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
               <h3 className="text-lg font-semibold mb-2">Documento não encontrado</h3>
               <p className="text-muted-foreground mb-4">
-                Este PEA não existe ou foi removido do sistema.
+                Este PEA não existe, foi removido do sistema, ou você não tem permissão para visualizá-lo.
+              </p>
+              <p className="text-sm text-muted-foreground mb-4">
+                Verifique se você é o professor responsável pela disciplina ou se tem acesso de administrador.
               </p>
               <Button onClick={handleBack}>
                 <ArrowLeft className="mr-2 h-4 w-4" />
@@ -137,6 +167,12 @@ export default function PEAConsolidatedView() {
       </MainLayout>
     );
   }
+  
+  console.log('✅ [PEAConsolidatedView] Renderizando página com dados:', {
+    pea_id: peaInfo.id,
+    teacher: peaInfo.teacher?.name,
+    discipline: peaInfo.pei_discipline?.discipline?.name
+  });
 
   const student = peaInfo.pei_discipline?.pei?.paee?.student;
   const course = peaInfo.pei_discipline?.pei?.course;

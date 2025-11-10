@@ -38,25 +38,33 @@ export default function PAEEConsolidatedView() {
   
   // Carregar dados quando trocar de aba
   useEffect(() => {
-    if (!paee_id) return;
+    if (!paee_id) {
+      console.log('⚠️ [PAEEConsolidatedView] paee_id não encontrado');
+      return;
+    }
     
-    console.log('📍 [PAEEConsolidatedView] Active tab:', activeTab);
-    console.log('📍 [PAEEConsolidatedView] Dados carregados:', { 
-      peis: !!peis, 
-      peas: !!peas, 
-      rais: !!rais,
-      counts 
+    console.log('📍 [PAEEConsolidatedView] Mudança de aba detectada:', {
+      activeTab,
+      paee_id,
+      estadoDados: { 
+        peis: peis ? `${peis.length} itens` : 'não carregado', 
+        peas: peas ? `${peas.length} itens` : 'não carregado', 
+        rais: rais ? `${rais.length} itens` : 'não carregado',
+        counts 
+      }
     });
     
     if (activeTab === 'peis' && !peis) {
-      console.log('🔄 [PAEEConsolidatedView] Chamando loadPEIs');
+      console.log('🔄 [PAEEConsolidatedView] Iniciando carregamento de PEIs...');
       loadPEIs(paee_id);
     } else if (activeTab === 'peas' && !peas) {
-      console.log('🔄 [PAEEConsolidatedView] Chamando loadPEAs');
+      console.log('🔄 [PAEEConsolidatedView] Iniciando carregamento de PEAs...');
       loadPEAs(paee_id);
     } else if (activeTab === 'rais' && !rais) {
-      console.log('🔄 [PAEEConsolidatedView] Chamando loadRAIs');
+      console.log('🔄 [PAEEConsolidatedView] Iniciando carregamento de RAIs...');
       loadRAIs(paee_id);
+    } else {
+      console.log('ℹ️ [PAEEConsolidatedView] Dados já carregados para esta aba');
     }
   }, [activeTab, paee_id]);
   
@@ -69,6 +77,7 @@ export default function PAEEConsolidatedView() {
   };
 
   if (loading) {
+    console.log('⏳ [PAEEConsolidatedView] Aguardando carregamento inicial...');
     return (
       <div className="container mx-auto py-8 space-y-6">
         <Skeleton className="h-[120px] w-full" />
@@ -80,11 +89,15 @@ export default function PAEEConsolidatedView() {
   }
 
   if (!paee) {
+    console.error('❌ [PAEEConsolidatedView] PAEE não encontrado após carregamento');
     return (
       <div className="container mx-auto py-8">
         <Card>
           <CardContent className="p-8 text-center">
-            <p className="text-muted-foreground">PAEE não encontrado</p>
+            <p className="text-muted-foreground">PAEE não encontrado ou você não tem permissão para visualizá-lo</p>
+            <p className="text-sm text-muted-foreground mt-2">
+              Verifique se você tem acesso a este documento ou se o ID está correto.
+            </p>
             <Button onClick={() => navigate('/dashboard')} className="mt-4">
               Voltar ao Dashboard
             </Button>
@@ -93,6 +106,12 @@ export default function PAEEConsolidatedView() {
       </div>
     );
   }
+  
+  console.log('✅ [PAEEConsolidatedView] Renderizando página com dados:', {
+    paee: paee.id,
+    student: paee.student?.name,
+    counts
+  });
 
   // Usar cache ou módulos expandidos
   const getModuleData = (moduleNumber: number) => {
