@@ -251,19 +251,30 @@ const Reports: React.FC = () => {
           
         case 'rais':
           // Usar RPC otimizada para buscar RAI - evita timeout
+          console.log('🔍 [DEBUG] Buscando RAI via RPC:', selectedId);
+          
           const { data: rpcData, error: rpcError } = await supabase
             .rpc('get_rai_for_export', { p_rai_id: selectedId });
           
-          if (rpcError) throw rpcError;
+          console.log('📦 [DEBUG] RPC Response:', { rpcData, rpcError });
+          
+          if (rpcError) {
+            console.error('❌ [DEBUG] RPC Error:', rpcError);
+            throw rpcError;
+          }
+          
           if (!rpcData || rpcData.length === 0) {
+            console.warn('⚠️ [DEBUG] RAI não encontrado ou sem permissão');
             toast({
               variant: 'destructive',
-              title: 'RAI não encontrado',
-              description: 'O RAI selecionado não foi encontrado'
+              title: 'Acesso negado',
+              description: 'Você não tem permissão para visualizar este RAI ou ele não existe.'
             });
             setLoading(false);
             return;
           }
+          
+          console.log('✅ [DEBUG] RAI carregado com sucesso');
           
           // Buscar módulos do RAI separadamente
           const { data: modulesData, error: modulesError } = await supabase

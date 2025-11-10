@@ -1458,7 +1458,18 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
     6: "Escolarização (instituição)"
   };
 
-  const completedModules = Object.values(modules).filter((m: any) => m.module_data && Object.keys(m.module_data).length > 0).length;
+  const completedModules = [1, 2, 3, 4, 5, 6].filter(moduleNum => {
+    const module = modules[moduleNum];
+    if (!module) return false;
+    
+    // Módulo 2 é especial: verifica completed flag
+    if (moduleNum === 2) {
+      return module.completed === true;
+    }
+    
+    // Outros módulos: verifica se module_data existe e tem conteúdo
+    return module.module_data && Object.keys(module.module_data).length > 0;
+  }).length;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -1522,14 +1533,45 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
                   <div className="flex items-center gap-2">
                     <span className="font-semibold">Módulo {moduleNum}</span>
                     <span className="text-muted-foreground">- {moduleTitles[moduleNum as keyof typeof moduleTitles]}</span>
-                    {moduleNum === 2 
-                      ? modules[moduleNum]?.completed && <Badge className="ml-2 bg-green-50 text-green-700 border-green-200 hover:bg-green-50 hover:text-green-700">Completo</Badge>
-                      : modules[moduleNum]?.module_data && Object.keys(modules[moduleNum].module_data).length > 0 && <Badge className="ml-2 bg-green-50 text-green-700 border-green-200 hover:bg-green-50 hover:text-green-700">Completo</Badge>
-                    }
+                    {(() => {
+                      const module = modules[moduleNum];
+                      if (!module) return null;
+                      
+                      // Debug
+                      console.log(`[PAEEDetails] Módulo ${moduleNum}:`, {
+                        hasModuleData: !!module.module_data,
+                        dataKeys: module.module_data ? Object.keys(module.module_data).length : 0,
+                        completed: module.completed
+                      });
+                      
+                      // Módulo 2: verificar completed flag
+                      if (moduleNum === 2) {
+                        return module.completed && (
+                          <Badge className="ml-2 bg-green-50 text-green-700 border-green-200 hover:bg-green-50 hover:text-green-700">
+                            Completo
+                          </Badge>
+                        );
+                      }
+                      
+                      // Outros módulos: verificar module_data
+                      const hasData = module.module_data && Object.keys(module.module_data).length > 0;
+                      return hasData && (
+                        <Badge className="ml-2 bg-green-50 text-green-700 border-green-200 hover:bg-green-50 hover:text-green-700">
+                          Completo
+                        </Badge>
+                      );
+                    })()}
                   </div>
                 </AccordionTrigger>
                 <AccordionContent>
-                  {renderModuleContent(moduleNum, modules[moduleNum]?.module_data)}
+                  {(() => {
+                    const moduleData = modules[moduleNum]?.module_data;
+                    console.log(`[PAEEDetails] Renderizando módulo ${moduleNum}:`, {
+                      exists: !!moduleData,
+                      keys: moduleData ? Object.keys(moduleData) : []
+                    });
+                    return renderModuleContent(moduleNum, moduleData);
+                  })()}
                 </AccordionContent>
               </AccordionItem>
             ))}
