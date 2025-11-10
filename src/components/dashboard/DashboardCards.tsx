@@ -100,7 +100,7 @@ const DashboardCards: React.FC = () => {
         count: totalDisciplines,
         description: "Disciplinas que leciono",
         icon: <BookOpen className="h-4 w-4 text-white" />,
-        linkTo: "/cursos",
+        linkTo: "/disciplinas",
         color: "bg-rose-500"
       }
     ];
@@ -161,7 +161,7 @@ const DashboardCards: React.FC = () => {
       count: totalDisciplines,
       description: "Disciplinas cadastradas",
       icon: <BookOpen className="h-4 w-4 text-white" />,
-      linkTo: "/cursos",
+      linkTo: "/disciplinas",
       color: "bg-rose-500"
     }
   ];

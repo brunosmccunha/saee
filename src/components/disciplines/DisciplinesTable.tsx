@@ -24,10 +24,11 @@ import { useIsMobile } from '@/hooks/use-mobile';
 interface DisciplinesTableProps {
   disciplines: Discipline[];
   loading: boolean;
-  onDelete: (disciplineId: string) => void;
+  onDelete?: (disciplineId: string) => void;
   onToggleStatus?: (disciplineId: string, active: boolean) => void;
   onEdit?: (discipline: Discipline) => void;
   onManageUsers?: (discipline: Discipline) => void;
+  isDocente?: boolean;
 }
 
 export const DisciplinesTable: React.FC<DisciplinesTableProps> = ({
@@ -36,7 +37,8 @@ export const DisciplinesTable: React.FC<DisciplinesTableProps> = ({
   onDelete,
   onToggleStatus,
   onEdit,
-  onManageUsers
+  onManageUsers,
+  isDocente = false
 }) => {
   const isMobile = useIsMobile();
 
@@ -161,21 +163,25 @@ export const DisciplinesTable: React.FC<DisciplinesTableProps> = ({
                         <Users className="mr-2 h-4 w-4" />
                         Gerenciar Professores
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => onToggleStatus && onToggleStatus(discipline.id, !discipline.active)}>
-                        {discipline.active ? <PowerOff className="mr-2 h-4 w-4" /> : <Power className="mr-2 h-4 w-4" />}
-                        {discipline.active ? 'Desativar' : 'Ativar'}
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => onEdit && onEdit(discipline)}>
-                        <Pencil className="mr-2 h-4 w-4" />
-                        Editar
-                      </DropdownMenuItem>
-                      <DropdownMenuItem 
-                        onClick={() => onDelete(discipline.id)}
-                        className="text-red-600"
-                      >
-                        <Trash2 className="mr-2 h-4 w-4" />
-                        Excluir
-                      </DropdownMenuItem>
+                      {!isDocente && (
+                        <>
+                          <DropdownMenuItem onClick={() => onToggleStatus && onToggleStatus(discipline.id, !discipline.active)}>
+                            {discipline.active ? <PowerOff className="mr-2 h-4 w-4" /> : <Power className="mr-2 h-4 w-4" />}
+                            {discipline.active ? 'Desativar' : 'Ativar'}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => onEdit && onEdit(discipline)}>
+                            <Pencil className="mr-2 h-4 w-4" />
+                            Editar
+                          </DropdownMenuItem>
+                          <DropdownMenuItem 
+                            onClick={() => onDelete && onDelete(discipline.id)}
+                            className="text-red-600"
+                          >
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Excluir
+                          </DropdownMenuItem>
+                        </>
+                      )}
                     </DropdownMenuContent>
                   </DropdownMenu>
                 ) : (
@@ -189,31 +195,35 @@ export const DisciplinesTable: React.FC<DisciplinesTableProps> = ({
                     >
                       <Users className="h-3 w-3" />
                     </Button>
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      className="h-8 w-8 p-0"
-                      onClick={() => onToggleStatus && onToggleStatus(discipline.id, !discipline.active)}
-                      title={discipline.active ? "Desativar" : "Ativar"}
-                    >
-                      {discipline.active ? <PowerOff className="h-3 w-3" /> : <Power className="h-3 w-3" />}
-                    </Button>
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      className="h-8 w-8 p-0"
-                      onClick={() => onEdit && onEdit(discipline)}
-                    >
-                      <Pencil className="h-3 w-3" />
-                    </Button>
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      className="h-8 w-8 p-0 text-red-500 hover:text-red-700"
-                      onClick={() => onDelete(discipline.id)}
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </Button>
+                    {!isDocente && (
+                      <>
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          className="h-8 w-8 p-0"
+                          onClick={() => onToggleStatus && onToggleStatus(discipline.id, !discipline.active)}
+                          title={discipline.active ? "Desativar" : "Ativar"}
+                        >
+                          {discipline.active ? <PowerOff className="h-3 w-3" /> : <Power className="h-3 w-3" />}
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          className="h-8 w-8 p-0"
+                          onClick={() => onEdit && onEdit(discipline)}
+                        >
+                          <Pencil className="h-3 w-3" />
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          className="h-8 w-8 p-0 text-red-500 hover:text-red-700"
+                          onClick={() => onDelete && onDelete(discipline.id)}
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+                      </>
+                    )}
                   </div>
                 )}
               </TableCell>

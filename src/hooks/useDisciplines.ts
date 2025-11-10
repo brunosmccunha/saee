@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/context/AuthContext';
 
 export interface Discipline {
   id: string;
@@ -34,15 +35,44 @@ export const useDisciplines = () => {
   const [userDisciplines, setUserDisciplines] = useState<UserDiscipline[]>([]);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
+  const { user } = useAuth();
 
   // Fetch all disciplines
   const fetchDisciplines = async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
+      // Verificar se é docente
+      const { data: userData } = await supabase
+        .from('users')
+        .select('id, type')
+        .eq('email', user?.email)
+        .single();
+
+      let query = supabase
         .from('disciplines')
         .select('id, name, description, group_id, active, created_at, updated_at')
         .order('name');
+
+      // Se for docente, filtrar apenas suas disciplinas
+      if (userData?.type === 'Docente') {
+        const { data: userDisciplines } = await supabase
+          .from('user_disciplines')
+          .select('discipline_id')
+          .eq('user_id', userData.id)
+          .eq('active', true);
+
+        if (userDisciplines && userDisciplines.length > 0) {
+          const disciplineIds = userDisciplines.map(ud => ud.discipline_id);
+          query = query.in('id', disciplineIds);
+        } else {
+          // Se não tem disciplinas, retorna array vazio
+          setDisciplines([]);
+          setLoading(false);
+          return;
+        }
+      }
+
+      const { data, error } = await query;
 
       if (error) throw error;
       

@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Plus } from 'lucide-react';
@@ -12,6 +12,8 @@ import { useDisciplines, Discipline } from '@/hooks/useDisciplines';
 import MainLayout from '@/components/layout/MainLayout';
 import { useToast } from '@/hooks/use-toast';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useAuth } from '@/context/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
 
 const Disciplines: React.FC = () => {
   const { 
@@ -28,8 +30,24 @@ const Disciplines: React.FC = () => {
   const [showUserManager, setShowUserManager] = useState(false);
   const [selectedDiscipline, setSelectedDiscipline] = useState<Discipline | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [userType, setUserType] = useState<string | null>(null);
   const { toast } = useToast();
   const isMobile = useIsMobile();
+  const { user } = useAuth();
+
+  useEffect(() => {
+    const getUserType = async () => {
+      if (!user?.email) return;
+      
+      const { data: userData } = await supabase
+        .from('users')
+        .select('type')
+        .eq('email', user.email)
+        .single();
+      setUserType(userData?.type || null);
+    };
+    getUserType();
+  }, [user]);
 
   const handleCreateDiscipline = async (data: { 
     name: string; 
@@ -106,24 +124,27 @@ const Disciplines: React.FC = () => {
               Gerencie as disciplinas e seus professores responsáveis.
             </p>
           </div>
-          <Button
-            onClick={() => setShowCreateForm(true)}
-            className={`bg-brasil-green hover:bg-brasil-green/90 ${isMobile ? 'w-full text-sm' : ''}`}
-            size={isMobile ? 'sm' : 'default'}
-          >
-            <Plus className={`mr-2 ${isMobile ? 'h-3 w-3' : 'h-4 w-4'}`} />
-            Adicionar Disciplina
-          </Button>
+          {userType !== 'Docente' && (
+            <Button
+              onClick={() => setShowCreateForm(true)}
+              className={`bg-brasil-green hover:bg-brasil-green/90 ${isMobile ? 'w-full text-sm' : ''}`}
+              size={isMobile ? 'sm' : 'default'}
+            >
+              <Plus className={`mr-2 ${isMobile ? 'h-3 w-3' : 'h-4 w-4'}`} />
+              Adicionar Disciplina
+            </Button>
+          )}
         </div>
 
         <Card className="p-4 sm:p-6">
           <DisciplinesTable
             disciplines={disciplines}
             loading={loading}
-            onEdit={handleEditDiscipline}
-            onToggleStatus={handleToggleStatus}
-            onDelete={handleDeleteDiscipline}
+            onEdit={userType !== 'Docente' ? handleEditDiscipline : undefined}
+            onToggleStatus={userType !== 'Docente' ? handleToggleStatus : undefined}
+            onDelete={userType !== 'Docente' ? handleDeleteDiscipline : undefined}
             onManageUsers={handleManageUsers}
+            isDocente={userType === 'Docente'}
           />
         </Card>
 
