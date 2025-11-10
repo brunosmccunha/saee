@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Search, Calendar, User, Book } from 'lucide-react';
+import { Search, Calendar, User, Book, Info } from 'lucide-react';
 import { useDeadlineAlerts } from '@/hooks/useDeadlineAlerts';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -132,8 +132,15 @@ const Demands: React.FC = () => {
               <LoadingContent />
             ) : filteredAlerts.length === 0 ? (
               <Card>
-                <CardContent className="py-12 text-center text-muted-foreground">
-                  Nenhuma demanda encontrada
+                <CardContent className="py-12 text-center">
+                  <Info className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                  <p className="text-muted-foreground font-medium mb-2">
+                    Nenhuma demanda encontrada
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    Você não possui PEIs, PEAs ou RAIs com prazos próximos ou vencidos no momento.
+                    Se esperava ver demandas aqui, entre em contato com o administrador.
+                  </p>
                 </CardContent>
               </Card>
             ) : (

@@ -157,6 +157,16 @@ const Disciplines: React.FC = () => {
             filters={filters}
             onFiltersChange={handleFiltersChange}
           />
+          
+          {!loading && disciplines.length === 0 && (
+            <Alert className="my-4">
+              <Info className="h-4 w-4" />
+              <AlertDescription>
+                Nenhuma disciplina encontrada. Se você é docente, entre em contato com o administrador para que disciplinas sejam atribuídas a você.
+              </AlertDescription>
+            </Alert>
+          )}
+          
           <DisciplinesTable
             disciplines={disciplines}
             loading={loading}

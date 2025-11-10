@@ -58,12 +58,19 @@ export const useDisciplines = () => {
         sortOrder = 'asc'
       } = params || {};
 
-      // Verificar se é docente
+      // Verificar perfis do usuário
       const { data: userData } = await supabase
         .from('users')
         .select('id, type')
         .eq('email', user?.email)
         .single();
+
+      const { data: userProfiles } = await supabase
+        .from('user_profiles')
+        .select('profile:profiles(name, group_id)')
+        .eq('user_id', userData?.id);
+
+      const isCoordenador = userProfiles?.some(up => up.profile?.name === 'Coordenadores de Cursos');
 
       let query = supabase
         .from('disciplines')
@@ -80,8 +87,37 @@ export const useDisciplines = () => {
         query = query.eq('active', false);
       }
 
-      // Se for docente, filtrar apenas suas disciplinas
-      if (userData?.type === 'Docente') {
+      // Se for coordenador, mostrar disciplinas dos cursos que coordena
+      if (isCoordenador && userData?.id) {
+        const { data: courses } = await supabase
+          .from('courses')
+          .select('id')
+          .eq('coordenador_id', userData.id);
+        
+        const courseIds = courses?.map(c => c.id) || [];
+        
+        if (courseIds.length > 0) {
+          // Buscar disciplinas dos cursos
+          const { data: courseDisciplines } = await supabase
+            .from('course_disciplines')
+            .select('discipline_id, course_period:course_periods!inner(course_id)')
+            .in('course_period.course_id', courseIds);
+          
+          const disciplineIds = [...new Set(courseDisciplines?.map(cd => cd.discipline_id) || [])];
+          
+          if (disciplineIds.length > 0) {
+            query = query.in('id', disciplineIds);
+          } else {
+            // Coordenador sem disciplinas no curso
+            setDisciplines([]);
+            setTotalCount(0);
+            setLoading(false);
+            return;
+          }
+        }
+      }
+      // Se for docente (mas não coordenador), filtrar apenas suas disciplinas
+      else if (userData?.type === 'Docente') {
         const { data: userDisciplines } = await supabase
           .from('user_disciplines')
           .select('discipline_id')
@@ -92,6 +128,7 @@ export const useDisciplines = () => {
           const disciplineIds = userDisciplines.map(ud => ud.discipline_id);
           query = query.in('id', disciplineIds);
         } else {
+          // Docente sem disciplinas atribuídas
           setDisciplines([]);
           setTotalCount(0);
           setLoading(false);

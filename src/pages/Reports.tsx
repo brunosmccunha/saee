@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
-import { FileDown, Download, BarChart3, History, Eye } from 'lucide-react';
+import { FileDown, Download, BarChart3, History, Eye, Info } from 'lucide-react';
 import { StudentDocumentSelector } from '@/components/reports/StudentDocumentSelector';
 import { useToast } from '@/hooks/use-toast';
 import { usePAEEs } from '@/hooks/usePAEEs';
@@ -477,7 +477,16 @@ const Reports: React.FC = () => {
                   Visualize o PDF antes de exportar ou exporte diretamente
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-4">
+                {getDocumentList().length === 0 && !loading && (
+                  <div className="bg-muted/50 border border-border rounded-lg p-6 text-center">
+                    <Info className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                    <p className="text-sm text-muted-foreground">
+                      Nenhum documento encontrado. Verifique se você tem permissão para acessar {reportType.toUpperCase()} ou entre em contato com o administrador.
+                    </p>
+                  </div>
+                )}
+                
                 <div className="flex justify-end gap-2">
                   <Button
                     onClick={() => setShowPreview(true)}
