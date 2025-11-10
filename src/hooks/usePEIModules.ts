@@ -20,17 +20,43 @@ export const usePEIModules = (peiId: string) => {
   const { toast } = useToast();
 
   const fetchModules = useCallback(async () => {
-    if (!peiId) return;
+    console.log('🚀 [usePEIModules] Iniciando fetch para peiId:', peiId);
+    
+    if (!peiId) {
+      console.log('⚠️ [usePEIModules] peiId vazio, abortando');
+      return;
+    }
     
     try {
       setLoading(true);
+      
+      // Verificar token JWT do cliente
+      const { data: { session } } = await supabase.auth.getSession();
+      console.log('🔐 [usePEIModules] Token atual:', {
+        email: session?.user?.email,
+        exp: session?.expires_at,
+        valid: session ? 'sim' : 'não',
+        hasToken: !!session?.access_token
+      });
+      
+      console.log('📊 [usePEIModules] Executando query...');
+      
       const { data, error } = await supabase
         .from('pei_modules')
         .select('*')
         .eq('pei_id', peiId)
         .order('module_number');
 
-      if (error) throw error;
+      if (error) {
+        console.error('❌ [usePEIModules] Erro na query:', error);
+        throw error;
+      }
+      
+      console.log('✅ [usePEIModules] Dados recebidos:', {
+        count: data?.length || 0,
+        modules: data?.map(m => m.module_number) || [],
+        sampleData: data?.[0] ? `Módulo ${data[0].module_number}` : 'nenhum'
+      });
       
       // Transformar array em objeto (padrão PAEE)
       const modulesMap = (data || []).reduce((acc, mod) => ({
@@ -42,8 +68,15 @@ export const usePEIModules = (peiId: string) => {
         }
       }), {});
 
+      console.log('🗂️ [usePEIModules] Módulos transformados:', {
+        keys: Object.keys(modulesMap),
+        totalKeys: Object.keys(modulesMap).length,
+        sample: modulesMap[7] ? 'Módulo 7 presente' : 'Módulo 7 ausente'
+      });
+
       setModules({ pei_id: peiId, modules: modulesMap });
     } catch (error: any) {
+      console.error('💥 [usePEIModules] Exceção capturada:', error);
       toast({
         variant: "destructive",
         title: "Erro ao carregar módulos",
@@ -51,6 +84,7 @@ export const usePEIModules = (peiId: string) => {
       });
     } finally {
       setLoading(false);
+      console.log('🏁 [usePEIModules] Fetch finalizado');
     }
   }, [peiId, toast]);
 
@@ -173,6 +207,7 @@ export const usePEIModules = (peiId: string) => {
   }, [peiId, fetchModules, toast]);
 
   useEffect(() => {
+    console.log('🔄 [usePEIModules] useEffect disparado. peiId:', peiId);
     fetchModules();
   }, [fetchModules]);
 
