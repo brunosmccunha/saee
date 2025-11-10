@@ -16,48 +16,31 @@ export const AuthorizationAlertCard: React.FC = () => {
   
   const { pendingAuthorizations, loading, refresh } = useStudentAuthorization(undefined);
   
-  const [validAuthorizations, setValidAuthorizations] = React.useState<any[]>([]);
-
-  // Forçar invalidação de cache ao montar
-  React.useEffect(() => {
-    queryClient.invalidateQueries({ queryKey: ['pending-authorizations'] });
-  }, [queryClient]);
-
-  React.useEffect(() => {
-    const validateAuthorizations = async () => {
-      if (!pendingAuthorizations || pendingAuthorizations.length === 0) {
-        setValidAuthorizations([]);
-        return;
-      }
-      
-      const paeeIds = pendingAuthorizations.map(p => p.id);
-      const { data: existingPaees } = await supabase
-        .from('paees')
-        .select('id, authorization_status')
-        .in('id', paeeIds)
-        .in('authorization_status', ['pending', 'reauth_required', 'pending_authorization', 'authorization_draft']);
-      
-      const existingIds = new Set(existingPaees?.map(p => p.id) || []);
-      const valid = pendingAuthorizations.filter(p => existingIds.has(p.id));
-      
-      console.log('[AuthCard] PAEEs válidos:', valid.length, 'de', pendingAuthorizations.length);
-      setValidAuthorizations(valid);
-    };
+  // Estabilizar validação com useMemo para evitar loop infinito
+  const validAuthorizations = React.useMemo(() => {
+    if (!pendingAuthorizations || pendingAuthorizations.length === 0) {
+      return [];
+    }
     
-    validateAuthorizations();
+    console.log('[AuthCard] Validando autorizações:', pendingAuthorizations.length);
+    return pendingAuthorizations;
   }, [pendingAuthorizations]);
 
-  // Revalidar automaticamente a cada 3 segundos quando há autorizações
+  // Usar useRef para estabilizar a função refresh e evitar re-renders
+  const refreshRef = React.useRef(refresh);
+  refreshRef.current = refresh;
+
+  // Revalidar automaticamente a cada 30 segundos quando há autorizações
   React.useEffect(() => {
-    if (!validAuthorizations || validAuthorizations.length === 0) return;
+    if (validAuthorizations.length === 0) return;
     
     const interval = setInterval(() => {
-      console.log('[AuthCard] Revalidando autorizações...');
-      refresh();
-    }, 3000);
+      console.log('[AuthCard] Revalidando autorizações a cada 30s...');
+      refreshRef.current();
+    }, 30000); // 30 segundos
     
     return () => clearInterval(interval);
-  }, [validAuthorizations, refresh]);
+  }, [validAuthorizations.length]); // Só re-run se a quantidade mudar
 
   // Não mostrar para usuários que não são Responsável ou Estudante
   if (profileData && profileData.type !== 'Responsável' && profileData.type !== 'Estudante') {
