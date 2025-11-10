@@ -40,23 +40,15 @@ const fetchPEAsData = async (): Promise<PEA[]> => {
       if (coordinatedCourses && coordinatedCourses.length > 0) {
         const courseIds = coordinatedCourses.map(c => c.id);
         
-        // Buscar via paees → peis → courses (caminho correto)
-        const { data: paeesList } = await supabase
-          .from('paees')
-          .select(`
-            student_id,
-            peis!inner(
-              id,
-              course_id
-            )
-          `)
-          .in('peis.course_id', courseIds);
+        // Buscar student_ids via peis.course_id (direto)
+        const { data: courseStudents } = await supabase
+          .from('peis')
+          .select('paee:paees(student_id)')
+          .in('course_id', courseIds);
         
-        const courseStudentIds = paeesList
-          ?.map(p => p.student_id)
+        studentFilter = courseStudents
+          ?.map(cs => cs.paee?.student_id)
           .filter(Boolean) as string[] || [];
-        
-        studentFilter = courseStudentIds;
         
         if (studentFilter.length === 0) {
           return [];
