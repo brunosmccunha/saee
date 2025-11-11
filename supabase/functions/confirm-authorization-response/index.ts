@@ -163,67 +163,66 @@ serve(async (req) => {
           type: finalStatus === 'authorized' ? 'authorization_confirmed' : 'authorization_denied',
           title: finalStatus === 'authorized' ? 'Autorização Confirmada' : 'Autorização Não Confirmada',
           message: finalStatus === 'authorized' 
-            ? 'Sua autorização foi confirmada pelo administrador. O PEI está agora ativo.'
-            : 'Sua resposta foi registrada, mas o PEI não foi autorizado.',
+            ? 'Sua autorização foi confirmada pelo administrador. O PAEE está autorizado e os PEIs serão criados.'
+            : 'Sua recusa de autorização foi confirmada. O PAEE foi encerrado e nenhum PEI será criado.',
           document_type: 'paee',
           document_id: request.paee_id
         });
     }
 
-    // Notificar coordenador e docentes sobre mudança de status
-    const { data: peiData } = await supabaseClient
-      .from('peis')
-      .select('coordinator_id, id')
-      .eq('paee_id', request.paee_id)
-      .maybeSingle();
+    // APENAS notificar sobre PEIs se a autorização foi APROVADA
+    if (finalStatus === 'authorized') {
+      // Notificar coordenador e docentes sobre mudança de status
+      const { data: peiData } = await supabaseClient
+        .from('peis')
+        .select('coordinator_id, id')
+        .eq('paee_id', request.paee_id)
+        .maybeSingle();
 
-    if (peiData) {
-      // Notificar coordenador
-      if (peiData.coordinator_id) {
-        await supabaseClient
-          .from('notifications')
-          .insert({
-            user_id: peiData.coordinator_id,
-            type: finalStatus === 'authorized' ? 'pei_authorized' : 'pei_not_authorized',
-            title: finalStatus === 'authorized' ? 'PEI Autorizado' : 'PEI Não Autorizado',
-            message: finalStatus === 'authorized'
-              ? 'O PEI foi autorizado. Você pode continuar com o preenchimento dos módulos.'
-              : 'O PEI não foi autorizado. O acesso aos módulos está bloqueado.',
-            document_type: 'pei',
-            document_id: peiData.id
-          });
-      }
-
-      // Notificar docentes das disciplinas
-      const { data: disciplines } = await supabaseClient
-        .from('pei_disciplines')
-        .select('discipline_id')
-        .eq('pei_id', peiData.id);
-
-      if (disciplines && disciplines.length > 0) {
-        const disciplineIds = disciplines.map(d => d.discipline_id);
-        const { data: teachers } = await supabaseClient
-          .from('user_disciplines')
-          .select('user_id')
-          .in('discipline_id', disciplineIds)
-          .eq('active', true);
-
-        const teacherIds = new Set<string>();
-        teachers?.forEach(t => teacherIds.add(t.user_id));
-
-        for (const teacherId of teacherIds) {
+      if (peiData) {
+        // Notificar coordenador
+        if (peiData.coordinator_id) {
           await supabaseClient
             .from('notifications')
             .insert({
-              user_id: teacherId,
-              type: finalStatus === 'authorized' ? 'pei_authorized' : 'pei_not_authorized',
-              title: finalStatus === 'authorized' ? 'PEI Autorizado' : 'PEI Não Autorizado',
-              message: finalStatus === 'authorized'
-                ? 'O PEI foi autorizado. Você pode acessar e editar os PEAs.'
-                : 'O PEI não foi autorizado. O acesso aos PEAs está bloqueado.',
+              user_id: peiData.coordinator_id,
+              type: 'pei_authorized',
+              title: 'PEI Autorizado',
+              message: 'O PEI foi autorizado. Você pode continuar com o preenchimento dos módulos.',
               document_type: 'pei',
               document_id: peiData.id
             });
+        }
+
+        // Notificar docentes das disciplinas
+        const { data: disciplines } = await supabaseClient
+          .from('pei_disciplines')
+          .select('discipline_id')
+          .eq('pei_id', peiData.id);
+
+        if (disciplines && disciplines.length > 0) {
+          const disciplineIds = disciplines.map(d => d.discipline_id);
+          const { data: teachers } = await supabaseClient
+            .from('user_disciplines')
+            .select('user_id')
+            .in('discipline_id', disciplineIds)
+            .eq('active', true);
+
+          const teacherIds = new Set<string>();
+          teachers?.forEach(t => teacherIds.add(t.user_id));
+
+          for (const teacherId of teacherIds) {
+            await supabaseClient
+              .from('notifications')
+              .insert({
+                user_id: teacherId,
+                type: 'pei_authorized',
+                title: 'PEI Autorizado',
+                message: 'O PEI foi autorizado. Você pode acessar e editar os PEAs.',
+                document_type: 'pei',
+                document_id: peiData.id
+              });
+          }
         }
       }
     }

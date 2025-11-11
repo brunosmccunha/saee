@@ -1480,19 +1480,19 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
 
   const moduleTitles = {
     1: "Informações educacionais atuais",
-    2: "Autorização para avaliação",
-    3: "Dados pessoais do estudante",
-    4: "Dados pessoais da família",
-    5: "Escolarização prévia (família)",
-    6: "Escolarização (instituição)"
+    2: "Dados pessoais do estudante",
+    3: "Dados pessoais da família",
+    4: "Escolarização prévia (família)",
+    5: "Escolarização (instituição)",
+    6: "Autorização para criação do PEI"
   };
 
   const completedModules = [1, 2, 3, 4, 5, 6].filter(moduleNum => {
     const module = modules[moduleNum];
     if (!module) return false;
     
-    // Módulo 2 é especial: verifica completed flag
-    if (moduleNum === 2) {
+    // Módulo 6 é especial: verifica completed flag (autorização)
+    if (moduleNum === 6) {
       return module.completed === true;
     }
     
