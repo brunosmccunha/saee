@@ -68,8 +68,9 @@ export const RefusalDeclaration: React.FC<RefusalDeclarationProps> = ({
 
         if (error) throw error;
 
-        if (paeeRecord?.refusal_declaration_data?.declaracao_assinada) {
-          setUploadedFile(paeeRecord.refusal_declaration_data.declaracao_assinada);
+        const refusalData = paeeRecord?.refusal_declaration_data as any;
+        if (refusalData?.declaracao_assinada) {
+          setUploadedFile(refusalData.declaracao_assinada);
         }
       } catch (error) {
         console.error('Erro ao carregar arquivo anexado:', error);
