@@ -10,6 +10,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { FileText } from 'lucide-react';
 import jsPDF from 'jspdf';
+import { addProfessionalHeader, addFooter } from '@/utils/pdfStyles';
 
 interface RefusalDeclarationProps {
   paeeId: string;
@@ -39,42 +40,67 @@ export const RefusalDeclaration: React.FC<RefusalDeclarationProps> = ({
 
   const handleDownloadPDF = () => {
     const doc = new jsPDF();
-    const pageWidth = doc.internal.pageSize.getWidth();
-    const margin = 20;
-    const maxWidth = pageWidth - 2 * margin;
-    let yPosition = 30;
+    const margin = 14;
+    const maxWidth = 182;
+    let yPosition = 40;
 
-    // Título
-    doc.setFontSize(14);
-    doc.setFont('helvetica', 'bold');
-    const title = 'DECLARAÇÃO DE RECUSA DE ADAPTAÇÕES CURRICULARES E ELABORAÇÃO DO PLANO EDUCACIONAL INDIVIDUALIZADO';
-    const titleLines = doc.splitTextToSize(title, maxWidth);
-    doc.text(titleLines, pageWidth / 2, yPosition, { align: 'center' });
-    yPosition += titleLines.length * 7 + 10;
+    // Header profissional
+    addProfessionalHeader(
+      doc,
+      'DOCUMENTO OFICIAL',
+      'DECLARAÇÃO DE RECUSA DE ADAPTAÇÕES CURRICULARES',
+      'E ELABORAÇÃO DO PLANO EDUCACIONAL INDIVIDUALIZADO'
+    );
 
-    // Corpo do texto
+    // Espaçamento após header
+    yPosition = 45;
+
+    // Título completo centralizado
     doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    const titleText = 'DECLARAÇÃO DE RECUSA DE ADAPTAÇÕES CURRICULARES E ELABORAÇÃO DO PLANO EDUCACIONAL INDIVIDUALIZADO';
+    const titleLines = doc.splitTextToSize(titleText, maxWidth);
+    titleLines.forEach((line: string) => {
+      doc.text(line, 105, yPosition, { align: 'center' });
+      yPosition += 6;
+    });
+    
+    yPosition += 10;
+
+    // Corpo da declaração
+    doc.setFontSize(11);
     doc.setFont('helvetica', 'normal');
-
     const declarationText = `Declaro, para os devidos fins, que eu, ${refusalData.nome_autorizador}, CPF nº ${refusalData.cpf_autorizador}, na condição de pessoa com necessidades específicas ou responsável legal, estou ciente do direito ao apoio, às adaptações curriculares, à elaboração de um Plano Educacional Individualizado (PEI) e demais procedimentos previstos no Regulamento da CLAI e na Resolução AR 57/2023. Declaro, outrossim, que me recuso a receber as adaptações curriculares e um Plano Educacional Individualizado.`;
-    const lines1 = doc.splitTextToSize(declarationText, maxWidth);
-    doc.text(lines1, margin, yPosition, { align: 'justify' });
-    yPosition += lines1.length * 7 + 20;
+    
+    const bodyLines = doc.splitTextToSize(declarationText, maxWidth);
+    doc.text(bodyLines, margin, yPosition);
+    yPosition += bodyLines.length * 5.5 + 15;
 
-    // Local e data
+    // Data e local
     const date = new Date(refusalData.data_recusa);
     const day = date.getDate();
     const monthName = date.toLocaleDateString('pt-BR', { month: 'long' });
     const year = date.getFullYear();
+    
     doc.text(`${refusalData.grupo_cidade}, ${day} de ${monthName} de ${year}.`, margin, yPosition);
     yPosition += 30;
 
     // Assinatura
-    doc.text('_________________________________________', margin, yPosition);
-    yPosition += 7;
+    doc.setLineWidth(0.5);
+    doc.setDrawColor(0, 0, 0);
+    doc.line(margin, yPosition, 110, yPosition);
+    yPosition += 6;
+    
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'bold');
     doc.text(refusalData.nome_autorizador, margin, yPosition);
-    yPosition += 7;
+    yPosition += 5;
+    
+    doc.setFont('helvetica', 'normal');
     doc.text(`CPF: ${refusalData.cpf_autorizador}`, margin, yPosition);
+
+    // Rodapé
+    addFooter(doc, 1);
 
     // Salvar PDF
     doc.save(`Declaracao_Recusa_PEI_${studentName.replace(/\s+/g, '_')}.pdf`);
