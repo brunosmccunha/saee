@@ -140,26 +140,17 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
 
   const loadRefusalData = async () => {
     try {
-      // Buscar última resposta negada
-      const { data: request } = await supabase
-        .from('paee_authorization_requests')
-        .select('response_data, confirmed_at')
-        .eq('paee_id', paeeId)
-        .eq('response', 'denied')
-        .eq('status', 'authorization_denied')
-        .order('confirmed_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
+      // Buscar dados do PAEE com refusal_declaration_data
+      const { data: paeeRecord } = await supabase
+        .from('paees')
+        .select('refusal_declaration_data')
+        .eq('id', paeeId)
+        .single();
 
-      if (request?.response_data && typeof request.response_data === 'object' && !Array.isArray(request.response_data)) {
-        const responseObj = request.response_data as Record<string, any>;
-        
+      if (paeeRecord?.refusal_declaration_data && typeof paeeRecord.refusal_declaration_data === 'object') {
         setRefusalData({
-          nome_autorizador: responseObj.nome_autorizador || '',
-          cpf_autorizador: responseObj.cpf_autorizador || '',
-          assinatura: responseObj.assinatura || '',
-          grupo_cidade: 'Brasília - DF', // Valor padrão
-          data_recusa: request.confirmed_at || new Date().toISOString()
+          ...(paeeRecord.refusal_declaration_data as Record<string, any>),
+          grupo_cidade: 'Brasília - DF' // Valor padrão
         });
       }
     } catch (error) {
