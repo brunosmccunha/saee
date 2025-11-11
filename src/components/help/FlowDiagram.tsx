@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Maximize2, BookOpen } from 'lucide-react';
+import { Maximize2, BookOpen, Loader2 } from 'lucide-react';
 import { FlowLegend } from './FlowLegend';
 import { FlowExample } from './FlowExample';
 import { Badge } from '@/components/ui/badge';
+import { useMermaid } from '@/hooks/useMermaid';
+import { useTheme } from '@/hooks/useTheme';
 
 interface FlowDiagramProps {
   title: string;
@@ -28,6 +30,19 @@ export const FlowDiagram: React.FC<FlowDiagramProps> = ({
   relatedTopics
 }) => {
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const mermaidRef = useRef<HTMLDivElement>(null);
+  const { renderDiagram } = useMermaid();
+  const { theme } = useTheme();
+
+  useEffect(() => {
+    if (mermaidRef.current && mermaidCode) {
+      setIsLoading(true);
+      renderDiagram(mermaidRef.current, mermaidCode)
+        .then(() => setIsLoading(false))
+        .catch(() => setIsLoading(false));
+    }
+  }, [mermaidCode, theme, isFullscreen, renderDiagram]);
 
   return (
     <Card id={title.toLowerCase().replace(/[^a-z0-9]+/g, '-')} className="hover:shadow-lg transition-shadow scroll-mt-6">
@@ -54,9 +69,14 @@ export const FlowDiagram: React.FC<FlowDiagramProps> = ({
         <div className={`bg-background/50 border rounded-lg overflow-x-auto transition-all ${
           isFullscreen ? 'p-8' : 'p-6'
         }`}>
-          <div dangerouslySetInnerHTML={{ 
-            __html: `<lov-mermaid>${mermaidCode}</lov-mermaid>` 
-          }} />
+          {isLoading ? (
+            <div className="flex items-center justify-center p-12">
+              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+              <span className="ml-2 text-sm text-muted-foreground">Carregando diagrama...</span>
+            </div>
+          ) : (
+            <div ref={mermaidRef} className="mermaid" />
+          )}
         </div>
 
         {/* Legenda */}
