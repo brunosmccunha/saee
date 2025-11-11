@@ -10,8 +10,7 @@ import { InfoIcon, ShieldAlert, CheckCircle, XCircle } from 'lucide-react';
 import { Module6Form } from '@/components/peis/modules/paee/Module6Form';
 import { usePAEEData } from '@/hooks/usePAEEData';
 import { useAuthorizationData } from '@/hooks/useAuthorizationData';
-import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { formatDateTimeBR } from '@/lib/dateUtils';
 
 const PAEEAuthorization: React.FC = () => {
   const { paee_id } = useParams<{ paee_id: string }>();
@@ -174,7 +173,7 @@ const PAEEAuthorization: React.FC = () => {
                     <div>
                       <p className="text-xs text-muted-foreground mb-1">Data da Autorização</p>
                       <p className="font-medium">
-                        {format(new Date(authData.authorizationDate), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                        {formatDateTimeBR(authData.authorizationDate)}
                       </p>
                     </div>
                   )}
@@ -270,7 +269,7 @@ const PAEEAuthorization: React.FC = () => {
               <CardTitle>Autorização Negada</CardTitle>
             </div>
             <CardDescription>
-              A autorização deste PAEE foi negada em {authData?.authorizationDate ? format(new Date(authData.authorizationDate), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR }) : 'data não disponível'}
+              A autorização deste PAEE foi negada em {authData?.authorizationDate ? formatDateTimeBR(authData.authorizationDate) : 'data não disponível'}
               {authData?.authorizerName && ` por ${authData.authorizerName}`}
             </CardDescription>
           </CardHeader>

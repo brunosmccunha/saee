@@ -14,6 +14,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Loader2, CheckCircle2, XCircle, AlertCircle, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { RefusalDeclaration } from '@/components/peis/RefusalDeclaration';
+import { formatDateTimeBR } from '@/lib/dateUtils';
 
 interface Module6FormProps {
   data: any;
@@ -439,14 +440,7 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
                       )}
                       {authData.authorizationDate && (
                         <p>
-                          <strong>Data:</strong>{' '}
-                          {new Date(authData.authorizationDate).toLocaleString('pt-BR', {
-                            day: '2-digit',
-                            month: '2-digit',
-                            year: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit'
-                          })}
+                          <strong>Data:</strong> {formatDateTimeBR(authData.authorizationDate)}
                         </p>
                       )}
                       {authData.notes && (
@@ -569,15 +563,7 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
                   <AlertDescription>
                     <p className="font-medium mb-1 text-foreground">Solicitação cancelada pelo administrador</p>
                     <p className="text-sm text-muted-foreground">
-                      Cancelada em {activeRequest.cancelled_at 
-                        ? new Date(activeRequest.cancelled_at).toLocaleString('pt-BR', {
-                            day: '2-digit',
-                            month: '2-digit',
-                            year: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit'
-                          })
-                        : 'Data não disponível'}
+                      Cancelada em {activeRequest.cancelled_at ? formatDateTimeBR(activeRequest.cancelled_at) : 'Data não disponível'}
                     </p>
                   </AlertDescription>
                 </Alert>
