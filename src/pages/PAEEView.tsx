@@ -10,6 +10,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ArrowLeft, Eye, Pencil, Loader2, FileText, GraduationCap, BookOpen, ClipboardCheck } from 'lucide-react';
 import { CommentsSection } from '@/components/peis/modules/CommentsSection';
 import { Skeleton } from '@/components/ui/skeleton';
+import { RefusalDeclaration } from '@/components/peis/RefusalDeclaration';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 
 const PAEEView: React.FC = () => {
   const { paee_id } = useParams();
@@ -168,6 +170,29 @@ const PAEEView: React.FC = () => {
                     )}
                   </div>
                 </div>
+                
+                {/* Declaração de Recusa */}
+                {paee.authorization_status === 'denied' && paee.refusal_declaration_data && (
+                  <div className="border-t pt-4">
+                    <Alert className="border-red-200 bg-red-50">
+                      <AlertDescription className="space-y-3">
+                        <div>
+                          <h3 className="font-semibold text-red-900 mb-2">
+                            Autorização Recusada
+                          </h3>
+                          <p className="text-sm text-red-700 mb-3">
+                            O responsável/estudante recusou a criação do PEI.
+                          </p>
+                        </div>
+                        <RefusalDeclaration
+                          paeeId={paee_id!}
+                          studentName={student?.name || 'N/A'}
+                          refusalData={paee.refusal_declaration_data}
+                        />
+                      </AlertDescription>
+                    </Alert>
+                  </div>
+                )}
               </CardContent>
             </Card>
 

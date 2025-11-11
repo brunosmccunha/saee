@@ -25,11 +25,11 @@ import { RoleBasedAccess } from '@/components/auth/RoleBasedAccess';
 const getModuleTitle = (moduleNumber: number): string => {
   const titles: { [key: number]: string } = {
     1: 'Informações educacionais atuais',
-    2: 'Autorização para avaliação',
-    3: 'Dados pessoais do estudante',
-    4: 'Dados pessoais da família',
-    5: 'Escolarização prévia (família)',
-    6: 'Escolarização (instituição)'
+    2: 'Dados pessoais do estudante',
+    3: 'Dados pessoais da família',
+    4: 'Escolarização prévia (família)',
+    5: 'Escolarização (instituição)',
+    6: 'Autorização para criação do PEI'
   };
   return titles[moduleNumber] || '';
 };
@@ -143,99 +143,40 @@ const PAEEModules: React.FC = () => {
     };
   }, [paee_id, supabase]);
 
-  // Função para validar se módulo está completo baseado em dados mínimos
   const isModuleComplete = (moduleNumber: number, data: any): boolean => {
     if (!data || Object.keys(data).length === 0) return false;
     
     switch (moduleNumber) {
       case 1:
         return !!data.ano_ingresso;
-      case 2:
-        return !!data.autoriza_avaliacao;
-      case 3:
-        const module3Fields = [
+      case 2: // Dados pessoais (antigo módulo 3)
+        const module2Fields = [
           data.alimentar_se, data.vestir_se, data.forma_comunicacao,
           data.comportamento_casa, data.socializa_colegas
         ].filter(f => f !== undefined && f !== null && f !== '');
-        return module3Fields.length >= 3;
-      case 4:
-        // Verificar se existe pelo menos 1 responsável cadastrado
+        return module2Fields.length >= 3;
+      case 3: // Dados família (antigo módulo 4)
         if (data.responsaveis && Array.isArray(data.responsaveis) && data.responsaveis.length > 0) {
           return true;
         }
-        
-        // Ou verificar campos essenciais alternativos
+        const module3Fields = [
+          data.membros_convivem, data.renda_familiar, data.acesso_internet
+        ].filter(f => Array.isArray(f) ? f.length > 0 : (f !== undefined && f !== null && f !== ''));
+        return module3Fields.length >= 2;
+      case 4: // Escolarização prévia (antigo módulo 5)
         const module4Fields = [
-          data.membros_convivem,
-          data.renda_familiar,
-          data.acesso_internet,
-          data.possui_irmaos,
-          data.diagnostico_deficiencia_tea
-        ].filter(f => {
-          // Arrays devem ter pelo menos 1 item
-          if (Array.isArray(f)) return f.length > 0;
-          // Outros campos não podem ser vazios
-          return f !== undefined && f !== null && f !== '';
-        });
-        
-        return module4Fields.length >= 3;
-      case 5:
-        const module5Fields = [
-          data.frequentou_creche,
-          data.frequentou_preescola,
-          data.alfabetizado_onde,
-          data.quantas_escolas,
-          data.ultima_escola_nome
+          data.frequentou_creche, data.frequentou_preescola, 
+          data.alfabetizado_onde, data.quantas_escolas
         ].filter(f => f !== undefined && f !== null && f !== '');
-        return module5Fields.length >= 3;
-      case 6:
-        // VALIDAÇÃO CORRETA: Usar campos REAIS do Module6Form.tsx
-        if (!data || Object.keys(data).length === 0) return false;
-        
-        // Campos de texto principais do formulário
-        const textFields = [
-          'historico_escolar',
-          'disciplinas_dificuldade', 
-          'disciplinas_desempenho',
-          'dificuldades_facilidades_professores',
-          'observacoes_pedagogicas'
-        ];
-        
-        // Radio buttons principais do formulário
-        const radioFields = [
-          'mesmas_atividades',
-          'escola_dispunha_ta',
-          'teve_apoio_ta',
-          'precisava_prova_adaptada',
-          'registrou_desenvolvimento'
-        ];
-        
-        // Arrays (checkboxes) do formulário
-        const arrayFields = [
-          'recursos_acessibilidade',
-          'forma_comunicacao'
-        ];
-        
-        // Contar campos preenchidos
+        return module4Fields.length >= 2;
+      case 5: // Escolarização instituição (antigo módulo 6)
+        const textFields = ['historico_escolar', 'disciplinas_dificuldade', 'disciplinas_desempenho'];
         const filledTextFields = textFields.filter(field => 
           data?.[field] && typeof data[field] === 'string' && data[field].trim().length > 0
         );
-        
-        const filledRadioFields = radioFields.filter(field => 
-          data?.[field] && data[field] !== ''
-        );
-        
-        const filledArrayFields = arrayFields.filter(field => 
-          Array.isArray(data?.[field]) && data[field].length > 0
-        );
-        
-        // Considerar completo se tiver:
-        // - Pelo menos 2 campos de texto OU
-        // - Pelo menos 2 radio buttons OU  
-        // - Pelo menos 1 array preenchido
-        return filledTextFields.length >= 2 || 
-               filledRadioFields.length >= 2 || 
-               filledArrayFields.length >= 1;
+        return filledTextFields.length >= 2;
+      case 6: // Autorização PEI (NOVO)
+        return authorizationStatus === 'authorized';
       default:
         return false;
     }
@@ -259,25 +200,9 @@ const PAEEModules: React.FC = () => {
     await handleModuleChange(Math.min(6, currentModule + 1));
   };
 
-  const isModule2Authorized = () => {
-    // Verificar múltiplas fontes de verdade
-    return (
-      module2Completed || 
-      modules?.modules[2]?.completed === true ||
-      authorizationStatus === 'authorized'
-    );
-  };
-
+  // Todos os módulos são sempre acessíveis
   const canAccessModule = (moduleNumber: number) => {
-    if (moduleNumber === 1) return true;
-    if (moduleNumber === 2) return true;
-    
-    // Módulos 3-6 só liberados se autorizado
-    if (moduleNumber >= 3 && moduleNumber <= 6) {
-      return isModule2Authorized();
-    }
-    
-    return false;
+    return true;
   };
 
   const getIncompleteModules = () => {
@@ -304,64 +229,24 @@ const PAEEModules: React.FC = () => {
   };
 
   const handleFinalizePAEE = async () => {
-    const module6Data = modules?.modules[6]?.data;
-    
-    // DEBUG COMPLETO: Ver exatamente quais campos estão preenchidos
-    console.log('🔍 [DEBUG] Finalizando PAEE - Análise detalhada do Módulo 6:', {
-      hasData: !!module6Data,
-      keyCount: module6Data ? Object.keys(module6Data).length : 0,
-      textFieldsFilled: [
-        'historico_escolar',
-        'disciplinas_dificuldade', 
-        'disciplinas_desempenho',
-        'dificuldades_facilidades_professores',
-        'observacoes_pedagogicas'
-      ].filter(f => module6Data?.[f]?.trim()),
-      radioFieldsFilled: [
-        'mesmas_atividades',
-        'escola_dispunha_ta',
-        'teve_apoio_ta',
-        'precisava_prova_adaptada',
-        'registrou_desenvolvimento'
-      ].filter(f => module6Data?.[f]),
-      arrayFieldsFilled: [
-        'recursos_acessibilidade',
-        'forma_comunicacao'
-      ].filter(f => Array.isArray(module6Data?.[f]) && module6Data[f].length > 0),
-      allData: module6Data
-    });
-    
-    // Salvar dados do Módulo 6 antes de validar
-    if (module6Data && Object.keys(module6Data).length > 0) {
-      const completed = isModuleComplete(6, module6Data);
-      console.log('💾 [DEBUG] Salvando Módulo 6:', { completed });
-      const saved = await saveModule(6, module6Data, completed);
-      
-      if (!saved) {
-        console.error('❌ [DEBUG] Falha ao salvar Módulo 6');
-        toast({
-          variant: "destructive",
-          title: "Erro ao finalizar",
-          description: "Não foi possível salvar o Módulo 6. Tente novamente."
-        });
-        return;
-      }
-      
-      // Aguardar sincronização do estado
-      await new Promise(resolve => setTimeout(resolve, 500));
-      console.log('✅ [DEBUG] Módulo 6 salvo e sincronizado');
+    // 1. Salvar dados do módulo atual
+    const currentModuleData = modules?.modules[currentModule]?.data;
+    if (currentModuleData && Object.keys(currentModuleData).length > 0) {
+      const completed = isModuleComplete(currentModule, currentModuleData);
+      await saveModule(currentModule, currentModuleData, completed);
     }
-
+    
+    // 2. Validar todos os módulos (1-6)
     const incompleteModules = getIncompleteModules();
-
+    
     if (incompleteModules.length > 0) {
       const moduleNames: { [key: number]: string } = {
         1: 'Informações educacionais atuais',
-        2: 'Autorização para avaliação',
-        3: 'Dados pessoais do estudante',
-        4: 'Dados pessoais da família',
-        5: 'Escolarização prévia (família)',
-        6: 'Escolarização (instituição)'
+        2: 'Dados pessoais do estudante',
+        3: 'Dados pessoais da família',
+        4: 'Escolarização prévia (família)',
+        5: 'Escolarização (instituição)',
+        6: 'Autorização para criação do PEI'
       };
       
       const incompleteList = incompleteModules
@@ -375,27 +260,37 @@ const PAEEModules: React.FC = () => {
           <div className="space-y-2">
             <p className="font-semibold">Complete os seguintes módulos:</p>
             <div className="text-sm whitespace-pre-line">{incompleteList}</div>
-            <p className="text-xs text-muted-foreground mt-2">
-              Clique em "Anterior" ou "Próximo" para navegar até os módulos vazios.
-            </p>
           </div>
         ),
         duration: 8000,
       });
       
-      // Navegar automaticamente para o primeiro módulo incompleto
       setCurrentModule(incompleteModules[0]);
-      
       return;
     }
-
-    toast({
-      title: "Criando PEIs...",
-      description: "Aguarde enquanto os PEIs são gerados automaticamente."
-    });
-
+    
+    // 3. Verificar autorização do módulo 6
+    const { data: paeeData } = await supabase
+      .from('paees')
+      .select('authorization_status')
+      .eq('id', paee_id)
+      .single();
+    
+    if (paeeData?.authorization_status !== 'authorized') {
+      toast({
+        variant: "destructive",
+        title: "Autorização Pendente",
+        description: "É necessário autorização para criar o PEI (Módulo 6)"
+      });
+      setCurrentModule(6);
+      return;
+    }
+    
+    // 4. Criar PEIs
+    toast({ title: "Criando PEIs..." });
+    
     const success = await createPEIsForPAEE();
-
+    
     if (success) {
       await supabase
         .from('paees')
@@ -404,7 +299,7 @@ const PAEEModules: React.FC = () => {
 
       toast({
         title: "PAEE finalizado!",
-        description: "Os PEIs foram criados com sucesso. Você será redirecionado.",
+        description: "Os PEIs foram criados com sucesso."
       });
 
       setTimeout(() => {
@@ -429,19 +324,6 @@ const PAEEModules: React.FC = () => {
   };
 
   const renderModuleContent = () => {
-    if (!canAccessModule(currentModule)) {
-      return (
-        <Alert variant="destructive">
-          <AlertTriangle className="h-4 w-4" />
-          <AlertDescription>
-            <strong>Módulo bloqueado.</strong>
-            <br />
-            Para acessar os módulos 3 a 6, é necessário completar e confirmar a autorização no Módulo 2.
-          </AlertDescription>
-        </Alert>
-      );
-    }
-
     const moduleData = modules?.modules[currentModule]?.data || {};
     
     switch (currentModule) {
@@ -455,19 +337,22 @@ const PAEEModules: React.FC = () => {
             />
           </RoleBasedAccess>
         );
-        case 2:
-          return <Module2Form 
-            data={moduleData} 
-            onSave={(data, completed) => saveModule(currentModule, data, completed === true)}
-            paeeId={paee_id!}
-          />;
+      case 2:
+        return (
+          <RoleBasedAccess requiredPermission="edit_pei">
+            <Module2Form 
+              data={moduleData} 
+              onSave={(data) => updateModuleData(2, data)}
+              paeeId={paee_id!}
+            />
+          </RoleBasedAccess>
+        );
       case 3:
         return (
           <RoleBasedAccess requiredPermission="edit_pei">
             <Module3Form 
               data={moduleData} 
               onSave={(data) => updateModuleData(3, data)}
-              paeeId={paee_id!}
             />
           </RoleBasedAccess>
         );
@@ -495,6 +380,7 @@ const PAEEModules: React.FC = () => {
             <Module6Form 
               data={moduleData} 
               onSave={(data) => updateModuleData(6, data)}
+              paeeId={paee_id!}
             />
           </RoleBasedAccess>
         );

@@ -42,8 +42,18 @@ serve(async (req) => {
 
     if (!request) throw new Error('Request not found or already confirmed');
 
-    const isAuthorized = request.response === 'Autorizo';
-    const newRequestStatus = isAuthorized ? 'confirmed_authorized' : 'confirmed_denied';
+    // Buscar dados adicionais para declaração de recusa
+    const { data: paeeFullData } = await supabaseClient
+      .from('paees')
+      .select(`
+        group:groups(name),
+        student:users!paees_student_id_fkey(name)
+      `)
+      .eq('id', request.paee_id)
+      .single();
+
+    const isAuthorized = request.response === 'authorized';
+    const newRequestStatus = 'completed';
     const newPaeeStatus = isAuthorized ? 'authorized' : 'denied';
     const paeeStatusText = isAuthorized ? 'Autorizado' : 'Não autorizado';
 
@@ -66,15 +76,29 @@ serve(async (req) => {
       })
       .eq('id', requestId);
 
+    // Preparar dados de atualização do PAEE
+    const updateData: any = {
+      authorization_status: newPaeeStatus,
+      status: paeeStatusText,
+      last_authorization_change: new Date().toISOString(),
+      requires_reauthorization: false,
+    };
+
+    // Se negado, adicionar dados da declaração de recusa
+    if (!isAuthorized) {
+      updateData.refusal_declaration_data = {
+        nome_autorizador: request.response_data.nome_autorizador,
+        cpf_autorizador: request.response_data.cpf_autorizador,
+        grupo_cidade: paeeFullData?.group?.name || 'Não informado',
+        data_recusa: new Date().toISOString().split('T')[0],
+        assinatura: request.response_data.assinatura
+      };
+    }
+
     // Atualizar PAEE
     await supabaseClient
       .from('paees')
-      .update({
-        authorization_status: newPaeeStatus,
-        status: paeeStatusText,
-        last_authorization_change: new Date().toISOString(),
-        requires_reauthorization: false,
-      })
+      .update(updateData)
       .eq('id', request.paee_id);
 
     // CRÍTICO: Atualizar o registro de histórico com a confirmação final
@@ -91,17 +115,19 @@ serve(async (req) => {
       .order('created_at', { ascending: false })
       .limit(1);
 
-    // Marcar módulo 2 como completo
-    await supabaseClient
-      .from('paee_modules')
-      .upsert({
-        paee_id: request.paee_id,
-        module_number: 2,
-        module_data: request.response_data,
-        completed: true,
-      }, {
-        onConflict: 'paee_id,module_number'
-      });
+    // Se autorizado, marcar módulo 6 como completo
+    if (isAuthorized) {
+      await supabaseClient
+        .from('paee_modules')
+        .upsert({
+          paee_id: request.paee_id,
+          module_number: 6,
+          module_data: request.response_data,
+          completed: true,
+        }, {
+          onConflict: 'paee_id,module_number'
+        });
+    }
 
     // Deletar todas as notificações
     await supabaseClient

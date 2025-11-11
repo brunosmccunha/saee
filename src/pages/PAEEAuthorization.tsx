@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { InfoIcon, ShieldAlert, CheckCircle, XCircle } from 'lucide-react';
-import { Module2Form } from '@/components/peis/modules/paee/Module2Form';
+import { Module6Form } from '@/components/peis/modules/paee/Module6Form';
 import { usePAEEData } from '@/hooks/usePAEEData';
 
 const PAEEAuthorization: React.FC = () => {
@@ -45,31 +45,25 @@ const PAEEAuthorization: React.FC = () => {
     checkAuthorizationStatus();
   }, [paee_id]);
 
-  const handleSaveAuthorization = async (data: any, completed?: boolean) => {
+  const handleSaveAuthorization = async (data: any) => {
     try {
       const { error } = await supabase
         .from('paee_modules')
         .upsert({
           paee_id: paee_id,
-          module_number: 2,
+          module_number: 6,
           module_data: data,
-          completed: completed || false
+          completed: authStatus === 'authorized'
         }, {
           onConflict: 'paee_id,module_number'
         });
 
       if (error) throw error;
 
-      if (completed) {
-        toast({
-          title: 'Autorização concluída',
-          description: 'Sua decisão foi registrada com sucesso.'
-        });
-        
-        setTimeout(() => {
-          navigate('/dashboard');
-        }, 2000);
-      }
+      toast({
+        title: 'Dados salvos',
+        description: 'Suas informações foram salvas com sucesso.'
+      });
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -158,7 +152,7 @@ const PAEEAuthorization: React.FC = () => {
 
           <Card>
             <CardHeader>
-              <CardTitle>Módulo 2 - Autorização para Avaliação</CardTitle>
+              <CardTitle>Módulo 6 - Autorização para Criação do PEI</CardTitle>
               <CardDescription>
                 {authStatus === 'authorization_draft' 
                   ? 'Revise ou modifique sua resposta antes da confirmação final'
@@ -167,7 +161,7 @@ const PAEEAuthorization: React.FC = () => {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Module2Form 
+              <Module6Form 
                 data={{}}
                 onSave={handleSaveAuthorization}
                 paeeId={paee_id!}
@@ -270,13 +264,13 @@ const PAEEAuthorization: React.FC = () => {
 
         <Card>
           <CardHeader>
-            <CardTitle>Módulo 2 - Autorização para Avaliação</CardTitle>
+            <CardTitle>Módulo 6 - Autorização para Criação do PEI</CardTitle>
             <CardDescription>
-              Complete o formulário abaixo para autorizar ou negar a avaliação do PAEE/PEI
+              Complete o formulário abaixo para autorizar ou negar a criação do PEI
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Module2Form 
+            <Module6Form 
               data={{}}
               onSave={handleSaveAuthorization}
               paeeId={paee_id!}

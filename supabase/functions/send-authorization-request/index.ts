@@ -76,8 +76,8 @@ serve(async (req) => {
         .insert({
           user_id: responsibleId,
           type: 'authorization_required',
-          title: 'Autorização de PAEE Necessária',
-          message: 'Você precisa autorizar o acesso ao PAEE',
+          title: 'Autorização para Criação de PEI Necessária',
+          message: 'Você precisa autorizar a criação do Plano Educacional Individualizado (PEI)',
           document_type: 'paee',
           document_id: paeeId,
         });

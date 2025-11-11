@@ -1,229 +1,108 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Label } from '@/components/ui/label';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { InfoIcon, AlertTriangle, CheckCircle, AlertCircle, XCircle } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
-import { useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { validateCPF } from '@/components/users/userUtils';
-import { useAuthorizationHistory } from '@/hooks/useAuthorizationHistory';
-import { useAuthorizationRequests } from '@/hooks/useAuthorizationRequests';
-import { AuthorizationTimeline } from './AuthorizationTimeline';
-import { ReauthorizationAlert } from './ReauthorizationAlert';
-import { Separator } from '@/components/ui/separator';
-import { Badge } from '@/components/ui/badge';
-import { Card } from '@/components/ui/card';
-import { getCurrentDateBR, isValidAuthorizationDate, formatDateTimeBR, formatDateBR } from '@/lib/dateUtils';
 import { DateInputBR } from '@/components/ui/date-input-br';
-import { useQueryClient } from '@tanstack/react-query';
-import { deleteAuthorizationNotifications } from '@/utils/notificationCleanup';
-import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
+import { InfoIcon, Plus, X } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button';
 
-interface Module2FormProps {
+interface Module3FormProps {
   data: any;
-  onSave: (data: any, completed?: boolean) => void;
+  onSave: (data: any) => void;
   paeeId: string;
 }
 
-export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }) => {
-  const [studentData, setStudentData] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [userRole, setUserRole] = useState<'creator' | 'authorizer' | null>(null);
-  const [paeeData, setPaeeData] = useState<any>(null);
-  const { toast } = useToast();
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  
-  const {
-    history,
-    requiresReauth,
-    currentAge,
-    studentBirthDate,
-    loading: historyLoading,
-    fetchHistory,
-    checkMajorityTransition,
-    addAuthorization,
-  } = useAuthorizationHistory(paeeId);
-  
-  const {
-    activeRequest,
-    loading: requestLoading,
-    sendRequest,
-    cancelRequest,
-    respondRequest,
-    confirmResponse,
-    reforwardAuthorization,
-    refreshRequest,
-  } = useAuthorizationRequests(paeeId);
-  
+export const Module2Form: React.FC<Module3FormProps> = ({ data, onSave, paeeId }) => {
   const form = useForm({
     defaultValues: data || {
-      autoriza_avaliacao: '',
-      nome_autorizador: '',
-      cpf_autorizador: '',
-      grau_parentesco: '',
-      data_autorizacao: '',
-      assinatura: '',
-      notes: ''
+      // Informações Pessoais Básicas
+      nome_completo: '',
+      data_nascimento: '',
+      genero: '',
+      genero_outro: '',
+      telefone_contato: '',
+      email: '',
+      
+      // Situação Familiar e Social
+      possui_filhos: '',
+      quantidade_filhos: '',
+      beneficiario_programa_social: [],
+      beneficiario_outro: '',
+      trabalha: '',
+      horario_trabalho: '',
+      jornada_trabalho: '',
+      dias_trabalho: [],
+      
+      // Mapa de Interesses
+      eu_sou: '',
+      me_sinto_melhor_quando: '',
+      me_preocupa_atualmente: '',
+      perco_calma_quando: '',
+      fico_feliz_quando: '',
+      tenho_medo_de: '',
+      sinto_orgulho_quando: '',
+      tres_palavras: '',
+      gostaria_aprender: '',
+      as_vezes_preocupado: '',
+      gostaria_de_ser: '',
+      fora_escola_gosto: '',
+      faco_melhor: '',
+      me_divirto_quando: '',
+      penso_muito_em: '',
+      aprendo_melhor_quando: '',
+      nao_gosto_de: '',
+      me_sinto_desafiado: '',
+      objetivos_escola: '',
+      meu_sonho: '',
+      objetivo_profissional: '',
+      
+      // Autonomia - Comportamento
+      comportamento_casa: [],
+      comportamento_casa_outro: '',
+      comportamento_responsaveis: [],
+      comportamento_responsaveis_outro: '',
+      comportamento_irmaos: [],
+      comportamento_irmaos_outro: '',
+      comportamento_outras_pessoas: [],
+      comportamento_outras_pessoas_outro: '',
+      comportamento_escola: [],
+      comportamento_escola_outro: '',
+      
+      // Lazer e Sono
+      preferencia_lazer: '',
+      qual_lazer: '',
+      qualidade_sono: '',
+      
+      // Independência nas AVDs
+      alimentar_se: '',
+      dormir: '',
+      acordar: '',
+      locomover_casa: '',
+      utilizar_banheiro: '',
+      escovar_dentes: '',
+      tomar_banho: '',
+      vestir_se: '',
+      estudar: '',
+      organizar_limpar_lar: '',
+      organizar_material_escolar: '',
+      sair_casa_sozinho: '',
+      ir_casa_parentes: '',
+      ir_passeios: '',
+      ir_escola: '',
+      interagir_pares: '',
+      
+      necessita_apoio_outra_atividade: '',
+      qual_atividade_apoio: ''
     }
   });
-
-  const calculateAge = (birthDate: string) => {
-    if (!birthDate) return 18;
-    const today = new Date();
-    const birth = new Date(birthDate);
-    let age = today.getFullYear() - birth.getFullYear();
-    const monthDiff = today.getMonth() - birth.getMonth();
-    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
-      age--;
-    }
-    return age;
-  };
-
-  React.useEffect(() => {
-    const checkUserRole = async () => {
-      try {
-        console.log('[Auth] ===== CHECK USER ROLE =====');
-        console.log('[Auth] PAEE ID:', paeeId);
-        
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user?.email) return;
-
-        console.log('[Auth] User email:', user.email);
-
-        const { data: userData } = await supabase
-          .from('users')
-          .select('id')
-          .eq('email', user.email)
-          .single();
-
-        if (!userData) return;
-
-        console.log('[Auth] User data:', userData);
-
-        const { data: fetchedPaeeData } = await supabase
-          .from('paees')
-          .select(`
-            created_by,
-            student_id,
-            authorization_status,
-            requires_reauthorization,
-            student:users!paees_student_id_fkey(
-              id, 
-              responsible_id,
-              name,
-              birth_date
-            )
-          `)
-          .eq('id', paeeId)
-          .single();
-
-        if (!fetchedPaeeData) return;
-
-        console.log('[Auth] PAEE Data fetched:', fetchedPaeeData);
-        console.log('[Auth] Student responsible_id:', fetchedPaeeData?.student?.responsible_id);
-
-        setPaeeData(fetchedPaeeData);
-
-        const studentData = fetchedPaeeData.student;
-        const responsibleId = studentData?.responsible_id;
-
-        console.log('[Auth] User ID:', userData.id);
-        console.log('[Auth] Responsible ID from student:', responsibleId);
-
-        // Determine user role
-        if (userData.id === fetchedPaeeData.student_id) {
-          console.log('[Auth] User is STUDENT');
-          setUserRole('authorizer');
-        } else if (responsibleId && userData.id === responsibleId) {
-          console.log('[Auth] User is RESPONSIBLE');
-          setUserRole('authorizer');
-        } else {
-          console.log('[Auth] User is CREATOR');
-          setUserRole('creator');
-        }
-        
-        console.log('[Auth] User role determined:', userRole);
-        console.log('[Auth] ==============================');
-      } catch (error) {
-        console.error('Erro ao verificar papel do usuário:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    checkUserRole();
-  }, [paeeId]);
-
-  // Realtime listener para atualizar automaticamente
-  useEffect(() => {
-    const channel = supabase
-      .channel(`paee-auth-${paeeId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'paee_authorization_requests',
-          filter: `paee_id=eq.${paeeId}`
-        },
-        (payload) => {
-          console.log('[Realtime] Authorization request changed:', payload);
-          refreshRequest();
-          refreshPaeeData();
-          fetchHistory(); // Atualizar histórico também
-        }
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'paee_authorization_history',
-          filter: `paee_id=eq.${paeeId}`
-        },
-        (payload) => {
-          console.log('[Realtime] Authorization history changed:', payload);
-          fetchHistory(); // Atualizar histórico quando houver mudanças
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [paeeId, fetchHistory]);
-
-  // FASE 3: Função para recarregar paeeData após negar/autorizar
-  const refreshPaeeData = async () => {
-    try {
-      const { data: updatedData } = await supabase
-        .from('paees')
-        .select(`
-          created_by,
-          student_id,
-          authorization_status,
-          requires_reauthorization,
-          student:users!paees_student_id_fkey(id, responsible_id, name, birth_date)
-        `)
-        .eq('id', paeeId)
-        .single();
-      
-      if (updatedData) {
-        console.log('[Auth] PAEE data refreshed:', updatedData);
-        setPaeeData(updatedData);
-      }
-    } catch (error) {
-      console.error('[Auth] Erro ao recarregar PAEE data:', error);
-    }
-  };
 
   useEffect(() => {
     const fetchStudentData = async () => {
@@ -234,8 +113,8 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
             student:users!paees_student_id_fkey(
               id,
               name,
-              identifier,
               birth_date,
+              email,
               responsible_id
             )
           `)
@@ -245,699 +124,659 @@ export const Module2Form: React.FC<Module2FormProps> = ({ data, onSave, paeeId }
         if (error) throw error;
 
         const student = paeeData.student as any;
-        const age = calculateAge(student?.birth_date);
-        const isMinor = age < 18;
+        
+        if (student?.name) form.setValue('nome_completo', student.name);
+        if (student?.birth_date) form.setValue('data_nascimento', student.birth_date);
+        if (student?.email) form.setValue('email', student.email);
 
-        // Se for menor e tiver responsável, buscar os dados do responsável
-        if (isMinor && student?.responsible_id) {
+        // Buscar e pré-preencher dados do responsável se existir
+        if (student?.responsible_id) {
           const { data: responsibleData } = await supabase
             .from('users')
-            .select('id, name, identifier, email, birth_date')
+            .select('name, identifier, email, birth_date')
             .eq('id', student.responsible_id)
-            .single();
+            .maybeSingle();
 
           if (responsibleData) {
-            student.responsible = responsibleData;
+            form.setValue('nome_responsavel', responsibleData.name || '');
+            form.setValue('cpf_responsavel', responsibleData.identifier || '');
+            form.setValue('email_responsavel', responsibleData.email || '');
+            if (responsibleData.birth_date) {
+              form.setValue('data_nascimento_responsavel', responsibleData.birth_date);
+            }
           }
         }
-
-        setStudentData(student);
-
-        // Preencher formulário com dados existentes
-        if (data) {
-          const responsibleName = student?.responsible?.name || '';
-          form.reset({
-            ...data,
-            nome_autorizador: data.nome_autorizador || responsibleName
-          });
-        }
-      } catch (error: any) {
-        toast({
-          variant: "destructive",
-          title: "Erro ao carregar dados",
-          description: error.message,
-        });
-      } finally {
-        setLoading(false);
+      } catch (error) {
+        console.error('Erro ao carregar dados do estudante:', error);
       }
     };
 
-    fetchStudentData();
+    if (paeeId) {
+      fetchStudentData();
+    }
   }, [paeeId]);
 
-  // FASE 4 & 5: Debounced auto-save com melhorias
-  const debouncedSave = useCallback(
-    (() => {
-      let timeoutId: NodeJS.Timeout;
-      return (value: any) => {
-        clearTimeout(timeoutId);
-        timeoutId = setTimeout(() => {
-          // Não salvar se for página de autorização standalone
-          if (window.location.pathname.includes('/paee-authorization/')) {
-            return;
-          }
-          onSave(value, false);
-        }, 1000);
-      };
-    })(),
-    [onSave]
-  );
-
+  // Atualizar estado do PAEEModules quando usuário preencher
   useEffect(() => {
-    const subscription = form.watch((value, { name }) => {
-      // Ignorar mudanças durante autorização
-      if (form.getValues('autoriza_avaliacao') === 'sim') {
-        return;
-      }
-      debouncedSave(value);
-    });
-    return () => {
-      subscription.unsubscribe();
-    };
-  }, [form, debouncedSave]);
-
-  // CORREÇÃO 2: Auto-preencher nome e data ao fazer qualquer escolha (Autorizo ou Não autorizo)
-  useEffect(() => {
-    const subscription = form.watch((value, { name }) => {
-      if (name === 'autoriza_avaliacao' && value.autoriza_avaliacao) {
-        const isMinor = currentAge !== null && currentAge < 18;
-        const autoFillName = isMinor 
-          ? (studentData?.responsible?.name || '')
-          : (studentData?.name || '');
-        
-        // Auto-preencher nome apenas se estiver vazio
-        if (!form.getValues('nome_autorizador')) {
-          form.setValue('nome_autorizador', autoFillName);
-        }
-        
-        // CORREÇÃO 2: Auto-preencher data com a data atual no timezone brasileiro (sempre)
-        form.setValue('data_autorizacao', getCurrentDateBR());
-      }
+    const subscription = form.watch((value) => {
+      onSave(value);
     });
     return () => subscription.unsubscribe();
-  }, [form, currentAge, studentData]);
+  }, [form, onSave]);
 
-  const formatCPF = (cpf: string): string => {
-    const cleaned = cpf.replace(/\D/g, '');
-    const match = cleaned.match(/^(\d{3})(\d{3})(\d{3})(\d{2})$/);
-    if (match) {
-      return `${match[1]}.${match[2]}.${match[3]}-${match[4]}`;
-    }
-    return cpf;
-  };
-
-  if (loading || historyLoading || requestLoading) {
-    return (
-      <div className="flex items-center justify-center p-8">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Carregando...</p>
-        </div>
-      </div>
-    );
-  }
-
-  const isMinor = currentAge !== null && currentAge < 18;
-  const hasNoResponsible = isMinor && !studentData?.responsible_id;
-  const currentAuthorization = history.find(h => h.authorized);
+  const comportamentoOpcoes = [
+    'Tranquilo(a)', 'Agitado(a)', 'Concentrado(a)', 'Impaciente', 
+    'Alegre', 'Triste', 'Chateado(a)', 'Com Medo', 'Com Vergonha', 'Outro'
+  ];
 
   return (
-    <div className="space-y-6">
-      {/* Informações do estudante */}
-      <Card className="p-4 bg-muted/50">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <div>
-            <h3 className="font-semibold">Estudante: {studentData?.name}</h3>
-            <p className="text-sm text-muted-foreground">Matrícula: {studentData?.identifier}</p>
-          </div>
-          {currentAge !== null && (
-            <Badge variant={isMinor ? "secondary" : "default"}>
-              {currentAge} anos {isMinor ? '(Menor de idade)' : '(Maior de idade)'}
-            </Badge>
-          )}
-        </div>
-      </Card>
-
-      {/* Alert de estudante menor sem responsável */}
-      {hasNoResponsible && (
-        <Alert variant="destructive">
-          <AlertTriangle className="h-4 w-4" />
+    <Form {...form}>
+      <div className="space-y-6">
+        <Alert>
+          <InfoIcon className="h-4 w-4" />
           <AlertDescription>
-            <strong>Atenção!</strong> Este estudante é menor de 18 anos e não possui responsável cadastrado.
-            É necessário vincular um responsável antes de prosseguir com a autorização.
+            Complete as informações do estudante nas abas abaixo. Os dados são salvos automaticamente.
           </AlertDescription>
         </Alert>
-      )}
 
+        <Tabs defaultValue="informacoes_pessoais" className="w-full">
+          <TabsList className="grid w-full grid-cols-2 bg-muted/50 p-1.5 rounded-lg h-auto gap-1">
+            <TabsTrigger 
+              value="informacoes_pessoais"
+              className="data-[state=active]:bg-background data-[state=active]:shadow-md data-[state=active]:text-foreground font-medium transition-all rounded-md"
+            >
+              Informações Pessoais
+            </TabsTrigger>
+            <TabsTrigger 
+              value="autonomia_avd"
+              className="data-[state=active]:bg-background data-[state=active]:shadow-md data-[state=active]:text-foreground font-medium transition-all rounded-md"
+            >
+              Autonomia nas AVDs
+            </TabsTrigger>
+          </TabsList>
 
-
-      {/* Interface para creator (Admin/CLAI) */}
-      {userRole === 'creator' && (
-        <>
-          {/* CASO 1: DRAFT - Primeira solicitação */}
-          {paeeData?.authorization_status === 'draft' && (
-            <Alert className="border-blue-200 bg-blue-50">
-              <InfoIcon className="h-4 w-4 text-blue-600" />
-              <AlertDescription>
-                <strong>Pronto para solicitar autorização?</strong>
-                <br />
-                Após clicar no botão abaixo, {isMinor ? 'o responsável' : 'o estudante'} receberá 
-                uma notificação para autorizar o PAEE.
-                <Button 
-                  className="mt-3 w-full"
-                  onClick={async () => {
-                    const success = await sendRequest();
-                    if (success) {
-                      toast({
-                        title: "✅ Solicitação Enviada",
-                        description: isMinor 
-                          ? "O responsável receberá uma notificação em breve" 
-                          : "Você receberá uma notificação em breve",
-                        duration: 5000
-                      });
-                      await refreshPaeeData();
-                    }
-                  }}
-                >
-                  Solicitar Autorização
-                </Button>
-              </AlertDescription>
-            </Alert>
-          )}
-
-          {/* CASO 2: PENDING_AUTHORIZATION - Aguardando resposta */}
-          {paeeData?.authorization_status === 'pending_authorization' && (
-            <Alert className="border-amber-200 bg-amber-50">
-              <AlertCircle className="h-4 w-4 text-amber-600" />
-              <AlertDescription>
-                <strong>Aguardando autorização...</strong>
-                <br />
-                {isMinor 
-                  ? 'O responsável do estudante foi notificado e está analisando a solicitação.'
-                  : 'O estudante foi notificado e está analisando a solicitação.'}
-                <br />
-                <span className="text-xs text-muted-foreground mt-2 block">
-                  Você será notificado assim que houver uma resposta.
-                </span>
-                
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="mt-3 w-full"
-                  onClick={async () => {
-                    if (activeRequest?.id) {
-                      const success = await cancelRequest(activeRequest.id, 'admin');
-                      if (success) {
-                        await refreshPaeeData();
-                      }
-                    }
-                  }}
-                >
-                  Cancelar Solicitação
-                </Button>
-              </AlertDescription>
-            </Alert>
-          )}
-
-          {/* CASO 3: AUTHORIZATION_DRAFT - Responsável respondeu, aguardando confirmação */}
-          {paeeData?.authorization_status === 'authorization_draft' && activeRequest && (
-            <Alert className="border-purple-200 bg-purple-50">
-              <InfoIcon className="h-4 w-4 text-purple-600" />
-              <AlertDescription>
-                <strong>Resposta Recebida - Aguardando Confirmação</strong>
-                <br />
-                {isMinor ? 'O responsável' : 'O estudante'} respondeu: <strong>"{activeRequest.response}"</strong>
-                <br />
-                <div className="mt-3 p-3 bg-white rounded-md border">
-                  <p className="text-sm"><strong>Nome:</strong> {activeRequest.response_data?.nome_autorizador}</p>
-                  <p className="text-sm"><strong>CPF:</strong> {activeRequest.response_data?.cpf_autorizador}</p>
-                  <p className="text-sm"><strong>Data da Autorização:</strong> {activeRequest.response_data?.data_autorizacao ? formatDateBR(activeRequest.response_data.data_autorizacao) : 'N/A'}</p>
-                  <p className="text-sm"><strong>Enviado em:</strong> {activeRequest.responded_at ? formatDateTimeBR(activeRequest.responded_at) : 'N/A'}</p>
-                  <p className="text-sm"><strong>Assinatura:</strong> {activeRequest.response_data?.assinatura}</p>
-                  {activeRequest.response_data?.notes && (
-                    <p className="text-sm mt-2"><strong>Observações:</strong> {activeRequest.response_data.notes}</p>
-                  )}
-                </div>
-                
-                <div className="flex gap-2 mt-3">
-                  {activeRequest.response === 'Autorizo' && (
-                    <Button 
-                      className="flex-1"
-                      onClick={async () => {
-                        const success = await confirmResponse(activeRequest.id, 'follow');
-                        if (success) {
-                          await refreshPaeeData();
-                          await fetchHistory(); // CORREÇÃO 3: Force history refresh
-                          toast({
-                            title: "PAEE Autorizado",
-                            description: "Módulos 3-6 liberados!"
-                          });
-                        }
-                      }}
-                    >
-                      SEGUIR (Liberar Módulos 3-6)
-                    </Button>
-                  )}
-                  
-                  {activeRequest.response === 'Não autorizo' && (
-                    <Button 
-                      variant="outline"
-                      className="flex-1"
-                      onClick={async () => {
-                        const success = await confirmResponse(activeRequest.id, 'conclude');
-                        if (success) {
-                          await refreshPaeeData();
-                          await fetchHistory(); // CORREÇÃO 3: Force history refresh
-                          toast({
-                            title: "PAEE Não Autorizado",
-                            description: "Você pode reencaminhar a solicitação quando necessário."
-                          });
-                        }
-                      }}
-                    >
-                      CONCLUIR (Não liberar módulos)
-                    </Button>
-                  )}
-                </div>
-              </AlertDescription>
-            </Alert>
-          )}
-
-          {/* CASO 4: DENIED - Pode reencaminhar */}
-          {paeeData?.authorization_status === 'denied' && (
-            <Alert variant="destructive">
-              <XCircle className="h-4 w-4" />
-              <AlertDescription>
-                <strong>Autorização Negada</strong>
-                <br />
-                A solicitação foi negada. Você pode reencaminhar quando necessário.
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="mt-2 w-full"
-                  onClick={async () => {
-                    const success = await reforwardAuthorization();
-                    if (success) {
-                      await refreshPaeeData();
-                    }
-                  }}
-                >
-                  Reencaminhar Autorização
-                </Button>
-              </AlertDescription>
-            </Alert>
-          )}
-
-          {/* CASO 5: AUTHORIZED - Sucesso! */}
-          {paeeData?.authorization_status === 'authorized' && (
-            <Alert className="border-green-200 bg-green-50">
-              <CheckCircle className="h-4 w-4 text-green-600" />
-              <AlertDescription>
-                <strong>Autorização Concedida!</strong>
-                <br />
-                O PAEE foi autorizado. Módulos 3-6 estão liberados.
-                
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="mt-3 w-full"
-                  onClick={async () => {
-                    const success = await reforwardAuthorization();
-                    if (success) {
-                      await refreshPaeeData();
-                      toast({
-                        title: "Reautorização Solicitada",
-                        description: "Uma nova solicitação foi enviada."
-                      });
-                    }
-                  }}
-                >
-                  Reencaminhar Autorização (se necessário)
-                </Button>
-              </AlertDescription>
-            </Alert>
-          )}
-
-          {/* CASO 6: DEACTIVATED - PAEE desativado */}
-          {paeeData?.authorization_status === 'deactivated' && (
-            <Alert variant="destructive">
-              <AlertTriangle className="h-4 w-4" />
-              <AlertDescription>
-                <strong>PAEE Desativado</strong>
-                <br />
-                Este PAEE foi desativado após reautorização negada.
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="mt-2 w-full"
-                  onClick={async () => {
-                    const success = await reforwardAuthorization();
-                    if (success) {
-                      await refreshPaeeData();
-                      toast({
-                        title: "Reativação Solicitada",
-                        description: "Uma nova solicitação foi enviada."
-                      });
-                    }
-                  }}
-                >
-                  Reativar PAEE
-                </Button>
-              </AlertDescription>
-            </Alert>
-          )}
-        </>
-      )}
-
-      {/* Interface para authorizer (Responsável/Estudante) */}
-      {userRole === 'authorizer' && !hasNoResponsible && (
-        <div className="space-y-6">
-          {/* CASO A: Sem solicitação ativa OU solicitação cancelada */}
-          {(!activeRequest || activeRequest?.status === 'cancelled_by_admin' || activeRequest?.status === 'cancelled_by_authorizer') && paeeData?.authorization_status !== 'authorized' && (
-            <Alert className="border-amber-200 bg-amber-50">
-              <AlertCircle className="h-4 w-4 text-amber-600" />
-              <AlertDescription>
-                <strong>Solicitação Cancelada</strong>
-                <br />
-                {activeRequest?.status?.includes('cancelled') 
-                  ? 'A solicitação anterior foi cancelada. Clique abaixo para criar uma nova solicitação e habilitar o formulário de autorização.'
-                  : 'Você será notificado quando houver uma solicitação de autorização.'
-                }
-                {activeRequest?.status?.includes('cancelled') && (
-                  <Button 
-                    className="mt-3 w-full"
-                    onClick={async () => {
-                      const success = await sendRequest();
-                      if (success) {
-                        await refreshPaeeData();
-                        await refreshRequest();
-                        toast({
-                          title: "Nova Solicitação Criada",
-                          description: "Agora você pode preencher o formulário de autorização"
-                        });
-                      }
-                    }}
-                  >
-                    Criar Nova Solicitação
-                  </Button>
+          {/* ABA 1: Informações Pessoais */}
+          <TabsContent value="informacoes_pessoais" className="space-y-6 mt-4">
+            {/* Dados Pessoais Básicos */}
+            <div className="space-y-4">
+              <h3 className="font-semibold text-lg border-b pb-2">
+                Dados Pessoais do Estudante
+              </h3>
+              
+              <FormField
+                control={form.control}
+                name="nome_completo"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Nome completo *</FormLabel>
+                    <FormControl>
+                      <Input {...field} disabled className="bg-muted" />
+                    </FormControl>
+                  </FormItem>
                 )}
-              </AlertDescription>
-            </Alert>
-          )}
+              />
 
-          {/* CASO B: Solicitação PENDING - Formulário de Resposta */}
-          {activeRequest?.status === 'pending_authorization' && (
-            <div className="space-y-6">
-              <div>
-                <h3 className="text-lg font-semibold mb-2">
-                  Autorização de Avaliação
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  {isMinor 
-                    ? 'Como o estudante é menor de 18 anos, a autorização deve ser dada pelo responsável legal.'
-                    : 'Como maior de idade, o próprio estudante pode autorizar a avaliação.'
-                  }
-                </p>
-              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="data_nascimento"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Data de nascimento *</FormLabel>
+                      <FormControl>
+                        <DateInputBR {...field} disabled className="bg-muted" />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
 
-              <Form {...form}>
-                <div className="space-y-4">
-                  <Alert>
-                    <InfoIcon className="h-4 w-4" />
-                    <AlertDescription className="text-sm">
-                      {isMinor ? (
-                        <>
-                          <strong>Autorização do Responsável:</strong> É necessária a autorização do responsável legal 
-                          para dar continuidade à elaboração do Plano de Atendimento Educacional Especializado (PAEE).
-                        </>
-                      ) : (
-                        <>
-                          <strong>Autorização do Estudante:</strong> Como você é maior de idade, pode autorizar 
-                          pessoalmente a elaboração do seu Plano de Atendimento Educacional Especializado (PAEE).
-                        </>
-                      )}
-                    </AlertDescription>
-                  </Alert>
-
-                  {/* Pergunta de autorização */}
+                <FormField
+                  control={form.control}
+                  name="genero"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Gênero *</FormLabel>
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selecione" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="Masculino">Masculino</SelectItem>
+                          <SelectItem value="Feminino">Feminino</SelectItem>
+                          <SelectItem value="Prefiro não informar">Prefiro não informar</SelectItem>
+                          <SelectItem value="Outro">Outro</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </FormItem>
+                  )}
+                />
+                
+                {form.watch('genero') === 'Outro' && (
                   <FormField
                     control={form.control}
-                    name="autoriza_avaliacao"
+                    name="genero_outro"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-base font-semibold">
-                          {isMinor 
-                            ? 'O responsável autoriza a avaliação e elaboração do PAEE?' 
-                            : 'Você autoriza a avaliação e elaboração do PAEE?'
-                          }
-                        </FormLabel>
+                        <FormLabel>Especifique o gênero *</FormLabel>
                         <FormControl>
-                          <RadioGroup
-                            value={field.value}
-                            onValueChange={field.onChange}
-                            className="flex flex-col space-y-2"
-                          >
-                            <div className="flex items-center space-x-2">
-                              <RadioGroupItem value="Autorizo" id="autoriza-sim" />
-                              <Label htmlFor="autoriza-sim">Autorizo</Label>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                              <RadioGroupItem value="Não autorizo" id="autoriza-nao" />
-                              <Label htmlFor="autoriza-nao">Não autorizo</Label>
-                            </div>
-                          </RadioGroup>
+                          <Input {...field} placeholder="Digite o gênero" />
                         </FormControl>
                       </FormItem>
                     )}
                   />
+                )}
+              </div>
 
-                  {/* CORREÇÃO 1: Campos obrigatórios para ambas as opções */}
-                  {form.watch('autoriza_avaliacao') && (
-                    <>
-                      <FormField
-                        control={form.control}
-                        name="nome_autorizador"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Nome Completo do Autorizador *</FormLabel>
-                            <FormControl>
-                              <Input {...field} placeholder={isMinor ? "Nome do responsável" : "Seu nome completo"} />
-                            </FormControl>
-                          </FormItem>
-                        )}
-                      />
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="telefone_contato"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Telefone para contato/Whatsapp *</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="(00) 00000-0000" />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
 
-                      <FormField
-                        control={form.control}
-                        name="cpf_autorizador"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>CPF do Autorizador *</FormLabel>
-                            <FormControl>
-                              <Input 
-                                {...field} 
-                                placeholder="000.000.000-00"
-                                onChange={(e) => {
-                                  const formatted = formatCPF(e.target.value);
-                                  field.onChange(formatted);
+                <FormField
+                  control={form.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>E-mail *</FormLabel>
+                      <FormControl>
+                        <Input {...field} type="email" disabled className="bg-muted" />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </div>
+
+            {/* Situação Familiar e Social */}
+            <div className="space-y-4 pt-4 border-t">
+              <h3 className="font-semibold text-lg">Situação Familiar e Social</h3>
+              
+              <FormField
+                control={form.control}
+                name="possui_filhos"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Possui filhos(as)? *</FormLabel>
+                    <RadioGroup value={field.value} onValueChange={field.onChange}>
+                      <div className="flex items-center space-x-4">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="sim" id="filhos-sim" />
+                          <Label htmlFor="filhos-sim">Sim</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="nao" id="filhos-nao" />
+                          <Label htmlFor="filhos-nao">Não</Label>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                  </FormItem>
+                )}
+              />
+
+              {form.watch('possui_filhos') === 'sim' && (
+                <FormField
+                  control={form.control}
+                  name="quantidade_filhos"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Quantos? *</FormLabel>
+                      <FormControl>
+                        <Input {...field} type="number" min="1" />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              )}
+
+              <FormField
+                control={form.control}
+                name="beneficiario_programa_social"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Beneficiário(a) de algum programa social?</FormLabel>
+                    <div className="space-y-2 mt-2">
+                      {['BPC', 'Auxílio Brasil', 'Outro'].map(option => (
+                        <div key={option} className="flex items-center space-x-2">
+                          <Checkbox
+                            checked={field.value?.includes(option)}
+                            onCheckedChange={(checked) => {
+                              const newValue = checked
+                                ? [...(field.value || []), option]
+                                : field.value?.filter((v: string) => v !== option);
+                              field.onChange(newValue);
+                            }}
+                          />
+                          <Label className="font-normal cursor-pointer">{option}</Label>
+                        </div>
+                      ))}
+                    </div>
+                  </FormItem>
+                )}
+              />
+
+              {form.watch('beneficiario_programa_social')?.includes('Outro') && (
+                <FormField
+                  control={form.control}
+                  name="beneficiario_outro"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Especifique *</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Digite o nome do programa" />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              )}
+
+              <FormField
+                control={form.control}
+                name="trabalha"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Você trabalha? *</FormLabel>
+                    <RadioGroup value={field.value} onValueChange={field.onChange}>
+                      <div className="flex items-center space-x-4">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="sim" id="trabalha-sim" />
+                          <Label htmlFor="trabalha-sim">Sim</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="nao" id="trabalha-nao" />
+                          <Label htmlFor="trabalha-nao">Não</Label>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                  </FormItem>
+                )}
+              />
+
+              {form.watch('trabalha') === 'sim' && (
+                <>
+                  <FormField
+                    control={form.control}
+                    name="horario_trabalho"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Qual horário? *</FormLabel>
+                        <Select value={field.value} onValueChange={field.onChange}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Selecione" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="Matutino">Matutino</SelectItem>
+                            <SelectItem value="Vespertino">Vespertino</SelectItem>
+                            <SelectItem value="Noturno">Noturno</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="jornada_trabalho"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Jornada de trabalho *</FormLabel>
+                        <Select value={field.value} onValueChange={field.onChange}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Selecione" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="20h/s">20h/s</SelectItem>
+                            <SelectItem value="30h/s">30h/s</SelectItem>
+                            <SelectItem value="40h/s">40h/s</SelectItem>
+                            <SelectItem value="44h/s">44h/s</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="dias_trabalho"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Quais dias? *</FormLabel>
+                        <div className="grid grid-cols-4 gap-2 mt-2">
+                          {['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'].map(dia => (
+                            <div key={dia} className="flex items-center space-x-2">
+                              <Checkbox
+                                checked={field.value?.includes(dia)}
+                                onCheckedChange={(checked) => {
+                                  const newValue = checked
+                                    ? [...(field.value || []), dia]
+                                    : field.value?.filter((v: string) => v !== dia);
+                                  field.onChange(newValue);
                                 }}
                               />
-                            </FormControl>
-                          </FormItem>
-                        )}
-                      />
-
-                      {isMinor && (
-                        <FormField
-                          control={form.control}
-                          name="grau_parentesco"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Grau de Parentesco *</FormLabel>
-                              <Select value={field.value} onValueChange={field.onChange}>
-                                <FormControl>
-                                  <SelectTrigger>
-                                    <SelectValue placeholder="Selecione" />
-                                  </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                  <SelectItem value="Pai">Pai</SelectItem>
-                                  <SelectItem value="Mãe">Mãe</SelectItem>
-                                  <SelectItem value="Avô">Avô</SelectItem>
-                                  <SelectItem value="Avó">Avó</SelectItem>
-                                  <SelectItem value="Tutor Legal">Tutor Legal</SelectItem>
-                                  <SelectItem value="Outro">Outro</SelectItem>
-                                </SelectContent>
-                              </Select>
-                            </FormItem>
-                          )}
-                        />
-                      )}
-
-                      <FormField
-                        control={form.control}
-                        name="data_autorizacao"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Data da Autorização *</FormLabel>
-                            <FormControl>
-                              <DateInputBR 
-                                {...field} 
-                                readOnly 
-                                className="bg-muted"
-                              />
-                            </FormControl>
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="assinatura"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Assinatura Digital *</FormLabel>
-                            <FormControl>
-                              <Input {...field} placeholder="Digite seu nome completo como assinatura" />
-                            </FormControl>
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="notes"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Observações (opcional)</FormLabel>
-                            <FormControl>
-                              <Input {...field} placeholder="Observações adicionais" />
-                            </FormControl>
-                          </FormItem>
-                        )}
-                      />
-                    </>
-                  )}
-
-                  {/* Botões de Ação */}
-                  <div className="flex gap-2 mt-4">
-                    <Button 
-                      type="button"
-                      className="flex-1"
-                      onClick={async () => {
-                        const formValues = form.getValues();
-                        
-                        // Validações
-                        if (!formValues.autoriza_avaliacao) {
-                          toast({
-                            variant: "destructive",
-                            title: "Selecione uma opção",
-                            description: "Por favor, escolha Autorizo ou Não autorizo"
-                          });
-                          return;
-                        }
-
-                        // CORREÇÃO 1: Validar campos obrigatórios para AMBAS as opções (Autorizo e Não autorizo)
-                        if (!formValues.nome_autorizador?.trim()) {
-                          toast({ variant: "destructive", title: "Nome obrigatório", description: "Por favor, preencha o nome do autorizador" });
-                          return;
-                        }
-                        if (!validateCPF(formValues.cpf_autorizador)) {
-                          toast({ variant: "destructive", title: "CPF inválido", description: "Por favor, insira um CPF válido" });
-                          return;
-                        }
-                        if (!formValues.assinatura?.trim()) {
-                          toast({ variant: "destructive", title: "Assinatura obrigatória", description: "Por favor, assine digitalmente" });
-                          return;
-                        }
-                        if (!isValidAuthorizationDate(formValues.data_autorizacao)) {
-                          toast({ variant: "destructive", title: "Data inválida", description: "Por favor, selecione uma data válida" });
-                          return;
-                        }
-
-                        const success = await respondRequest(
-                          activeRequest.id,
-                          formValues.autoriza_avaliacao,
-                          formValues
-                        );
-
-                        if (success) {
-                          await refreshPaeeData();
-                          await refreshRequest();
-                        }
-                      }}
-                    >
-                      Enviar Resposta
-                    </Button>
-                  </div>
-                </div>
-              </Form>
+                              <Label className="font-normal cursor-pointer text-sm">{dia}</Label>
+                            </div>
+                          ))}
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                </>
+              )}
             </div>
-          )}
 
-          {/* CASO C: AUTHORIZATION_DRAFT - Responsável pode cancelar sua própria resposta */}
-          {activeRequest?.status === 'authorization_draft' && (
-            <Alert className="border-purple-200 bg-purple-50">
-              <InfoIcon className="h-4 w-4 text-purple-600" />
+            {/* Mapa de Interesses */}
+            <div className="space-y-4 pt-4 border-t">
+              <h3 className="font-semibold text-lg">
+                Perfil Sociocultural - MAPA DE INTERESSE
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                Complete as frases abaixo para nos ajudar a conhecer melhor você:
+              </p>
+
+              {[
+                { name: 'eu_sou', label: 'Eu sou:' },
+                { name: 'me_sinto_melhor_quando', label: 'Eu me sinto melhor quando as pessoas:' },
+                { name: 'me_preocupa_atualmente', label: 'A coisa que mais me preocupa atualmente é:' },
+                { name: 'perco_calma_quando', label: 'Eu perco a calma quando:' },
+                { name: 'fico_feliz_quando', label: 'Fico feliz quando:' },
+                { name: 'tenho_medo_de', label: 'Eu tenho medo de:' },
+                { name: 'sinto_orgulho_quando', label: 'Eu sinto orgulho de mim quando:' },
+                { name: 'tres_palavras', label: 'Três palavras que parecem comigo são:' },
+                { name: 'gostaria_aprender', label: 'Eu gostaria de aprender mais sobre:' },
+                { name: 'as_vezes_preocupado', label: 'Às vezes fico preocupado com:' },
+                { name: 'gostaria_de_ser', label: 'Eu gostaria de ser:' },
+                { name: 'fora_escola_gosto', label: 'Quando não estou na escola eu gosto de:' },
+                { name: 'faco_melhor', label: 'O que eu faço melhor é:' },
+                { name: 'me_divirto_quando', label: 'Eu me divirto quando:' },
+                { name: 'penso_muito_em', label: 'Penso muito em:' },
+                { name: 'aprendo_melhor_quando', label: 'Aprendo melhor quando:' },
+                { name: 'nao_gosto_de', label: 'Eu não gosto de:' },
+                { name: 'me_sinto_desafiado', label: 'Sinto-me desafiado(a) quando:' },
+                { name: 'objetivos_escola', label: 'Meus objetivos na escola/curso são:' },
+                { name: 'meu_sonho', label: 'Meu sonho é:' },
+                { name: 'objetivo_profissional', label: 'Meu objetivo profissional é:' }
+              ].map(({ name, label }) => (
+                <FormField
+                  key={name}
+                  control={form.control}
+                  name={name as any}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{label}</FormLabel>
+                      <FormControl>
+                        <Textarea {...field} rows={2} placeholder="Digite sua resposta..." />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              ))}
+            </div>
+          </TabsContent>
+
+          {/* ABA 2: Autonomia nas AVDs */}
+          <TabsContent value="autonomia_avd" className="space-y-6 mt-4">
+            <Alert>
+              <InfoIcon className="h-4 w-4" />
               <AlertDescription>
-                <strong>Sua Resposta Foi Enviada</strong>
-                <br />
-                Você respondeu: <strong>"{activeRequest.response}"</strong>
-                <br />
-                Aguardando confirmação do administrador.
-                
-                <div className="mt-3 p-3 bg-white rounded-md border">
-                  <p className="text-sm"><strong>Nome:</strong> {activeRequest.response_data?.nome_autorizador}</p>
-                  <p className="text-sm"><strong>Data:</strong> {activeRequest.responded_at ? formatDateTimeBR(activeRequest.responded_at) : 'N/A'}</p>
-                </div>
-
-                <div className="flex gap-2 mt-3">
-                  <Button 
-                    variant="outline"
-                    size="sm"
-                    className="flex-1"
-                    onClick={async () => {
-                      const success = await cancelRequest(activeRequest.id, 'authorizer');
-                      if (success) {
-                        form.reset();
-                        await refreshPaeeData();
-                        await refreshRequest();
-                        toast({
-                          title: "Resposta Cancelada",
-                          description: "Você pode enviar uma nova resposta."
-                        });
-                      }
-                    }}
-                  >
-                    Cancelar Minha Resposta
-                  </Button>
-                </div>
+                Esta seção avalia seu nível de autonomia nas Atividades da Vida Diária (AVD).
               </AlertDescription>
             </Alert>
-          )}
 
-          {/* CASO D: AUTHORIZED - Mostrar confirmação */}
-          {paeeData?.authorization_status === 'authorized' && (
-            <Alert className="border-green-200 bg-green-50">
-              <CheckCircle className="h-4 w-4 text-green-600" />
-              <AlertDescription>
-                <strong>Autorização Confirmada!</strong>
-                <br />
-                O PAEE foi autorizado com sucesso.
-              </AlertDescription>
-            </Alert>
-          )}
-        </div>
-      )}
+            {/* Comportamento */}
+            <div className="space-y-4">
+              <h3 className="font-semibold text-lg border-b pb-2">Comportamento</h3>
 
-      {/* Histórico de Autorizações - MOVIDO PARA BAIXO */}
-      {history.length > 0 && (
-        <>
-          <Separator className="my-8" />
-          <AuthorizationTimeline history={history} currentAge={currentAge} />
-        </>
-      )}
+              {[
+                { name: 'comportamento_casa', label: 'Considerando seu comportamento em casa você costuma ser:', outro: 'comportamento_casa_outro' },
+                { name: 'comportamento_responsaveis', label: 'Considerando seu comportamento com seus responsáveis você costuma ser:', outro: 'comportamento_responsaveis_outro' },
+                { name: 'comportamento_irmaos', label: 'Considerando seu comportamento com seus irmãos você costuma ser:', outro: 'comportamento_irmaos_outro' },
+                { name: 'comportamento_outras_pessoas', label: 'Considerando seu comportamento com outras pessoas de sua convivência você costuma ser:', outro: 'comportamento_outras_pessoas_outro' },
+                { name: 'comportamento_escola', label: 'Considerando seu comportamento na escola você costuma ser:', outro: 'comportamento_escola_outro' }
+              ].map(({ name, label, outro }) => (
+                <div key={name} className="space-y-2">
+                  <FormField
+                    control={form.control}
+                    name={name as any}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{label}</FormLabel>
+                        <div className="grid grid-cols-3 gap-2 mt-2">
+                          {comportamentoOpcoes.map(opcao => (
+                            <div key={opcao} className="flex items-center space-x-2">
+                              <Checkbox
+                                checked={field.value?.includes(opcao)}
+                                onCheckedChange={(checked) => {
+                                  const newValue = checked
+                                    ? [...(field.value || []), opcao]
+                                    : field.value?.filter((v: string) => v !== opcao);
+                                  field.onChange(newValue);
+                                }}
+                              />
+                              <Label className="font-normal cursor-pointer text-sm">{opcao}</Label>
+                            </div>
+                          ))}
+                        </div>
+                      </FormItem>
+                    )}
+                  />
 
-    </div>
+                  {form.watch(name as any)?.includes('Outro') && (
+                    <FormField
+                      control={form.control}
+                      name={outro as any}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <Input {...field} placeholder="Especifique..." className="ml-6" />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* Lazer e Sono */}
+            <div className="space-y-4 pt-4 border-t">
+              <h3 className="font-semibold text-lg">Lazer e Sono</h3>
+
+              <FormField
+                control={form.control}
+                name="preferencia_lazer"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Tem preferência por algum tipo de lazer?</FormLabel>
+                    <RadioGroup value={field.value} onValueChange={field.onChange}>
+                      <div className="flex items-center space-x-4">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="sim" id="lazer-sim" />
+                          <Label htmlFor="lazer-sim">Sim</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="nao" id="lazer-nao" />
+                          <Label htmlFor="lazer-nao">Não</Label>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                  </FormItem>
+                )}
+              />
+
+              {form.watch('preferencia_lazer') === 'sim' && (
+                <FormField
+                  control={form.control}
+                  name="qual_lazer"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Qual?</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Descreva suas preferências de lazer" />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              )}
+
+              <FormField
+                control={form.control}
+                name="qualidade_sono"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Como é o seu sono durante a noite?</FormLabel>
+                    <RadioGroup value={field.value} onValueChange={field.onChange}>
+                      <div className="flex items-center space-x-4">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="bom" id="sono-bom" />
+                          <Label htmlFor="sono-bom">Bom</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="mais_ou_menos" id="sono-medio" />
+                          <Label htmlFor="sono-medio">Mais ou menos</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="ruim" id="sono-ruim" />
+                          <Label htmlFor="sono-ruim">Ruim</Label>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            {/* Independência nas AVDs */}
+            <div className="space-y-4 pt-4 border-t">
+              <h3 className="font-semibold text-lg">
+                Independência nas Atividades da Vida Diária
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                Você tem independência (realiza sozinho(a)) em seus hábitos diários como:
+              </p>
+
+              <div className="space-y-3">
+                {[
+                  { name: 'alimentar_se', label: 'Alimentar-se' },
+                  { name: 'dormir', label: 'Dormir' },
+                  { name: 'acordar', label: 'Acordar' },
+                  { name: 'locomover_casa', label: 'Locomover-se dentro de casa' },
+                  { name: 'utilizar_banheiro', label: 'Utilizar o banheiro' },
+                  { name: 'escovar_dentes', label: 'Escovar os dentes' },
+                  { name: 'tomar_banho', label: 'Tomar banho' },
+                  { name: 'vestir_se', label: 'Vestir-se' },
+                  { name: 'estudar', label: 'Estudar' },
+                  { name: 'organizar_limpar_lar', label: 'Organizar e limpar o seu lar' },
+                  { name: 'organizar_material_escolar', label: 'Organizar seu material escolar' },
+                  { name: 'sair_casa_sozinho', label: 'Sair de casa sozinho' },
+                  { name: 'ir_casa_parentes', label: 'Ir à casa de parentes' },
+                  { name: 'ir_passeios', label: 'Ir à passeios' },
+                  { name: 'ir_escola', label: 'Ir à escola' },
+                  { name: 'interagir_pares', label: 'Interagir com seus pares' }
+                ].map(({ name, label }) => (
+                  <FormField
+                    key={name}
+                    control={form.control}
+                    name={name as any}
+                    render={({ field }) => (
+                      <FormItem>
+                        <div className="flex items-center justify-between">
+                          <FormLabel className="w-1/2">{label}:</FormLabel>
+                          <RadioGroup 
+                            value={field.value} 
+                            onValueChange={field.onChange}
+                            className="flex space-x-4"
+                          >
+                            <div className="flex items-center space-x-2">
+                              <RadioGroupItem value="sim" id={`${name}-sim`} />
+                              <Label htmlFor={`${name}-sim`} className="font-normal">Sim</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                              <RadioGroupItem value="nao" id={`${name}-nao`} />
+                              <Label htmlFor={`${name}-nao`} className="font-normal">Não</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                              <RadioGroupItem value="as_vezes" id={`${name}-as-vezes`} />
+                              <Label htmlFor={`${name}-as-vezes`} className="font-normal">Às vezes</Label>
+                            </div>
+                          </RadioGroup>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* Apoio adicional */}
+            <div className="space-y-4 pt-4 border-t">
+              <FormField
+                control={form.control}
+                name="necessita_apoio_outra_atividade"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      Você necessita de apoio para realizar alguma atividade da vida diária não contemplada aqui?
+                    </FormLabel>
+                    <RadioGroup value={field.value} onValueChange={field.onChange}>
+                      <div className="flex items-center space-x-4">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="sim" id="apoio-sim" />
+                          <Label htmlFor="apoio-sim">Sim</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="nao" id="apoio-nao" />
+                          <Label htmlFor="apoio-nao">Não</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="as_vezes" id="apoio-as-vezes" />
+                          <Label htmlFor="apoio-as-vezes">Às vezes</Label>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                  </FormItem>
+                )}
+              />
+
+              {(form.watch('necessita_apoio_outra_atividade') === 'sim' || 
+                form.watch('necessita_apoio_outra_atividade') === 'as_vezes') && (
+                <FormField
+                  control={form.control}
+                  name="qual_atividade_apoio"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Qual?</FormLabel>
+                      <FormControl>
+                        <Textarea {...field} rows={3} placeholder="Descreva as atividades..." />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              )}
+            </div>
+          </TabsContent>
+        </Tabs>
+
+        <Alert>
+          <InfoIcon className="h-4 w-4" />
+          <AlertDescription>
+            Os dados são salvos automaticamente conforme você preenche.
+          </AlertDescription>
+        </Alert>
+      </div>
+    </Form>
   );
 };
