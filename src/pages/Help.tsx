@@ -4,9 +4,11 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { HelpSearch } from '@/components/help/HelpSearch';
 import { HelpCard } from '@/components/help/HelpCard';
+import { FlowDiagram } from '@/components/help/FlowDiagram';
 import { helpTopics, helpCategories, glossary } from '@/data/helpContent';
+import { systemFlows } from '@/data/systemFlows';
 import { Badge } from '@/components/ui/badge';
-import { BookOpen, Search as SearchIcon } from 'lucide-react';
+import { BookOpen, Search as SearchIcon, Workflow } from 'lucide-react';
 
 const Help: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -54,8 +56,9 @@ const Help: React.FC = () => {
 
         {/* Tabs */}
         <Tabs defaultValue="tutorials" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
+          <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="tutorials">Tutoriais</TabsTrigger>
+            <TabsTrigger value="flows">Fluxos do Sistema</TabsTrigger>
             <TabsTrigger value="glossary">Glossário</TabsTrigger>
           </TabsList>
 
@@ -109,6 +112,34 @@ const Help: React.FC = () => {
                 </CardContent>
               </Card>
             )}
+          </TabsContent>
+
+          {/* Fluxos do Sistema */}
+          <TabsContent value="flows" className="space-y-6">
+            <div className="bg-primary/5 border border-primary/20 rounded-lg p-6">
+              <div className="flex items-start gap-4">
+                <Workflow className="h-8 w-8 text-primary flex-shrink-0 mt-1" />
+                <div>
+                  <h3 className="font-semibold text-lg mb-2">Fluxos Interativos do Sistema</h3>
+                  <p className="text-muted-foreground">
+                    Visualize os principais processos do sistema SAEE de forma gráfica e interativa.
+                    Cada diagrama mostra o fluxo completo de uma funcionalidade, facilitando o entendimento
+                    de como os diferentes componentes se relacionam.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-6">
+              {systemFlows.map(flow => (
+                <FlowDiagram
+                  key={flow.id}
+                  title={flow.title}
+                  description={flow.description}
+                  mermaidCode={flow.mermaidCode}
+                />
+              ))}
+            </div>
           </TabsContent>
 
           {/* Glossário */}
