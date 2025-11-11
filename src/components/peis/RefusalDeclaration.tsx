@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -8,11 +8,14 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { FileText } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { FileText, Upload, Loader2, X } from 'lucide-react';
 import jsPDF from 'jspdf';
-import { addProfessionalHeader, addFooter } from '@/utils/pdfStyles';
+import { addFooter } from '@/utils/pdfStyles';
 import { formatInTimeZone } from 'date-fns-tz';
 import { ptBR } from 'date-fns/locale';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
 
 interface RefusalDeclarationProps {
   paeeId: string;
@@ -45,31 +48,162 @@ export const RefusalDeclaration: React.FC<RefusalDeclarationProps> = ({
   studentName,
   refusalData,
 }) => {
-  const formatDateBR = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('pt-BR', {
-      day: '2-digit',
-      month: 'long',
-      year: 'numeric',
-    });
+  const [uploadedFile, setUploadedFile] = useState<{
+    name: string;
+    url: string;
+    size: number;
+  } | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    // Carregar arquivo anexado, se existir
+    const loadUploadedFile = async () => {
+      try {
+        const { data: paeeRecord, error } = await supabase
+          .from('paees')
+          .select('refusal_declaration_data')
+          .eq('id', paeeId)
+          .single();
+
+        if (error) throw error;
+
+        if (paeeRecord?.refusal_declaration_data?.declaracao_assinada) {
+          setUploadedFile(paeeRecord.refusal_declaration_data.declaracao_assinada);
+        }
+      } catch (error) {
+        console.error('Erro ao carregar arquivo anexado:', error);
+      }
+    };
+
+    loadUploadedFile();
+  }, [paeeId]);
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validar tipo
+    const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png'];
+    if (!allowedTypes.includes(file.type)) {
+      toast({
+        variant: 'destructive',
+        title: 'Tipo de arquivo não permitido',
+        description: 'Apenas PDF, JPG e PNG são permitidos.'
+      });
+      return;
+    }
+
+    // Validar tamanho (10MB)
+    if (file.size > 10 * 1024 * 1024) {
+      toast({
+        variant: 'destructive',
+        title: 'Arquivo muito grande',
+        description: 'O tamanho máximo é 10MB.'
+      });
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const timestamp = Date.now();
+      const filePath = `${paeeId}/${timestamp}-${file.name}`;
+      
+      // Upload para storage
+      const { data, error } = await supabase.storage
+        .from('paee-refusal-declarations')
+        .upload(filePath, file);
+
+      if (error) throw error;
+
+      // Obter URL pública
+      const { data: urlData } = supabase.storage
+        .from('paee-refusal-declarations')
+        .getPublicUrl(filePath);
+
+      const fileData = {
+        name: file.name,
+        url: urlData.publicUrl,
+        size: file.size
+      };
+
+      setUploadedFile(fileData);
+
+      // Salvar no banco de dados
+      const { error: updateError } = await supabase
+        .from('paees')
+        .update({
+          refusal_declaration_data: {
+            ...refusalData,
+            declaracao_assinada: fileData
+          }
+        })
+        .eq('id', paeeId);
+
+      if (updateError) throw updateError;
+
+      toast({
+        title: 'Upload concluído',
+        description: 'Declaração assinada anexada com sucesso.'
+      });
+    } catch (error: any) {
+      console.error('Erro no upload:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Erro no upload',
+        description: error.message
+      });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleRemoveFile = async () => {
+    if (!uploadedFile) return;
+    
+    try {
+      // Extrair path do URL
+      const urlParts = uploadedFile.url.split('/');
+      const filePath = urlParts.slice(-2).join('/');
+
+      // Deletar do storage
+      await supabase.storage
+        .from('paee-refusal-declarations')
+        .remove([filePath]);
+
+      setUploadedFile(null);
+
+      // Atualizar no banco
+      const { error } = await supabase
+        .from('paees')
+        .update({
+          refusal_declaration_data: {
+            ...refusalData,
+            declaracao_assinada: null
+          }
+        })
+        .eq('id', paeeId);
+
+      if (error) throw error;
+
+      toast({
+        title: 'Arquivo removido',
+        description: 'Declaração assinada removida com sucesso.'
+      });
+    } catch (error: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Erro ao remover',
+        description: error.message
+      });
+    }
   };
 
   const handleDownloadPDF = () => {
     const doc = new jsPDF();
     const margin = 14;
     const maxWidth = 182;
-    let yPosition = 40;
-
-    // Header profissional
-    addProfessionalHeader(
-      doc,
-      'DOCUMENTO OFICIAL',
-      'DECLARAÇÃO DE RECUSA DE ADAPTAÇÕES CURRICULARES',
-      'E ELABORAÇÃO DO PLANO EDUCACIONAL INDIVIDUALIZADO'
-    );
-
-    // Espaçamento após header
-    yPosition = 45;
+    let yPosition = 20;
 
     // Título completo centralizado
     doc.setFontSize(12);
@@ -160,6 +294,55 @@ export const RefusalDeclaration: React.FC<RefusalDeclarationProps> = ({
               <p className="text-sm text-muted-foreground">CPF: {refusalData.cpf_autorizador}</p>
             </div>
           </div>
+        </div>
+
+        <div className="mt-6 border-t pt-6">
+          <h3 className="text-lg font-semibold mb-4">Anexar Declaração Assinada</h3>
+          
+          {!uploadedFile ? (
+            <div className="border-2 border-dashed rounded-lg p-6">
+              <label className="flex flex-col items-center justify-center cursor-pointer">
+                <input
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,.png"
+                  onChange={handleFileUpload}
+                  className="hidden"
+                  disabled={uploading}
+                />
+                {uploading ? (
+                  <>
+                    <Loader2 className="h-8 w-8 text-muted-foreground animate-spin mb-2" />
+                    <span className="text-sm text-muted-foreground">Enviando arquivo...</span>
+                  </>
+                ) : (
+                  <>
+                    <Upload className="h-8 w-8 text-muted-foreground mb-2" />
+                    <span className="text-sm font-medium">Clique para selecionar arquivo</span>
+                    <span className="text-xs text-muted-foreground mt-1">
+                      PDF, JPG ou PNG (máx. 10MB)
+                    </span>
+                  </>
+                )}
+              </label>
+            </div>
+          ) : (
+            <div className="flex items-center gap-3 p-4 border rounded-lg bg-muted/50">
+              <FileText className="h-5 w-5 text-muted-foreground flex-shrink-0" />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium truncate">{uploadedFile.name}</p>
+                <p className="text-xs text-muted-foreground">
+                  {(uploadedFile.size / 1024 / 1024).toFixed(2)} MB
+                </p>
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleRemoveFile}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+          )}
         </div>
 
         <DialogFooter className="print:hidden gap-2">
