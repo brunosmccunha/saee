@@ -59,25 +59,47 @@ const fetchPAEEData = async (paeeId?: string) => {
   // OTIMIZADO: Buscar disciplinas e PEAs em batch usando IN
   const peiIds = peisData.map(p => p.id);
   
+  // PASSO 1: Buscar pei_disciplines SEM o JOIN aninhado (contorna bug de RLS)
   const startDisciplines = performance.now();
   const { data: peiDisciplinesData, error: disciplinesError } = await supabase
     .from('pei_disciplines')
-    .select(`
-      id,
-      pei_id,
-      discipline:disciplines(id, name)
-    `)
+    .select('id, pei_id, discipline_id')
     .in('pei_id', peiIds);
 
-  console.log(`⏱️ [PAEEPEIs] Disciplinas carregadas em ${(performance.now() - startDisciplines).toFixed(0)}ms`);
-
   if (disciplinesError) {
-    console.error('❌ [PAEEPEIs] Erro ao buscar disciplinas:', disciplinesError);
+    console.error('❌ [PAEEPEIs] Erro ao buscar pei_disciplines:', disciplinesError);
     throw disciplinesError;
   }
 
-  // BUSCAR PEAs SEPARADAMENTE (RLS funciona melhor em queries diretas)
-  const peiDisciplineIds = (peiDisciplinesData || []).map(d => d.id);
+  // PASSO 2: Buscar disciplines SEPARADAMENTE (RLS funciona corretamente aqui)
+  const disciplineIds = [...new Set((peiDisciplinesData || []).map(d => d.discipline_id))];
+  let disciplinesMap = new Map();
+  
+  if (disciplineIds.length > 0) {
+    const { data: disciplinesData, error: discError } = await supabase
+      .from('disciplines')
+      .select('id, name')
+      .in('id', disciplineIds);
+    
+    if (discError) {
+      console.error('❌ [PAEEPEIs] Erro ao buscar disciplines:', discError);
+    } else if (disciplinesData) {
+      disciplinesData.forEach(d => disciplinesMap.set(d.id, d));
+      console.log(`✅ [PAEEPEIs] ${disciplinesData.length} disciplinas carregadas`);
+    }
+  }
+
+  // PASSO 3: Fazer merge manual dos dados
+  const enrichedPeiDisciplines = (peiDisciplinesData || []).map(pd => ({
+    id: pd.id,
+    pei_id: pd.pei_id,
+    discipline: disciplinesMap.get(pd.discipline_id) || null
+  }));
+
+  console.log(`⏱️ [PAEEPEIs] Disciplinas carregadas em ${(performance.now() - startDisciplines).toFixed(0)}ms`);
+
+  // BUSCAR PEAs SEPARADAMENTE
+  const peiDisciplineIds = enrichedPeiDisciplines.map(d => d.id);
   
   let peasData: any[] = [];
   if (peiDisciplineIds.length > 0) {
@@ -105,7 +127,7 @@ const fetchPAEEData = async (paeeId?: string) => {
   }
 
   // Enriquecer disciplinas com seus PEAs
-  const disciplinesWithPeas = (peiDisciplinesData || []).map(disc => ({
+  const disciplinesWithPeas = enrichedPeiDisciplines.map(disc => ({
     ...disc,
     peas: peasData.filter(p => p.pei_discipline_id === disc.id)
   }));
