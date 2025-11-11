@@ -31,6 +31,7 @@ export const FlowDiagram: React.FC<FlowDiagramProps> = ({
 }) => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [shouldRender, setShouldRender] = useState(false);
   const mermaidRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -60,15 +61,23 @@ export const FlowDiagram: React.FC<FlowDiagramProps> = ({
     return () => {
       observer.disconnect();
     };
-  }, [shouldRender]);
+  }, []);
 
   // Renderizar diagrama apenas quando shouldRender = true
   useEffect(() => {
     if (mermaidRef.current && mermaidCode && shouldRender) {
       setIsLoading(true);
+      setError(null);
       renderDiagram(mermaidRef.current, mermaidCode)
-        .then(() => setIsLoading(false))
-        .catch(() => setIsLoading(false));
+        .then(() => {
+          setIsLoading(false);
+          setError(null);
+        })
+        .catch((err) => {
+          console.error('Erro detalhado:', err);
+          setIsLoading(false);
+          setError(err?.message || 'Falha ao renderizar diagrama');
+        });
     }
   }, [mermaidCode, theme, isFullscreen, renderDiagram, shouldRender]);
 
@@ -100,6 +109,24 @@ export const FlowDiagram: React.FC<FlowDiagramProps> = ({
           {!shouldRender ? (
             <div className="flex items-center justify-center p-12 text-muted-foreground">
               <span className="text-sm">Role até aqui para carregar o diagrama...</span>
+            </div>
+          ) : error ? (
+            <div className="flex flex-col items-center justify-center p-12 space-y-3">
+              <div className="text-destructive font-medium">❌ Erro ao carregar diagrama</div>
+              <div className="text-xs text-muted-foreground max-w-md text-center">{error}</div>
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => {
+                  setError(null);
+                  setIsLoading(true);
+                  if (mermaidRef.current) {
+                    renderDiagram(mermaidRef.current, mermaidCode);
+                  }
+                }}
+              >
+                🔄 Tentar novamente
+              </Button>
             </div>
           ) : isLoading ? (
             <div className="flex items-center justify-center p-12">

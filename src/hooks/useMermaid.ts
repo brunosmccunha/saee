@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useEffect } from 'react';
 import mermaid from 'mermaid';
 import { useTheme } from './useTheme';
 
@@ -9,23 +9,16 @@ export const useMermaid = () => {
   const { theme } = useTheme();
   const isInitialized = useRef(false);
   
-  const renderDiagram = useCallback(async (element: HTMLElement, code: string) => {
-    // Check if dark mode is active
-    const isDark = document.documentElement.classList.contains('dark');
-    const cacheKey = `${code}-${isDark ? 'dark' : 'light'}`;
-    
-    // Return cached diagram if available
-    if (diagramCache.has(cacheKey)) {
-      element.innerHTML = diagramCache.get(cacheKey)!;
-      return;
-    }
-    
-    // Initialize mermaid only once
+  // Inicializar Mermaid uma única vez quando hook montar
+  useEffect(() => {
     if (!isInitialized.current) {
+      const isDark = document.documentElement.classList.contains('dark');
+      
       mermaid.initialize({
         startOnLoad: false,
         theme: isDark ? 'dark' : 'default',
         securityLevel: 'strict',
+        logLevel: 'error',
         flowchart: {
           useMaxWidth: true,
           htmlLabels: true,
@@ -37,10 +30,26 @@ export const useMermaid = () => {
           fontFamily: 'var(--font-sans)'
         }
       });
+      
       isInitialized.current = true;
+      console.log('✅ Mermaid inicializado com tema:', isDark ? 'dark' : 'light');
     }
-
+  }, []);
+  
+  const renderDiagram = useCallback(async (element: HTMLElement, code: string) => {
+    const isDark = document.documentElement.classList.contains('dark');
+    const cacheKey = `${code}-${isDark ? 'dark' : 'light'}`;
+    
+    // Return cached diagram if available
+    if (diagramCache.has(cacheKey)) {
+      console.log('📦 Usando diagrama do cache');
+      element.innerHTML = diagramCache.get(cacheKey)!;
+      return;
+    }
+    
     try {
+      console.log('🎨 Renderizando novo diagrama...');
+      
       // Clear previous content
       element.innerHTML = '';
       
@@ -53,9 +62,11 @@ export const useMermaid = () => {
       
       // Cache the rendered SVG
       diagramCache.set(cacheKey, svg);
+      
+      console.log('✅ Diagrama renderizado com sucesso');
     } catch (error) {
-      console.error('Erro ao renderizar diagrama Mermaid:', error);
-      element.innerHTML = '<div class="text-destructive text-sm p-4">Erro ao carregar diagrama</div>';
+      console.error('❌ Erro ao renderizar diagrama Mermaid:', error);
+      throw error;
     }
   }, [theme]);
 
