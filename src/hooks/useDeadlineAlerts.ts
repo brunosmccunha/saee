@@ -72,8 +72,16 @@ export const useDeadlineAlerts = () => {
         if (error) throw error;
 
         // A RLS do banco já filtra os alertas corretamente
-        // Não precisamos filtrar novamente no cliente
-        return (data || []).map((alert: any) => ({
+        // Filtrar alertas órfãos (sem dados de estudante)
+        const validAlerts = (data || []).filter((alert: any) => {
+          if (!alert.estudante_nome) {
+            console.warn('[useDeadlineAlerts] ⚠️ Alerta órfão detectado:', alert);
+            return false;
+          }
+          return true;
+        });
+
+        return validAlerts.map((alert: any) => ({
           ...alert,
           estudante: alert.estudante_nome ? {
             id: '',
