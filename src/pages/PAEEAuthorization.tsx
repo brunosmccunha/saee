@@ -9,14 +9,17 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { InfoIcon, ShieldAlert, CheckCircle, XCircle } from 'lucide-react';
 import { Module6Form } from '@/components/peis/modules/paee/Module6Form';
 import { usePAEEData } from '@/hooks/usePAEEData';
+import { useAuthorizationData } from '@/hooks/useAuthorizationData';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
 const PAEEAuthorization: React.FC = () => {
   const { paee_id } = useParams<{ paee_id: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
   const { paeeData, loading: paeeLoading, error: paeeError } = usePAEEData(paee_id!);
+  const { data: authData, loading: authLoading } = useAuthorizationData(paee_id);
   const [authStatus, setAuthStatus] = useState<string | null>(null);
-  const [loadingStatus, setLoadingStatus] = useState(true);
 
   useEffect(() => {
     const checkAuthorizationStatus = async () => {
@@ -37,13 +40,33 @@ const PAEEAuthorization: React.FC = () => {
         setAuthStatus(data?.authorization_status || 'pending');
       } catch (err) {
         console.error('Erro:', err);
-      } finally {
-        setLoadingStatus(false);
       }
     };
 
     checkAuthorizationStatus();
   }, [paee_id]);
+
+  // Determinar o status real baseado no histórico
+  const getRealStatus = () => {
+    // Se temos histórico de autorização
+    if (authData?.authorized !== null) {
+      return authData.authorized ? 'authorized' : 'denied';
+    }
+    
+    // Se há uma solicitação ativa
+    if (authData?.requestStatus === 'authorization_draft') {
+      return 'authorization_draft';
+    }
+    
+    if (authData?.requestStatus === 'pending_authorization') {
+      return 'pending_authorization';
+    }
+    
+    // Fallback para o status da tabela paees
+    return authStatus || 'pending';
+  };
+
+  const realStatus = getRealStatus();
 
   const handleSaveAuthorization = async (data: any) => {
     try {
@@ -73,7 +96,7 @@ const PAEEAuthorization: React.FC = () => {
     }
   };
 
-  if (paeeLoading || loadingStatus) {
+  if (paeeLoading || authLoading) {
     return (
       <MainLayout>
         <div className="flex items-center justify-center min-h-[400px]">
@@ -99,7 +122,7 @@ const PAEEAuthorization: React.FC = () => {
     );
   }
 
-  if (authStatus === 'authorized') {
+  if (realStatus === 'authorized') {
     return (
       <MainLayout>
         <Card>
@@ -109,10 +132,19 @@ const PAEEAuthorization: React.FC = () => {
               <CardTitle>Autorização já concedida</CardTitle>
             </div>
             <CardDescription>
-              Este PAEE já foi autorizado anteriormente.
+              Este PAEE foi autorizado em {authData?.authorizationDate ? format(new Date(authData.authorizationDate), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR }) : 'data não disponível'}
+              {authData?.authorizerName && ` por ${authData.authorizerName}`}
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-4">
+            {authData?.notes && (
+              <Alert>
+                <InfoIcon className="h-4 w-4" />
+                <AlertDescription>
+                  <strong>Observações:</strong> {authData.notes}
+                </AlertDescription>
+              </Alert>
+            )}
             <Button onClick={() => navigate('/dashboard')}>
               Voltar ao Dashboard
             </Button>
@@ -122,7 +154,7 @@ const PAEEAuthorization: React.FC = () => {
     );
   }
 
-  if (authStatus === 'pending_authorization' || authStatus === 'authorization_draft') {
+  if (realStatus === 'pending_authorization' || realStatus === 'authorization_draft') {
     return (
       <MainLayout>
         <div className="space-y-4 sm:space-y-6 py-6">
@@ -133,7 +165,7 @@ const PAEEAuthorization: React.FC = () => {
             </p>
           </div>
 
-          {authStatus === 'authorization_draft' ? (
+          {realStatus === 'authorization_draft' ? (
             <Alert className="border-blue-200 bg-blue-50 dark:bg-blue-950 dark:border-blue-800">
               <InfoIcon className="h-4 w-4 text-blue-600 dark:text-blue-400" />
               <AlertDescription>
@@ -154,7 +186,7 @@ const PAEEAuthorization: React.FC = () => {
             <CardHeader>
               <CardTitle>Módulo 6 - Autorização para Criação do PEI</CardTitle>
               <CardDescription>
-                {authStatus === 'authorization_draft' 
+                {realStatus === 'authorization_draft' 
                   ? 'Revise ou modifique sua resposta antes da confirmação final'
                   : 'Complete o formulário para enviar sua decisão de autorização'
                 }
@@ -173,46 +205,58 @@ const PAEEAuthorization: React.FC = () => {
     );
   }
 
-  if (authStatus === 'denied') {
+  if (realStatus === 'denied') {
     return (
       <MainLayout>
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
               <XCircle className="h-6 w-6 text-destructive" />
-              <CardTitle>Autorização Anteriormente Negada</CardTitle>
+              <CardTitle>Autorização Negada</CardTitle>
             </div>
             <CardDescription>
-              A autorização deste PAEE foi negada. Se mudou de ideia, você pode autorizar agora.
+              A autorização deste PAEE foi negada em {authData?.authorizationDate ? format(new Date(authData.authorizationDate), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR }) : 'data não disponível'}
+              {authData?.authorizerName && ` por ${authData.authorizerName}`}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <Alert variant="destructive">
               <XCircle className="h-4 w-4" />
               <AlertDescription>
-                <strong>Última decisão:</strong> Negação registrada no sistema
+                <strong>Última decisão:</strong> Autorização negada
+                {authData?.notes && (
+                  <div className="mt-2">
+                    <strong>Observações:</strong> {authData.notes}
+                  </div>
+                )}
               </AlertDescription>
             </Alert>
+
+            {authData?.refusalDeclarationData && (
+              <Alert>
+                <InfoIcon className="h-4 w-4" />
+                <AlertDescription>
+                  <strong>Declaração de Recusa registrada no sistema</strong>
+                </AlertDescription>
+              </Alert>
+            )}
 
             <div className="space-y-2">
               <Button 
                 onClick={async () => {
                   try {
-                    // Resetar status para pending
-                    const { error } = await supabase
-                      .from('paees')
-                      .update({
-                        authorization_status: 'pending',
-                        requires_reauthorization: false,
-                        last_authorization_change: new Date().toISOString()
-                      })
-                      .eq('id', paee_id);
-                    
-                    if (error) throw error;
+                    const { data: { user } } = await supabase.auth.getUser();
+                    if (!user) throw new Error('Usuário não autenticado');
+
+                    const response = await supabase.functions.invoke('reforward-authorization', {
+                      body: { paeeId: paee_id }
+                    });
+
+                    if (response.error) throw response.error;
 
                     toast({
-                      title: 'Status resetado',
-                      description: 'Você pode agora autorizar o PAEE.'
+                      title: 'Solicitação reenviada',
+                      description: 'Uma nova solicitação de autorização foi enviada.'
                     });
 
                     // Recarregar página
@@ -220,14 +264,14 @@ const PAEEAuthorization: React.FC = () => {
                   } catch (error: any) {
                     toast({
                       variant: 'destructive',
-                      title: 'Erro ao resetar status',
+                      title: 'Erro ao reenviar solicitação',
                       description: error.message
                     });
                   }
                 }}
                 className="w-full"
               >
-                Mudar de Ideia / Autorizar Agora
+                Reencaminhar Nova Solicitação de Autorização
               </Button>
 
               <Button 
