@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuthorizationRequests } from '@/hooks/useAuthorizationRequests';
+import { useAuthorizationData } from '@/hooks/useAuthorizationData';
 import { RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -50,6 +51,8 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
     refreshRequest,
     reforwardAuthorization
   } = useAuthorizationRequests(paeeId);
+
+  const { data: authData, loading: authDataLoading } = useAuthorizationData(paeeId);
 
   useEffect(() => {
     loadPAEEData();
@@ -342,7 +345,7 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
     }
   };
 
-  if (loading || requestLoading) {
+  if (loading || requestLoading || authDataLoading) {
     return (
       <div className="flex justify-center py-8">
         <Loader2 className="h-6 w-6 animate-spin" />
@@ -353,6 +356,59 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
   // Status atual da autorização
   const authStatus = paeeData?.authorization_status;
 
+  // Determinar o status real baseado no histórico
+  const getRealStatus = () => {
+    console.log('🔍 Module6Form getRealStatus Debug:', {
+      authData,
+      authDataAuthorized: authData?.authorized,
+      authDataRequestStatus: authData?.requestStatus,
+      authStatus,
+      hasAuthData: !!authData,
+      authorizedIsNull: authData?.authorized === null,
+      authorizedIsUndefined: authData?.authorized === undefined,
+    });
+
+    // Se não temos dados de autorização ainda, mostrar pending
+    if (!authData) {
+      console.log('✅ Module6 Status: pending (sem authData)');
+      return authStatus || 'pending';
+    }
+
+    // Prioridade 1: Verificar se há histórico de autorização confirmada
+    if (authData.authorized === true) {
+      console.log('✅ Module6 Status: authorized (histórico confirmado)');
+      return 'authorized';
+    }
+    
+    // Prioridade 2: Verificar se há histórico de negação
+    if (authData.authorized === false) {
+      console.log('✅ Module6 Status: denied (histórico negado)');
+      return 'denied';
+    }
+    
+    // Prioridade 3: Verificar status da solicitação ativa
+    if (authData.requestStatus === 'authorization_draft') {
+      console.log('✅ Module6 Status: authorization_draft (rascunho)');
+      return 'authorization_draft';
+    }
+    
+    if (authData.requestStatus === 'pending_authorization') {
+      console.log('✅ Module6 Status: pending_authorization (aguardando)');
+      return 'pending_authorization';
+    }
+    
+    if (authData.requestStatus === 'cancelled_by_admin') {
+      console.log('✅ Module6 Status: pending_authorization (cancelada pelo admin)');
+      return 'pending_authorization';
+    }
+    
+    // Fallback para o status da tabela paees
+    console.log('✅ Module6 Status: fallback (usando authStatus)', authStatus);
+    return authStatus || 'pending';
+  };
+
+  const realStatus = getRealStatus();
+
   // Debug logs (temporários)
   console.log('🔍 Module6Form Debug:', {
     userRole,
@@ -360,7 +416,9 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
     activeRequestId: activeRequest?.id,
     hasActiveRequest: !!activeRequest,
     showResponseForm,
-    justRespondedRequest
+    justRespondedRequest,
+    authStatus,
+    realStatus
   });
 
   return (
@@ -382,7 +440,7 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
           </Alert>
 
           {/* STATUS: AUTHORIZED */}
-          {authStatus === 'authorized' && (
+          {realStatus === 'authorized' && (
             <>
               <Alert className="border-green-200 bg-green-50">
                 <CheckCircle2 className="h-4 w-4 text-green-600" />
@@ -407,7 +465,7 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
           )}
 
           {/* STATUS: DENIED */}
-          {authStatus === 'denied' && (
+          {realStatus === 'denied' && (
             <>
               <Alert variant="destructive">
                 <XCircle className="h-4 w-4" />
@@ -445,7 +503,7 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
           {/* Interface para CRIADOR (CLAI/Admin) */}
           {userRole === 'creator' && (
             <div className="space-y-4">
-              {!activeRequest && authStatus !== 'authorized' && authStatus !== 'denied' && (
+              {!activeRequest && realStatus !== 'authorized' && realStatus !== 'denied' && (
                 <Button onClick={handleSendRequest} className="w-full">
                   Solicitar Autorização para Criação do PEI
                 </Button>
