@@ -157,6 +157,12 @@ export const useAuthorizationRequests = (paeeId: string) => {
         description: "O responsável foi notificado novamente",
       });
 
+      // Invalidar cache do histórico de autorização para forçar re-fetch
+      queryClient.invalidateQueries({ queryKey: ['authorization-data', paeeId] });
+      queryClient.invalidateQueries({ queryKey: ['paee_authorization_history', paeeId] });
+      queryClient.invalidateQueries({ queryKey: ['pending-authorizations'] });
+      queryClient.invalidateQueries({ queryKey: ['paees'] });
+
       await fetchActiveRequest();
       return true;
     } catch (error: any) {

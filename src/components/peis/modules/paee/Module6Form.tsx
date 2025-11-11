@@ -364,8 +364,6 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
       authDataRequestStatus: authData?.requestStatus,
       authStatus,
       hasAuthData: !!authData,
-      authorizedIsNull: authData?.authorized === null,
-      authorizedIsUndefined: authData?.authorized === undefined,
     });
 
     // Se não temos dados de autorização ainda, mostrar pending
@@ -374,32 +372,42 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
       return authStatus || 'pending';
     }
 
-    // Prioridade 1: Verificar se há histórico de autorização confirmada
+    // PRIORIDADE 1: Verificar se há solicitação ATIVA primeiro
+    // Isso permite que reautorizações apareçam mesmo após negação
+    if (authData.requestStatus === 'pending_authorization') {
+      console.log('✅ Module6 Status: pending_authorization (solicitação ativa)');
+      return 'pending_authorization';
+    }
+    
+    if (authData.requestStatus === 'authorization_draft') {
+      console.log('✅ Module6 Status: authorization_draft (rascunho ativo)');
+      return 'authorization_draft';
+    }
+    
+    if (authData.requestStatus === 'cancelled_by_admin' || 
+        authData.requestStatus === 'cancelled_by_authorizer') {
+      // Se foi cancelada, verificar o histórico
+      if (authData.authorized === true) {
+        console.log('✅ Module6 Status: authorized (cancelada mas já foi autorizado antes)');
+        return 'authorized';
+      }
+      if (authData.authorized === false) {
+        console.log('✅ Module6 Status: denied (cancelada após negação)');
+        return 'denied';
+      }
+      console.log('✅ Module6 Status: pending_authorization (cancelada sem histórico)');
+      return 'pending_authorization';
+    }
+
+    // PRIORIDADE 2: Verificar histórico apenas se NÃO há solicitação ativa
     if (authData.authorized === true) {
       console.log('✅ Module6 Status: authorized (histórico confirmado)');
       return 'authorized';
     }
     
-    // Prioridade 2: Verificar se há histórico de negação
     if (authData.authorized === false) {
       console.log('✅ Module6 Status: denied (histórico negado)');
       return 'denied';
-    }
-    
-    // Prioridade 3: Verificar status da solicitação ativa
-    if (authData.requestStatus === 'authorization_draft') {
-      console.log('✅ Module6 Status: authorization_draft (rascunho)');
-      return 'authorization_draft';
-    }
-    
-    if (authData.requestStatus === 'pending_authorization') {
-      console.log('✅ Module6 Status: pending_authorization (aguardando)');
-      return 'pending_authorization';
-    }
-    
-    if (authData.requestStatus === 'cancelled_by_admin') {
-      console.log('✅ Module6 Status: pending_authorization (cancelada pelo admin)');
-      return 'pending_authorization';
     }
     
     // Fallback para o status da tabela paees
