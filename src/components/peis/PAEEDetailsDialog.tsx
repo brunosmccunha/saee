@@ -25,6 +25,7 @@ import { useMemo } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useUserPermissions } from "@/hooks/useUserPermissions";
 
 interface PAEEDetailsDialogProps {
   open: boolean;
@@ -46,6 +47,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
   const [deletingPEIId, setDeletingPEIId] = useState<string | null>(null);
   const { peis, loading: peisLoading, fetchPEIs, deletePEI } = usePEIs(open ? paeeId : undefined);
   const { toast } = useToast();
+  const { hasPermission } = useUserPermissions();
 
   // Extrair PEA IDs dos PEIs carregados
   const peaIds = useMemo(() => {
@@ -1162,51 +1164,6 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
           </div>
         );
       case 2:
-        const isAuthorized = data.autoriza_avaliacao === 'sim' || 
-                            data.autoriza_avaliacao === 'Autorizo' || 
-                            data.autoriza_avaliacao?.toLowerCase() === 'sim';
-        const isDenied = data.autoriza_avaliacao === 'nao' || 
-                        data.autoriza_avaliacao === 'Não autorizo' ||
-                        data.autoriza_avaliacao?.toLowerCase() === 'não';
-        
-        return (
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              {renderField("Autorização para avaliação", data.autoriza_avaliacao)}
-              
-              {/* Aceitar múltiplos valores: 'sim', 'Autorizo', 'Sim' */}
-              {isAuthorized && (
-                <>
-                  {renderField("Nome do autorizador", data.nome_autorizador)}
-                  {renderField("CPF do autorizador", data.cpf_autorizador)}
-                  {renderField("Grau de parentesco", data.grau_parentesco)}
-                  {renderField("Telefone", data.telefone_autorizador)}
-                  {renderField("E-mail", data.email_autorizador)}
-                  {renderField("Data da autorização", formatDate(data.data_autorizacao))}
-                  {renderField("Assinatura", data.assinatura)}
-                  {renderField("Local", data.local_autorizacao)}
-                </>
-              )}
-              
-              {isDenied && (
-                <>
-                  {renderField("Motivo da não autorização", data.motivo_nao_autorizacao)}
-                  {renderField("Observações", data.observacoes_nao_autorizacao)}
-                </>
-              )}
-            </div>
-            
-            {/* DEBUG: Mostrar dados brutos se nada renderizar */}
-            {!isAuthorized && !isDenied && data.autoriza_avaliacao && (
-              <div className="text-xs text-muted-foreground mt-2 p-2 bg-yellow-50 border border-yellow-200 rounded">
-                <p className="font-semibold mb-1">⚠️ Valor de autorização não reconhecido:</p>
-                <p>Valor recebido: <code className="bg-yellow-100 px-1 rounded">{data.autoriza_avaliacao}</code></p>
-                <p className="mt-1">Valores esperados: 'sim', 'Autorizo', 'nao', 'Não autorizo'</p>
-              </div>
-            )}
-          </div>
-        );
-      case 3:
         return (
           <div className="space-y-6">
             {/* Autonomia nas AVDs */}
@@ -1443,12 +1400,57 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
             )}
           </div>
         );
-      case 4:
+      case 3:
         return renderModule4(data);
-      case 5:
+      case 4:
         return renderModule5(data);
-      case 6:
+      case 5:
         return renderModule6(data);
+      case 6:
+        const isAuthorized = data.autoriza_avaliacao === 'sim' || 
+                            data.autoriza_avaliacao === 'Autorizo' || 
+                            data.autoriza_avaliacao?.toLowerCase() === 'sim';
+        const isDenied = data.autoriza_avaliacao === 'nao' || 
+                        data.autoriza_avaliacao === 'Não autorizo' ||
+                        data.autoriza_avaliacao?.toLowerCase() === 'não';
+        
+        return (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              {renderField("Autorização para avaliação", data.autoriza_avaliacao)}
+              
+              {/* Aceitar múltiplos valores: 'sim', 'Autorizo', 'Sim' */}
+              {isAuthorized && (
+                <>
+                  {renderField("Nome do autorizador", data.nome_autorizador)}
+                  {renderField("CPF do autorizador", data.cpf_autorizador)}
+                  {renderField("Grau de parentesco", data.grau_parentesco)}
+                  {renderField("Telefone", data.telefone_autorizador)}
+                  {renderField("E-mail", data.email_autorizador)}
+                  {renderField("Data da autorização", formatDate(data.data_autorizacao))}
+                  {renderField("Assinatura", data.assinatura)}
+                  {renderField("Local", data.local_autorizacao)}
+                </>
+              )}
+              
+              {isDenied && (
+                <>
+                  {renderField("Motivo da não autorização", data.motivo_nao_autorizacao)}
+                  {renderField("Observações", data.observacoes_nao_autorizacao)}
+                </>
+              )}
+            </div>
+            
+            {/* DEBUG: Mostrar dados brutos se nada renderizar */}
+            {!isAuthorized && !isDenied && data.autoriza_avaliacao && (
+              <div className="text-xs text-muted-foreground mt-2 p-2 bg-yellow-50 border border-yellow-200 rounded">
+                <p className="font-semibold mb-1">⚠️ Valor de autorização não reconhecido:</p>
+                <p>Valor recebido: <code className="bg-yellow-100 px-1 rounded">{data.autoriza_avaliacao}</code></p>
+                <p className="mt-1">Valores esperados: 'sim', 'Autorizo', 'nao', 'Não autorizo'</p>
+              </div>
+            )}
+          </div>
+        );
       default:
         return null;
     }
@@ -1610,14 +1612,16 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-semibold text-lg">PEIs do Estudante</h3>
-              <Button 
-                size="sm" 
-                variant="outline"
-                onClick={() => setShowPEIForm(!showPEIForm)}
-              >
-                <Plus className="h-4 w-4 mr-1" />
-                Novo PEI
-              </Button>
+              {hasPermission('add_pei') && (
+                <Button 
+                  size="sm" 
+                  variant="outline"
+                  onClick={() => setShowPEIForm(!showPEIForm)}
+                >
+                  <Plus className="h-4 w-4 mr-1" />
+                  Novo PEI
+                </Button>
+              )}
             </div>
 
             {/* Formulário inline para criar PEI */}
@@ -1714,18 +1718,22 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
                   />
                 ))}
               </div>
-            ) : !showPEIForm ? (
-              <div className="text-center py-8 border-2 border-dashed rounded-lg">
-                <p className="text-sm text-muted-foreground mb-3">Nenhum PEI criado ainda</p>
-                <Button 
-                  size="sm"
-                  onClick={() => setShowPEIForm(true)}
-                >
-                  <Plus className="h-4 w-4 mr-1" />
-                  Criar Primeiro PEI
-                </Button>
-              </div>
-            ) : null}
+              ) : !showPEIForm && hasPermission('add_pei') ? (
+                <div className="text-center py-8 border-2 border-dashed rounded-lg">
+                  <p className="text-sm text-muted-foreground mb-3">Nenhum PEI criado ainda</p>
+                  <Button 
+                    size="sm"
+                    onClick={() => setShowPEIForm(true)}
+                  >
+                    <Plus className="h-4 w-4 mr-1" />
+                    Criar Primeiro PEI
+                  </Button>
+                </div>
+              ) : !showPEIForm ? (
+                <div className="text-center py-8 border-2 border-dashed rounded-lg">
+                  <p className="text-sm text-muted-foreground">Nenhum PEI criado ainda</p>
+                </div>
+              ) : null}
           </div>
         </div>
       </DialogContent>
