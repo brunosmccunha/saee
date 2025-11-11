@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useRef, useEffect, useState } from 'react';
 import { useTheme } from './useTheme';
 
 // Cache para diagramas já renderizados
@@ -7,17 +7,20 @@ const diagramCache = new Map<string, string>();
 export const useMermaid = () => {
   const { theme } = useTheme();
   const [mermaidInstance, setMermaidInstance] = useState<any>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const loadingRef = useRef(false); // 🔑 Persiste entre re-montagens!
   
   // Carregar Mermaid apenas uma vez
   useEffect(() => {
-    // Se já carregou ou está carregando, não fazer nada
-    if (mermaidInstance !== null || isLoading) {
-      console.log('🛡️ [useMermaid] Já carregado ou em carregamento, pulando...');
+    // Verificar se já está carregado ou se já iniciou carregamento
+    if (mermaidInstance !== null || loadingRef.current) {
+      console.log('🛡️ [useMermaid] Já carregado ou em carregamento, pulando...', {
+        mermaidInstance: mermaidInstance !== null,
+        loadingRef: loadingRef.current
+      });
       return;
     }
     
-    setIsLoading(true);
+    loadingRef.current = true; // 🔒 Marca como "carregando" de forma persistente
     console.log('🔧 [useMermaid] Carregando Mermaid dinamicamente...');
     
     import('mermaid')
@@ -43,12 +46,11 @@ export const useMermaid = () => {
         });
         
         setMermaidInstance(mermaid);
-        setIsLoading(false);
         console.log('✅ [useMermaid] Mermaid carregado com tema:', isDark ? 'dark' : 'light');
       })
       .catch((error) => {
         console.error('❌ [useMermaid] ERRO ao carregar Mermaid:', error);
-        setIsLoading(false);
+        loadingRef.current = false; // Permitir retry em caso de erro
       });
   }, []); // Array vazio - executa apenas no mount
   
