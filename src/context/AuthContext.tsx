@@ -132,40 +132,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (session?.user) {
         const currentLock = SessionLock.getLock();
         
-        // Se já existe um usuário logado, verificar se é o mesmo
-        if (user && user.email !== session.user.email) {
-          console.error('⚠️ Tentativa de trocar usuário detectada!', {
+        // Verificar se é troca de usuário durante sessão ativa (não no login)
+        if (user && user.email !== session.user.email && event !== 'SIGNED_IN') {
+          console.error('⚠️ Tentativa de trocar usuário durante sessão ativa!', {
             currentUser: user.email,
             newUser: session.user.email,
             event
           });
           
-          // 🛑 REJEITAR sessão de outro usuário
           toast({
             variant: "destructive",
             title: "Erro de autenticação",
-            description: "Detectada tentativa de mudança de sessão. Por favor, faça logout e login novamente."
-          });
-          
-          // Manter sessão atual (não atualizar)
-          return;
-        }
-        
-        // Verificar trava de sessão (apenas se já houver uma trava)
-        if (currentLock && !SessionLock.isValid(session.user.email!)) {
-          console.error('❌ SESSÃO INVÁLIDA DETECTADA!', {
-            lockedUser: currentLock.email,
-            attemptedUser: session.user.email,
-            event
-          });
-          
-          // REJEITAR sessão completamente
-          supabase.auth.signOut({ scope: 'local' });
-          
-          toast({
-            variant: "destructive",
-            title: "Erro de Segurança",
-            description: "Detectada tentativa de troca de sessão. Faça logout e login novamente."
+            description: "Detectada tentativa de mudança de sessão. Por favor, faça logout primeiro."
           });
           
           return;
@@ -250,6 +228,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       // 🆕 LIMPAR completamente sessão anterior antes de login
+      SessionLock.unlock(); // Destravar sessão anterior
       console.log('🧹 Limpando sessão anterior...');
       await supabase.auth.signOut({ scope: 'local' });
 
