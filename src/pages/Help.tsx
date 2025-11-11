@@ -5,14 +5,17 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { HelpSearch } from '@/components/help/HelpSearch';
 import { HelpCard } from '@/components/help/HelpCard';
 import { FlowDiagram } from '@/components/help/FlowDiagram';
+import { FlowNavigation } from '@/components/help/FlowNavigation';
 import { helpTopics, helpCategories, glossary } from '@/data/helpContent';
 import { systemFlows } from '@/data/systemFlows';
+import { flowCategories } from '@/data/flowCategories';
 import { Badge } from '@/components/ui/badge';
-import { BookOpen, Search as SearchIcon, Workflow } from 'lucide-react';
+import { BookOpen, Search as SearchIcon, Workflow, Info } from 'lucide-react';
 
 const Help: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedFlowCategory, setSelectedFlowCategory] = useState<string>('all');
 
   // Filtrar tópicos
   const filteredTopics = useMemo(() => {
@@ -36,6 +39,22 @@ const Help: React.FC = () => {
 
     return topics;
   }, [searchQuery, selectedCategory]);
+
+  // Filtrar fluxos
+  const filteredFlows = useMemo(() => {
+    if (selectedFlowCategory === 'all') {
+      return systemFlows;
+    }
+    return systemFlows.filter(flow => flow.category === selectedFlowCategory);
+  }, [selectedFlowCategory]);
+
+  // Navegação para fluxo
+  const handleNavigateToFlow = (flowId: string) => {
+    const element = document.getElementById(flowId.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   return (
     <MainLayout>
@@ -116,29 +135,107 @@ const Help: React.FC = () => {
 
           {/* Fluxos do Sistema */}
           <TabsContent value="flows" className="space-y-6">
+            {/* Como ler os diagramas */}
             <div className="bg-primary/5 border border-primary/20 rounded-lg p-6">
               <div className="flex items-start gap-4">
-                <Workflow className="h-8 w-8 text-primary flex-shrink-0 mt-1" />
-                <div>
-                  <h3 className="font-semibold text-lg mb-2">Fluxos Interativos do Sistema</h3>
-                  <p className="text-muted-foreground">
-                    Visualize os principais processos do sistema SAEE de forma gráfica e interativa.
-                    Cada diagrama mostra o fluxo completo de uma funcionalidade, facilitando o entendimento
-                    de como os diferentes componentes se relacionam.
-                  </p>
+                <Info className="h-8 w-8 text-primary flex-shrink-0 mt-1" />
+                <div className="flex-1">
+                  <h3 className="font-semibold text-lg mb-2">Como Ler Estes Diagramas</h3>
+                  <div className="text-muted-foreground space-y-2">
+                    <p>
+                      Os diagramas abaixo mostram o <strong>caminho que os processos seguem</strong> no sistema SAEE.
+                    </p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4 text-sm">
+                      <div className="flex items-start gap-2">
+                        <span className="text-xl">📦</span>
+                        <div>
+                          <strong>Caixas coloridas</strong> representam etapas ou documentos do processo
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-2">
+                        <span className="text-xl">➡️</span>
+                        <div>
+                          <strong>Setas</strong> mostram a sequência e direção do fluxo
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-2">
+                        <span className="text-xl">💎</span>
+                        <div>
+                          <strong>Losangos</strong> indicam decisões (Sim/Não ou escolhas)
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-2">
+                        <span className="text-xl">🎨</span>
+                        <div>
+                          <strong>Cores</strong> agrupam etapas relacionadas (veja a legenda em cada diagrama)
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-6">
-              {systemFlows.map(flow => (
-                <FlowDiagram
-                  key={flow.id}
-                  title={flow.title}
-                  description={flow.description}
-                  mermaidCode={flow.mermaidCode}
-                />
+            {/* Filtros de categoria */}
+            <div className="flex flex-wrap gap-2">
+              <Badge
+                variant={selectedFlowCategory === 'all' ? 'default' : 'outline'}
+                className="cursor-pointer"
+                onClick={() => setSelectedFlowCategory('all')}
+              >
+                Todos os Fluxos
+              </Badge>
+              {flowCategories.map(category => (
+                <Badge
+                  key={category.id}
+                  variant={selectedFlowCategory === category.id ? 'default' : 'outline'}
+                  className="cursor-pointer"
+                  onClick={() => setSelectedFlowCategory(category.id)}
+                >
+                  {category.label}
+                </Badge>
               ))}
+            </div>
+
+            {/* Layout com navegação lateral */}
+            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+              {/* Navegação lateral (apenas desktop) */}
+              <div className="lg:col-span-1">
+                <FlowNavigation
+                  flows={systemFlows.map(flow => ({
+                    id: flow.id,
+                    title: flow.title,
+                    category: flowCategories.find(c => c.id === flow.category)?.label || 'Outros'
+                  }))}
+                  onNavigate={handleNavigateToFlow}
+                />
+              </div>
+
+              {/* Diagramas */}
+              <div className="lg:col-span-3 space-y-6">
+                {filteredFlows.length > 0 ? (
+                  filteredFlows.map(flow => (
+                    <FlowDiagram
+                      key={flow.id}
+                      title={flow.title}
+                      description={flow.description}
+                      mermaidCode={flow.mermaidCode}
+                      legend={flow.legend}
+                      example={flow.example}
+                      relatedTopics={flow.relatedTopics}
+                    />
+                  ))
+                ) : (
+                  <Card>
+                    <CardContent className="py-12 text-center">
+                      <Workflow className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                      <p className="text-muted-foreground">
+                        Nenhum fluxo encontrado nesta categoria
+                      </p>
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
             </div>
           </TabsContent>
 
