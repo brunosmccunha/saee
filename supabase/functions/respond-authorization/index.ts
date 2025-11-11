@@ -69,7 +69,7 @@ serve(async (req) => {
       .insert({
         paee_id: request.paee_id,
         authorized_by: userData.id,
-        authorized: response === 'Autorizo',
+        authorized: response === 'authorized',
         authorizer_was_minor: age < 18,
         authorizer_age_at_time: age,
         authorizer_type: age < 18 ? 'responsible' : 'student',

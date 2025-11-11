@@ -126,7 +126,10 @@ export const useAuthorizationRequests = (paeeId: string) => {
         description: action === 'follow' ? "PAEE autorizado" : "PAEE não autorizado",
       });
 
-      // Invalidar cache do histórico
+      // Invalidar todos os caches relacionados
+      queryClient.invalidateQueries({ queryKey: ['paee-modules', paeeId] });
+      queryClient.invalidateQueries({ queryKey: ['paee', paeeId] });
+      queryClient.invalidateQueries({ queryKey: ['authorization-data', paeeId] });
       queryClient.invalidateQueries({ queryKey: ['paee_authorization_history', paeeId] });
       queryClient.invalidateQueries({ queryKey: ['pending-authorizations'] });
       queryClient.invalidateQueries({ queryKey: ['paees'] });

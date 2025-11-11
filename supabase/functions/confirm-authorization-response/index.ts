@@ -84,8 +84,11 @@ serve(async (req) => {
       requires_reauthorization: false,
     };
 
-    // Se negado, adicionar dados da declaração de recusa
-    if (!isAuthorized) {
+    // Se AUTORIZADO, limpar refusal_declaration_data
+    if (isAuthorized) {
+      updateData.refusal_declaration_data = null;
+    } else {
+      // Se negado, adicionar dados da declaração de recusa
       updateData.refusal_declaration_data = {
         nome_autorizador: request.response_data.nome_autorizador,
         cpf_autorizador: request.response_data.cpf_autorizador,
@@ -115,14 +118,20 @@ serve(async (req) => {
       .order('created_at', { ascending: false })
       .limit(1);
 
-    // Se autorizado, marcar módulo 6 como completo
+    // Se autorizado, marcar módulo 6 como completo com dados completos
     if (isAuthorized) {
       await supabaseClient
         .from('paee_modules')
         .upsert({
           paee_id: request.paee_id,
           module_number: 6,
-          module_data: request.response_data,
+          module_data: {
+            nome_autorizador: request.response_data.nome_autorizador,
+            cpf_autorizador: request.response_data.cpf_autorizador,
+            assinatura: request.response_data.assinatura,
+            observacoes: request.response_data.observacoes || '',
+            data_autorizacao: new Date().toISOString(),
+          },
           completed: true,
         }, {
           onConflict: 'paee_id,module_number'
