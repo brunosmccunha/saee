@@ -9,7 +9,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, CheckCircle2, XCircle, AlertCircle, Clock } from 'lucide-react';
+import { Loader2, CheckCircle2, XCircle, AlertCircle, Clock, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface Module6FormProps {
@@ -289,6 +289,28 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
                       </Button>
                     </div>
                   </div>
+                </Alert>
+              )}
+
+              {/* Status: Solicitação Cancelada */}
+              {(activeRequest?.status === 'cancelled_by_admin' || activeRequest?.status === 'cancelled_by_authorizer') && (
+                <Alert className="border-border bg-muted/50">
+                  <XCircle className="h-4 w-4 text-muted-foreground" />
+                  <AlertDescription>
+                    <p className="font-medium mb-1 text-foreground">Solicitação cancelada</p>
+                    <p className="text-sm text-muted-foreground">
+                      Cancelada por {activeRequest.status === 'cancelled_by_admin' ? 'administrador' : 'autorizador'} em{' '}
+                      {new Date(activeRequest.cancelled_at).toLocaleString('pt-BR')}
+                    </p>
+                    <Button
+                      onClick={handleSendRequest}
+                      variant="outline"
+                      className="mt-3 w-full"
+                    >
+                      <RefreshCw className="h-4 w-4 mr-2" />
+                      Enviar Nova Solicitação
+                    </Button>
+                  </AlertDescription>
                 </Alert>
               )}
             </div>

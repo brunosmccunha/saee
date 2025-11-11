@@ -64,7 +64,7 @@ export const useAuthorizationRequests = (paeeId: string) => {
 
       toast({
         title: "Solicitação cancelada",
-        description: "A solicitação foi cancelada com sucesso",
+        description: "Você pode enviar uma nova solicitação a qualquer momento",
       });
 
       // Invalidar todos os caches relevantes
