@@ -78,7 +78,7 @@ export const useAuthorizationData = (paeeId: string | undefined) => {
         let authorizerName = null;
         if (requestData?.response_data && typeof requestData.response_data === 'object') {
           const responseDataObj = requestData.response_data as any;
-          authorizerName = responseDataObj.nome || null;
+          authorizerName = responseDataObj.nome_autorizador || null;
         }
         
         if (!authorizerName && historyData?.authorized_by) {
