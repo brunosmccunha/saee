@@ -35,7 +35,7 @@ export const FlowDiagram: React.FC<FlowDiagramProps> = ({
   const [shouldRender, setShouldRender] = useState(false);
   const mermaidRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const { renderDiagram } = useMermaid();
+  const { renderDiagram, isReady } = useMermaid();
   const { theme } = useTheme();
 
   // Lazy loading com IntersectionObserver
@@ -85,23 +85,25 @@ export const FlowDiagram: React.FC<FlowDiagramProps> = ({
     return () => clearTimeout(timer);
   }, [shouldRender, title]);
 
-  // Renderizar diagrama apenas quando shouldRender = true
+  // Renderizar diagrama quando shouldRender = true E mermaid está pronto
   useEffect(() => {
-    if (mermaidRef.current && mermaidCode && shouldRender) {
+    if (mermaidRef.current && mermaidCode && shouldRender && isReady) {
+      console.log(`🎯 [FlowDiagram] Iniciando renderização de: ${title}`);
       setIsLoading(true);
       setError(null);
       renderDiagram(mermaidRef.current, mermaidCode)
         .then(() => {
+          console.log(`✅ [FlowDiagram] Renderizado com sucesso: ${title}`);
           setIsLoading(false);
           setError(null);
         })
         .catch((err) => {
-          console.error('Erro detalhado:', err);
+          console.error(`❌ [FlowDiagram] Erro ao renderizar ${title}:`, err);
           setIsLoading(false);
           setError(err?.message || 'Falha ao renderizar diagrama');
         });
     }
-  }, [mermaidCode, theme, isFullscreen, renderDiagram, shouldRender]);
+  }, [mermaidCode, theme, isFullscreen, renderDiagram, shouldRender, isReady, title]);
 
   return (
     <Card ref={containerRef} id={title.toLowerCase().replace(/[^a-z0-9]+/g, '-')} className="hover:shadow-lg transition-shadow scroll-mt-6">
