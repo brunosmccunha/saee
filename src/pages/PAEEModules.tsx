@@ -6,7 +6,7 @@ import { ModuleProgress } from '@/components/peis/modules/ModuleProgress';
 import { usePAEEModules } from '@/hooks/usePAEEModules';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, ArrowRight, Loader2, AlertTriangle, CheckCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Loader2, AlertTriangle, CheckCircle, AlertCircle } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
@@ -281,6 +281,25 @@ const PAEEModules: React.FC = () => {
       .eq('id', paee_id)
       .single();
     
+    // Se autorização negada, apenas finaliza PAEE sem criar PEIs
+    if (paeeData?.authorization_status === 'denied') {
+      await supabase
+        .from('paees')
+        .update({ status: 'Ativo' })
+        .eq('id', paee_id);
+
+      toast({
+        title: "PAEE finalizado",
+        description: "O PAEE foi finalizado. PEIs não foram criados devido à autorização negada."
+      });
+
+      setTimeout(() => {
+        navigate('/paees');
+      }, 1000);
+      return;
+    }
+    
+    // Se não autorizado, impedir finalização
     if (paeeData?.authorization_status !== 'authorized') {
       toast({
         variant: "destructive",
@@ -291,7 +310,7 @@ const PAEEModules: React.FC = () => {
       return;
     }
     
-    // 4. Criar PEIs
+    // 4. Criar PEIs (apenas se autorizado)
     toast({ title: "Criando PEIs..." });
     
     const success = await createPEIsForPAEE();
@@ -504,6 +523,31 @@ const PAEEModules: React.FC = () => {
       {/* Conteúdo com padding consistente */}
       <div className="px-4 pt-6 pb-6">
         <div className="max-w-7xl mx-auto space-y-6">
+          {/* Atalho Módulo 6 */}
+          {currentModule === 1 && authorizationStatus !== 'authorized' && (
+            <Alert className="border-blue-200 bg-blue-50">
+              <AlertCircle className="h-4 w-4 text-blue-600" />
+              <AlertDescription>
+                <p className="text-blue-900 font-medium mb-2">
+                  Precisa apenas solicitar autorização?
+                </p>
+                <p className="text-sm text-blue-800 mb-3">
+                  Você pode ir direto ao Módulo 6 para solicitar a autorização de criação do PEI. 
+                  Os demais módulos podem ser preenchidos depois.
+                </p>
+                <Button
+                  onClick={() => setCurrentModule(6)}
+                  variant="outline"
+                  size="sm"
+                  className="border-blue-300 text-blue-700 hover:bg-blue-100"
+                >
+                  Ir para Módulo 6 (Autorização)
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
+
           <Card>
             <CardContent className="p-6">
               {renderModuleContent()}
@@ -525,9 +569,11 @@ const PAEEModules: React.FC = () => {
                 onClick={handleFinalizePAEE}
                 className="bg-green-600 hover:bg-green-700 text-white"
               >
-                {isEditing && hasChanges 
-                  ? "Atualizar PAEE e ir para os PEIs" 
-                  : "Finalizar PAEE e ir para os PEIs"}
+                {authorizationStatus === 'denied' 
+                  ? "Finalizar PAEE" 
+                  : authorizationStatus === 'authorized'
+                  ? "Finalizar PAEE e ir para os PEIs"
+                  : "Finalizar PAEE"}
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             ) : (

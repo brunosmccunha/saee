@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Loader2, CheckCircle2, XCircle, AlertCircle, Clock } from 'lucide-react';
 import { toast } from 'sonner';
+import { RefusalDeclaration } from '@/components/peis/RefusalDeclaration';
 
 interface Module6FormProps {
   data: any;
@@ -36,6 +37,8 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
   const [cpfError, setCpfError] = useState<string>('');
   const [justRespondedRequest, setJustRespondedRequest] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [refusalData, setRefusalData] = useState<any>(null);
+  const [grupoCidade, setGrupoCidade] = useState<string>('');
 
   const {
     activeRequest,
@@ -50,6 +53,7 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
 
   useEffect(() => {
     loadPAEEData();
+    loadRefusalData();
   }, [paeeId]);
 
   const loadPAEEData = async () => {
@@ -131,6 +135,35 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
       toast.error('Erro ao carregar dados do PAEE');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadRefusalData = async () => {
+    try {
+      // Buscar última resposta negada
+      const { data: request } = await supabase
+        .from('paee_authorization_requests')
+        .select('response_data, confirmed_at')
+        .eq('paee_id', paeeId)
+        .eq('response', 'denied')
+        .eq('status', 'authorization_denied')
+        .order('confirmed_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (request?.response_data && typeof request.response_data === 'object' && !Array.isArray(request.response_data)) {
+        const responseObj = request.response_data as Record<string, any>;
+        
+        setRefusalData({
+          nome_autorizador: responseObj.nome_autorizador || '',
+          cpf_autorizador: responseObj.cpf_autorizador || '',
+          assinatura: responseObj.assinatura || '',
+          grupo_cidade: 'Brasília - DF', // Valor padrão
+          data_recusa: request.confirmed_at || new Date().toISOString()
+        });
+      }
+    } catch (error) {
+      console.error('Erro ao carregar dados de recusa:', error);
     }
   };
 
@@ -356,6 +389,17 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
                 </AlertDescription>
               </Alert>
               
+              {/* Botão de Declaração de Recusa */}
+              {refusalData && paeeData?.student?.name && (
+                <div className="mt-3">
+                  <RefusalDeclaration
+                    paeeId={paeeId}
+                    studentName={paeeData.student.name}
+                    refusalData={refusalData}
+                  />
+                </div>
+              )}
+              
               {/* BOTÃO REENCAMINHAR - Creator pode solicitar nova autorização a qualquer momento */}
               {userRole === 'creator' && (
                 <Button 
@@ -425,24 +469,15 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
                 </Alert>
               )}
 
-              {/* Status: Solicitação Cancelada */}
-              {(activeRequest?.status === 'cancelled_by_admin' || activeRequest?.status === 'cancelled_by_authorizer') && (
+              {/* Status: Solicitação Cancelada pelo Admin */}
+              {activeRequest?.status === 'cancelled_by_admin' && (
                 <Alert className="border-border bg-muted/50">
                   <XCircle className="h-4 w-4 text-muted-foreground" />
                   <AlertDescription>
-                    <p className="font-medium mb-1 text-foreground">Solicitação cancelada</p>
+                    <p className="font-medium mb-1 text-foreground">Solicitação cancelada pelo administrador</p>
                     <p className="text-sm text-muted-foreground">
-                      Cancelada por {activeRequest.status === 'cancelled_by_admin' ? 'administrador' : 'autorizador'} em{' '}
-                      {new Date(activeRequest.cancelled_at).toLocaleString('pt-BR')}
+                      Cancelada em {new Date(activeRequest.cancelled_at).toLocaleString('pt-BR')}
                     </p>
-                    <Button
-                      onClick={handleSendRequest}
-                      variant="outline"
-                      className="mt-3 w-full"
-                    >
-                      <RefreshCw className="h-4 w-4 mr-2" />
-                      Enviar Nova Solicitação
-                    </Button>
                   </AlertDescription>
                 </Alert>
               )}
