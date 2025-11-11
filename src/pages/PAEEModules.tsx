@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import MainLayout from '@/components/layout/MainLayout';
 import { ModuleSidebar } from '@/components/peis/modules/ModuleSidebar';
@@ -21,6 +21,7 @@ import { Module6Form } from '@/components/peis/modules/paee/Module6Form';
 import { supabase } from '@/integrations/supabase/client';
 import { StickyModuleHeader } from '@/components/peis/modules/StickyModuleHeader';
 import { RoleBasedAccess } from '@/components/auth/RoleBasedAccess';
+import { debounce } from '@/lib/debounce';
 
 const getModuleTitle = (moduleNumber: number): string => {
   const titles: { [key: number]: string } = {
@@ -176,7 +177,11 @@ const PAEEModules: React.FC = () => {
         );
         return filledTextFields.length >= 2;
       case 6: // Autorização PEI (NOVO)
-        return authorizationStatus === 'authorized';
+        // Verificar múltiplas fontes
+        if (data?.confirmed === true) return true;
+        if (authorizationStatus === 'authorized') return true;
+        if (modules?.modules[6]?.completed === true) return true;
+        return false;
       default:
         return false;
     }
@@ -323,6 +328,17 @@ const PAEEModules: React.FC = () => {
     }));
   };
 
+  // Debounced save para módulo 1 (salvamento automático)
+  const debouncedSaveModule1 = useMemo(
+    () => debounce(async (data: any) => {
+      console.log('[PAEEModules] Salvando módulo 1:', { data });
+      const completed = isModuleComplete(1, data);
+      const success = await saveModule(1, data, completed);
+      console.log('[PAEEModules] Módulo 1 salvo:', { success, completed });
+    }, 1000),
+    [saveModule]
+  );
+
   const renderModuleContent = () => {
     const moduleData = modules?.modules[currentModule]?.data || {};
     
@@ -332,7 +348,10 @@ const PAEEModules: React.FC = () => {
           <RoleBasedAccess requiredPermission="edit_pei">
             <Module1Form 
               data={moduleData} 
-              onSave={(data) => updateModuleData(1, data)}
+              onSave={(data) => {
+                updateModuleData(1, data); // Atualização local imediata
+                debouncedSaveModule1(data); // Salvamento debounced no banco
+              }}
               paeeId={paee_id!}
             />
           </RoleBasedAccess>
@@ -379,7 +398,12 @@ const PAEEModules: React.FC = () => {
           <RoleBasedAccess requiredPermission="edit_pei">
             <Module6Form 
               data={moduleData} 
-              onSave={(data) => updateModuleData(6, data)}
+              onSave={(data, completed) => {
+                updateModuleData(6, data);
+                if (completed !== undefined) {
+                  saveModule(6, data, completed);
+                }
+              }}
               paeeId={paee_id!}
             />
           </RoleBasedAccess>

@@ -90,6 +90,16 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
       console.error('Erro ao carregar dados PAEE:', error);
     } finally {
       setLoading(false);
+      
+      // Persistir dados de autorização no estado do módulo
+      if (paeeData?.authorization_status) {
+        onSave({
+          authorization_status: paeeData.authorization_status,
+          student_name: (paeeData.student as any)?.name,
+          student_birth_date: (paeeData.student as any)?.birth_date,
+          loaded_at: new Date().toISOString()
+        });
+      }
     }
   };
 
@@ -139,6 +149,13 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
       toast.success('Resposta enviada com sucesso');
       setShowResponseForm(false);
       await refreshRequest();
+      
+      // Persistir rascunho de resposta
+      onSave({
+        response_draft: response,
+        response_data: responseData,
+        responded_at: new Date().toISOString()
+      });
     } catch (error: any) {
       toast.error(error.message || 'Erro ao enviar resposta');
     } finally {
@@ -153,6 +170,21 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
       toast.success(action === 'follow' ? 'Autorização confirmada' : 'Processo concluído');
       await refreshRequest();
       await loadPAEEData();
+      
+      // Persistir confirmação no estado do módulo
+      if (action === 'follow') {
+        onSave({
+          authorization_status: 'authorized',
+          confirmed_at: new Date().toISOString(),
+          confirmed: true
+        }, true); // completed = true
+      } else {
+        onSave({
+          authorization_status: 'denied',
+          confirmed_at: new Date().toISOString(),
+          confirmed: true
+        }, true); // completed = true (mas negado)
+      }
     } catch (error: any) {
       toast.error(error.message || 'Erro ao confirmar resposta');
     }
