@@ -6,6 +6,7 @@ import { UserBond } from '@/types/userBonds';
 import { useUserBonds } from '@/hooks/useUserBonds';
 import { useIdleTimeout } from '@/hooks/useIdleTimeout';
 import { cleanupOrphanNotifications } from '@/utils/cleanupOrphanNotifications';
+import { SessionLock } from '@/utils/sessionLock';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -127,8 +128,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         timestamp: new Date().toISOString()
       });
       
-      // 🆕 VALIDAÇÃO: Só aceitar se for login inicial OU mesmo usuário
+      // 🆕 VALIDAÇÃO COM SESSION LOCK
       if (session?.user) {
+        const currentLock = SessionLock.getLock();
+        
+        // Verificar trava de sessão
+        if (currentLock && !SessionLock.isValid(session.user.email!, userId!)) {
+          console.error('❌ SESSÃO INVÁLIDA DETECTADA!', {
+            lockedUser: currentLock.email,
+            attemptedUser: session.user.email,
+            event
+          });
+          
+          // REJEITAR sessão completamente
+          supabase.auth.signOut({ scope: 'local' });
+          
+          toast({
+            variant: "destructive",
+            title: "Erro de Segurança",
+            description: "Detectada tentativa de troca de sessão. Faça logout e login novamente."
+          });
+          
+          return;
+        }
+        
         // Se já existe um usuário logado, verificar se é o mesmo
         if (user && user.email !== session.user.email) {
           console.error('⚠️ Tentativa de trocar usuário detectada!', {
@@ -265,6 +288,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         
         if (userData) {
           setUserId(userData.id);
+          // 🔒 TRAVAR SESSÃO após login bem-sucedido
+          SessionLock.lock(newSession.user.email!, userData.id);
           console.log('✅ Login completo:', newSession.user.email, '→', userData.id);
         }
       }
@@ -334,6 +359,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signOut = async () => {
     try {
+      // 🔓 LIBERAR TRAVA de sessão antes de logout
+      SessionLock.unlock();
       await supabase.auth.signOut();
       toast({
         title: "Logout realizado com sucesso",
