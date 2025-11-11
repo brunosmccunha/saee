@@ -37,8 +37,9 @@ export const useAuthorizationData = (paeeId: string | undefined) => {
 
       try {
         setLoading(true);
+        console.log('📡 Buscando dados de autorização para PAEE:', paeeId);
 
-        // Buscar dados do último pedido de autorização
+        // Buscar a solicitação mais recente (com prioridade para ativas)
         const { data: requestData, error: requestError } = await supabase
           .from('paee_authorization_requests')
           .select('*')
@@ -48,8 +49,11 @@ export const useAuthorizationData = (paeeId: string | undefined) => {
           .maybeSingle();
 
         if (requestError) throw requestError;
+        console.log('📄 Solicitação encontrada:', requestData);
 
-        // Buscar dados do histórico de autorização (última autorização)
+        // Buscar histórico de autorização relacionado à solicitação atual
+        // Se há solicitação ativa (pending/draft), buscar histórico mais antigo
+        // Se a solicitação foi concluída, buscar o histórico correspondente
         const { data: historyData, error: historyError } = await supabase
           .from('paee_authorization_history')
           .select('*')
@@ -59,6 +63,7 @@ export const useAuthorizationData = (paeeId: string | undefined) => {
           .maybeSingle();
 
         if (historyError) throw historyError;
+        console.log('📜 Histórico encontrado:', historyData);
 
         // Buscar refusal_declaration_data do PAEE
         const { data: paeeData, error: paeeError } = await supabase
@@ -69,7 +74,7 @@ export const useAuthorizationData = (paeeId: string | undefined) => {
 
         if (paeeError) throw paeeError;
 
-        // Buscar nome do autorizador se houver responseData
+        // Buscar nome do autorizador
         let authorizerName = null;
         if (requestData?.response_data && typeof requestData.response_data === 'object') {
           const responseDataObj = requestData.response_data as any;
@@ -85,7 +90,7 @@ export const useAuthorizationData = (paeeId: string | undefined) => {
           authorizerName = userData?.name || null;
         }
 
-        setData({
+        const resultData = {
           requestStatus: requestData?.status || null,
           requestedAt: requestData?.requested_at || null,
           respondedAt: requestData?.responded_at || null,
@@ -102,9 +107,12 @@ export const useAuthorizationData = (paeeId: string | undefined) => {
           notes: historyData?.notes || null,
           
           refusalDeclarationData: paeeData?.refusal_declaration_data || null,
-        });
+        };
+
+        console.log('✅ Dados de autorização processados:', resultData);
+        setData(resultData);
       } catch (error: any) {
-        console.error('Erro ao buscar dados de autorização:', error);
+        console.error('❌ Erro ao buscar dados de autorização:', error);
         toast.error('Erro ao carregar dados de autorização');
         setData(null);
       } finally {

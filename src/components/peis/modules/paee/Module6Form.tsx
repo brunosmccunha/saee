@@ -332,14 +332,18 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
   };
 
   const handleReforwardAuthorization = async () => {
+    // Prevenir múltiplos cliques
+    if (sending) {
+      console.log('⚠️ Botão já está processando, ignorando clique');
+      return;
+    }
+    
+    setSending(true);
     try {
-      setSending(true);
-      await reforwardAuthorization();
-      toast.success('Nova solicitação de autorização enviada com sucesso');
-      await refreshRequest();
-    } catch (error: any) {
-      console.error('Erro ao reencaminhar autorização:', error);
-      toast.error(error.message || 'Erro ao reencaminhar autorização');
+      const success = await reforwardAuthorization();
+      if (success) {
+        await loadPAEEData();
+      }
     } finally {
       setSending(false);
     }

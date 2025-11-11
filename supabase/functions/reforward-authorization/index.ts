@@ -32,14 +32,50 @@ serve(async (req) => {
       .eq('email', user.email)
       .single();
 
-    // Criar nova solicitação
+    console.log('🔄 Verificando solicitações existentes para PAEE:', paeeId);
+
+    // Verificar se já existe solicitação ativa
+    const { data: existingRequest } = await supabaseClient
+      .from('paee_authorization_requests')
+      .select('id, status')
+      .eq('paee_id', paeeId)
+      .in('status', ['pending_authorization', 'authorization_draft'])
+      .maybeSingle();
+
+    if (existingRequest) {
+      console.log('⚠️ Já existe solicitação ativa:', existingRequest.id);
+      return new Response(
+        JSON.stringify({ 
+          success: true, 
+          message: 'Solicitação já existe',
+          existingRequestId: existingRequest.id 
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    console.log('✅ Nenhuma solicitação ativa encontrada, criando nova...');
+
+    // Cancelar solicitações antigas antes de criar nova
     await supabaseClient
+      .from('paee_authorization_requests')
+      .update({ status: 'cancelled_by_admin' })
+      .eq('paee_id', paeeId)
+      .neq('status', 'concluded');
+
+    // Criar nova solicitação
+    const { data: newRequest, error: insertError } = await supabaseClient
       .from('paee_authorization_requests')
       .insert({
         paee_id: paeeId,
         requested_by: userData.id,
         status: 'pending_authorization',
-      });
+      })
+      .select()
+      .single();
+
+    if (insertError) throw insertError;
+    console.log('✅ Nova solicitação criada:', newRequest.id);
 
     // Atualizar PAEE
     await supabaseClient
@@ -62,17 +98,37 @@ serve(async (req) => {
     const isMinor = age < 18;
     const responsibleId = isMinor ? student?.responsible_id : student?.id;
 
-    if (responsibleId) {
-      await supabaseClient
+    // Não notificar se o responsável é o próprio solicitante (adulto autorizando a si mesmo)
+    const shouldNotify = responsibleId && responsibleId !== userData.id;
+
+    if (shouldNotify) {
+      // Verificar se já existe notificação não lida
+      const { data: existingNotification } = await supabaseClient
         .from('notifications')
-        .insert({
-          user_id: responsibleId,
-          type: 'authorization_required',
-          title: 'Reautorização de PAEE Necessária',
-          message: 'Você precisa reautorizar o acesso ao PAEE',
-          document_type: 'paee',
-          document_id: paeeId,
-        });
+        .select('id')
+        .eq('user_id', responsibleId)
+        .eq('document_id', paeeId)
+        .eq('type', 'authorization_required')
+        .eq('read', false)
+        .maybeSingle();
+
+      if (!existingNotification) {
+        await supabaseClient
+          .from('notifications')
+          .insert({
+            user_id: responsibleId,
+            type: 'authorization_required',
+            title: 'Reautorização de PAEE Necessária',
+            message: 'Você precisa reautorizar o acesso ao PAEE',
+            document_type: 'paee',
+            document_id: paeeId,
+          });
+        console.log('✅ Notificação enviada para:', responsibleId);
+      } else {
+        console.log('ℹ️ Notificação já existe (não lida)');
+      }
+    } else {
+      console.log('ℹ️ Notificação não enviada (responsável = solicitante ou não definido)');
     }
 
     return new Response(

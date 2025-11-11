@@ -144,34 +144,59 @@ export const useAuthorizationRequests = (paeeId: string) => {
     }
   };
 
-  const reforwardAuthorization = async () => {
+  const reforwardAuthorization = async (preventDuplicate = true) => {
+    // Prevenir múltiplas chamadas simultâneas via closure
+    if ((reforwardAuthorization as any)._sending) {
+      console.log('⚠️ Já existe uma solicitação em andamento (closure check)');
+      return false;
+    }
+
+    // Verificar se já existe solicitação ativa
+    if (preventDuplicate && activeRequest?.status === 'pending_authorization') {
+      toast({
+        variant: "default",
+        title: "Solicitação já existe",
+        description: "Já existe uma solicitação de autorização pendente",
+      });
+      return false;
+    }
+
     try {
+      (reforwardAuthorization as any)._sending = true;
+      console.log('🚀 Iniciando reforward de autorização para PAEE:', paeeId);
+      
       const { data, error } = await supabase.functions.invoke('reforward-authorization', {
         body: { paeeId },
       });
 
       if (error) throw error;
 
+      console.log('✅ Resposta da edge function:', data);
+
       toast({
-        title: "Reautorização enviada",
+        title: "Solicitação reenviada",
         description: "O responsável foi notificado novamente",
       });
 
-      // Invalidar cache do histórico de autorização para forçar re-fetch
+      // Invalidar todos os caches relacionados
       queryClient.invalidateQueries({ queryKey: ['authorization-data', paeeId] });
       queryClient.invalidateQueries({ queryKey: ['paee_authorization_history', paeeId] });
+      queryClient.invalidateQueries({ queryKey: ['paee_authorization_requests', paeeId] });
       queryClient.invalidateQueries({ queryKey: ['pending-authorizations'] });
       queryClient.invalidateQueries({ queryKey: ['paees'] });
 
       await fetchActiveRequest();
       return true;
     } catch (error: any) {
+      console.error('❌ Erro ao reenviar autorização:', error);
       toast({
         variant: "destructive",
-        title: "Erro ao reencaminhar",
-        description: error.message,
+        title: "Erro ao reenviar solicitação",
+        description: error.message || "Tente novamente mais tarde",
       });
       return false;
+    } finally {
+      (reforwardAuthorization as any)._sending = false;
     }
   };
 
