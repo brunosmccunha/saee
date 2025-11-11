@@ -1482,48 +1482,29 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
         console.log('[PAEEDetails] Renderizando case 5 (renderModule6), dados:', Object.keys(data));
         return renderModule6(data);
       case 6:
-        const isAuthorized = data.autoriza_avaliacao === 'sim' || 
-                            data.autoriza_avaliacao === 'Autorizo' || 
-                            data.autoriza_avaliacao?.toLowerCase() === 'sim';
-        const isDenied = data.autoriza_avaliacao === 'nao' || 
-                        data.autoriza_avaliacao === 'Não autorizo' ||
-                        data.autoriza_avaliacao?.toLowerCase() === 'não';
+        console.log('[PAEEDetails] Renderizando case 6 (Autorização), dados:', Object.keys(data));
         
         return (
           <div className="space-y-4">
+            <h4 className="font-semibold mb-3">📋 Dados de Confirmação da Autorização</h4>
             <div className="grid grid-cols-2 gap-4">
-              {renderField("Autorização para avaliação", data.autoriza_avaliacao)}
-              
-              {/* Aceitar múltiplos valores: 'sim', 'Autorizo', 'Sim' */}
-              {isAuthorized && (
-                <>
-                  {renderField("Nome do autorizador", data.nome_autorizador)}
-                  {renderField("CPF do autorizador", data.cpf_autorizador)}
-                  {renderField("Grau de parentesco", data.grau_parentesco)}
-                  {renderField("Telefone", data.telefone_autorizador)}
-                  {renderField("E-mail", data.email_autorizador)}
-                  {renderField("Data da autorização", formatDate(data.data_autorizacao))}
-                  {renderField("Assinatura", data.assinatura)}
-                  {renderField("Local", data.local_autorizacao)}
-                </>
-              )}
-              
-              {isDenied && (
-                <>
-                  {renderField("Motivo da não autorização", data.motivo_nao_autorizacao)}
-                  {renderField("Observações", data.observacoes_nao_autorizacao)}
-                </>
-              )}
+              {renderField("Status da autorização", data.authorization_status || 'Não informado')}
+              {renderField("Confirmada", data.confirmed ? 'Sim' : 'Não')}
+              {renderField("Data da confirmação", formatDate(data.confirmed_at))}
             </div>
             
-            {/* DEBUG: Mostrar dados brutos se nada renderizar */}
-            {!isAuthorized && !isDenied && data.autoriza_avaliacao && (
-              <div className="text-xs text-muted-foreground mt-2 p-2 bg-yellow-50 border border-yellow-200 rounded">
-                <p className="font-semibold mb-1">⚠️ Valor de autorização não reconhecido:</p>
-                <p>Valor recebido: <code className="bg-yellow-100 px-1 rounded">{data.autoriza_avaliacao}</code></p>
-                <p className="mt-1">Valores esperados: 'sim', 'Autorizo', 'nao', 'Não autorizo'</p>
-              </div>
+            {!data.authorization_status && !data.confirmed && !data.confirmed_at && (
+              <p className="text-sm text-muted-foreground italic">
+                Nenhuma informação de autorização disponível neste módulo.
+              </p>
             )}
+            
+            <div className="mt-4 p-3 bg-muted/30 rounded-lg">
+              <p className="text-xs text-muted-foreground">
+                💡 Este módulo armazena apenas dados de confirmação. Para visualizar o histórico completo 
+                de solicitações de autorização, acesse a aba "Autorizações" na página do PAEE.
+              </p>
+            </div>
           </div>
         );
       default:
