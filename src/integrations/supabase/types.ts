@@ -850,6 +850,7 @@ export type Database = {
           group_id: string
           id: string
           last_authorization_change: string | null
+          refusal_declaration_data: Json | null
           requires_reauthorization: boolean | null
           status: string
           student_id: string
@@ -862,6 +863,7 @@ export type Database = {
           group_id: string
           id?: string
           last_authorization_change?: string | null
+          refusal_declaration_data?: Json | null
           requires_reauthorization?: boolean | null
           status?: string
           student_id: string
@@ -874,6 +876,7 @@ export type Database = {
           group_id?: string
           id?: string
           last_authorization_change?: string | null
+          refusal_declaration_data?: Json | null
           requires_reauthorization?: boolean | null
           status?: string
           student_id?: string
@@ -2405,7 +2408,13 @@ export type Database = {
         Returns: boolean
       }
       course_has_paees: { Args: { course_uuid: string }; Returns: boolean }
-      delete_paee: { Args: { paee_id_param: string }; Returns: Json }
+      delete_paee:
+        | { Args: { paee_id_param: string }; Returns: Json }
+        | {
+            Args: { force_delete_peis?: boolean; paee_id_param: string }
+            Returns: Json
+          }
+      delete_pei: { Args: { pei_id_param: string }; Returns: Json }
       discipline_has_course_dependencies: {
         Args: { discipline_uuid: string }
         Returns: boolean

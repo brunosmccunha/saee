@@ -138,24 +138,47 @@ export const usePEIs = (paeeId?: string) => {
   
   const deleteMutation = useMutation({
     mutationFn: async (peiId: string) => {
-      const { error } = await supabase
-        .from('peis')
-        .delete()
-        .eq('id', peiId);
+      console.log('[Delete PEI] Chamando função RPC para exclusão:', peiId);
       
-      if (error) throw error;
+      const { data, error } = await supabase
+        .rpc('delete_pei', { pei_id_param: peiId });
+      
+      if (error) {
+        console.error('[Delete PEI] Erro ao chamar RPC:', error);
+        throw error;
+      }
+      
+      const result = data as { success: boolean; message?: string; error?: string; deleted?: any };
+      
+      if (!result.success) {
+        console.error('[Delete PEI] Função retornou erro:', result.error);
+        throw new Error(result.error);
+      }
+      
+      console.log('[Delete PEI] ✅', result.message, result.deleted);
     },
     onSuccess: () => {
+      // Invalidar TODAS as queries relacionadas
       queryClient.invalidateQueries({ queryKey: ['peis'] });
+      queryClient.invalidateQueries({ queryKey: ['peas'] });
+      queryClient.invalidateQueries({ queryKey: ['rais'] });
+      queryClient.invalidateQueries({ queryKey: ['deadline-alerts'] });
+      queryClient.invalidateQueries({ queryKey: ['deadline-alerts-enriched'] });
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      
+      console.log('[Delete PEI] ✅ Queries invalidadas');
+      
       toast({
-        title: "PEI deletado com sucesso"
+        title: 'Sucesso',
+        description: 'PEI e todas as dependências (PEAs, RAIs, alertas) foram excluídos.',
       });
     },
     onError: (error: any) => {
+      console.error('[Delete PEI] ❌ Erro ao excluir PEI:', error);
       toast({
-        variant: "destructive",
-        title: "Erro ao deletar PEI",
-        description: error.message
+        title: 'Erro ao excluir PEI',
+        description: error.message || 'Não foi possível excluir o PEI.',
+        variant: 'destructive',
       });
     }
   });

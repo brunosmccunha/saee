@@ -116,10 +116,14 @@ export const usePAEEs = () => {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      console.log('[Delete PAEE] Chamando função RPC para exclusão:', id);
+      console.log('[Delete PAEE] Chamando função RPC para exclusão com force_delete_peis:', id);
       
+      // Forçar exclusão de PEIs vinculados (true)
       const { data, error } = await supabase
-        .rpc('delete_paee', { paee_id_param: id });
+        .rpc('delete_paee', { 
+          paee_id_param: id,
+          force_delete_peis: true
+        });
       
       if (error) {
         console.error('[Delete PAEE] Erro ao chamar RPC:', error);
