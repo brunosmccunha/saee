@@ -54,23 +54,51 @@ const fetchDashboardStats = async (userEmail?: string): Promise<Omit<DashboardSt
                           isCLAI ? 'clai' : 
                           isCoordenador ? 'coordenador' : 
                           isDocente ? 'docente' : 'user';
-  // Estudantes e Responsáveis veem apenas seus próprios dados
+  // Estudantes e Responsáveis veem dados dos estudantes vinculados
   if (userType === 'Estudante' || userType === 'Responsável') {
+    let studentIds = [userId]; // Inclui próprio usuário
+    
+    // Para Responsável: buscar IDs dos estudantes menores vinculados
+    if (userType === 'Responsável') {
+      const { data: minorStudents } = await supabase
+        .from('users')
+        .select('id')
+        .eq('responsible_id', userId);
+      
+      if (minorStudents && minorStudents.length > 0) {
+        studentIds = minorStudents.map(s => s.id);
+      }
+    }
+    
+    // Buscar PAEEs dos estudantes (próprios ou menores)
     const { count: paeeCount } = await supabase
       .from('paees')
       .select('*', { count: 'exact', head: true })
-      .eq('student_id', userId);
+      .in('student_id', studentIds);
     
+    // Buscar PEIs dos estudantes
     const { data: peiData } = await supabase
       .from('peis')
       .select('id, paee:paees!inner(student_id)')
-      .eq('paee.student_id', userId);
+      .in('paee.student_id', studentIds);
+    
+    // Buscar PEAs dos estudantes
+    const { data: peaData } = await supabase
+      .from('peas')
+      .select('id, pei_discipline:pei_disciplines!inner(pei:peis!inner(paee:paees!inner(student_id)))')
+      .in('pei_discipline.pei.paee.student_id', studentIds);
+    
+    // Buscar RAIs dos estudantes
+    const { data: raiData } = await supabase
+      .from('rais')
+      .select('id, pea:peas!inner(pei_discipline:pei_disciplines!inner(pei:peis!inner(paee:paees!inner(student_id))))')
+      .in('pea.pei_discipline.pei.paee.student_id', studentIds);
     
     return {
       totalPaees: paeeCount || 0,
       totalPeis: peiData?.length || 0,
-      totalPeas: 0,
-      totalRais: 0,
+      totalPeas: peaData?.length || 0,
+      totalRais: raiData?.length || 0,
       totalUsers: 0,
       totalCourses: 0,
       totalDisciplines: 0,

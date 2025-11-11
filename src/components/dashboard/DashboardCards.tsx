@@ -179,27 +179,54 @@ const DashboardCards: React.FC = () => {
 
   // Dashboard para Estudantes e Responsáveis
   if (userType === 'Estudante' || userType === 'Responsável') {
+    const isResponsavel = userType === 'Responsável';
+    
     const cardData = [
       {
-        title: "Meus PAEEs",
+        title: isResponsavel ? "PAEEs dos Estudantes" : "Meus PAEEs",
         count: totalPaees,
-        description: "Planos de atendimento",
+        description: isResponsavel ? "Planos de atendimento dos estudantes" : "Planos de atendimento",
         icon: <FileText className="h-4 w-4 text-white" />,
         linkTo: "/peis",
         color: "bg-brasil-green"
       },
       {
-        title: "Meus PEIs",
+        title: isResponsavel ? "PEIs dos Estudantes" : "Meus PEIs",
         count: totalPeis,
-        description: "Planos educacionais",
+        description: isResponsavel ? "Planos educacionais dos estudantes" : "Planos educacionais",
         icon: <GraduationCap className="h-4 w-4 text-white" />,
         linkTo: "/peis",
         color: "bg-blue-500"
       }
     ];
 
+    // Adicionar PEAs e RAIs para Responsáveis (se houver dados)
+    if (isResponsavel) {
+      if (totalPeas > 0) {
+        cardData.push({
+          title: "PEAs dos Estudantes",
+          count: totalPeas,
+          description: "Planos de Ensino Adaptado",
+          icon: <BookOpen className="h-4 w-4 text-white" />,
+          linkTo: "/peis",
+          color: "bg-purple-500"
+        });
+      }
+      
+      if (totalRais > 0) {
+        cardData.push({
+          title: "RAIs dos Estudantes",
+          count: totalRais,
+          description: "Relatórios de Acompanhamento",
+          icon: <ClipboardList className="h-4 w-4 text-white" />,
+          linkTo: "/peis",
+          color: "bg-amber-500"
+        });
+      }
+    }
+
     return (
-      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
+      <div className={`grid gap-4 grid-cols-1 sm:grid-cols-2 ${cardData.length > 2 ? 'lg:grid-cols-4' : ''}`}>
         {cardData.map((card, index) => (
           <DashboardCard
             key={index}
