@@ -26,6 +26,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useUserPermissions } from "@/hooks/useUserPermissions";
+import { useAuthorizationData } from "@/hooks/useAuthorizationData";
 
 interface PAEEDetailsDialogProps {
   open: boolean;
@@ -48,6 +49,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
   const { peis, loading: peisLoading, fetchPEIs, deletePEI } = usePEIs(open ? paeeId : undefined);
   const { toast } = useToast();
   const { hasPermission, permissions } = useUserPermissions();
+  const { data: authorizationData, loading: authLoading } = useAuthorizationData(paeeId);
   
   // DEBUG: Log de permissões
   console.log('[PAEEDetails] hasPermission add_pei:', hasPermission('add_pei'));
@@ -1482,27 +1484,153 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
         console.log('[PAEEDetails] Renderizando case 5 (renderModule6), dados:', Object.keys(data));
         return renderModule6(data);
       case 6:
-        console.log('[PAEEDetails] Renderizando case 6 (Autorização), dados:', Object.keys(data));
-        
-        return (
-          <div className="space-y-4">
-            <h4 className="font-semibold mb-3">📋 Dados de Confirmação da Autorização</h4>
-            <div className="grid grid-cols-2 gap-4">
-              {renderField("Status da autorização", data.authorization_status || 'Não informado')}
-              {renderField("Confirmada", data.confirmed ? 'Sim' : 'Não')}
-              {renderField("Data da confirmação", formatDate(data.confirmed_at))}
+        if (authLoading) {
+          return (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             </div>
-            
-            {!data.authorization_status && !data.confirmed && !data.confirmed_at && (
-              <p className="text-sm text-muted-foreground italic">
-                Nenhuma informação de autorização disponível neste módulo.
-              </p>
+          );
+        }
+
+        if (!authorizationData) {
+          return (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">Nenhum pedido de autorização encontrado.</p>
+            </div>
+          );
+        }
+
+        const wasAuthorized = authorizationData.authorized === true;
+        const wasDenied = authorizationData.authorized === false;
+        const isPending = authorizationData.requestStatus === 'pending_authorization';
+        const isDraft = authorizationData.requestStatus === 'authorization_draft' || authorizationData.requestStatus === 'draft';
+
+        return (
+          <div className="space-y-6">
+            {/* Status da Autorização */}
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <span className="text-sm font-medium text-muted-foreground">Status da Resposta</span>
+                <p className="text-sm mt-1">
+                  {wasAuthorized && <Badge variant="default" className="bg-green-600">Autorizado</Badge>}
+                  {wasDenied && <Badge variant="destructive">Não Autorizado</Badge>}
+                  {isPending && <Badge variant="secondary">Aguardando Resposta</Badge>}
+                  {isDraft && <Badge variant="outline">Rascunho</Badge>}
+                  {!wasAuthorized && !wasDenied && !isPending && !isDraft && (
+                    <span className="text-muted-foreground">Sem resposta</span>
+                  )}
+                </p>
+              </div>
+
+              {authorizationData.confirmedAt && (
+                <div>
+                  <span className="text-sm font-medium text-muted-foreground">Confirmado pelo Administrador em</span>
+                  <p className="text-sm mt-1">
+                    {new Date(authorizationData.confirmedAt).toLocaleString('pt-BR')}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Informações do Autorizador */}
+            {authorizationData.authorizerName && (
+              <div className="space-y-2">
+                <h4 className="text-sm font-medium">Informações do Autorizador</h4>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <span className="text-sm font-medium text-muted-foreground">Nome</span>
+                    <p className="text-sm mt-1">{authorizationData.authorizerName}</p>
+                  </div>
+                  
+                  {authorizationData.authorizerType && (
+                    <div>
+                      <span className="text-sm font-medium text-muted-foreground">Tipo</span>
+                      <p className="text-sm mt-1">
+                        {authorizationData.authorizerType === 'student' ? 'Estudante' : 'Responsável'}
+                      </p>
+                    </div>
+                  )}
+
+                  {authorizationData.authorizerAgeAtTime !== null && (
+                    <div>
+                      <span className="text-sm font-medium text-muted-foreground">Idade na Autorização</span>
+                      <p className="text-sm mt-1">
+                        {authorizationData.authorizerAgeAtTime} anos
+                        {authorizationData.authorizerWasMinor && (
+                          <Badge variant="outline" className="ml-2">Menor</Badge>
+                        )}
+                      </p>
+                    </div>
+                  )}
+
+                  {authorizationData.responseData?.cpf && (
+                    <div>
+                      <span className="text-sm font-medium text-muted-foreground">CPF</span>
+                      <p className="text-sm mt-1">{authorizationData.responseData.cpf}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
             )}
-            
-            <div className="mt-4 p-3 bg-muted/30 rounded-lg">
-              <p className="text-xs text-muted-foreground">
-                💡 Este módulo armazena apenas dados de confirmação. Para visualizar o histórico completo 
-                de solicitações de autorização, acesse a aba "Autorizações" na página do PAEE.
+
+            {/* Datas */}
+            <div className="grid grid-cols-2 gap-4">
+              {authorizationData.requestedAt && (
+                <div>
+                  <span className="text-sm font-medium text-muted-foreground">Data da Solicitação</span>
+                  <p className="text-sm mt-1">{new Date(authorizationData.requestedAt).toLocaleString('pt-BR')}</p>
+                </div>
+              )}
+
+              {authorizationData.respondedAt && (
+                <div>
+                  <span className="text-sm font-medium text-muted-foreground">Data da Resposta</span>
+                  <p className="text-sm mt-1">{new Date(authorizationData.respondedAt).toLocaleString('pt-BR')}</p>
+                </div>
+              )}
+            </div>
+
+            {/* Observações */}
+            {authorizationData.responseData?.observacoes && (
+              <div>
+                <span className="text-sm font-medium text-muted-foreground">Observações</span>
+                <p className="text-sm mt-1 whitespace-pre-wrap">{authorizationData.responseData.observacoes}</p>
+              </div>
+            )}
+
+            {/* Declaração de Recusa */}
+            {wasDenied && authorizationData.refusalDeclarationData && (
+              <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-md space-y-2">
+                <h4 className="text-sm font-medium text-destructive">Declaração de Recusa</h4>
+                <div className="space-y-2">
+                  {authorizationData.refusalDeclarationData.responsavel_nome && (
+                    <div>
+                      <span className="text-sm font-medium text-muted-foreground">Nome do Responsável</span>
+                      <p className="text-sm mt-1">{authorizationData.refusalDeclarationData.responsavel_nome}</p>
+                    </div>
+                  )}
+                  {authorizationData.refusalDeclarationData.grupo_cidade && (
+                    <div>
+                      <span className="text-sm font-medium text-muted-foreground">Grupo/Cidade</span>
+                      <p className="text-sm mt-1">{authorizationData.refusalDeclarationData.grupo_cidade}</p>
+                    </div>
+                  )}
+                  {authorizationData.refusalDeclarationData.data_assinatura && (
+                    <div>
+                      <span className="text-sm font-medium text-muted-foreground">Data da Assinatura</span>
+                      <p className="text-sm mt-1">
+                        {new Date(authorizationData.refusalDeclarationData.data_assinatura).toLocaleDateString('pt-BR')}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Nota sobre histórico completo */}
+            <div className="mt-4 p-4 bg-muted/50 rounded-md">
+              <p className="text-sm text-muted-foreground">
+                💡 O histórico completo de todas as autorizações e reautorizações está disponível na aba "Autorizações".
               </p>
             </div>
           </div>
