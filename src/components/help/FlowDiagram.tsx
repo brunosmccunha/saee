@@ -130,46 +130,60 @@ export const FlowDiagram: React.FC<FlowDiagramProps> = ({
         <div className={`bg-background/50 border rounded-lg overflow-x-auto transition-all ${
           isFullscreen ? 'p-8' : 'p-6'
         }`}>
-          {!shouldRender ? (
-            <div className="flex items-center justify-center p-12 text-muted-foreground">
-              <span className="text-sm">Role até aqui para carregar o diagrama...</span>
-            </div>
-          ) : error ? (
-            <div className="flex flex-col items-center justify-center p-12 space-y-3">
-              <div className="text-destructive font-medium">❌ Erro ao carregar diagrama</div>
-              <div className="text-xs text-muted-foreground max-w-md text-center bg-muted p-3 rounded border">
-                <strong>Detalhes técnicos:</strong><br/>
-                {error}
+          <div className="relative min-h-[200px]">
+            {/* Sempre renderizar o container do diagrama */}
+            <div 
+              ref={mermaidRef} 
+              className="mermaid"
+              style={{ display: (!shouldRender || error || isLoading) ? 'none' : 'block' }}
+            />
+            
+            {/* Overlay: Scroll para carregar */}
+            {!shouldRender && (
+              <div className="flex items-center justify-center p-12 text-muted-foreground">
+                <span className="text-sm">Role até aqui para carregar o diagrama...</span>
               </div>
-              <div className="text-xs text-muted-foreground">
-                Diagrama: <code className="bg-muted px-2 py-1 rounded">{title}</code>
+            )}
+            
+            {/* Overlay: Erro */}
+            {shouldRender && error && (
+              <div className="flex flex-col items-center justify-center p-12 space-y-3">
+                <div className="text-destructive font-medium">❌ Erro ao carregar diagrama</div>
+                <div className="text-xs text-muted-foreground max-w-md text-center bg-muted p-3 rounded border">
+                  <strong>Detalhes técnicos:</strong><br/>
+                  {error}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  Diagrama: <code className="bg-muted px-2 py-1 rounded">{title}</code>
+                </div>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => {
+                    console.log(`🔄 [FlowDiagram] Tentando re-renderizar: ${title}`);
+                    setError(null);
+                    setIsLoading(true);
+                    if (mermaidRef.current) {
+                      renderDiagram(mermaidRef.current, mermaidCode)
+                        .catch(err => {
+                          console.error(`❌ [FlowDiagram] Falha ao re-renderizar: ${title}`, err);
+                        });
+                    }
+                  }}
+                >
+                  🔄 Tentar novamente
+                </Button>
               </div>
-              <Button 
-                variant="outline" 
-                size="sm"
-                onClick={() => {
-                  console.log(`🔄 [FlowDiagram] Tentando re-renderizar: ${title}`);
-                  setError(null);
-                  setIsLoading(true);
-                  if (mermaidRef.current) {
-                    renderDiagram(mermaidRef.current, mermaidCode)
-                      .catch(err => {
-                        console.error(`❌ [FlowDiagram] Falha ao re-renderizar: ${title}`, err);
-                      });
-                  }
-                }}
-              >
-                🔄 Tentar novamente
-              </Button>
-            </div>
-          ) : isLoading ? (
-            <div className="flex items-center justify-center p-12">
-              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-              <span className="ml-2 text-sm text-muted-foreground">Carregando diagrama...</span>
-            </div>
-          ) : (
-            <div ref={mermaidRef} className="mermaid" />
-          )}
+            )}
+            
+            {/* Overlay: Loading */}
+            {shouldRender && isLoading && !error && (
+              <div className="flex items-center justify-center p-12">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                <span className="ml-2 text-sm text-muted-foreground">Carregando diagrama...</span>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Legenda */}
