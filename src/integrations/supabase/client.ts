@@ -10,8 +10,8 @@ const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiO
 
 export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: {
-    storage: window.sessionStorage, // Usar sessionStorage para isolar sessões por aba
-    storageKey: 'saee-auth-session', // Chave customizada
+    storage: window.localStorage, // ✅ FASE 1: Persistente entre sessões - evita logout ao navegar/atualizar
+    storageKey: 'saee-auth-session',
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: true

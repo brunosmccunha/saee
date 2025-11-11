@@ -42,6 +42,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Hook de vínculos - será inicializado quando houver userId
   const { bonds } = useUserBonds(userId);
 
+  // ✅ FASE 4: Monitorar expiração de sessão
+  useEffect(() => {
+    if (!session) return;
+    
+    const expiresAt = session.expires_at;
+    if (expiresAt) {
+      const expiryDate = new Date(expiresAt * 1000);
+      const now = new Date();
+      const minutesUntilExpiry = Math.floor((expiryDate.getTime() - now.getTime()) / 60000);
+      
+      console.log('🕐 [Auth] Sessão expira em:', minutesUntilExpiry, 'minutos', `(${expiryDate.toLocaleTimeString('pt-BR')})`);
+      
+      // Alertar 5 minutos antes da expiração do token
+      if (minutesUntilExpiry <= 5 && minutesUntilExpiry > 0) {
+        console.warn('⚠️ [Auth] Token expirará em breve - será refreshed automaticamente');
+      }
+    }
+  }, [session]);
+
   // Sistema de timeout por inatividade (30 minutos)
   const handleIdleTimeout = async () => {
     console.log('🚪 [AuthContext] handleIdleTimeout chamado - iniciando logout por inatividade');
@@ -114,11 +133,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Configura o listener para mudanças no estado de autenticação PRIMEIRO
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       // Ignorar eventos automáticos durante logout por inatividade
-      if (isIdleLogout) {
-        if (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') {
-          console.log('🚫 Ignorando evento automático durante logout:', event);
-          return;
-        }
+      if (isIdleLogout && event === 'SIGNED_IN') {
+        console.log('🚫 Ignorando evento automático durante logout:', event);
+        return;
       }
       
       console.log('🔐 [onAuthStateChange]', {
@@ -128,10 +145,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         timestamp: new Date().toISOString()
       });
       
-      // 🆕 VALIDAÇÃO COM SESSION LOCK (apenas email)
+      // 🆕 VALIDAÇÃO COM SESSION LOCK (apenas email) - para outros eventos
       if (session?.user) {
-        const currentLock = SessionLock.getLock();
-        
         // Verificar se é troca de usuário durante sessão ativa (não no login)
         if (user && user.email !== session.user.email && event !== 'SIGNED_IN') {
           console.error('⚠️ Tentativa de trocar usuário durante sessão ativa!', {

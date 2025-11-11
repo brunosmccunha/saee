@@ -29,7 +29,8 @@ export const useIdleTimeout = ({
   // Refs para throttle e contagem de resets
   const lastResetRef = useRef<number>(0);
   const resetCountRef = useRef(0);
-  const RESET_COOLDOWN = 1000; // 1 segundo
+  const lastActivityType = useRef<string>('');
+  const RESET_COOLDOWN = 5000; // ✅ FASE 2: 5 segundos (melhor detecção de atividade real)
 
   // Modo debug para testes (alterar para true para testar com timeout curto)
   const DEBUG_MODE = false;
@@ -120,21 +121,25 @@ export const useIdleTimeout = ({
     
     console.log('🎬 [IdleTimeout] Inicializando sistema de timeout por inatividade');
     
+    // ✅ FASE 2: Eventos otimizados - removidos scroll, wheel, touchmove (muito frequentes)
     const events = [
-      'mousedown',    // Clique/toque do mouse DENTRO do sistema
-      'keydown',      // Tecla pressionada (digitação) DENTRO do sistema
-      'scroll',       // Scroll na página DO sistema
+      'mousedown',    // Clique/toque do mouse
+      'keydown',      // Tecla pressionada (digitação)
       'touchstart',   // Toque inicial em dispositivos móveis
-      'click',        // Clique completo (mousedown + mouseup)
-      // 'mousemove', // ❌ REMOVIDO - não considerar movimento do mouse como atividade
-      // 'focus',     // ❌ REMOVIDO - detecta apenas volta à janela, não atividade real
-      'touchmove',    // Movimento em dispositivos móveis (arrastar)
-      'wheel'         // Scroll com mouse wheel
+      'click'         // Clique completo
     ];
 
     const handleActivity = (event: Event) => {
+      const now = Date.now();
+      
+      // ✅ FASE 2: Throttle inteligente - evita resets muito frequentes
+      if (now - lastResetRef.current < RESET_COOLDOWN) {
+        return; // Ignorar silenciosamente
+      }
+      
+      lastActivityType.current = event.type;
       const timestamp = new Date().toLocaleTimeString('pt-BR');
-      console.log(`👆 [IdleTimeout] Atividade detectada: ${event.type} às ${timestamp}`);
+      console.log(`👆 [IdleTimeout] Atividade: ${event.type} às ${timestamp}`);
       resetTimer();
     };
 
