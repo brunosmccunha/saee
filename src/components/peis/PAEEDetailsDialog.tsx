@@ -47,7 +47,11 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
   const [deletingPEIId, setDeletingPEIId] = useState<string | null>(null);
   const { peis, loading: peisLoading, fetchPEIs, deletePEI } = usePEIs(open ? paeeId : undefined);
   const { toast } = useToast();
-  const { hasPermission } = useUserPermissions();
+  const { hasPermission, permissions } = useUserPermissions();
+  
+  // DEBUG: Log de permissões
+  console.log('[PAEEDetails] hasPermission add_pei:', hasPermission('add_pei'));
+  console.log('[PAEEDetails] Todas permissões:', permissions);
 
   // Extrair PEA IDs dos PEIs carregados
   const peaIds = useMemo(() => {
@@ -1164,212 +1168,280 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
           </div>
         );
       case 2:
+        console.log('[PAEEDetails] Renderizando case 2, dados:', Object.keys(data));
         return (
           <div className="space-y-6">
             {/* Autonomia nas AVDs */}
-            {(data.alimentar_se || data.vestir_se || data.tomar_banho) && (
-              <div>
-                <h4 className="font-semibold mb-3">💪 Autonomia nas Atividades de Vida Diária (AVDs)</h4>
-                <div className="grid grid-cols-3 gap-4">
-                  {renderField("Alimentar-se", data.alimentar_se)}
-                  {renderField("Vestir-se", data.vestir_se)}
-                  {renderField("Tomar banho", data.tomar_banho)}
-                  {renderField("Usar banheiro", data.usar_banheiro)}
-                  {renderField("Cuidar da higiene", data.cuidar_higiene)}
-                  {renderField("Locomover-se", data.locomover_se)}
-                  {renderField("Escovar dentes", data.escovar_dentes)}
-                  {renderField("Pentear cabelo", data.pentear_cabelo)}
-                </div>
+            <div>
+              <h4 className="font-semibold mb-3">💪 Autonomia nas Atividades de Vida Diária (AVDs)</h4>
+              <div className="grid grid-cols-3 gap-4">
+                {renderField("Alimentar-se", data.alimentar_se)}
+                {renderField("Vestir-se", data.vestir_se)}
+                {renderField("Tomar banho", data.tomar_banho)}
+                {renderField("Usar banheiro", data.usar_banheiro)}
+                {renderField("Cuidar da higiene", data.cuidar_higiene)}
+                {renderField("Locomover-se", data.locomover_se)}
+                {renderField("Escovar dentes", data.escovar_dentes)}
+                {renderField("Pentear cabelo", data.pentear_cabelo)}
+                {renderField("Utilizar banheiro", data.utilizar_banheiro)}
+                {renderField("Organizar material escolar", data.organizar_material_escolar)}
+                {renderField("Organizar/limpar lar", data.organizar_limpar_lar)}
+                {renderField("Locomover em casa", data.locomover_casa)}
               </div>
-            )}
+            </div>
 
             {/* Comunicação */}
-            {(data.forma_comunicacao || data.compreende_comandos) && (
-              <div>
-                <h4 className="font-semibold mb-3 flex items-center">
-                  <MessageSquare className="h-4 w-4 mr-2" />
-                  💬 Comunicação e Compreensão
-                </h4>
-                <div className="grid grid-cols-2 gap-4">
-                  {renderField("Forma de comunicação", formatArray(data.forma_comunicacao))}
-                  {renderField("Compreende comandos", data.compreende_comandos)}
-                  {renderField("Vocabulário", data.vocabulario)}
-                  {renderField("Expressa desejos", data.expressa_desejos)}
-                  {renderField("Como expressa desejos", data.como_expressa_desejos)}
-                </div>
+            <div>
+              <h4 className="font-semibold mb-3 flex items-center">
+                <MessageSquare className="h-4 w-4 mr-2" />
+                💬 Comunicação e Compreensão
+              </h4>
+              <div className="grid grid-cols-2 gap-4">
+                {renderField("Forma de comunicação", formatArray(data.forma_comunicacao))}
+                {renderField("Compreende comandos", data.compreende_comandos)}
+                {renderField("Vocabulário", data.vocabulario)}
+                {renderField("Expressa desejos", data.expressa_desejos)}
+                {renderField("Como expressa desejos", data.como_expressa_desejos)}
               </div>
-            )}
+            </div>
 
             {/* Comportamento */}
-            {(data.comportamento_casa || data.comportamento_escola || data.comportamento_irmaos) && (
-              <div>
-                <h4 className="font-semibold mb-3 flex items-center">
-                  <Smile className="h-4 w-4 mr-2" />
-                  😊 Comportamento
-                </h4>
-                <div className="space-y-3">
-                  {data.comportamento_casa && (
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium text-muted-foreground">Em casa</p>
-                      <p className="text-sm">{formatArray(data.comportamento_casa)}</p>
-                    </div>
-                  )}
-                  {data.comportamento_escola && (
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium text-muted-foreground">Na escola</p>
-                      <p className="text-sm">{formatArray(data.comportamento_escola)}</p>
-                    </div>
-                  )}
-                  {data.comportamento_irmaos && (
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium text-muted-foreground">Com irmãos</p>
-                      <p className="text-sm">{formatArray(data.comportamento_irmaos)}</p>
-                    </div>
-                  )}
-                  {data.comportamento_outras_pessoas && (
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium text-muted-foreground">Com outras pessoas</p>
-                      <p className="text-sm">{formatArray(data.comportamento_outras_pessoas)}</p>
-                    </div>
-                  )}
-                  {data.comportamento_responsaveis && (
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium text-muted-foreground">Com responsáveis</p>
-                      <p className="text-sm">{formatArray(data.comportamento_responsaveis)}</p>
-                    </div>
-                  )}
-                  {renderField("Temperamento", data.temperamento)}
-                  {renderField("Reação a frustrações", data.reacao_frustracoes)}
-                </div>
+            <div>
+              <h4 className="font-semibold mb-3 flex items-center">
+                <Smile className="h-4 w-4 mr-2" />
+                😊 Comportamento
+              </h4>
+              <div className="space-y-3">
+                {data.comportamento_casa && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Em casa</p>
+                    <p className="text-sm">{formatArray(data.comportamento_casa)}</p>
+                  </div>
+                )}
+                {data.comportamento_escola && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Na escola</p>
+                    <p className="text-sm">{formatArray(data.comportamento_escola)}</p>
+                  </div>
+                )}
+                {data.comportamento_irmaos && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Com irmãos</p>
+                    <p className="text-sm">{formatArray(data.comportamento_irmaos)}</p>
+                  </div>
+                )}
+                {data.comportamento_outras_pessoas && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Com outras pessoas</p>
+                    <p className="text-sm">{formatArray(data.comportamento_outras_pessoas)}</p>
+                  </div>
+                )}
+                {data.comportamento_responsaveis && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Com responsáveis</p>
+                    <p className="text-sm">{formatArray(data.comportamento_responsaveis)}</p>
+                  </div>
+                )}
+                {renderField("Temperamento", data.temperamento)}
+                {renderField("Reação a frustrações", data.reacao_frustracoes)}
               </div>
-            )}
+            </div>
 
             {/* Socialização */}
-            {(data.socializa_colegas || data.socializa_adultos) && (
-              <div>
-                <h4 className="font-semibold mb-3">👥 Socialização</h4>
-                <div className="grid grid-cols-2 gap-4">
-                  {renderField("Socializa com colegas", data.socializa_colegas)}
-                  {renderField("Socializa com adultos", data.socializa_adultos)}
-                  {renderField("Participa de atividades em grupo", data.participa_atividades_grupo)}
-                  {renderField("Brinca sozinho", data.brinca_sozinho)}
-                  {renderField("Brinca com outros", data.brinca_com_outros)}
-                </div>
+            <div>
+              <h4 className="font-semibold mb-3">👥 Socialização</h4>
+              <div className="grid grid-cols-2 gap-4">
+                {renderField("Socializa com colegas", data.socializa_colegas)}
+                {renderField("Socializa com adultos", data.socializa_adultos)}
+                {renderField("Participa de atividades em grupo", data.participa_atividades_grupo)}
+                {renderField("Brinca sozinho", data.brinca_sozinho)}
+                {renderField("Brinca com outros", data.brinca_com_outros)}
               </div>
-            )}
+            </div>
 
             {/* Hábitos e Preferências */}
-            {(data.preferencia_lazer || data.atividades_preferidas) && (
-              <div>
-                <h4 className="font-semibold mb-3 flex items-center">
-                  <Palette className="h-4 w-4 mr-2" />
-                  🎨 Hábitos e Preferências
-                </h4>
-                <div className="grid grid-cols-2 gap-4">
-                  {renderField("Preferências de lazer", formatArray(data.preferencia_lazer))}
-                  {renderField("Atividades preferidas", data.atividades_preferidas)}
-                  {renderField("Rotina diária", data.rotina_diaria)}
-                  {renderField("Horas de sono", data.horas_sono)}
-                  {renderField("Qualidade de sono", data.qualidade_sono)}
-                  {renderField("Alimentação", data.alimentacao)}
-                  {renderField("Restrições alimentares", data.restricoes_alimentares)}
-                </div>
+            <div>
+              <h4 className="font-semibold mb-3 flex items-center">
+                <Palette className="h-4 w-4 mr-2" />
+                🎨 Hábitos e Preferências
+              </h4>
+              <div className="grid grid-cols-2 gap-4">
+                {renderField("Preferências de lazer", formatArray(data.preferencia_lazer))}
+                {renderField("Qual lazer", data.qual_lazer)}
+                {renderField("Atividades preferidas", data.atividades_preferidas)}
+                {renderField("Fora da escola gosto", data.fora_escola_gosto)}
+                {renderField("Gostaria de aprender", data.gostaria_aprender)}
+                {renderField("Rotina diária", data.rotina_diaria)}
+                {renderField("Horas de sono", data.horas_sono)}
+                {renderField("Qualidade de sono", data.qualidade_sono)}
+                {renderField("Alimentação", data.alimentacao)}
+                {renderField("Restrições alimentares", data.restricoes_alimentares)}
               </div>
-            )}
+            </div>
 
             {/* Rotina Diária */}
-            {(data.acordar || data.dormir || data.estudar) && (
-              <div>
-                <h4 className="font-semibold mb-3">🏠 Rotina Diária</h4>
-                <div className="grid grid-cols-3 gap-4">
-                  {renderField("Acordar", data.acordar)}
-                  {renderField("Dormir", data.dormir)}
-                  {renderField("Estudar", data.estudar)}
-                  {renderField("Ir à escola", data.ir_escola)}
-                  {renderField("Ir a passeios", data.ir_passeios)}
-                  {renderField("Ir à casa de parentes", data.ir_casa_parentes)}
-                  {renderField("Interagir com pares", data.interagir_pares)}
-                  {renderField("Locomover em casa", data.locomover_casa)}
-                  {renderField("Organizar/limpar lar", data.organizar_limpar_lar)}
-                  {renderField("Organizar material escolar", data.organizar_material_escolar)}
-                  {renderField("Sair de casa sozinho", data.sair_casa_sozinho)}
-                </div>
+            <div>
+              <h4 className="font-semibold mb-3">🏠 Rotina Diária</h4>
+              <div className="grid grid-cols-3 gap-4">
+                {renderField("Acordar", data.acordar)}
+                {renderField("Dormir", data.dormir)}
+                {renderField("Estudar", data.estudar)}
+                {renderField("Ir à escola", data.ir_escola)}
+                {renderField("Ir a passeios", data.ir_passeios)}
+                {renderField("Ir à casa de parentes", data.ir_casa_parentes)}
+                {renderField("Interagir com pares", data.interagir_pares)}
+                {renderField("Sair de casa sozinho", data.sair_casa_sozinho)}
               </div>
-            )}
+            </div>
 
             {/* Trabalho */}
-            {(data.trabalha) && (
-              <div>
-                <h4 className="font-semibold mb-3">💼 Trabalho</h4>
-                <div className="grid grid-cols-2 gap-4">
-                  {renderField("Trabalha", data.trabalha)}
-                  {renderField("Dias de trabalho", formatArray(data.dias_trabalho))}
-                  {renderField("Horário de trabalho", data.horario_trabalho)}
-                  {renderField("Jornada de trabalho", data.jornada_trabalho)}
-                </div>
+            <div>
+              <h4 className="font-semibold mb-3">💼 Trabalho</h4>
+              <div className="grid grid-cols-2 gap-4">
+                {renderField("Trabalha", data.trabalha)}
+                {renderField("Possui filhos", data.possui_filhos)}
+                {renderField("Dias de trabalho", formatArray(data.dias_trabalho))}
+                {renderField("Horário de trabalho", data.horario_trabalho)}
+                {renderField("Jornada de trabalho", data.jornada_trabalho)}
               </div>
-            )}
+            </div>
 
             {/* Perfil Pessoal */}
-            {(data.eu_sou || data.fico_feliz_quando) && (
-              <div>
-                <h4 className="font-semibold mb-3">✨ Perfil Emocional</h4>
-                <div className="space-y-3">
-                  {data.eu_sou && (
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium text-muted-foreground">Eu sou...</p>
-                      <p className="text-sm whitespace-pre-wrap">{data.eu_sou}</p>
-                    </div>
-                  )}
-                  {data.fico_feliz_quando && (
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium text-muted-foreground">Fico feliz quando...</p>
-                      <p className="text-sm whitespace-pre-wrap">{data.fico_feliz_quando}</p>
-                    </div>
-                  )}
-                  {data.fora_escola_gosto && (
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium text-muted-foreground">Fora da escola gosto de...</p>
-                      <p className="text-sm whitespace-pre-wrap">{data.fora_escola_gosto}</p>
-                    </div>
-                  )}
-                  {data.gostaria_aprender && (
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium text-muted-foreground">Gostaria de aprender...</p>
-                      <p className="text-sm whitespace-pre-wrap">{data.gostaria_aprender}</p>
-                    </div>
-                  )}
-                  {data.me_preocupa_atualmente && (
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium text-muted-foreground">Me preocupa atualmente...</p>
-                      <p className="text-sm whitespace-pre-wrap">{data.me_preocupa_atualmente}</p>
-                    </div>
-                  )}
-                  {data.perco_calma_quando && (
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium text-muted-foreground">Perco a calma quando...</p>
-                      <p className="text-sm whitespace-pre-wrap">{data.perco_calma_quando}</p>
-                    </div>
-                  )}
-                  {data.sinto_orgulho_quando && (
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium text-muted-foreground">Sinto orgulho quando...</p>
-                      <p className="text-sm whitespace-pre-wrap">{data.sinto_orgulho_quando}</p>
-                    </div>
-                  )}
-                </div>
+            <div>
+              <h4 className="font-semibold mb-3">✨ Perfil Pessoal e Emocional</h4>
+              <div className="space-y-3">
+                {data.nome_completo && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Nome completo</p>
+                    <p className="text-sm">{data.nome_completo}</p>
+                  </div>
+                )}
+                {data.eu_sou && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Eu sou...</p>
+                    <p className="text-sm whitespace-pre-wrap">{data.eu_sou}</p>
+                  </div>
+                )}
+                {data.tres_palavras && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Três palavras que me descrevem</p>
+                    <p className="text-sm whitespace-pre-wrap">{data.tres_palavras}</p>
+                  </div>
+                )}
+                {data.meu_sonho && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Meu sonho</p>
+                    <p className="text-sm whitespace-pre-wrap">{data.meu_sonho}</p>
+                  </div>
+                )}
+                {data.gostaria_de_ser && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Gostaria de ser</p>
+                    <p className="text-sm whitespace-pre-wrap">{data.gostaria_de_ser}</p>
+                  </div>
+                )}
+                {data.objetivo_profissional && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Objetivo profissional</p>
+                    <p className="text-sm whitespace-pre-wrap">{data.objetivo_profissional}</p>
+                  </div>
+                )}
+                {data.objetivos_escola && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Objetivos na escola</p>
+                    <p className="text-sm whitespace-pre-wrap">{data.objetivos_escola}</p>
+                  </div>
+                )}
+                {data.faco_melhor && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Faço melhor</p>
+                    <p className="text-sm whitespace-pre-wrap">{data.faco_melhor}</p>
+                  </div>
+                )}
+                {data.aprendo_melhor_quando && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Aprendo melhor quando</p>
+                    <p className="text-sm whitespace-pre-wrap">{data.aprendo_melhor_quando}</p>
+                  </div>
+                )}
+                {data.fico_feliz_quando && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Fico feliz quando</p>
+                    <p className="text-sm whitespace-pre-wrap">{data.fico_feliz_quando}</p>
+                  </div>
+                )}
+                {data.me_divirto_quando && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Me divirto quando</p>
+                    <p className="text-sm whitespace-pre-wrap">{data.me_divirto_quando}</p>
+                  </div>
+                )}
+                {data.me_sinto_melhor_quando && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Me sinto melhor quando</p>
+                    <p className="text-sm whitespace-pre-wrap">{data.me_sinto_melhor_quando}</p>
+                  </div>
+                )}
+                {data.sinto_orgulho_quando && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Sinto orgulho quando</p>
+                    <p className="text-sm whitespace-pre-wrap">{data.sinto_orgulho_quando}</p>
+                  </div>
+                )}
+                {data.me_sinto_desafiado && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Me sinto desafiado</p>
+                    <p className="text-sm whitespace-pre-wrap">{data.me_sinto_desafiado}</p>
+                  </div>
+                )}
+                {data.nao_gosto_de && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Não gosto de</p>
+                    <p className="text-sm whitespace-pre-wrap">{data.nao_gosto_de}</p>
+                  </div>
+                )}
+                {data.tenho_medo_de && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Tenho medo de</p>
+                    <p className="text-sm whitespace-pre-wrap">{data.tenho_medo_de}</p>
+                  </div>
+                )}
+                {data.perco_calma_quando && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Perco a calma quando</p>
+                    <p className="text-sm whitespace-pre-wrap">{data.perco_calma_quando}</p>
+                  </div>
+                )}
+                {data.penso_muito_em && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Penso muito em</p>
+                    <p className="text-sm whitespace-pre-wrap">{data.penso_muito_em}</p>
+                  </div>
+                )}
+                {data.me_preocupa_atualmente && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Me preocupa atualmente</p>
+                    <p className="text-sm whitespace-pre-wrap">{data.me_preocupa_atualmente}</p>
+                  </div>
+                )}
+                {data.as_vezes_preocupado && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Às vezes preocupado</p>
+                    <p className="text-sm whitespace-pre-wrap">{data.as_vezes_preocupado}</p>
+                  </div>
+                )}
+                {renderField("Gênero", data.genero)}
+                {renderField("Data de nascimento", formatDate(data.data_nascimento))}
+                {renderField("Telefone", data.telefone_contato)}
+                {renderField("E-mail", data.email)}
               </div>
-            )}
+            </div>
 
-            {/* Informações Familiares do Estudante */}
-            {(data.possui_filhos || data.as_vezes_preocupado) && (
+            {/* Necessidades de Apoio */}
+            {data.necessita_apoio_outra_atividade && (
               <div>
-                <h4 className="font-semibold mb-3">👨‍👩‍👧‍👦 Informações Familiares</h4>
-                <div className="grid grid-cols-2 gap-4">
-                  {renderField("Possui filhos", data.possui_filhos)}
-                  {renderField("Quantidade de filhos", data.quantidade_filhos)}
-                  {renderField("Às vezes preocupado", data.as_vezes_preocupado)}
-                </div>
+                <h4 className="font-semibold mb-3">🤝 Necessidades de Apoio</h4>
+                <p className="text-sm whitespace-pre-wrap">{data.necessita_apoio_outra_atividade}</p>
               </div>
             )}
 
@@ -1401,10 +1473,13 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
           </div>
         );
       case 3:
+        console.log('[PAEEDetails] Renderizando case 3 (renderModule4), dados:', Object.keys(data));
         return renderModule4(data);
       case 4:
+        console.log('[PAEEDetails] Renderizando case 4 (renderModule5), dados:', Object.keys(data));
         return renderModule5(data);
       case 5:
+        console.log('[PAEEDetails] Renderizando case 5 (renderModule6), dados:', Object.keys(data));
         return renderModule6(data);
       case 6:
         const isAuthorized = data.autoriza_avaliacao === 'sim' || 
