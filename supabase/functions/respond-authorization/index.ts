@@ -84,24 +84,39 @@ serve(async (req) => {
       .eq('document_type', 'paee')
       .eq('user_id', userData.id);
 
-    // Criar notificação para Admin/CLAI
+    // Criar notificação para Admin/CLAI e Coordenador do PEI
     const { data: paeeData } = await supabaseClient
       .from('paees')
       .select('group_id')
       .eq('id', request.paee_id)
       .single();
 
+    // Buscar Admins e CLAI do grupo
     const { data: admins } = await supabaseClient
       .from('user_profiles')
       .select('user_id, profiles!inner(group_id, name)')
       .eq('profiles.group_id', paeeData.group_id)
       .in('profiles.name', ['Administradores', 'CLAI']);
 
-    for (const admin of admins || []) {
+    // Buscar coordenador do PEI
+    const { data: coordinatorData } = await supabaseClient
+      .from('peis')
+      .select('coordinator_id')
+      .eq('paee_id', request.paee_id)
+      .maybeSingle();
+
+    // Notificar admins, CLAI e coordenador
+    const usersToNotify = new Set<string>();
+    admins?.forEach(admin => usersToNotify.add(admin.user_id));
+    if (coordinatorData?.coordinator_id) {
+      usersToNotify.add(coordinatorData.coordinator_id);
+    }
+
+    for (const userId of usersToNotify) {
       await supabaseClient
         .from('notifications')
         .insert({
-          user_id: admin.user_id,
+          user_id: userId,
           type: 'authorization_response_pending',
           title: 'Resposta de Autorização Pendente',
           message: `O responsável respondeu "${response}". Clique para confirmar.`,

@@ -4,7 +4,7 @@ import MainLayout from '@/components/layout/MainLayout';
 import { usePEAModule } from '@/hooks/usePEAModule';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Loader2, Save, AlertCircle, Bell } from 'lucide-react';
+import { ArrowLeft, Loader2, Save, AlertCircle, Bell, XCircle } from 'lucide-react';
 import { Module1Form } from '@/components/peis/modules/pea/Module1Form';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -25,6 +25,7 @@ const PEAModules: React.FC = () => {
   const [peiNeedsReview, setPeiNeedsReview] = useState(false);
   const [updatedModules, setUpdatedModules] = useState<number[]>([]);
   const { canEdit, loading: loadingPermission } = useIsDocente(pea_id);
+  const [isAuthorized, setIsAuthorized] = useState(false);
 
   useEffect(() => {
     const fetchPEIInfo = async () => {
@@ -61,6 +62,17 @@ const PEAModules: React.FC = () => {
       
       if (peaData?.pei_modules_updated && Array.isArray(peaData.pei_modules_updated)) {
         setUpdatedModules(peaData.pei_modules_updated as number[]);
+      }
+
+      // Verificar autorização
+      if (data.paee_id) {
+        const { data: paeeData } = await supabase
+          .from('paees')
+          .select('authorization_status')
+          .eq('id', data.paee_id)
+          .single();
+        
+        setIsAuthorized(paeeData?.authorization_status === 'authorized');
       }
       
       setStudentInfo({
@@ -204,7 +216,19 @@ const PEAModules: React.FC = () => {
 
       <div className="px-4 pt-6 pb-6">
         <div className="max-w-7xl mx-auto space-y-6">
-          {!loadingPermission && !canEdit && (
+          {/* Alerta de PEA não autorizado */}
+          {!isAuthorized && (
+            <Alert variant="destructive">
+              <XCircle className="h-4 w-4" />
+              <AlertTitle>PEA Não Autorizado</AlertTitle>
+              <AlertDescription>
+                Este PEA está bloqueado porque o PEI ainda não foi autorizado. 
+                Acesse o Módulo 6 do PAEE para solicitar autorização.
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {!loadingPermission && !canEdit && isAuthorized && (
             <Alert>
               <AlertCircle className="h-4 w-4" />
               <AlertTitle>Modo Somente Leitura</AlertTitle>
@@ -215,7 +239,7 @@ const PEAModules: React.FC = () => {
             </Alert>
           )}
 
-          {peiNeedsReview && updatedModules.length > 0 && (
+          {peiNeedsReview && updatedModules.length > 0 && isAuthorized && (
             <Alert>
               <Bell className="h-4 w-4" />
               <AlertTitle>PEI Atualizado</AlertTitle>
@@ -227,13 +251,25 @@ const PEAModules: React.FC = () => {
             </Alert>
           )}
 
-          <ModuleContributors moduleType="pea" moduleId={module?.id} />
+          {isAuthorized && <ModuleContributors moduleType="pea" moduleId={module?.id} />}
 
-          <Card>
-            <CardContent className="p-6">
-              <Module1Form data={formData} onSave={handleFormChange} />
-            </CardContent>
-          </Card>
+          {isAuthorized ? (
+            <Card>
+              <CardContent className="p-6">
+                <Module1Form data={formData} onSave={handleFormChange} />
+              </CardContent>
+            </Card>
+          ) : (
+            <Card>
+              <CardContent className="p-8 text-center">
+                <XCircle className="h-16 w-16 text-destructive mx-auto mb-4" />
+                <h3 className="text-lg font-semibold mb-2">Formulário Bloqueado</h3>
+                <p className="text-muted-foreground">
+                  O formulário do PEA está bloqueado até que a autorização seja concedida.
+                </p>
+              </CardContent>
+            </Card>
+          )}
 
           <div className="flex justify-between">
             <Button variant="outline" onClick={handleBack}>
@@ -241,7 +277,7 @@ const PEAModules: React.FC = () => {
               Voltar
             </Button>
 
-            {canEdit && (
+            {canEdit && isAuthorized && (
               <div className="flex gap-2">
                 <Button variant="outline" onClick={() => handleSave(false)}>
                   <Save className="mr-2 h-4 w-4" />

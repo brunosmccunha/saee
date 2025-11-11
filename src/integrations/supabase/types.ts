@@ -2721,7 +2721,7 @@ export type Database = {
         Returns: boolean
       }
       user_can_view_pea_module: {
-        Args: { p_pea_id: string; p_user_email: string }
+        Args: { _pea_id: string; _user_email: string }
         Returns: boolean
       }
       user_can_view_pei_discipline: {
@@ -2729,11 +2729,11 @@ export type Database = {
         Returns: boolean
       }
       user_can_view_pei_module: {
-        Args: { p_pei_id: string; p_user_email: string }
+        Args: { _pei_id: string; _user_email: string }
         Returns: boolean
       }
       user_can_view_rai_module: {
-        Args: { p_rai_id: string; p_user_email: string }
+        Args: { _rai_id: string; _user_email: string }
         Returns: boolean
       }
       user_has_dependencies: { Args: { user_uuid: string }; Returns: Json }

@@ -6,10 +6,11 @@ import { ModuleProgress } from '@/components/peis/modules/ModuleProgress';
 import { usePEIModules } from '@/hooks/usePEIModules';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, ArrowRight, Loader2, Bell, CheckCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Loader2, Bell, CheckCircle, XCircle } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Menu } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Module7Form } from '@/components/peis/modules/pei/Module7Form';
 import { Module8Form } from '@/components/peis/modules/pei/Module8Form';
 import { Module9Form } from '@/components/peis/modules/pei/Module9Form';
@@ -41,16 +42,28 @@ const PEIModulesPage: React.FC = () => {
   const moduleHeaderRef = React.useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const [isPeiFinalized, setIsPeiFinalized] = useState(false);
+  const [isAuthorized, setIsAuthorized] = useState(false);
 
   useEffect(() => {
     const checkPeiStatus = async () => {
       if (!pei_id) return;
-      const { data } = await supabase
+      const { data: peiData } = await supabase
         .from('peis')
-        .select('status')
+        .select('status, paee_id')
         .eq('id', pei_id)
         .single();
-      setIsPeiFinalized(data?.status === 'concluído');
+      
+      setIsPeiFinalized(peiData?.status === 'concluído');
+
+      if (peiData?.paee_id) {
+        const { data: paeeData } = await supabase
+          .from('paees')
+          .select('authorization_status')
+          .eq('id', peiData.paee_id)
+          .single();
+        
+        setIsAuthorized(paeeData?.authorization_status === 'authorized');
+      }
     };
     checkPeiStatus();
   }, [pei_id]);

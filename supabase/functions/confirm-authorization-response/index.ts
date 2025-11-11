@@ -129,15 +129,107 @@ serve(async (req) => {
         });
     }
 
-    // Deletar todas as notificações
+    // Deletar notificações de resposta pendente
     await supabaseClient
       .from('notifications')
       .delete()
+      .eq('document_type', 'paee')
       .eq('document_id', request.paee_id)
-      .eq('document_type', 'paee');
+      .eq('type', 'authorization_response_pending');
+
+    // Notificar estudante/responsável sobre a confirmação
+    const finalStatus = action === 'follow' ? 'authorized' : 'denied';
+    const { data: studentData } = await supabaseClient
+      .from('paees')
+      .select('student_id')
+      .eq('id', request.paee_id)
+      .single();
+
+    const { data: studentInfo } = await supabaseClient
+      .from('users')
+      .select('responsible_id, birth_date')
+      .eq('id', studentData.student_id)
+      .single();
+
+    const notifyUserId = calculateAge(studentInfo.birth_date) < 18 
+      ? studentInfo.responsible_id 
+      : studentData.student_id;
+
+    if (notifyUserId) {
+      await supabaseClient
+        .from('notifications')
+        .insert({
+          user_id: notifyUserId,
+          type: finalStatus === 'authorized' ? 'authorization_confirmed' : 'authorization_denied',
+          title: finalStatus === 'authorized' ? 'Autorização Confirmada' : 'Autorização Não Confirmada',
+          message: finalStatus === 'authorized' 
+            ? 'Sua autorização foi confirmada pelo administrador. O PEI está agora ativo.'
+            : 'Sua resposta foi registrada, mas o PEI não foi autorizado.',
+          document_type: 'paee',
+          document_id: request.paee_id
+        });
+    }
+
+    // Notificar coordenador e docentes sobre mudança de status
+    const { data: peiData } = await supabaseClient
+      .from('peis')
+      .select('coordinator_id, id')
+      .eq('paee_id', request.paee_id)
+      .maybeSingle();
+
+    if (peiData) {
+      // Notificar coordenador
+      if (peiData.coordinator_id) {
+        await supabaseClient
+          .from('notifications')
+          .insert({
+            user_id: peiData.coordinator_id,
+            type: finalStatus === 'authorized' ? 'pei_authorized' : 'pei_not_authorized',
+            title: finalStatus === 'authorized' ? 'PEI Autorizado' : 'PEI Não Autorizado',
+            message: finalStatus === 'authorized'
+              ? 'O PEI foi autorizado. Você pode continuar com o preenchimento dos módulos.'
+              : 'O PEI não foi autorizado. O acesso aos módulos está bloqueado.',
+            document_type: 'pei',
+            document_id: peiData.id
+          });
+      }
+
+      // Notificar docentes das disciplinas
+      const { data: disciplines } = await supabaseClient
+        .from('pei_disciplines')
+        .select('discipline_id')
+        .eq('pei_id', peiData.id);
+
+      if (disciplines && disciplines.length > 0) {
+        const disciplineIds = disciplines.map(d => d.discipline_id);
+        const { data: teachers } = await supabaseClient
+          .from('user_disciplines')
+          .select('user_id')
+          .in('discipline_id', disciplineIds)
+          .eq('active', true);
+
+        const teacherIds = new Set<string>();
+        teachers?.forEach(t => teacherIds.add(t.user_id));
+
+        for (const teacherId of teacherIds) {
+          await supabaseClient
+            .from('notifications')
+            .insert({
+              user_id: teacherId,
+              type: finalStatus === 'authorized' ? 'pei_authorized' : 'pei_not_authorized',
+              title: finalStatus === 'authorized' ? 'PEI Autorizado' : 'PEI Não Autorizado',
+              message: finalStatus === 'authorized'
+                ? 'O PEI foi autorizado. Você pode acessar e editar os PEAs.'
+                : 'O PEI não foi autorizado. O acesso aos PEAs está bloqueado.',
+              document_type: 'pei',
+              document_id: peiData.id
+            });
+        }
+      }
+    }
 
     return new Response(
-      JSON.stringify({ success: true, status: newPaeeStatus }),
+      JSON.stringify({ success: true, status: finalStatus }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (error: any) {

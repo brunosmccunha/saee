@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuthorizationRequests } from '@/hooks/useAuthorizationRequests';
+import { RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -9,7 +10,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, CheckCircle2, XCircle, AlertCircle, Clock, RefreshCw } from 'lucide-react';
+import { Loader2, CheckCircle2, XCircle, AlertCircle, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface Module6FormProps {
@@ -34,6 +35,7 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
   const [authorizerName, setAuthorizerName] = useState<string>('');
   const [cpfError, setCpfError] = useState<string>('');
   const [justRespondedRequest, setJustRespondedRequest] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
 
   const {
     activeRequest,
@@ -42,7 +44,8 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
     cancelRequest,
     respondRequest,
     confirmResponse,
-    refreshRequest
+    refreshRequest,
+    reforwardAuthorization
   } = useAuthorizationRequests(paeeId);
 
   useEffect(() => {
@@ -265,6 +268,20 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
     }
   };
 
+  const handleReforwardAuthorization = async () => {
+    try {
+      setSending(true);
+      await reforwardAuthorization();
+      toast.success('Nova solicitação de autorização enviada com sucesso');
+      await refreshRequest();
+    } catch (error: any) {
+      console.error('Erro ao reencaminhar autorização:', error);
+      toast.error(error.message || 'Erro ao reencaminhar autorização');
+    } finally {
+      setSending(false);
+    }
+  };
+
   if (loading || requestLoading) {
     return (
       <div className="flex justify-center py-8">
@@ -304,23 +321,54 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
             </AlertDescription>
           </Alert>
 
-          {/* Status Visual */}
+          {/* STATUS: AUTHORIZED */}
           {authStatus === 'authorized' && (
-            <Alert className="border-green-200 bg-green-50">
-              <CheckCircle2 className="h-4 w-4 text-green-600" />
-              <AlertDescription className="text-green-800">
-                Autorização concedida! O PEI pode ser criado.
-              </AlertDescription>
-            </Alert>
+            <>
+              <Alert className="border-green-200 bg-green-50">
+                <CheckCircle2 className="h-4 w-4 text-green-600" />
+                <AlertDescription className="text-green-800 text-sm">
+                  Autorização concedida com sucesso
+                </AlertDescription>
+              </Alert>
+              
+              {/* BOTÃO REENCAMINHAR - Creator pode solicitar nova autorização a qualquer momento */}
+              {userRole === 'creator' && (
+                <Button 
+                  onClick={handleReforwardAuthorization}
+                  variant="outline"
+                  disabled={sending}
+                  className="w-full mt-3"
+                >
+                  {sending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <RefreshCw className="h-4 w-4 mr-2" />}
+                  Reencaminhar Solicitação de Autorização
+                </Button>
+              )}
+            </>
           )}
 
+          {/* STATUS: DENIED */}
           {authStatus === 'denied' && (
-            <Alert className="border-red-200 bg-red-50">
-              <XCircle className="h-4 w-4 text-red-600" />
-              <AlertDescription className="text-red-800">
-                Autorização negada. Uma declaração de recusa foi gerada.
-              </AlertDescription>
-            </Alert>
+            <>
+              <Alert variant="destructive">
+                <XCircle className="h-4 w-4" />
+                <AlertDescription>
+                  Autorização não concedida
+                </AlertDescription>
+              </Alert>
+              
+              {/* BOTÃO REENCAMINHAR - Creator pode solicitar nova autorização a qualquer momento */}
+              {userRole === 'creator' && (
+                <Button 
+                  onClick={handleReforwardAuthorization}
+                  variant="outline"
+                  disabled={sending}
+                  className="w-full mt-3"
+                >
+                  {sending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <RefreshCw className="h-4 w-4 mr-2" />}
+                  Reencaminhar Solicitação de Autorização
+                </Button>
+              )}
+            </>
           )}
 
           {/* Interface para CRIADOR (CLAI/Admin) */}
@@ -404,19 +452,34 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
           {/* Interface para AUTORIZADOR (Responsável/Estudante) */}
           {userRole === 'authorizer' && (
             <div className="space-y-4">
-              {activeRequest?.status === 'pending_authorization' && !showResponseForm && (
-                <Button 
-                  onClick={() => {
-                    setShowResponseForm(true);
-                    setResponseData(prev => ({
-                      ...prev,
-                      nome_autorizador: authorizerName
-                    }));
-                  }} 
-                  className="w-full"
-                >
-                  Responder Solicitação
-                </Button>
+              {/* BOTÃO RESPONDER SOLICITAÇÃO (inclui re-responder após cancelamento) */}
+              {(activeRequest?.status === 'pending_authorization' || activeRequest?.status === 'cancelled_by_authorizer') && !showResponseForm && (
+                <>
+                  {activeRequest?.status === 'cancelled_by_authorizer' && (
+                    <Alert className="border-orange-200 bg-orange-50 mb-3">
+                      <AlertCircle className="h-4 w-4 text-orange-600" />
+                      <AlertDescription className="text-orange-800 text-sm">
+                        Você cancelou sua resposta anterior. Você pode enviar uma nova resposta abaixo.
+                      </AlertDescription>
+                    </Alert>
+                  )}
+                  <Button 
+                    onClick={() => {
+                      setShowResponseForm(true);
+                      setResponse(null); // Limpar decisão anterior
+                      setCpfError(''); // Limpar erro de CPF
+                      setResponseData({
+                        nome_autorizador: authorizerName,
+                        cpf_autorizador: '',
+                        assinatura: '',
+                        observacoes: ''
+                      });
+                    }} 
+                    className="w-full"
+                  >
+                    {activeRequest?.status === 'cancelled_by_authorizer' ? 'Responder Novamente' : 'Responder Solicitação'}
+                  </Button>
+                </>
               )}
 
               {showResponseForm && (

@@ -4,7 +4,7 @@ import MainLayout from "@/components/layout/MainLayout";
 import { useRAIModule } from "@/hooks/useRAIModule";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Loader2, Save, AlertCircle } from "lucide-react";
+import { ArrowLeft, Loader2, Save, AlertCircle, XCircle } from "lucide-react";
 import { Module1Form } from "@/components/peis/modules/rai/Module1Form";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -23,25 +23,41 @@ const RAIModules: React.FC = () => {
   const [paeeId, setPaeeId] = useState<string | null>(null);
   const [studentInfo, setStudentInfo] = useState<any>(null);
   const { canEdit, loading: loadingPermission } = useIsDocente(undefined, rai_id);
+  const [isAuthorized, setIsAuthorized] = useState(false);
 
   useEffect(() => {
-    if (!module?.rai) return;
+    const fetchPEIInfo = async () => {
+      if (!module?.rai) return;
 
-    const pei = module.rai.pea?.pei_discipline?.pei;
-    const paee = pei?.paee;
+      const pei = module.rai.pea?.pei_discipline?.pei;
+      const paee = pei?.paee;
 
-    setPeiId(pei?.id || null);
-    setPaeeId(paee?.id || null);
+      setPeiId(pei?.id || null);
+      setPaeeId(paee?.id || null);
 
-    setStudentInfo({
-      studentName: paee?.student?.name || "N/A",
-      studentIdentifier: paee?.student?.identifier || "N/A",
-      courseName: pei?.course?.name || "N/A",
-      periodNumber: pei?.course_period?.period_number,
-      periodType: pei?.course_period?.period_type as "year" | "period",
-      turno: pei?.turno,
-      schoolSemester: pei?.school_semester,
-    });
+      // Verificar autorização
+      if (paee?.id) {
+        const { data: paeeData } = await supabase
+          .from('paees')
+          .select('authorization_status')
+          .eq('id', paee.id)
+          .single();
+        
+        setIsAuthorized(paeeData?.authorization_status === 'authorized');
+      }
+
+      setStudentInfo({
+        studentName: paee?.student?.name || "N/A",
+        studentIdentifier: paee?.student?.identifier || "N/A",
+        courseName: pei?.course?.name || "N/A",
+        periodNumber: pei?.course_period?.period_number,
+        periodType: pei?.course_period?.period_type as "year" | "period",
+        turno: pei?.turno,
+        schoolSemester: pei?.school_semester,
+      });
+    };
+
+    fetchPEIInfo();
   }, [module]);
 
   useEffect(() => {
@@ -151,7 +167,19 @@ const RAIModules: React.FC = () => {
 
       <div className="px-4 pt-6 pb-6">
         <div className="max-w-7xl mx-auto space-y-6">
-          {!loadingPermission && !canEdit && (
+          {/* Alerta de RAI não autorizado */}
+          {!isAuthorized && (
+            <Alert variant="destructive">
+              <XCircle className="h-4 w-4" />
+              <AlertTitle>RAI Não Autorizado</AlertTitle>
+              <AlertDescription>
+                Este RAI está bloqueado porque o PEI ainda não foi autorizado. 
+                Acesse o Módulo 6 do PAEE para solicitar autorização.
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {!loadingPermission && !canEdit && isAuthorized && (
             <Alert>
               <AlertCircle className="h-4 w-4" />
               <AlertTitle>Modo Somente Leitura</AlertTitle>
@@ -162,13 +190,25 @@ const RAIModules: React.FC = () => {
             </Alert>
           )}
 
-          <ModuleContributors moduleType="rai" moduleId={module?.id} />
+          {isAuthorized && <ModuleContributors moduleType="rai" moduleId={module?.id} />}
           
-          <Card>
-            <CardContent className="p-6">
-              <Module1Form data={formData} onSave={handleFormChange} />
-            </CardContent>
-          </Card>
+          {isAuthorized ? (
+            <Card>
+              <CardContent className="p-6">
+                <Module1Form data={formData} onSave={handleFormChange} />
+              </CardContent>
+            </Card>
+          ) : (
+            <Card>
+              <CardContent className="p-8 text-center">
+                <XCircle className="h-16 w-16 text-destructive mx-auto mb-4" />
+                <h3 className="text-lg font-semibold mb-2">Formulário Bloqueado</h3>
+                <p className="text-muted-foreground">
+                  O formulário do RAI está bloqueado até que a autorização seja concedida.
+                </p>
+              </CardContent>
+            </Card>
+          )}
 
           <div className="flex justify-between">
             <Button variant="outline" onClick={handleBack}>
@@ -176,7 +216,7 @@ const RAIModules: React.FC = () => {
               Voltar
             </Button>
 
-            {canEdit && (
+            {canEdit && isAuthorized && (
               <div className="flex gap-2">
                 <Button variant="outline" onClick={() => handleSave(false)}>
                   <Save className="mr-2 h-4 w-4" />
