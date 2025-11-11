@@ -32,7 +32,8 @@ export const useMermaid = () => {
         mermaid.initialize({
           startOnLoad: false,
           theme: isDark ? 'dark' : 'default',
-          securityLevel: 'strict',
+          securityLevel: 'loose',
+          htmlLabels: true,
           flowchart: {
             useMaxWidth: true,
             htmlLabels: true,
