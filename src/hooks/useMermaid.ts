@@ -24,7 +24,6 @@ export const useMermaid = () => {
             startOnLoad: false,
             theme: isDark ? 'dark' : 'default',
             securityLevel: 'strict',
-            logLevel: 'error',
             flowchart: {
               useMaxWidth: true,
               htmlLabels: true,
