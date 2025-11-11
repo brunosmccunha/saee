@@ -140,19 +140,55 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
 
   const loadRefusalData = async () => {
     try {
-      // Buscar dados do PAEE com refusal_declaration_data
+      if (!paeeId) return;
+
+      // Buscar dados do PAEE com refusal_declaration_data e student_id
       const { data: paeeRecord } = await supabase
         .from('paees')
-        .select('refusal_declaration_data')
+        .select('refusal_declaration_data, student_id')
         .eq('id', paeeId)
         .single();
 
-      if (paeeRecord?.refusal_declaration_data && typeof paeeRecord.refusal_declaration_data === 'object') {
-        setRefusalData({
-          ...(paeeRecord.refusal_declaration_data as Record<string, any>),
-          grupo_cidade: 'Brasília - DF' // Valor padrão
-        });
-      }
+      if (!paeeRecord?.refusal_declaration_data) return;
+
+      // Buscar dados do estudante para verificar se tem responsável
+      const { data: student } = await supabase
+        .from('users')
+        .select('id, birth_date, responsible_id')
+        .eq('id', paeeRecord.student_id)
+        .single();
+
+      if (!student) return;
+
+      // Determinar ID do autorizador (estudante maior ou responsável)
+      const today = new Date();
+      const birthDate = new Date(student.birth_date);
+      const age = today.getFullYear() - birthDate.getFullYear();
+      const isMinor = age < 18;
+
+      const authorizerId = isMinor && student.responsible_id 
+        ? student.responsible_id 
+        : student.id;
+
+      // Buscar grupo do autorizador
+      const { data: userGroup } = await supabase
+        .from('user_profiles')
+        .select(`
+          profiles!inner(
+            groups!inner(name)
+          )
+        `)
+        .eq('user_id', authorizerId)
+        .limit(1)
+        .single();
+
+      const groupName = userGroup?.profiles?.groups?.name || 'Não identificado';
+
+      // Atualizar dados de recusa com o grupo correto
+      setRefusalData({
+        ...(paeeRecord.refusal_declaration_data as Record<string, any>),
+        grupo_cidade: groupName
+      });
     } catch (error) {
       console.error('Erro ao carregar dados de recusa:', error);
     }
