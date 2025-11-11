@@ -20,39 +20,23 @@ export const systemFlows: SystemFlow[] = [
     description: "Visão completa do processo desde a criação do PAEE até os relatórios de acompanhamento",
     category: "students",
     mermaidCode: `graph LR
-    subgraph " 📋 PAEE"
-      A["👤 Estudante<br/>com NEE"] --> B["✅ Criar<br/>PAEE"]
-      B --> C{"🔑 Autorizar"}
-      C -->|"✓ Sim"| D["✅ Autorizado"]
-      C -->|"✗ Não"| E["❌ Negado"]
-    end
-    
-    subgraph " 📚 PEI"
-      D --> F["📝 Criar PEI"]
-      F --> G["📅 Definir<br/>periodicidade"]
-      G --> H["➕ Adicionar<br/>disciplinas"]
-    end
-    
-    subgraph " 📖 PEA"
-      H --> I["📄 Criar PEA<br/>por disciplina"]
-      I --> J["👨‍🏫 Docente<br/>preenche"]
-    end
-    
-    subgraph " 📊 RAI"
-      J --> K["📈 Acompanhamento<br/>periódico"]
-      K --> L["📋 Criar RAI"]
-      L --> M{"🔄 Ajustes?"}
-      M -->|"Sim"| N["♻️ Atualizar<br/>PEA"]
-      M -->|"Não"| K
-      N --> K
-    end
+    A[👤 Estudante NEE] --> B[✅ Criar PAEE]
+    B --> C{🔑 Autorizar}
+    C -->|Sim| D[✅ Autorizado]
+    C -->|Não| E[❌ Negado]
+    D --> F[📝 Criar PEI]
+    F --> G[📄 Criar PEAs]
+    G --> H[📊 Criar RAIs]
+    H --> I{🔄 Ajustes?}
+    I -->|Sim| G
+    I -->|Não| H
     
     style A fill:#e3f2fd,stroke:#1976d2,stroke-width:2px
     style D fill:#c8e6c9,stroke:#388e3c,stroke-width:2px
     style E fill:#ffcdd2,stroke:#d32f2f,stroke-width:2px
     style F fill:#fff9c4,stroke:#f57c00,stroke-width:2px
-    style I fill:#ffe0b2,stroke:#e65100,stroke-width:2px
-    style L fill:#f8bbd0,stroke:#c2185b,stroke-width:2px`,
+    style G fill:#ffe0b2,stroke:#e65100,stroke-width:2px
+    style H fill:#f8bbd0,stroke:#c2185b,stroke-width:2px`,
     relatedTopics: ["paee-create", "pei-create", "pea-create", "rai-create"],
     legend: [
       { color: '#e3f2fd', label: 'Início do processo' },
@@ -81,39 +65,26 @@ export const systemFlows: SystemFlow[] = [
     description: "Processo detalhado de autorização incluindo re-autorização aos 18 anos",
     category: "permissions",
     mermaidCode: `graph TD
-    subgraph " 🎯 CRIAÇÃO"
-      A["👤 Coordenador<br/>cria PAEE"] --> B{"📅 Idade?"}
-    end
-    
-    subgraph " 📨 SOLICITAÇÃO"
-      B -->|"< 18"| C["📧 Enviar para<br/>Responsável"]
-      B -->|"≥ 18"| D["📧 Enviar para<br/>Estudante"]
-    end
-    
-    subgraph " ✅ RESPOSTA"
-      C --> E{"💬 Resposta"}
-      D --> E
-      E -->|"✓ Autoriza"| F["✅ Autorizado"]
-      E -->|"✗ Nega"| G["❌ Negado"]
-      E -->|"⏰ Sem resposta"| H["⏳ Pendente"]
-    end
-    
-    subgraph " 🎂 RE-AUTORIZAÇÃO AOS 18"
-      F --> I{"🎂 Completou<br/>18 anos?"}
-      I -->|"Não"| J["✅ Continua<br/>válido"]
-      I -->|"Sim"| K["⚠️ NECESSÁRIA<br/>RE-AUTORIZAÇÃO"]
-      K --> L["📧 Notificar<br/>estudante"]
-      L --> M{"💬 Autoriza?"}
-      M -->|"Sim"| N["✅ Continua<br/>ativo"]
-      M -->|"Não"| O["🛑 Encerrar<br/>PAEE"]
-    end
+    A[👤 Criar PAEE] --> B{📅 Idade?}
+    B -->|< 18| C[📧 Responsável]
+    B -->|≥ 18| D[📧 Estudante]
+    C & D --> E{💬 Resposta?}
+    E -->|Autoriza| F[✅ Autorizado]
+    E -->|Nega| G[❌ Negado]
+    E -->|Sem resposta| H[⏳ Pendente]
+    F --> I{🎂 18 anos?}
+    I -->|Não| J[✅ Válido]
+    I -->|Sim| K[⚠️ RE-AUTORIZAÇÃO]
+    K --> L{💬 Estudante?}
+    L -->|Sim| M[✅ Ativo]
+    L -->|Não| N[🛑 Encerrar]
     
     style F fill:#c8e6c9,stroke:#388e3c,stroke-width:3px
     style G fill:#ffcdd2,stroke:#d32f2f,stroke-width:3px
     style H fill:#fff9c4,stroke:#f57c00,stroke-width:2px
     style K fill:#ffab91,stroke:#e64a19,stroke-width:3px
-    style N fill:#c8e6c9,stroke:#388e3c,stroke-width:3px
-    style O fill:#ffcdd2,stroke:#d32f2f,stroke-width:3px`,
+    style M fill:#c8e6c9,stroke:#388e3c,stroke-width:3px
+    style N fill:#ffcdd2,stroke:#d32f2f,stroke-width:3px`,
     relatedTopics: ["paee-authorization", "paee-create"],
     legend: [
       { color: '#c8e6c9', label: 'Autorizado/Ativo' },
@@ -140,30 +111,19 @@ export const systemFlows: SystemFlow[] = [
     description: "Como funcionam os grupos de permissão e perfis de acesso no sistema",
     category: "permissions",
     mermaidCode: `graph TD
-    subgraph " 🏫 GRUPO DE PERMISSÃO"
-      A["👨‍💼 Admin cria<br/>grupo"] --> B["🏢 Ex: Campus<br/>Porto Alegre"]
-      B --> C["⚙️ Sistema cria<br/>5 perfis padrão"]
-    end
-    
-    subgraph " 👥 PERFIS AUTOMÁTICOS"
-      C --> P1["👨‍💼 Admin"]
-      C --> P2["👩‍⚕️ CLAI"]
-      C --> P3["👨‍🏫 Coordenadores"]
-      C --> P4["👨‍🎓 Estudantes"]
-      C --> P5["👩‍🏫 Professores"]
-    end
-    
-    subgraph " 🔐 PERMISSÕES"
-      P1 --> A1["🔓 Acesso total<br/>ao grupo"]
-      P2 --> A2["📋 Gestão<br/>PAEEs/PEIs"]
-      P3 --> A3["📚 Gestão<br/>de cursos"]
-      P4 --> A4["👁️ Ver próprios<br/>documentos"]
-      P5 --> A5["✏️ Edição<br/>PEAs/RAIs"]
-    end
-    
-    subgraph " 🌐 ESPECIAL"
-      D["⭐ Administração<br/>Geral"] --> E["🌍 Acesso<br/>GLOBAL"]
-    end
+    A[👨‍💼 Criar Grupo] --> B[🏢 Ex: Campus]
+    B --> C[⚙️ 5 Perfis Padrão]
+    C --> P1[👨‍💼 Admin]
+    C --> P2[👩‍⚕️ CLAI]
+    C --> P3[👨‍🏫 Coordenadores]
+    C --> P4[👨‍🎓 Estudantes]
+    C --> P5[👩‍🏫 Professores]
+    P1 --> A1[🔓 Acesso total]
+    P2 --> A2[📋 Gestão PAEEs]
+    P3 --> A3[📚 Gestão cursos]
+    P4 --> A4[👁️ Ver próprios]
+    P5 --> A5[✏️ PEAs/RAIs]
+    D[⭐ Admin Geral] --> E[🌍 Acesso GLOBAL]
     
     style P1 fill:#e1bee7,stroke:#7b1fa2,stroke-width:2px
     style P2 fill:#c5e1a5,stroke:#558b2f,stroke-width:2px
@@ -199,34 +159,23 @@ export const systemFlows: SystemFlow[] = [
     description: "Processo de criação e gerenciamento da estrutura de cursos e disciplinas",
     category: "management",
     mermaidCode: `graph TD
-    subgraph " 📚 CRIAR CURSO"
-      A["👨‍💼 Admin/<br/>Coordenador"] --> B["➕ Criar<br/>Curso"]
-      B --> C["📝 Dados básicos"]
-      C --> D["🏢 Atribuir<br/>ao grupo"]
-      D --> E["👤 Definir<br/>coordenador"]
-    end
+    A[➕ Criar Curso] --> B[📝 Dados básicos]
+    B --> C[👤 Coordenador]
+    C --> D[📅 Adicionar Anos]
+    D --> E[📆 Semestres]
+    E --> F[📖 Disciplinas]
+    F --> G[➕ Adicionar Docente]
+    G --> H{📌 Tipo?}
+    H -->|Titular| I[👨‍🏫 Titular]
+    H -->|Substituto| J[👨‍🏫 Substituto]
+    I & J --> K{✅ Tem ativo?}
+    K -->|Sim| L[✅ Pronto]
+    K -->|Não| M[⚠️ Adicionar]
     
-    subgraph " 🗂️ ESTRUTURA"
-      E --> F["📅 Adicionar<br/>Anos"]
-      F --> G["📆 Adicionar<br/>Semestres"]
-      G --> H["📖 Adicionar<br/>Disciplinas"]
-    end
-    
-    subgraph " 👨‍🏫 DOCENTES"
-      H --> I["➕ Adicionar<br/>Docente"]
-      I --> J{"📌 Tipo?"}
-      J -->|"Titular"| K["👨‍🏫 Titular"]
-      J -->|"Substituto"| L["👨‍🏫 Substituto"]
-      K --> M{"✅ Ativo?"}
-      L --> M
-      M -->|"✓ Tem ativo"| N["✅ Pronto para<br/>PEAs/RAIs"]
-      M -->|"✗ Sem ativo"| O["⚠️ Adicionar<br/>pelo menos 1"]
-    end
-    
-    style B fill:#e1f5fe,stroke:#0277bd,stroke-width:2px
-    style E fill:#fff9c4,stroke:#f57c00,stroke-width:2px
-    style N fill:#c8e6c9,stroke:#388e3c,stroke-width:3px
-    style O fill:#ffcdd2,stroke:#d32f2f,stroke-width:2px`,
+    style A fill:#e1f5fe,stroke:#0277bd,stroke-width:2px
+    style C fill:#fff9c4,stroke:#f57c00,stroke-width:2px
+    style L fill:#c8e6c9,stroke:#388e3c,stroke-width:3px
+    style M fill:#ffcdd2,stroke:#d32f2f,stroke-width:2px`,
     relatedTopics: ["course-create", "discipline-teachers"],
     legend: [
       { color: '#e1f5fe', label: 'Início: Criação de curso' },
@@ -254,39 +203,26 @@ export const systemFlows: SystemFlow[] = [
     description: "Como o sistema calcula e notifica sobre prazos de PEIs e RAIs",
     category: "monitoring",
     mermaidCode: `graph TD
-    subgraph " 📅 PERIODICIDADE"
-      A["📝 PEI criado"] --> B{"⏰ Periodicidade?"}
-      B -->|"Mensal"| C["30 dias"]
-      B -->|"Bimestral"| D["60 dias"]
-      B -->|"Trimestral"| E["90 dias"]
-      B -->|"Semestral"| F["180 dias"]
-      B -->|"Anual"| G["365 dias"]
-    end
-    
-    subgraph " ⏱️ MONITORAMENTO"
-      C & D & E & F & G --> H["🔍 Sistema<br/>monitora"]
-      H --> I{"📊 Dias<br/>restantes?"}
-    end
-    
-    subgraph " 🚨 ALERTAS"
-      I -->|"> 7 dias"| J["✅ Sem alerta"]
-      I -->|"3-7 dias"| K["⚠️ AMARELO<br/>Próximo"]
-      I -->|"0-2 dias"| L["🔴 VERMELHO<br/>Urgente"]
-      I -->|"Vencido"| M["🔴 VERMELHO<br/>Vencido"]
-    end
-    
-    subgraph " 🔄 RESET"
-      N["📋 RAI criado"] --> O["♻️ Reset<br/>contador"]
-      O --> H
-    end
-    
-    K & L & M --> P["📱 Página<br/>Demandas"]
-    P --> Q["📊 Dashboard"]
+    A[📝 PEI criado] --> B{⏰ Periodicidade?}
+    B -->|Mensal| C[30d]
+    B -->|Bimestral| D[60d]
+    B -->|Trimestral| E[90d]
+    B -->|Semestral| F[180d]
+    B -->|Anual| G[365d]
+    C & D & E & F & G --> H[🔍 Monitor]
+    H --> I{📊 Dias restantes?}
+    I -->|> 7| J[✅ Sem alerta]
+    I -->|3-7| K[⚠️ PRÓXIMO]
+    I -->|0-2| L[🔴 URGENTE]
+    I -->|Vencido| M[🔴 VENCIDO]
+    K & L & M --> P[📱 Demandas]
+    N[📋 RAI criado] --> O[♻️ Reset]
+    O --> H
     
     style K fill:#fff9c4,stroke:#f57c00,stroke-width:3px
     style L fill:#ffab91,stroke:#e64a19,stroke-width:3px
     style M fill:#ffcdd2,stroke:#d32f2f,stroke-width:3px
-    style Q fill:#e1f5fe,stroke:#0277bd,stroke-width:2px`,
+    style P fill:#e1f5fe,stroke:#0277bd,stroke-width:2px`,
     relatedTopics: ["deadline-alerts", "pei-create", "rai-create"],
     legend: [
       { color: '#fff9c4', label: 'Alerta amarelo (3-7 dias)' },
@@ -314,54 +250,23 @@ export const systemFlows: SystemFlow[] = [
     description: "Resumo visual das permissões de visualização e ação por tipo de usuário",
     category: "monitoring",
     mermaidCode: `graph TD
-    A["🔐 Login"] --> B{"👤 Perfil?"}
-    
-    subgraph " 🌐 ADMIN GERAL"
-      B -->|"Admin Geral"| C["⭐ Acesso<br/>GLOBAL"]
-      C --> C1["🌍 Todos grupos"]
-      C --> C2["📋 Todos PAEEs"]
-    end
-    
-    subgraph " 👨‍💼 ADMIN GRUPO"
-      B -->|"Admin Grupo"| D["🏢 Acesso<br/>ao GRUPO"]
-      D --> D1["👥 Usuários<br/>do grupo"]
-      D --> D2["📋 PAEEs<br/>do grupo"]
-    end
-    
-    subgraph " 👩‍⚕️ CLAI"
-      B -->|"CLAI"| E["📋 Gestão<br/>PAEEs"]
-      E --> E1["➕ Criar PAEEs"]
-      E --> E2["📧 Solicitar<br/>autorizações"]
-    end
-    
-    subgraph " 👨‍🏫 COORDENADOR"
-      B -->|"Coordenador"| F["📚 Gestão<br/>do CURSO"]
-      F --> F1["📝 PEIs do<br/>curso"]
-      F --> F2["💬 Comentar<br/>PEAs/RAIs"]
-    end
-    
-    subgraph " 👩‍🏫 PROFESSOR"
-      B -->|"Professor"| G["✏️ Edição<br/>PEAs/RAIs"]
-      G --> G1["📄 Suas<br/>disciplinas"]
-      G --> G2["📊 Criar RAIs"]
-    end
-    
-    subgraph " 👨‍🎓 ESTUDANTE ≥18"
-      B -->|"Estudante ≥18"| H["👁️ Ver<br/>próprios"]
-      H --> H1["✅ Autorizar<br/>PAEE"]
-      H --> H2["📋 Ver tudo<br/>completo"]
-    end
-    
-    subgraph " 👶 ESTUDANTE <18"
-      B -->|"Estudante <18"| I["👁️ Ver<br/>limitado"]
-      I --> I1["📋 Ver alguns<br/>campos"]
-    end
-    
-    subgraph " 👨‍👩‍👧 RESPONSÁVEL"
-      B -->|"Responsável"| J["👁️ Ver do<br/>menor"]
-      J --> J1["✅ Autorizar<br/>PAEE"]
-      J --> J2["📋 Acompanhar<br/>tudo"]
-    end
+    A[🔐 Login] --> B{👤 Perfil?}
+    B -->|Admin Geral| C[⭐ GLOBAL]
+    B -->|Admin Grupo| D[🏢 GRUPO]
+    B -->|CLAI| E[📋 PAEEs]
+    B -->|Coordenador| F[📚 CURSO]
+    B -->|Professor| G[✏️ PEAs/RAIs]
+    B -->|Estudante ≥18| H[👁️ Completo]
+    B -->|Estudante <18| I[👁️ Limitado]
+    B -->|Responsável| J[👁️ Ver menor]
+    C --> C1[🌍 Todos]
+    D --> D1[👥 Grupo]
+    E --> E1[➕ Criar]
+    F --> F1[📝 PEIs]
+    G --> G1[📄 Disciplinas]
+    H --> H1[✅ Autorizar]
+    I --> I1[📋 Alguns campos]
+    J --> J1[✅ Autorizar]
     
     style C fill:#e1bee7,stroke:#7b1fa2,stroke-width:3px
     style D fill:#ce93d8,stroke:#6a1b9a,stroke-width:2px

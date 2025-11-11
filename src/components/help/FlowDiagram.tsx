@@ -31,21 +31,49 @@ export const FlowDiagram: React.FC<FlowDiagramProps> = ({
 }) => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [shouldRender, setShouldRender] = useState(false);
   const mermaidRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const { renderDiagram } = useMermaid();
   const { theme } = useTheme();
 
+  // Lazy loading com IntersectionObserver
   useEffect(() => {
-    if (mermaidRef.current && mermaidCode) {
+    if (!containerRef.current) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting && !shouldRender) {
+            setShouldRender(true);
+          }
+        });
+      },
+      {
+        rootMargin: '100px', // Começa a renderizar 100px antes de entrar na tela
+        threshold: 0.01
+      }
+    );
+
+    observer.observe(containerRef.current);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [shouldRender]);
+
+  // Renderizar diagrama apenas quando shouldRender = true
+  useEffect(() => {
+    if (mermaidRef.current && mermaidCode && shouldRender) {
       setIsLoading(true);
       renderDiagram(mermaidRef.current, mermaidCode)
         .then(() => setIsLoading(false))
         .catch(() => setIsLoading(false));
     }
-  }, [mermaidCode, theme, isFullscreen, renderDiagram]);
+  }, [mermaidCode, theme, isFullscreen, renderDiagram, shouldRender]);
 
   return (
-    <Card id={title.toLowerCase().replace(/[^a-z0-9]+/g, '-')} className="hover:shadow-lg transition-shadow scroll-mt-6">
+    <Card ref={containerRef} id={title.toLowerCase().replace(/[^a-z0-9]+/g, '-')} className="hover:shadow-lg transition-shadow scroll-mt-6">
       <CardHeader>
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1">
@@ -69,7 +97,11 @@ export const FlowDiagram: React.FC<FlowDiagramProps> = ({
         <div className={`bg-background/50 border rounded-lg overflow-x-auto transition-all ${
           isFullscreen ? 'p-8' : 'p-6'
         }`}>
-          {isLoading ? (
+          {!shouldRender ? (
+            <div className="flex items-center justify-center p-12 text-muted-foreground">
+              <span className="text-sm">Role até aqui para carregar o diagrama...</span>
+            </div>
+          ) : isLoading ? (
             <div className="flex items-center justify-center p-12">
               <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
               <span className="ml-2 text-sm text-muted-foreground">Carregando diagrama...</span>
