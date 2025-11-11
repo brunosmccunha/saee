@@ -22,7 +22,6 @@ import PEIModulesPage from "./pages/PEIModulesPage";
 import PEAModules from "./pages/PEAModules";
 import RAIModules from "./pages/RAIModules";
 import PAEEPEIs from "./pages/PAEEPEIs";
-import PEIView from "./pages/PEIView";
 import Reports from "./pages/Reports";
 import Demands from "./pages/Demands";
 import Settings from "./pages/Settings";

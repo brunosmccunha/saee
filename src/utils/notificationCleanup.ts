@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { logger } from '@/lib/logger';
 
 /**
  * Função para deletar notificações relacionadas a um PAEE
@@ -9,7 +10,7 @@ import { supabase } from '@/integrations/supabase/client';
  */
 export const deleteAuthorizationNotifications = async (paeeId: string) => {
   try {
-    console.log(`[Notifications] 🗑️ Deletando notificações para PAEE ${paeeId}`);
+    logger.debug(`[Notifications] 🗑️ Deletando notificações para PAEE ${paeeId}`);
     
     // Primeiro, verificar quantas notificações existem
     const { data: existing, error: countError } = await supabase
@@ -19,15 +20,15 @@ export const deleteAuthorizationNotifications = async (paeeId: string) => {
       .eq('document_type', 'paee');
     
     if (countError) {
-      console.error('[Notifications] Erro ao contar notificações:', countError);
+      logger.error('[Notifications] Erro ao contar notificações:', countError);
       throw countError;
     }
     
     const count = existing?.length || 0;
-    console.log(`[Notifications] Encontradas ${count} notificações para deletar`);
+    logger.debug(`[Notifications] Encontradas ${count} notificações para deletar`);
     
     if (count === 0) {
-      console.log('[Notifications] ℹ️ Nenhuma notificação para deletar');
+      logger.debug('[Notifications] ℹ️ Nenhuma notificação para deletar');
       return true;
     }
     
@@ -39,14 +40,14 @@ export const deleteAuthorizationNotifications = async (paeeId: string) => {
       .eq('document_type', 'paee');
     
     if (error) {
-      console.error('[Notifications] ❌ Erro ao deletar:', error);
+      logger.error('[Notifications] ❌ Erro ao deletar:', error);
       throw error;
     }
     
-    console.log(`[Notifications] ✅ ${count} notificações deletadas com sucesso`);
+    logger.debug(`[Notifications] ✅ ${count} notificações deletadas com sucesso`);
     return true;
   } catch (error) {
-    console.error('[Notifications] ❌ Falha ao deletar notificações:', error);
+    logger.error('[Notifications] ❌ Falha ao deletar notificações:', error);
     return false;
   }
 };

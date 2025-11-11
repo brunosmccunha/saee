@@ -11,6 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Skeleton } from '@/components/ui/skeleton';
 import { RoleBasedAccess } from '@/components/auth/RoleBasedAccess';
+import { logger } from '@/lib/logger';
 
 const fetchPAEEData = async (paeeId?: string) => {
   if (!paeeId) throw new Error('PAEE ID não fornecido');
@@ -67,7 +68,7 @@ const fetchPAEEData = async (paeeId?: string) => {
     .in('pei_id', peiIds);
 
   if (disciplinesError) {
-    console.error('❌ [PAEEPEIs] Erro ao buscar pei_disciplines:', disciplinesError);
+    logger.error('❌ [PAEEPEIs] Erro ao buscar pei_disciplines:', disciplinesError);
     throw disciplinesError;
   }
 
@@ -82,10 +83,10 @@ const fetchPAEEData = async (paeeId?: string) => {
       .in('id', disciplineIds);
     
     if (discError) {
-      console.error('❌ [PAEEPEIs] Erro ao buscar disciplines:', discError);
+      logger.error('❌ [PAEEPEIs] Erro ao buscar disciplines:', discError);
     } else if (disciplinesData) {
       disciplinesData.forEach(d => disciplinesMap.set(d.id, d));
-      console.log(`✅ [PAEEPEIs] ${disciplinesData.length} disciplinas carregadas`);
+      logger.debug(`✅ [PAEEPEIs] ${disciplinesData.length} disciplinas carregadas`);
     }
   }
 
@@ -96,7 +97,7 @@ const fetchPAEEData = async (paeeId?: string) => {
     discipline: disciplinesMap.get(pd.discipline_id) || null
   }));
 
-  console.log(`⏱️ [PAEEPEIs] Disciplinas carregadas em ${(performance.now() - startDisciplines).toFixed(0)}ms`);
+  logger.debug(`⏱️ [PAEEPEIs] Disciplinas carregadas em ${(performance.now() - startDisciplines).toFixed(0)}ms`);
 
   // BUSCAR PEAs SEPARADAMENTE
   const peiDisciplineIds = enrichedPeiDisciplines.map(d => d.id);
@@ -116,13 +117,13 @@ const fetchPAEEData = async (paeeId?: string) => {
       `)
       .in('pei_discipline_id', peiDisciplineIds);
     
-    console.log(`⏱️ [PAEEPEIs] PEAs carregados em ${(performance.now() - startPeas).toFixed(0)}ms`);
+    logger.debug(`⏱️ [PAEEPEIs] PEAs carregados em ${(performance.now() - startPeas).toFixed(0)}ms`);
     
     if (peasError) {
-      console.error('❌ [PAEEPEIs] Erro ao buscar PEAs:', peasError);
+      logger.error('❌ [PAEEPEIs] Erro ao buscar PEAs:', peasError);
     } else {
       peasData = peas || [];
-      console.log(`✅ [PAEEPEIs] ${peasData.length} PEAs encontrados`);
+      logger.debug(`✅ [PAEEPEIs] ${peasData.length} PEAs encontrados`);
     }
   }
 
@@ -146,13 +147,13 @@ const fetchPAEEData = async (paeeId?: string) => {
       .select('id, status, pea_id')
       .in('pea_id', peaIds);
     
-    console.log(`⏱️ [PAEEPEIs] RAIs carregados em ${(performance.now() - startRais).toFixed(0)}ms`);
+    logger.debug(`⏱️ [PAEEPEIs] RAIs carregados em ${(performance.now() - startRais).toFixed(0)}ms`);
     
     if (raisError) {
-      console.error('❌ [PAEEPEIs] Erro ao buscar RAIs:', raisError);
+      logger.error('❌ [PAEEPEIs] Erro ao buscar RAIs:', raisError);
     } else {
       raisData = rais || [];
-      console.log(`✅ [PAEEPEIs] ${raisData.length} RAIs encontrados`);
+      logger.debug(`✅ [PAEEPEIs] ${raisData.length} RAIs encontrados`);
     }
   }
 
@@ -165,7 +166,7 @@ const fetchPAEEData = async (paeeId?: string) => {
     }))
   }));
 
-  console.log('✅ [PAEEPEIs] Dados enriquecidos:', {
+  logger.debug('✅ [PAEEPEIs] Dados enriquecidos:', {
     totalDisciplines: enrichedDisciplinesData.length,
     totalPEAs: enrichedDisciplinesData.flatMap(d => d.peas).length,
     totalRAIs: raisData.length
@@ -303,21 +304,6 @@ const PAEEPEIs: React.FC = () => {
           {peis.map(pei => {
             const peiDisciplines = (pei as any).pei_disciplines || [];
             
-            // DEBUG: Verificar estrutura dos dados
-            console.log('🔍 [PAEEPEIs] PEI:', pei.id);
-            console.log('🔍 [PAEEPEIs] Disciplines:', peiDisciplines.length);
-            peiDisciplines.forEach((d: any, idx: number) => {
-              console.log(`  📚 Disciplina ${idx}:`, {
-                id: d.id,
-                name: d.discipline?.name,
-                hasPeas: !!d.peas,
-                peasLength: Array.isArray(d.peas) ? d.peas.length : 0,
-                peas: d.peas,
-                hasRais: d.peas?.[0]?.rais ? true : false,
-                raisLength: d.peas?.[0]?.rais?.length || 0
-              });
-            });
-            
             const totalPEAs = peiDisciplines.reduce((acc: number, disc: any) => {
               const peasArray = Array.isArray(disc.peas) ? disc.peas : [];
               return acc + peasArray.length;
@@ -330,8 +316,6 @@ const PAEEPEIs: React.FC = () => {
               const peasArray = Array.isArray(disc.peas) ? disc.peas : [];
               return acc + peasArray.filter((p: any) => p.status === 'concluído').length;
             }, 0);
-            
-            console.log('📊 [PAEEPEIs] Stats:', { totalPEAs, emElaboracao, concluidos });
 
             return (
               <Card key={pei.id} className="hover:shadow-md transition-shadow overflow-hidden">
@@ -402,12 +386,6 @@ const PAEEPEIs: React.FC = () => {
                             .filter((d: any) => d.peas && d.peas.length > 0)
                             .map((discipline: any) => {
                               const pea = discipline.peas[0];
-                              console.log('🔍 [Dropdown PEA] Discipline:', {
-                                id: discipline.id,
-                                discipline: discipline.discipline,
-                                disciplineName: discipline.discipline?.name,
-                                fullObject: discipline
-                              });
                               return (
                                 <DropdownMenuItem
                                   key={discipline.id}
@@ -440,12 +418,6 @@ const PAEEPEIs: React.FC = () => {
                             .map((discipline: any) => {
                               const pea = discipline.peas[0];
                               const rai = pea.rais[0];
-                              console.log('🔍 [Dropdown RAI] Discipline:', {
-                                id: discipline.id,
-                                discipline: discipline.discipline,
-                                disciplineName: discipline.discipline?.name,
-                                fullObject: discipline
-                              });
                               return (
                                 <DropdownMenuItem
                                   key={discipline.id}

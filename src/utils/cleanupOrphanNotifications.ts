@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { logger } from '@/lib/logger';
 
 /**
  * Limpa notificações de autorização que apontam para PAEEs inexistentes
@@ -6,7 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
  */
 export const cleanupOrphanNotifications = async () => {
   try {
-    console.log('[Cleanup] Iniciando limpeza de notificações órfãs...');
+    logger.debug('[Cleanup] Iniciando limpeza de notificações órfãs...');
     
     // Buscar todas as notificações de autorização
     const { data: notifications } = await supabase
@@ -16,7 +17,7 @@ export const cleanupOrphanNotifications = async () => {
       .eq('type', 'authorization_required');
     
     if (!notifications || notifications.length === 0) {
-      console.log('[Cleanup] Nenhuma notificação de autorização encontrada');
+      logger.debug('[Cleanup] Nenhuma notificação de autorização encontrada');
       return;
     }
     
@@ -38,11 +39,11 @@ export const cleanupOrphanNotifications = async () => {
     );
     
     if (orphanNotifications.length === 0) {
-      console.log('[Cleanup] ✅ Nenhuma notificação órfã encontrada');
+      logger.debug('[Cleanup] ✅ Nenhuma notificação órfã encontrada');
       return;
     }
     
-    console.log(`[Cleanup] 🗑️ Removendo ${orphanNotifications.length} notificações órfãs...`);
+    logger.debug(`[Cleanup] 🗑️ Removendo ${orphanNotifications.length} notificações órfãs...`);
     
     // Deletar notificações órfãs
     const { error } = await supabase
@@ -52,10 +53,10 @@ export const cleanupOrphanNotifications = async () => {
     
     if (error) throw error;
     
-    console.log(`[Cleanup] ✅ ${orphanNotifications.length} notificações órfãs removidas`);
+    logger.debug(`[Cleanup] ✅ ${orphanNotifications.length} notificações órfãs removidas`);
     return orphanNotifications.length;
   } catch (error) {
-    console.error('[Cleanup] ❌ Erro na limpeza:', error);
+    logger.error('[Cleanup] ❌ Erro na limpeza:', error);
     return 0;
   }
 };
