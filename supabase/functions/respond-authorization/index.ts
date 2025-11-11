@@ -74,6 +74,7 @@ serve(async (req) => {
         authorizer_age_at_time: age,
         authorizer_type: age < 18 ? 'responsible' : 'student',
         notes: responseData.notes,
+        authorization_date: new Date().toISOString(),
       });
 
     // Deletar notificação do responsável
