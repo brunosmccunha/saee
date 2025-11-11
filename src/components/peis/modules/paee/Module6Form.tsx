@@ -52,36 +52,63 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
   const loadPAEEData = async () => {
     try {
       setLoading(true);
+
+      // Buscar dados do usuário atual
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      if (!user) throw new Error('Usuário não autenticado');
 
       const { data: userData } = await supabase
         .from('users')
-        .select('id, name, birth_date')
+        .select('id, name, email, birth_date')
         .eq('email', user.email)
         .single();
 
+      if (!userData) throw new Error('Dados do usuário não encontrados');
+
+      // Buscar PAEE básico
       const { data: paee } = await supabase
         .from('paees')
-        .select(`
-          id,
-          authorization_status,
-          student:users!paees_student_id_fkey(id, name, birth_date, responsible_id, responsible:users!users_responsible_id_fkey(id, name)),
-          created_by
-        `)
+        .select('id, authorization_status, student_id, created_by')
         .eq('id', paeeId)
         .single();
 
-      setPaeeData(paee);
+      if (!paee) throw new Error('PAEE não encontrado');
 
-      if (!paee || !userData) return;
+      // Buscar dados do estudante
+      const { data: student } = await supabase
+        .from('users')
+        .select('id, name, birth_date, responsible_id')
+        .eq('id', paee.student_id)
+        .single();
 
-      const student = paee.student as any;
-      const age = student?.birth_date ? calculateAge(student.birth_date) : 18;
-      const isMinor = age < 18;
+      if (!student) throw new Error('Dados do estudante não encontrados');
 
-      const isResponsible = isMinor && student?.responsible_id === userData.id;
-      const isStudent = !isMinor && student?.id === userData.id;
+      // Se tiver responsável, buscar dados
+      let responsibleName = '';
+      if (student.responsible_id) {
+        const { data: responsible } = await supabase
+          .from('users')
+          .select('name')
+          .eq('id', student.responsible_id)
+          .single();
+        
+        responsibleName = responsible?.name || '';
+      }
+
+      // Criar objeto no formato esperado
+      const enrichedPaee = {
+        ...paee,
+        student: {
+          ...student,
+          responsible: { name: responsibleName }
+        }
+      };
+
+      setPaeeData(enrichedPaee);
+
+      // Determinar papel do usuário
+      const isStudent = userData.id === student.id;
+      const isResponsible = student.responsible_id === userData.id;
       const isCreator = paee.created_by === userData.id;
 
       if (isResponsible || isStudent) {
@@ -90,26 +117,17 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
         // Determinar nome do autorizador
         const authName = isStudent 
           ? userData.name || ''
-          : (student?.responsible?.name || '');
+          : responsibleName;
         
         setAuthorizerName(authName);
       } else if (isCreator) {
         setUserRole('creator');
       }
-    } catch (error) {
-      console.error('Erro ao carregar dados PAEE:', error);
+    } catch (error: any) {
+      console.error('Error loading PAEE data:', error);
+      toast.error('Erro ao carregar dados do PAEE');
     } finally {
       setLoading(false);
-      
-      // Persistir dados de autorização no estado do módulo
-      if (paeeData?.authorization_status) {
-        onSave({
-          authorization_status: paeeData.authorization_status,
-          student_name: (paeeData.student as any)?.name,
-          student_birth_date: (paeeData.student as any)?.birth_date,
-          loaded_at: new Date().toISOString()
-        });
-      }
     }
   };
 
