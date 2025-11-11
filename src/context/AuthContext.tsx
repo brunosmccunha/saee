@@ -128,29 +128,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         timestamp: new Date().toISOString()
       });
       
-      // 🆕 VALIDAÇÃO COM SESSION LOCK
+      // 🆕 VALIDAÇÃO COM SESSION LOCK (apenas email)
       if (session?.user) {
         const currentLock = SessionLock.getLock();
-        
-        // Verificar trava de sessão
-        if (currentLock && !SessionLock.isValid(session.user.email!, userId!)) {
-          console.error('❌ SESSÃO INVÁLIDA DETECTADA!', {
-            lockedUser: currentLock.email,
-            attemptedUser: session.user.email,
-            event
-          });
-          
-          // REJEITAR sessão completamente
-          supabase.auth.signOut({ scope: 'local' });
-          
-          toast({
-            variant: "destructive",
-            title: "Erro de Segurança",
-            description: "Detectada tentativa de troca de sessão. Faça logout e login novamente."
-          });
-          
-          return;
-        }
         
         // Se já existe um usuário logado, verificar se é o mesmo
         if (user && user.email !== session.user.email) {
@@ -168,6 +148,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           });
           
           // Manter sessão atual (não atualizar)
+          return;
+        }
+        
+        // Verificar trava de sessão (apenas se já houver uma trava)
+        if (currentLock && !SessionLock.isValid(session.user.email!)) {
+          console.error('❌ SESSÃO INVÁLIDA DETECTADA!', {
+            lockedUser: currentLock.email,
+            attemptedUser: session.user.email,
+            event
+          });
+          
+          // REJEITAR sessão completamente
+          supabase.auth.signOut({ scope: 'local' });
+          
+          toast({
+            variant: "destructive",
+            title: "Erro de Segurança",
+            description: "Detectada tentativa de troca de sessão. Faça logout e login novamente."
+          });
+          
           return;
         }
       }
@@ -288,8 +288,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         
         if (userData) {
           setUserId(userData.id);
-          // 🔒 TRAVAR SESSÃO após login bem-sucedido
-          SessionLock.lock(newSession.user.email!, userData.id);
+          // 🔒 TRAVAR SESSÃO após login bem-sucedido (apenas email)
+          SessionLock.lock(newSession.user.email!);
           console.log('✅ Login completo:', newSession.user.email, '→', userData.id);
         }
       }

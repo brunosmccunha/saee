@@ -2,23 +2,22 @@
 export class SessionLock {
   private static readonly LOCK_KEY = 'saee-session-lock';
   
-  // Registrar sessão atual
-  static lock(email: string, userId: string) {
+  // Registrar sessão atual (apenas email)
+  static lock(email: string) {
     const lockData = {
       email,
-      userId,
       timestamp: Date.now()
     };
     localStorage.setItem(this.LOCK_KEY, JSON.stringify(lockData));
     console.log('🔒 Sessão travada para:', email);
   }
   
-  // Verificar se sessão é válida
-  static isValid(email: string, userId: string): boolean {
+  // Verificar se sessão é válida (apenas email)
+  static isValid(email: string): boolean {
     const lockData = this.getLock();
     if (!lockData) return true; // Sem trava = permitir
     
-    const isValid = lockData.email === email && lockData.userId === userId;
+    const isValid = lockData.email === email;
     console.log('🔍 Validação de sessão:', { 
       expected: lockData.email, 
       received: email, 
