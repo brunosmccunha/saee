@@ -137,8 +137,8 @@ serve(async (req) => {
       .eq('document_id', request.paee_id)
       .eq('type', 'authorization_response_pending');
 
-    // Notificar estudante/responsável sobre a confirmação
-    const finalStatus = action === 'follow' ? 'authorized' : 'denied';
+    // Notificar estudante/responsável sobre a confirmação (usar isAuthorized baseado na resposta real)
+    const finalStatus = isAuthorized ? 'authorized' : 'denied';
     const { data: studentData } = await supabaseClient
       .from('paees')
       .select('student_id')
