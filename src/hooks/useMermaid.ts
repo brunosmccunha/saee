@@ -1,4 +1,4 @@
-import { useCallback, useRef, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTheme } from './useTheme';
 
 // Cache para diagramas já renderizados
@@ -6,45 +6,51 @@ const diagramCache = new Map<string, string>();
 
 export const useMermaid = () => {
   const { theme } = useTheme();
-  const isInitialized = useRef(false);
   const [mermaidInstance, setMermaidInstance] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(false);
   
-  // Carregar Mermaid dinamicamente
+  // Carregar Mermaid apenas uma vez
   useEffect(() => {
-    if (!isInitialized.current) {
-      console.log('🔧 [useMermaid] Carregando Mermaid dinamicamente...');
-      
-      import('mermaid')
-        .then((mermaidModule) => {
-          const mermaid = mermaidModule.default;
-          
-          const isDark = document.documentElement.classList.contains('dark');
-          
-          mermaid.initialize({
-            startOnLoad: false,
-            theme: isDark ? 'dark' : 'default',
-            securityLevel: 'strict',
-            flowchart: {
-              useMaxWidth: true,
-              htmlLabels: true,
-              curve: 'basis',
-              padding: 20
-            },
-            themeVariables: {
-              fontSize: '16px',
-              fontFamily: 'var(--font-sans)'
-            }
-          });
-          
-          isInitialized.current = true;
-          setMermaidInstance(mermaid);
-          console.log('✅ [useMermaid] Mermaid carregado com tema:', isDark ? 'dark' : 'light');
-        })
-        .catch((error) => {
-          console.error('❌ [useMermaid] ERRO ao carregar Mermaid:', error);
-        });
+    // Se já carregou ou está carregando, não fazer nada
+    if (mermaidInstance !== null || isLoading) {
+      console.log('🛡️ [useMermaid] Já carregado ou em carregamento, pulando...');
+      return;
     }
-  }, []);
+    
+    setIsLoading(true);
+    console.log('🔧 [useMermaid] Carregando Mermaid dinamicamente...');
+    
+    import('mermaid')
+      .then((mermaidModule) => {
+        const mermaid = mermaidModule.default;
+        
+        const isDark = document.documentElement.classList.contains('dark');
+        
+        mermaid.initialize({
+          startOnLoad: false,
+          theme: isDark ? 'dark' : 'default',
+          securityLevel: 'strict',
+          flowchart: {
+            useMaxWidth: true,
+            htmlLabels: true,
+            curve: 'basis',
+            padding: 20
+          },
+          themeVariables: {
+            fontSize: '16px',
+            fontFamily: 'var(--font-sans)'
+          }
+        });
+        
+        setMermaidInstance(mermaid);
+        setIsLoading(false);
+        console.log('✅ [useMermaid] Mermaid carregado com tema:', isDark ? 'dark' : 'light');
+      })
+      .catch((error) => {
+        console.error('❌ [useMermaid] ERRO ao carregar Mermaid:', error);
+        setIsLoading(false);
+      });
+  }, []); // Array vazio - executa apenas no mount
   
   const renderDiagram = useCallback(async (element: HTMLElement, code: string) => {
     if (!mermaidInstance) {
