@@ -56,18 +56,17 @@ export const RefusalDeclaration: React.FC<RefusalDeclarationProps> = ({
     doc.setFontSize(12);
     doc.setFont('helvetica', 'normal');
 
-    const paragraph1 = `Eu, ${refusalData.nome_autorizador}, portador(a) do CPF ${refusalData.cpf_autorizador}, declaro que NÃO AUTORIZO a realização de adaptações curriculares e a elaboração do Plano Educacional Individualizado (PEI) para o(a) estudante ${studentName}.`;
-    const lines1 = doc.splitTextToSize(paragraph1, maxWidth);
+    const declarationText = `Declaro, para os devidos fins, que eu, ${refusalData.nome_autorizador}, CPF nº ${refusalData.cpf_autorizador}, na condição de pessoa com necessidades específicas ou responsável legal, estou ciente do direito ao apoio, às adaptações curriculares, à elaboração de um Plano Educacional Individualizado (PEI) e demais procedimentos previstos no Regulamento da CLAI e na Resolução AR 57/2023. Declaro, outrossim, que me recuso a receber as adaptações curriculares e um Plano Educacional Individualizado.`;
+    const lines1 = doc.splitTextToSize(declarationText, maxWidth);
     doc.text(lines1, margin, yPosition, { align: 'justify' });
-    yPosition += lines1.length * 7 + 10;
-
-    const paragraph2 = 'Estou ciente de que esta decisão pode impactar o acompanhamento pedagógico individualizado do(a) estudante.';
-    const lines2 = doc.splitTextToSize(paragraph2, maxWidth);
-    doc.text(lines2, margin, yPosition, { align: 'justify' });
-    yPosition += lines2.length * 7 + 20;
+    yPosition += lines1.length * 7 + 20;
 
     // Local e data
-    doc.text(`${refusalData.grupo_cidade}, ${formatDateBR(refusalData.data_recusa)}`, margin, yPosition);
+    const date = new Date(refusalData.data_recusa);
+    const day = date.getDate();
+    const monthName = date.toLocaleDateString('pt-BR', { month: 'long' });
+    const year = date.getFullYear();
+    doc.text(`${refusalData.grupo_cidade}, ${day} de ${monthName} de ${year}.`, margin, yPosition);
     yPosition += 30;
 
     // Assinatura
@@ -76,8 +75,6 @@ export const RefusalDeclaration: React.FC<RefusalDeclarationProps> = ({
     doc.text(refusalData.nome_autorizador, margin, yPosition);
     yPosition += 7;
     doc.text(`CPF: ${refusalData.cpf_autorizador}`, margin, yPosition);
-    yPosition += 7;
-    doc.text(`Assinatura: ${refusalData.assinatura}`, margin, yPosition);
 
     // Salvar PDF
     doc.save(`Declaracao_Recusa_PEI_${studentName.replace(/\s+/g, '_')}.pdf`);
@@ -104,29 +101,24 @@ export const RefusalDeclaration: React.FC<RefusalDeclarationProps> = ({
 
           <div className="space-y-4 text-justify">
             <p>
-              Eu, <strong>{refusalData.nome_autorizador}</strong>, portador(a) do CPF{' '}
-              <strong>{refusalData.cpf_autorizador}</strong>, declaro que{' '}
-              <strong>NÃO AUTORIZO</strong> a realização de adaptações curriculares e a
-              elaboração do Plano Educacional Individualizado (PEI) para o(a) estudante{' '}
-              <strong>{studentName}</strong>.
-            </p>
-
-            <p>
-              Estou ciente de que esta decisão pode impactar o acompanhamento pedagógico
-              individualizado do(a) estudante.
+              Declaro, para os devidos fins, que eu, <strong>{refusalData.nome_autorizador}</strong>, 
+              CPF nº <strong>{refusalData.cpf_autorizador}</strong>, na condição de pessoa com necessidades 
+              específicas ou responsável legal, estou ciente do direito ao apoio, às adaptações curriculares, 
+              à elaboração de um Plano Educacional Individualizado (PEI) e demais procedimentos previstos no 
+              Regulamento da CLAI e na Resolução AR 57/2023. Declaro, outrossim, que me recuso a receber as 
+              adaptações curriculares e um Plano Educacional Individualizado.
             </p>
 
             <p className="mt-6">
-              {refusalData.grupo_cidade}, {formatDateBR(refusalData.data_recusa)}
+              {refusalData.grupo_cidade}, {new Date(refusalData.data_recusa).getDate()} de{' '}
+              {new Date(refusalData.data_recusa).toLocaleDateString('pt-BR', { month: 'long' })} de{' '}
+              {new Date(refusalData.data_recusa).getFullYear()}.
             </p>
 
             <div className="mt-8 border-t pt-4">
               <p className="mb-1">_________________________________________</p>
               <p className="text-sm font-medium">{refusalData.nome_autorizador}</p>
               <p className="text-sm text-muted-foreground">CPF: {refusalData.cpf_autorizador}</p>
-              <p className="text-sm text-muted-foreground">
-                Assinatura: {refusalData.assinatura}
-              </p>
             </div>
           </div>
         </div>
