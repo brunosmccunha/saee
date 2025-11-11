@@ -33,6 +33,7 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
   const [sendingResponse, setSendingResponse] = useState(false);
   const [authorizerName, setAuthorizerName] = useState<string>('');
   const [cpfError, setCpfError] = useState<string>('');
+  const [justRespondedRequest, setJustRespondedRequest] = useState<string | null>(null);
 
   const {
     activeRequest,
@@ -198,8 +199,12 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
     try {
       setSendingResponse(true);
       await respondRequest(activeRequest.id, response, responseData);
+      setJustRespondedRequest(activeRequest.id);
       toast.success('Resposta enviada com sucesso');
       setShowResponseForm(false);
+      
+      // Forçar refresh com delay para garantir que o edge function completou
+      await new Promise(resolve => setTimeout(resolve, 500));
       await refreshRequest();
       
       // Persistir rascunho de resposta
@@ -252,6 +257,16 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
 
   // Status atual da autorização
   const authStatus = paeeData?.authorization_status;
+
+  // Debug logs (temporários)
+  console.log('🔍 Module6Form Debug:', {
+    userRole,
+    activeRequestStatus: activeRequest?.status,
+    activeRequestId: activeRequest?.id,
+    hasActiveRequest: !!activeRequest,
+    showResponseForm,
+    justRespondedRequest
+  });
 
   return (
     <div className="space-y-6">
@@ -509,7 +524,7 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
                 </Card>
               )}
 
-              {activeRequest?.status === 'authorization_draft' && (
+              {(activeRequest?.status === 'authorization_draft' || justRespondedRequest === activeRequest?.id) && (
                 <Alert className="border-blue-200 bg-blue-50">
                   <AlertCircle className="h-4 w-4 text-blue-600" />
                   <AlertDescription className="text-blue-800">
@@ -518,7 +533,10 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
                       Aguardando confirmação do administrador.
                     </p>
                     <Button
-                      onClick={() => cancelRequest(activeRequest.id, 'authorizer')}
+                      onClick={async () => {
+                        await cancelRequest(activeRequest.id, 'authorizer');
+                        setJustRespondedRequest(null);
+                      }}
                       variant="outline"
                       className="w-full border-red-300 text-red-700 hover:bg-red-50"
                     >

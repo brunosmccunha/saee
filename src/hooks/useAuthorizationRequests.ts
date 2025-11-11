@@ -21,6 +21,10 @@ export const useAuthorizationRequests = (paeeId: string) => {
         .maybeSingle();
 
       if (error) throw error;
+      
+      // Log temporário para debug
+      console.log('🔄 fetchActiveRequest result:', { paeeId, status: data?.status, id: data?.id });
+      
       setActiveRequest(data);
     } catch (error: any) {
       console.error('Error fetching active request:', error);
