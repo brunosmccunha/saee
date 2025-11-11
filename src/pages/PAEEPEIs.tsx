@@ -380,6 +380,12 @@ const PAEEPEIs: React.FC = () => {
                             .filter((d: any) => d.peas && d.peas.length > 0)
                             .map((discipline: any) => {
                               const pea = discipline.peas[0];
+                              console.log('🔍 [Dropdown PEA] Discipline:', {
+                                id: discipline.id,
+                                discipline: discipline.discipline,
+                                disciplineName: discipline.discipline?.name,
+                                fullObject: discipline
+                              });
                               return (
                                 <DropdownMenuItem
                                   key={discipline.id}
@@ -412,6 +418,12 @@ const PAEEPEIs: React.FC = () => {
                             .map((discipline: any) => {
                               const pea = discipline.peas[0];
                               const rai = pea.rais[0];
+                              console.log('🔍 [Dropdown RAI] Discipline:', {
+                                id: discipline.id,
+                                discipline: discipline.discipline,
+                                disciplineName: discipline.discipline?.name,
+                                fullObject: discipline
+                              });
                               return (
                                 <DropdownMenuItem
                                   key={discipline.id}
