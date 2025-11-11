@@ -31,6 +31,7 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
     observacoes: ''
   });
   const [sendingResponse, setSendingResponse] = useState(false);
+  const [authorizerName, setAuthorizerName] = useState<string>('');
 
   const {
     activeRequest,
@@ -54,7 +55,7 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
 
       const { data: userData } = await supabase
         .from('users')
-        .select('id, birth_date')
+        .select('id, name, birth_date')
         .eq('email', user.email)
         .single();
 
@@ -63,7 +64,7 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
         .select(`
           id,
           authorization_status,
-          student:users!paees_student_id_fkey(id, name, birth_date, responsible_id),
+          student:users!paees_student_id_fkey(id, name, birth_date, responsible_id, responsible:users!users_responsible_id_fkey(id, name)),
           created_by
         `)
         .eq('id', paeeId)
@@ -83,6 +84,13 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
 
       if (isResponsible || isStudent) {
         setUserRole('authorizer');
+        
+        // Determinar nome do autorizador
+        const authName = isStudent 
+          ? userData.name || ''
+          : (student?.responsible?.name || '');
+        
+        setAuthorizerName(authName);
       } else if (isCreator) {
         setUserRole('creator');
       }
@@ -320,7 +328,16 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
           {userRole === 'authorizer' && (
             <div className="space-y-4">
               {activeRequest?.status === 'pending_authorization' && !showResponseForm && (
-                <Button onClick={() => setShowResponseForm(true)} className="w-full">
+                <Button 
+                  onClick={() => {
+                    setShowResponseForm(true);
+                    setResponseData(prev => ({
+                      ...prev,
+                      nome_autorizador: authorizerName
+                    }));
+                  }} 
+                  className="w-full"
+                >
                   Responder Solicitação
                 </Button>
               )}
@@ -359,7 +376,12 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
                         value={responseData.nome_autorizador}
                         onChange={(e) => setResponseData({ ...responseData, nome_autorizador: e.target.value })}
                         placeholder="Seu nome completo"
+                        disabled
+                        className="bg-muted"
                       />
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Nome preenchido automaticamente com base no seu cadastro
+                      </p>
                     </div>
 
                     <div>
@@ -426,7 +448,18 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
                 <Alert className="border-blue-200 bg-blue-50">
                   <AlertCircle className="h-4 w-4 text-blue-600" />
                   <AlertDescription className="text-blue-800">
-                    Sua resposta foi enviada e está aguardando confirmação do administrador.
+                    <p className="font-medium mb-1">Sua resposta foi enviada</p>
+                    <p className="text-sm mb-3">
+                      Aguardando confirmação do administrador.
+                    </p>
+                    <Button
+                      onClick={() => cancelRequest(activeRequest.id, 'authorizer')}
+                      variant="outline"
+                      className="w-full border-red-300 text-red-700 hover:bg-red-50"
+                    >
+                      <XCircle className="h-4 w-4 mr-2" />
+                      Cancelar Minha Resposta
+                    </Button>
                   </AlertDescription>
                 </Alert>
               )}
