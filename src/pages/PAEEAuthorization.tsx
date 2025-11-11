@@ -48,21 +48,52 @@ const PAEEAuthorization: React.FC = () => {
 
   // Determinar o status real baseado no histórico
   const getRealStatus = () => {
-    // Se temos histórico de autorização
-    if (authData?.authorized !== null) {
-      return authData.authorized ? 'authorized' : 'denied';
+    console.log('🔍 getRealStatus Debug:', {
+      authData,
+      authDataAuthorized: authData?.authorized,
+      authDataRequestStatus: authData?.requestStatus,
+      authStatus,
+      hasAuthData: !!authData,
+      authorizedIsNull: authData?.authorized === null,
+      authorizedIsUndefined: authData?.authorized === undefined,
+    });
+
+    // Se não temos dados de autorização ainda, mostrar pending
+    if (!authData) {
+      console.log('✅ Status: pending (sem authData)');
+      return authStatus || 'pending';
+    }
+
+    // Prioridade 1: Verificar se há histórico de autorização confirmada
+    if (authData.authorized === true) {
+      console.log('✅ Status: authorized (histórico confirmado)');
+      return 'authorized';
     }
     
-    // Se há uma solicitação ativa
-    if (authData?.requestStatus === 'authorization_draft') {
+    // Prioridade 2: Verificar se há histórico de negação
+    if (authData.authorized === false) {
+      console.log('✅ Status: denied (histórico negado)');
+      return 'denied';
+    }
+    
+    // Prioridade 3: Verificar status da solicitação ativa
+    if (authData.requestStatus === 'authorization_draft') {
+      console.log('✅ Status: authorization_draft (rascunho)');
       return 'authorization_draft';
     }
     
-    if (authData?.requestStatus === 'pending_authorization') {
+    if (authData.requestStatus === 'pending_authorization') {
+      console.log('✅ Status: pending_authorization (aguardando)');
+      return 'pending_authorization';
+    }
+    
+    if (authData.requestStatus === 'cancelled_by_admin') {
+      console.log('✅ Status: pending_authorization (cancelada pelo admin)');
       return 'pending_authorization';
     }
     
     // Fallback para o status da tabela paees
+    console.log('✅ Status: fallback (usando authStatus)', authStatus);
     return authStatus || 'pending';
   };
 
