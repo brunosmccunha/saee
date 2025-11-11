@@ -21,6 +21,7 @@ export default defineConfig(({ mode }) => ({
     dedupe: ['react', 'react-dom'],
   },
   optimizeDeps: {
+    include: ['dayjs'],
     exclude: ['mermaid']
   },
 }));
