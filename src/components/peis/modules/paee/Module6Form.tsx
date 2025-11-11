@@ -424,10 +424,36 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
           {/* STATUS: AUTHORIZED */}
           {realStatus === 'authorized' && (
             <>
-              <Alert className="border-green-200 bg-green-50">
-                <CheckCircle2 className="h-4 w-4 text-green-600" />
-                <AlertDescription className="text-green-800 text-sm">
-                  Autorização concedida com sucesso
+              <Alert className="border-green-200 bg-green-50 dark:bg-green-950 dark:border-green-800">
+                <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400" />
+                <AlertDescription>
+                  <p className="font-semibold text-green-800 dark:text-green-300 mb-3">
+                    Autorização Concedida
+                  </p>
+                  
+                  {/* Dados do Autorizador */}
+                  {authData && (
+                    <div className="space-y-2 text-sm text-green-700 dark:text-green-400">
+                      {authData.authorizerName && (
+                        <p><strong>Autorizador:</strong> {authData.authorizerName}</p>
+                      )}
+                      {authData.authorizationDate && (
+                        <p>
+                          <strong>Data:</strong>{' '}
+                          {new Date(authData.authorizationDate).toLocaleString('pt-BR', {
+                            day: '2-digit',
+                            month: '2-digit',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                          })}
+                        </p>
+                      )}
+                      {authData.notes && (
+                        <p><strong>Observações:</strong> {authData.notes}</p>
+                      )}
+                    </div>
+                  )}
                 </AlertDescription>
               </Alert>
               

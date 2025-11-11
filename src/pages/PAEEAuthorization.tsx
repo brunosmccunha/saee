@@ -150,23 +150,57 @@ const PAEEAuthorization: React.FC = () => {
           <CardHeader>
             <div className="flex items-center gap-2">
               <CheckCircle className="h-6 w-6 text-green-600" />
-              <CardTitle>Autorização já concedida</CardTitle>
+              <CardTitle>Autorização Concedida</CardTitle>
             </div>
             <CardDescription>
-              Este PAEE foi autorizado em {authData?.authorizationDate ? format(new Date(authData.authorizationDate), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR }) : 'data não disponível'}
-              {authData?.authorizerName && ` por ${authData.authorizerName}`}
+              O PAEE foi autorizado e os PEIs podem ser criados
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            {authData?.notes && (
-              <Alert>
-                <InfoIcon className="h-4 w-4" />
-                <AlertDescription>
-                  <strong>Observações:</strong> {authData.notes}
-                </AlertDescription>
-              </Alert>
-            )}
-            <Button onClick={() => navigate('/dashboard')}>
+          <CardContent className="space-y-6">
+            {/* Dados do Autorizador */}
+            <div className="rounded-lg border bg-muted/50 p-4 space-y-3">
+              <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">
+                Dados da Autorização
+              </h3>
+              
+              {authData?.authorizerName && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-1">Nome do Autorizador</p>
+                    <p className="font-medium">{authData.authorizerName}</p>
+                  </div>
+                  
+                  {authData.authorizationDate && (
+                    <div>
+                      <p className="text-xs text-muted-foreground mb-1">Data da Autorização</p>
+                      <p className="font-medium">
+                        {format(new Date(authData.authorizationDate), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                      </p>
+                    </div>
+                  )}
+                  
+                  {authData.authorizerType && (
+                    <div>
+                      <p className="text-xs text-muted-foreground mb-1">Tipo de Autorizador</p>
+                      <p className="font-medium capitalize">
+                        {authData.authorizerType === 'student' ? 'Estudante' : 'Responsável'}
+                        {authData.authorizerWasMinor !== undefined && 
+                          ` (${authData.authorizerWasMinor ? 'Menor de idade' : 'Maior de idade'})`}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+              
+              {authData?.notes && (
+                <div className="pt-2 border-t">
+                  <p className="text-xs text-muted-foreground mb-1">Observações</p>
+                  <p className="text-sm">{authData.notes}</p>
+                </div>
+              )}
+            </div>
+
+            <Button onClick={() => navigate('/dashboard')} className="w-full sm:w-auto">
               Voltar ao Dashboard
             </Button>
           </CardContent>
