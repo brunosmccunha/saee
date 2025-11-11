@@ -32,6 +32,7 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
   });
   const [sendingResponse, setSendingResponse] = useState(false);
   const [authorizerName, setAuthorizerName] = useState<string>('');
+  const [cpfError, setCpfError] = useState<string>('');
 
   const {
     activeRequest,
@@ -122,6 +123,43 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
     return age;
   };
 
+  const formatCPF = (value: string): string => {
+    const numbers = value.replace(/\D/g, '');
+    const limited = numbers.slice(0, 11);
+    
+    if (limited.length <= 3) return limited;
+    if (limited.length <= 6) return `${limited.slice(0, 3)}.${limited.slice(3)}`;
+    if (limited.length <= 9) return `${limited.slice(0, 3)}.${limited.slice(3, 6)}.${limited.slice(6)}`;
+    return `${limited.slice(0, 3)}.${limited.slice(3, 6)}.${limited.slice(6, 9)}-${limited.slice(9)}`;
+  };
+
+  const validateCPF = (cpf: string): boolean => {
+    const numbers = cpf.replace(/\D/g, '');
+    
+    if (numbers.length !== 11) return false;
+    if (/^(\d)\1{10}$/.test(numbers)) return false;
+    
+    let sum = 0;
+    let remainder;
+    
+    for (let i = 1; i <= 9; i++) {
+      sum += parseInt(numbers.substring(i - 1, i)) * (11 - i);
+    }
+    remainder = (sum * 10) % 11;
+    if (remainder === 10 || remainder === 11) remainder = 0;
+    if (remainder !== parseInt(numbers.substring(9, 10))) return false;
+    
+    sum = 0;
+    for (let i = 1; i <= 10; i++) {
+      sum += parseInt(numbers.substring(i - 1, i)) * (12 - i);
+    }
+    remainder = (sum * 10) % 11;
+    if (remainder === 10 || remainder === 11) remainder = 0;
+    if (remainder !== parseInt(numbers.substring(10, 11))) return false;
+    
+    return true;
+  };
+
   const handleSendRequest = async () => {
     try {
       await sendRequest();
@@ -148,6 +186,12 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
 
     if (!responseData.nome_autorizador || !responseData.cpf_autorizador || !responseData.assinatura) {
       toast.error('Preencha todos os campos obrigatórios');
+      return;
+    }
+
+    if (!validateCPF(responseData.cpf_autorizador)) {
+      toast.error('CPF inválido');
+      setCpfError('CPF inválido');
       return;
     }
 
@@ -389,9 +433,29 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
                       <Input
                         id="cpf_autorizador"
                         value={responseData.cpf_autorizador}
-                        onChange={(e) => setResponseData({ ...responseData, cpf_autorizador: e.target.value })}
+                        onChange={(e) => {
+                          const formatted = formatCPF(e.target.value);
+                          setResponseData({ ...responseData, cpf_autorizador: formatted });
+                          
+                          if (formatted.replace(/\D/g, '').length === 11) {
+                            if (!validateCPF(formatted)) {
+                              setCpfError('CPF inválido');
+                            } else {
+                              setCpfError('');
+                            }
+                          } else {
+                            setCpfError('');
+                          }
+                        }}
                         placeholder="000.000.000-00"
+                        className={cpfError ? 'border-red-500 focus-visible:ring-red-500' : ''}
                       />
+                      {cpfError && (
+                        <p className="text-xs text-red-600 mt-1 flex items-center gap-1">
+                          <XCircle className="h-3 w-3" />
+                          {cpfError}
+                        </p>
+                      )}
                     </div>
 
                     <div>
@@ -435,6 +499,7 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
                         onClick={() => {
                           setShowResponseForm(false);
                           setResponse(null);
+                          setCpfError('');
                         }}
                       >
                         Cancelar
