@@ -40,18 +40,27 @@ export const FlowDiagram: React.FC<FlowDiagramProps> = ({
 
   // Lazy loading com IntersectionObserver
   useEffect(() => {
-    if (!containerRef.current) return;
+    console.log(`🔍 [FlowDiagram] Montando componente: ${title}`);
+    
+    if (!containerRef.current) {
+      console.warn(`⚠️ [FlowDiagram] containerRef.current é null para: ${title}`);
+      return;
+    }
+
+    console.log(`👀 [FlowDiagram] Criando IntersectionObserver para: ${title}`);
 
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
+          console.log(`📊 [FlowDiagram] Intersecting=${entry.isIntersecting} para: ${title}`);
           if (entry.isIntersecting && !shouldRender) {
+            console.log(`✅ [FlowDiagram] Diagrama entrou no viewport: ${title}`);
             setShouldRender(true);
           }
         });
       },
       {
-        rootMargin: '100px', // Começa a renderizar 100px antes de entrar na tela
+        rootMargin: '100px',
         threshold: 0.01
       }
     );
@@ -59,9 +68,22 @@ export const FlowDiagram: React.FC<FlowDiagramProps> = ({
     observer.observe(containerRef.current);
 
     return () => {
+      console.log(`🧹 [FlowDiagram] Desmontando observer para: ${title}`);
       observer.disconnect();
     };
-  }, []);
+  }, [title]);
+
+  // Fallback: Se após 3 segundos não renderizou, forçar renderização
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (!shouldRender) {
+        console.warn(`⏰ [FlowDiagram] TIMEOUT! Forçando renderização de: ${title}`);
+        setShouldRender(true);
+      }
+    }, 3000);
+    
+    return () => clearTimeout(timer);
+  }, [shouldRender, title]);
 
   // Renderizar diagrama apenas quando shouldRender = true
   useEffect(() => {
@@ -113,15 +135,25 @@ export const FlowDiagram: React.FC<FlowDiagramProps> = ({
           ) : error ? (
             <div className="flex flex-col items-center justify-center p-12 space-y-3">
               <div className="text-destructive font-medium">❌ Erro ao carregar diagrama</div>
-              <div className="text-xs text-muted-foreground max-w-md text-center">{error}</div>
+              <div className="text-xs text-muted-foreground max-w-md text-center bg-muted p-3 rounded border">
+                <strong>Detalhes técnicos:</strong><br/>
+                {error}
+              </div>
+              <div className="text-xs text-muted-foreground">
+                Diagrama: <code className="bg-muted px-2 py-1 rounded">{title}</code>
+              </div>
               <Button 
                 variant="outline" 
                 size="sm"
                 onClick={() => {
+                  console.log(`🔄 [FlowDiagram] Tentando re-renderizar: ${title}`);
                   setError(null);
                   setIsLoading(true);
                   if (mermaidRef.current) {
-                    renderDiagram(mermaidRef.current, mermaidCode);
+                    renderDiagram(mermaidRef.current, mermaidCode)
+                      .catch(err => {
+                        console.error(`❌ [FlowDiagram] Falha ao re-renderizar: ${title}`, err);
+                      });
                   }
                 }}
               >

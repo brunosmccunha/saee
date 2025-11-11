@@ -12,27 +12,34 @@ export const useMermaid = () => {
   // Inicializar Mermaid uma única vez quando hook montar
   useEffect(() => {
     if (!isInitialized.current) {
-      const isDark = document.documentElement.classList.contains('dark');
-      
-      mermaid.initialize({
-        startOnLoad: false,
-        theme: isDark ? 'dark' : 'default',
-        securityLevel: 'strict',
-        logLevel: 'error',
-        flowchart: {
-          useMaxWidth: true,
-          htmlLabels: true,
-          curve: 'basis',
-          padding: 20
-        },
-        themeVariables: {
-          fontSize: '16px',
-          fontFamily: 'var(--font-sans)'
-        }
-      });
-      
-      isInitialized.current = true;
-      console.log('✅ Mermaid inicializado com tema:', isDark ? 'dark' : 'light');
+      try {
+        const isDark = document.documentElement.classList.contains('dark');
+        
+        console.log('🔧 [useMermaid] Tentando inicializar Mermaid...');
+        
+        mermaid.initialize({
+          startOnLoad: false,
+          theme: isDark ? 'dark' : 'default',
+          securityLevel: 'strict',
+          logLevel: 'error',
+          flowchart: {
+            useMaxWidth: true,
+            htmlLabels: true,
+            curve: 'basis',
+            padding: 20
+          },
+          themeVariables: {
+            fontSize: '16px',
+            fontFamily: 'var(--font-sans)'
+          }
+        });
+        
+        isInitialized.current = true;
+        console.log('✅ [useMermaid] Mermaid inicializado com tema:', isDark ? 'dark' : 'light');
+      } catch (error) {
+        console.error('❌ [useMermaid] ERRO CRÍTICO ao inicializar Mermaid:', error);
+        console.error('Stack trace:', error instanceof Error ? error.stack : 'N/A');
+      }
     }
   }, []);
   
