@@ -362,76 +362,46 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
 
   // Determinar o status real baseado no histórico
   const getRealStatus = () => {
-    console.log('🔍 Module6Form getRealStatus Debug:', {
-      authData,
-      authDataAuthorized: authData?.authorized,
-      authDataRequestStatus: authData?.requestStatus,
-      authStatus,
-      hasAuthData: !!authData,
-    });
-
     // Se não temos dados de autorização ainda, mostrar pending
     if (!authData) {
-      console.log('✅ Module6 Status: pending (sem authData)');
       return authStatus || 'pending';
     }
 
-    // PRIORIDADE 1: Verificar se há solicitação ATIVA primeiro
-    // Isso permite que reautorizações apareçam mesmo após negação
+    // ✅ PRIORIDADE 1: Verificar solicitação ATIVA primeiro (permite reautorizações)
     if (authData.requestStatus === 'pending_authorization') {
-      console.log('✅ Module6 Status: pending_authorization (solicitação ativa)');
       return 'pending_authorization';
     }
     
     if (authData.requestStatus === 'authorization_draft') {
-      console.log('✅ Module6 Status: authorization_draft (rascunho ativo)');
       return 'authorization_draft';
     }
     
+    // ✅ PRIORIDADE 2: Se cancelada, verificar histórico para contexto
     if (authData.requestStatus === 'cancelled_by_admin' || 
         authData.requestStatus === 'cancelled_by_authorizer') {
-      // Se foi cancelada, verificar o histórico
       if (authData.authorized === true) {
-        console.log('✅ Module6 Status: authorized (cancelada mas já foi autorizado antes)');
         return 'authorized';
       }
       if (authData.authorized === false) {
-        console.log('✅ Module6 Status: denied (cancelada após negação)');
         return 'denied';
       }
-      console.log('✅ Module6 Status: pending_authorization (cancelada sem histórico)');
       return 'pending_authorization';
     }
 
-    // PRIORIDADE 2: Verificar histórico apenas se NÃO há solicitação ativa
+    // ✅ PRIORIDADE 3: Verificar histórico SOMENTE se não há solicitação ativa
     if (authData.authorized === true) {
-      console.log('✅ Module6 Status: authorized (histórico confirmado)');
       return 'authorized';
     }
     
     if (authData.authorized === false) {
-      console.log('✅ Module6 Status: denied (histórico negado)');
       return 'denied';
     }
     
     // Fallback para o status da tabela paees
-    console.log('✅ Module6 Status: fallback (usando authStatus)', authStatus);
     return authStatus || 'pending';
   };
 
   const realStatus = getRealStatus();
-
-  // Debug logs (temporários)
-  console.log('🔍 Module6Form Debug:', {
-    userRole,
-    activeRequestStatus: activeRequest?.status,
-    activeRequestId: activeRequest?.id,
-    hasActiveRequest: !!activeRequest,
-    showResponseForm,
-    justRespondedRequest,
-    authStatus,
-    realStatus
-  });
 
   return (
     <div className="space-y-6">

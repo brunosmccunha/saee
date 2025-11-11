@@ -48,52 +48,42 @@ const PAEEAuthorization: React.FC = () => {
 
   // Determinar o status real baseado no histórico
   const getRealStatus = () => {
-    console.log('🔍 getRealStatus Debug:', {
-      authData,
-      authDataAuthorized: authData?.authorized,
-      authDataRequestStatus: authData?.requestStatus,
-      authStatus,
-      hasAuthData: !!authData,
-      authorizedIsNull: authData?.authorized === null,
-      authorizedIsUndefined: authData?.authorized === undefined,
-    });
-
     // Se não temos dados de autorização ainda, mostrar pending
     if (!authData) {
-      console.log('✅ Status: pending (sem authData)');
       return authStatus || 'pending';
     }
 
-    // Prioridade 1: Verificar se há histórico de autorização confirmada
-    if (authData.authorized === true) {
-      console.log('✅ Status: authorized (histórico confirmado)');
-      return 'authorized';
+    // ✅ PRIORIDADE 1: Verificar solicitação ATIVA primeiro (permite reautorizações)
+    if (authData.requestStatus === 'pending_authorization') {
+      return 'pending_authorization';
     }
     
-    // Prioridade 2: Verificar se há histórico de negação
-    if (authData.authorized === false) {
-      console.log('✅ Status: denied (histórico negado)');
-      return 'denied';
-    }
-    
-    // Prioridade 3: Verificar status da solicitação ativa
     if (authData.requestStatus === 'authorization_draft') {
-      console.log('✅ Status: authorization_draft (rascunho)');
       return 'authorization_draft';
     }
     
-    if (authData.requestStatus === 'pending_authorization') {
-      console.log('✅ Status: pending_authorization (aguardando)');
+    // ✅ PRIORIDADE 2: Se cancelada, verificar histórico para contexto
+    if (authData.requestStatus === 'cancelled_by_admin' || 
+        authData.requestStatus === 'cancelled_by_authorizer') {
+      if (authData.authorized === true) {
+        return 'authorized';
+      }
+      if (authData.authorized === false) {
+        return 'denied';
+      }
       return 'pending_authorization';
     }
+
+    // ✅ PRIORIDADE 3: Verificar histórico SOMENTE se não há solicitação ativa
+    if (authData.authorized === true) {
+      return 'authorized';
+    }
     
-    if (authData.requestStatus === 'cancelled_by_admin') {
-      console.log('✅ Status: pending_authorization (cancelada pelo admin)');
-      return 'pending_authorization';
+    if (authData.authorized === false) {
+      return 'denied';
     }
     
     // Fallback para o status da tabela paees
-    console.log('✅ Status: fallback (usando authStatus)', authStatus);
     return authStatus || 'pending';
   };
 
