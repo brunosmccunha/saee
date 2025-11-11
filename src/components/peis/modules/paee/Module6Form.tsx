@@ -617,6 +617,15 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
                       onClick={async () => {
                         await cancelRequest(activeRequest.id, 'authorizer');
                         setJustRespondedRequest(null);
+                        setShowResponseForm(false);
+                        setResponse(null);
+                        setCpfError('');
+                        setResponseData({
+                          nome_autorizador: authorizerName,
+                          cpf_autorizador: '',
+                          assinatura: '',
+                          observacoes: ''
+                        });
                       }}
                       variant="outline"
                       className="w-full border-red-300 text-red-700 hover:bg-red-50"

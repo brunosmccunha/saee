@@ -37,7 +37,7 @@ serve(async (req) => {
       .from('paee_authorization_requests')
       .select('*, paee_id')
       .eq('id', requestId)
-      .eq('status', 'pending_authorization')
+      .in('status', ['pending_authorization', 'cancelled_by_authorizer'])
       .single();
 
     if (!request) throw new Error('Request not found or already answered');
