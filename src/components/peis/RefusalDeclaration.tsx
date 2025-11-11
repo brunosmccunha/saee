@@ -11,6 +11,8 @@ import { Button } from '@/components/ui/button';
 import { FileText } from 'lucide-react';
 import jsPDF from 'jspdf';
 import { addProfessionalHeader, addFooter } from '@/utils/pdfStyles';
+import { formatInTimeZone } from 'date-fns-tz';
+import { ptBR } from 'date-fns/locale';
 
 interface RefusalDeclarationProps {
   paeeId: string;
@@ -23,6 +25,20 @@ interface RefusalDeclarationProps {
     assinatura: string;
   };
 }
+
+const BRAZIL_TIMEZONE = 'America/Sao_Paulo';
+
+const formatRefusalDate = (dateString: string) => {
+  // Adiciona horário meio-dia para evitar problemas de timezone
+  const dateWithTime = dateString.includes('T') ? dateString : `${dateString}T12:00:00`;
+  const date = new Date(dateWithTime);
+  
+  return {
+    day: formatInTimeZone(date, BRAZIL_TIMEZONE, 'd', { locale: ptBR }),
+    month: formatInTimeZone(date, BRAZIL_TIMEZONE, 'MMMM', { locale: ptBR }),
+    year: formatInTimeZone(date, BRAZIL_TIMEZONE, 'yyyy', { locale: ptBR })
+  };
+};
 
 export const RefusalDeclaration: React.FC<RefusalDeclarationProps> = ({
   paeeId,
@@ -77,11 +93,7 @@ export const RefusalDeclaration: React.FC<RefusalDeclarationProps> = ({
     yPosition += bodyLines.length * 5.5 + 15;
 
     // Data e local
-    const date = new Date(refusalData.data_recusa);
-    const day = date.getDate();
-    const monthName = date.toLocaleDateString('pt-BR', { month: 'long' });
-    const year = date.getFullYear();
-    
+    const { day, month: monthName, year } = formatRefusalDate(refusalData.data_recusa);
     doc.text(`${refusalData.grupo_cidade}, ${day} de ${monthName} de ${year}.`, margin, yPosition);
     yPosition += 30;
 
@@ -136,9 +148,10 @@ export const RefusalDeclaration: React.FC<RefusalDeclarationProps> = ({
             </p>
 
             <p className="mt-6">
-              {refusalData.grupo_cidade}, {new Date(refusalData.data_recusa).getDate()} de{' '}
-              {new Date(refusalData.data_recusa).toLocaleDateString('pt-BR', { month: 'long' })} de{' '}
-              {new Date(refusalData.data_recusa).getFullYear()}.
+              {(() => {
+                const { day, month, year } = formatRefusalDate(refusalData.data_recusa);
+                return `${refusalData.grupo_cidade}, ${day} de ${month} de ${year}.`;
+              })()}
             </p>
 
             <div className="mt-8 border-t pt-4">
