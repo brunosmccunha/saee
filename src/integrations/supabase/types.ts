@@ -2448,6 +2448,13 @@ export type Database = {
         Args: { _role: Database["public"]["Enums"]["app_role"] }
         Returns: boolean
       }
+      current_user_has_role_in_group: {
+        Args: {
+          _group_id: string
+          _role: Database["public"]["Enums"]["app_role"]
+        }
+        Returns: boolean
+      }
       delete_paee:
         | { Args: { paee_id_param: string }; Returns: Json }
         | {
