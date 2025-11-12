@@ -2835,6 +2835,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      user_can_view_paee: {
+        Args: { p_paee_id: string; p_user_id: string }
+        Returns: boolean
+      }
       user_can_view_paee_by_teaching: {
         Args: { p_paee_id: string; p_user_email: string }
         Returns: boolean
@@ -2845,6 +2849,10 @@ export type Database = {
       }
       user_can_view_pea_module: {
         Args: { _pea_id: string; _user_email: string }
+        Returns: boolean
+      }
+      user_can_view_pei: {
+        Args: { p_pei_id: string; p_user_id: string }
         Returns: boolean
       }
       user_can_view_pei_discipline: {
@@ -2895,8 +2903,16 @@ export type Database = {
         Args: { _rai_id: string; _user_email: string }
         Returns: boolean
       }
+      user_is_student_coordinator: {
+        Args: { coord_id: string; student_id: string }
+        Returns: boolean
+      }
       user_is_student_in_course: {
         Args: { p_course_id: string; p_user_id: string }
+        Returns: boolean
+      }
+      user_is_student_teacher: {
+        Args: { student_id: string; teacher_id: string }
         Returns: boolean
       }
       user_is_teacher_in_course: {
