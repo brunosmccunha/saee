@@ -404,20 +404,32 @@ const PAEEPEIs: React.FC = () => {
                     )}
 
                     {/* Dropdown Ver RAIs */}
-                    {peiDisciplines.some((d: any) => d.peas?.[0]?.rais && d.peas[0].rais.length > 0) && (
+                    {peiDisciplines.some((d: any) => {
+                      const peasArray = Array.isArray(d.peas) ? d.peas : [];
+                      return peasArray.some((pea: any) => pea.rais && pea.rais.length > 0);
+                    }) && (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="outline" size="sm">
                             <Calendar className="mr-2 h-4 w-4" />
-                            Ver RAIs ({peiDisciplines.filter((d: any) => d.peas?.[0]?.rais && d.peas[0].rais.length > 0).length})
+                            Ver RAIs ({
+                              peiDisciplines.filter((d: any) => {
+                                const peasArray = Array.isArray(d.peas) ? d.peas : [];
+                                return peasArray.some((pea: any) => pea.rais && pea.rais.length > 0);
+                              }).length
+                            })
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="start" className="w-80">
                           {peiDisciplines
-                            .filter((d: any) => d.peas?.[0]?.rais && d.peas[0].rais.length > 0)
+                            .filter((d: any) => {
+                              const peasArray = Array.isArray(d.peas) ? d.peas : [];
+                              return peasArray.some((pea: any) => pea.rais && pea.rais.length > 0);
+                            })
                             .map((discipline: any) => {
-                              const pea = discipline.peas[0];
-                              const rai = pea.rais[0];
+                              const peasArray = Array.isArray(discipline.peas) ? discipline.peas : [];
+                              const peaWithRai = peasArray.find((pea: any) => pea.rais && pea.rais.length > 0);
+                              const rai = peaWithRai?.rais[0];
                               return (
                                 <DropdownMenuItem
                                   key={discipline.id}

@@ -14,15 +14,15 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { CommentsSection } from '@/components/peis/modules/CommentsSection';
 import MainLayout from '@/components/layout/MainLayout';
-import { useAuth } from '@/context/AuthContext';
+import { useIsDocente } from '@/hooks/useIsDocente';
 
 export default function RAIConsolidatedView() {
   const { rai_id } = useParams<{ rai_id: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { user } = useAuth();
   const isMobile = useIsMobile();
   const { module, loading } = useRAIModule(rai_id || '');
+  const { canEdit, loading: permissionLoading } = useIsDocente(undefined, rai_id);
 
   const raiInfo = module?.rai;
 
@@ -118,10 +118,6 @@ export default function RAIConsolidatedView() {
   const student = raiInfo.pea?.pei_discipline?.pei?.paee?.student;
   const course = raiInfo.pea?.pei_discipline?.pei?.course;
   const discipline = raiInfo.pea?.pei_discipline?.discipline;
-
-  // Validação de permissão de edição
-  const canEdit = user?.email === raiInfo?.pea?.teacher?.email || 
-                  user?.email?.includes('@admin');
 
   // Ações rápidas para navegação entre documentos
   const quickActions = (
