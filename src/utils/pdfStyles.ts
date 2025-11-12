@@ -408,24 +408,18 @@ export const addArrayField = (
   yPos: number,
   indent: number = 16
 ): number => {
-  doc.setFontSize(8.5);
-  doc.setFont('helvetica', 'bold');
+  if (!values || values.length === 0) return yPos;
+
+  doc.setFontSize(8);
   doc.setTextColor(107, 114, 128);
-  doc.text(`${label}:`, indent, yPos);
-  yPos += 4.5;
-  
-  if (!values || values.length === 0) {
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(0, 0, 0);
-    doc.text('-', indent + 3, yPos);
-    return yPos + 4;
-  }
-  
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(0, 0, 0);
+  doc.text(label, indent, yPos);
+  yPos += 4;
+
+  doc.setFontSize(9);
+  doc.setTextColor(31, 41, 55);
+
   const maxWidth = 178 - indent;
-  
-  values.forEach((item) => {
+  values.forEach((item, index) => {
     // Verificar espaço antes de cada item
     if (yPos > 270) {
       doc.addPage();
@@ -434,20 +428,20 @@ export const addArrayField = (
       doc.setTextColor(107, 114, 128);
       doc.text(`${label} (continuação):`, indent, yPos);
       yPos += 4;
-      doc.setFontSize(8.5);
-      doc.setTextColor(0, 0, 0);
+      doc.setFontSize(9);
+      doc.setTextColor(31, 41, 55);
     }
     
-    // Bullet point verde suave
+    // Bullet verde
     doc.setFillColor(46, 125, 50);
     doc.circle(indent + 1.5, yPos - 1, 0.8, 'F');
     
-    // Texto com quebra
+    // Texto com quebra adequada
     const splitText = doc.splitTextToSize(item, maxWidth);
     doc.text(splitText, indent + 4, yPos);
     yPos += (splitText.length * 4.2) + 1.5; // Espaçamento consistente
   });
-  
+
   return yPos + 3;
 };
 
@@ -558,6 +552,16 @@ export const addDocumentMetadata = (
 /**
  * Adiciona separador elegante
  */
+export const addSectionDivider = (
+  doc: jsPDF,
+  yPos: number
+): number => {
+  doc.setDrawColor(229, 231, 235);
+  doc.setLineWidth(0.5);
+  doc.line(16, yPos, 194, yPos);
+  return yPos + 4;
+};
+
 export const addSeparator = (doc: jsPDF, yPos: number): number => {
   doc.setDrawColor(229, 231, 235); // gray-200
   doc.setLineWidth(0.3);

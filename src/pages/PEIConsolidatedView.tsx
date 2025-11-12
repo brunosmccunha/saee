@@ -120,7 +120,7 @@ export default function PEIConsolidatedView() {
     { id: 'modulo-8', title: 'Caracterização do Processo Educativo', hasContent: Object.keys(mod8).length > 0 },
     { id: 'modulo-9', title: 'Responsáveis pela Elaboração do PEI', hasContent: Object.keys(mod9).length > 0 },
     { id: 'modulo-10', title: 'Estudante na Sala de Aula', hasContent: Object.keys(mod10).length > 0 },
-    { id: 'modulo-11', title: 'Plano de Ação do PEI', hasContent: Object.keys(mod11).length > 0 }
+    { id: 'modulo-11', title: 'Plano Educacional Individualizado - Ações', hasContent: Object.keys(mod11).length > 0 }
   ];
 
   if (loading) {
@@ -365,7 +365,7 @@ export default function PEIConsolidatedView() {
           </ConsolidatedSection>
 
           {/* MÓDULO 11 */}
-          <ConsolidatedSection id="modulo-11" title="Módulo 11 - Plano de Ação do PEI" icon={Target}>
+          <ConsolidatedSection id="modulo-11" title="Módulo 11 - Plano Educacional Individualizado" icon={Target}>
             {mod11.adequacoes_organizacionais_necessidade === 'sim' && (
               <div className="space-y-2">
                 <p className="font-semibold">Adequações Organizacionais</p>

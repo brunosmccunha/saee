@@ -165,29 +165,23 @@ export const exportPAEEToPDF = (paeeData: any, previewMode: boolean = false): js
         });
       }
       
-      // Módulo 3: Dados Pessoais (com seções)
+      // Módulo 3: Perfil Sociocultural (apenas seções com dados)
       else if (module.module_number === 3) {
         Object.entries(PAEE_MODULE_3_SECTIONS).forEach(([sectionTitle, fields]) => {
+          // VERIFICAR SE HÁ DADOS NESTA SEÇÃO
+          const hasData = fields.some(field => {
+            const value = filteredData[field.key];
+            return value !== undefined && value !== null && value !== '' && 
+                   (!Array.isArray(value) || value.length > 0);
+          });
+          
+          if (!hasData) return; // PULAR SEÇÃO VAZIA
+          
           ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber));
           yPos = addSubsectionHeader(doc, sectionTitle, yPos);
           
           fields.forEach(field => {
             ({ yPos, pageNumber } = checkNewPage(doc, yPos, 15, pageNumber));
-            yPos = addFieldFromDefinition(doc, field, filteredData, yPos);
-          });
-          
-          yPos += 2;
-        });
-      }
-      
-      // Módulo 4: Família e Desenvolvimento (com seções)
-      else if (module.module_number === 4) {
-        Object.entries(PAEE_MODULE_4_SECTIONS).forEach(([sectionTitle, fields]) => {
-          ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber));
-          yPos = addSubsectionHeader(doc, sectionTitle, yPos);
-          
-          fields.forEach(field => {
-            ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber));
             
             // Responsáveis é um array de objetos complexos
             if (field.key === 'responsaveis' && Array.isArray(filteredData.responsaveis)) {
@@ -195,6 +189,30 @@ export const exportPAEEToPDF = (paeeData: any, previewMode: boolean = false): js
             } else {
               yPos = addFieldFromDefinition(doc, field, filteredData, yPos);
             }
+          });
+          
+          yPos += 2;
+        });
+      }
+      
+      // Módulo 4: Trajetória Escolar (apenas seções com dados)
+      else if (module.module_number === 4) {
+        Object.entries(PAEE_MODULE_4_SECTIONS).forEach(([sectionTitle, fields]) => {
+          // VERIFICAR SE HÁ DADOS NESTA SEÇÃO
+          const hasData = fields.some(field => {
+            const value = filteredData[field.key];
+            return value !== undefined && value !== null && value !== '' && 
+                   (!Array.isArray(value) || value.length > 0);
+          });
+          
+          if (!hasData) return; // PULAR SEÇÃO VAZIA
+          
+          ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber));
+          yPos = addSubsectionHeader(doc, sectionTitle, yPos);
+          
+          fields.forEach(field => {
+            ({ yPos, pageNumber } = checkNewPage(doc, yPos, 15, pageNumber));
+            yPos = addFieldFromDefinition(doc, field, filteredData, yPos);
           });
           
           yPos += 2;
