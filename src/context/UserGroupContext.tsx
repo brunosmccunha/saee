@@ -78,11 +78,15 @@ export const UserGroupProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         const isAdminProfile = profile.name === 'Administradores';
         
         // Fetch group info to determine if it's the global admin group
-        const { data: groupData } = await supabase
+        const { data: groupData, error: groupError } = await supabase
           .from('groups')
           .select('name')
           .eq('id', profile.group_id)
-          .single();
+          .maybeSingle();
+
+        if (groupError) {
+          console.error('❌ [UserGroupContext] Erro ao buscar grupo:', groupError);
+        }
 
         const isSystemAdmin = isAdminProfile && 
           (groupData?.name === 'Administrador Global' || groupData?.name === 'Administração Geral');
