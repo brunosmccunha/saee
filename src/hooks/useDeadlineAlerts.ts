@@ -89,6 +89,8 @@ export const useDeadlineAlerts = () => {
             identifier: alert.estudante_identifier || ''
           } : undefined,
           curso: alert.curso_nome,
+          periodo: alert.periodo,
+          turno: alert.turno,
           disciplina: alert.disciplina_nome,
           responsavel: alert.responsavel_nome ? {
             id: alert.responsavel_id,

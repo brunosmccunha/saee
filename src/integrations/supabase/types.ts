@@ -2071,12 +2071,14 @@ export type Database = {
           estudante_identifier: string | null
           estudante_nome: string | null
           id: string | null
+          periodo: string | null
           prazo_vencimento: string | null
           registro_id: string | null
           responsavel_id: string | null
           responsavel_nome: string | null
           status: string | null
           tipo: string | null
+          turno: string | null
         }
         Relationships: [
           {
@@ -2453,12 +2455,14 @@ export type Database = {
           estudante_identifier: string | null
           estudante_nome: string | null
           id: string | null
+          periodo: string | null
           prazo_vencimento: string | null
           registro_id: string | null
           responsavel_id: string | null
           responsavel_nome: string | null
           status: string | null
           tipo: string | null
+          turno: string | null
         }[]
         SetofOptions: {
           from: "*"
