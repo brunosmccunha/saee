@@ -61,8 +61,10 @@ export const formatDateTimeBR = (utcDate: string | Date): string => {
   if (!utcDate) return '';
   
   try {
-    // Converte para timezone brasileiro
-    const date = typeof utcDate === 'string' ? new Date(utcDate) : utcDate;
+    // Converte para timezone brasileiro - força parsing como UTC adicionando 'Z' se necessário
+    const date = typeof utcDate === 'string' 
+      ? new Date(utcDate.endsWith('Z') ? utcDate : utcDate + 'Z')
+      : utcDate;
     
     // Formata diretamente no timezone brasileiro
     return formatInTimeZone(
