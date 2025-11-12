@@ -6,7 +6,8 @@ import { ModuleProgress } from '@/components/peis/modules/ModuleProgress';
 import { usePEIModules } from '@/hooks/usePEIModules';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, ArrowRight, Loader2, Bell, CheckCircle, XCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Loader2, Bell, CheckCircle, XCircle, ChevronDown } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Menu } from 'lucide-react';
@@ -21,15 +22,17 @@ import { StudentInfoHeader } from '@/components/peis/modules/StudentInfoHeader';
 import { StickyModuleHeader } from '@/components/peis/modules/StickyModuleHeader';
 import { useToast } from '@/hooks/use-toast';
 
+const peiModulesList = [
+  { number: 7, title: 'Etapas para elaboração do PEI' },
+  { number: 8, title: 'Componentes curriculares' },
+  { number: 9, title: 'Equipe para elaboração' },
+  { number: 10, title: 'Caracterização do estudante' },
+  { number: 11, title: 'Plano Educacional Individualizado' }
+];
+
 const getModuleTitle = (moduleNumber: number): string => {
-  const titles: { [key: number]: string } = {
-    7: 'Etapas para elaboração do PEI',
-    8: 'Componentes curriculares',
-    9: 'Equipe para elaboração',
-    10: 'Caracterização do estudante',
-    11: 'Plano Educacional Individualizado'
-  };
-  return titles[moduleNumber] || '';
+  const module = peiModulesList.find(m => m.number === moduleNumber);
+  return module?.title || '';
 };
 
 const PEIModulesPage: React.FC = () => {
@@ -631,9 +634,37 @@ const PEIModulesPage: React.FC = () => {
                 Anterior
               </Button>
 
-              <span className="text-sm text-muted-foreground">
-                Módulo {currentModule} de 11 (PEI)
-              </span>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="ghost" size="sm" className="gap-1 h-auto py-1 px-2">
+                    <span className="text-sm text-muted-foreground">
+                      Módulo {currentModule} de 11 (PEI)
+                    </span>
+                    <ChevronDown className="h-3 w-3 text-muted-foreground" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-96 p-2" align="center">
+                  <div className="grid gap-1">
+                    {peiModulesList.map((module) => {
+                      const isCompleted = modules?.modules[module.number]?.completed;
+                      return (
+                        <Button
+                          key={module.number}
+                          variant={currentModule === module.number ? "secondary" : "ghost"}
+                          className="justify-start gap-2 h-auto py-2 px-3 text-left"
+                          onClick={() => handleModuleChange(module.number)}
+                        >
+                          <span className="font-semibold shrink-0">{module.number}.</span>
+                          <span className="flex-1 text-sm">{module.title}</span>
+                          {isCompleted && (
+                            <CheckCircle className="h-4 w-4 text-green-600 shrink-0" />
+                          )}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                </PopoverContent>
+              </Popover>
 
               {currentModule === 11 ? (
                 isPeiFinalized ? (

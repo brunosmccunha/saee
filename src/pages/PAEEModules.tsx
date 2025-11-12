@@ -6,7 +6,8 @@ import { ModuleProgress } from '@/components/peis/modules/ModuleProgress';
 import { usePAEEModules } from '@/hooks/usePAEEModules';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, ArrowRight, Loader2, AlertTriangle, CheckCircle, AlertCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Loader2, AlertTriangle, CheckCircle, AlertCircle, ChevronDown } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { toast } from '@/hooks/use-toast';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
@@ -23,16 +24,18 @@ import { StickyModuleHeader } from '@/components/peis/modules/StickyModuleHeader
 import { RoleBasedAccess } from '@/components/auth/RoleBasedAccess';
 import { debounce } from '@/lib/debounce';
 
+const paeeModulesList = [
+  { number: 1, title: 'Informações educacionais atuais' },
+  { number: 2, title: 'Dados pessoais do estudante' },
+  { number: 3, title: 'Dados pessoais da família' },
+  { number: 4, title: 'Escolarização prévia (família)' },
+  { number: 5, title: 'Escolarização (instituição)' },
+  { number: 6, title: 'Autorização para criação do PEI' }
+];
+
 const getModuleTitle = (moduleNumber: number): string => {
-  const titles: { [key: number]: string } = {
-    1: 'Informações educacionais atuais',
-    2: 'Dados pessoais do estudante',
-    3: 'Dados pessoais da família',
-    4: 'Escolarização prévia (família)',
-    5: 'Escolarização (instituição)',
-    6: 'Autorização para criação do PEI'
-  };
-  return titles[moduleNumber] || '';
+  const module = paeeModulesList.find(m => m.number === moduleNumber);
+  return module?.title || '';
 };
 
 const PAEEModules: React.FC = () => {
@@ -492,9 +495,37 @@ const PAEEModules: React.FC = () => {
                 Anterior
               </Button>
 
-              <span className="text-sm text-muted-foreground">
-                Módulo {currentModule} de 6
-              </span>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="ghost" size="sm" className="gap-1 h-auto py-1 px-2">
+                    <span className="text-sm text-muted-foreground">
+                      Módulo {currentModule} de 6
+                    </span>
+                    <ChevronDown className="h-3 w-3 text-muted-foreground" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-96 p-2" align="center">
+                  <div className="grid gap-1">
+                    {paeeModulesList.map((module) => {
+                      const isCompleted = modules?.modules[module.number]?.completed;
+                      return (
+                        <Button
+                          key={module.number}
+                          variant={currentModule === module.number ? "secondary" : "ghost"}
+                          className="justify-start gap-2 h-auto py-2 px-3 text-left"
+                          onClick={() => handleModuleChange(module.number)}
+                        >
+                          <span className="font-semibold shrink-0">{module.number}.</span>
+                          <span className="flex-1 text-sm">{module.title}</span>
+                          {isCompleted && (
+                            <CheckCircle className="h-4 w-4 text-green-600 shrink-0" />
+                          )}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                </PopoverContent>
+              </Popover>
 
               {currentModule === 6 ? (
                 <Button
