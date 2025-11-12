@@ -27,7 +27,7 @@ const getModuleTitle = (moduleNumber: number): string => {
     8: 'Componentes curriculares',
     9: 'Equipe para elaboração',
     10: 'Caracterização do estudante',
-    11: 'Plano de Ação'
+    11: 'Plano Educacional Individualizado'
   };
   return titles[moduleNumber] || '';
 };

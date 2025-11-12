@@ -32,7 +32,7 @@ const peiModules: ModuleItem[] = [
   { number: 8, title: 'Componentes curriculares', completed: false },
   { number: 9, title: 'Equipe para elaboração', completed: false },
   { number: 10, title: 'Caracterização do estudante', completed: false },
-  { number: 11, title: 'Plano de Ação', completed: false }
+  { number: 11, title: 'Plano Educacional Individualizado', completed: false }
 ];
 
 export const ModuleSidebar: React.FC<ModuleSidebarProps> = ({
