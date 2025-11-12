@@ -18,5 +18,10 @@ export const flowCategories = [
     id: 'monitoring',
     label: 'Acompanhamento',
     description: 'Alertas, prazos e visualizações por perfil'
+  },
+  {
+    id: 'collaboration',
+    label: 'Colaboração e Comunicação',
+    description: 'Comentários, notificações e trabalho em equipe'
   }
 ];

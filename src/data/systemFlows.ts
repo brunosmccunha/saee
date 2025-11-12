@@ -5,7 +5,7 @@ export interface SystemFlow {
   category: string;
   mermaidCode: string;
   relatedTopics?: string[];
-  legend?: Array<{ color: string; label: string }>;
+  legend?: string[];
   example?: {
     title: string;
     description: string;
@@ -15,10 +15,230 @@ export interface SystemFlow {
 
 export const systemFlows: SystemFlow[] = [
   {
+    id: 'pei-periodicity-flow',
+    title: 'Criação de PEI com Periodicidade e Alertas',
+    description: 'Fluxo detalhado de como a periodicidade do PEI define prazos e gera alertas automáticos',
+    category: 'Gestão de Estudantes',
+    mermaidCode: `graph TD
+    A[Criar PEI] --> B[Definir Coordenador]
+    B --> C[Selecionar Curso e Período]
+    C --> D{Definir Periodicidade?}
+    D -->|Sim| E[Escolher: mensal, bimestral, trimestral, semestral, anual]
+    D -->|Não| F[PEI sem prazos - Não aparece em Demandas]
+    E --> G[Definir Dias de Aviso Antecipado - padrão: 7 dias]
+    G --> H[Sistema Calcula Automaticamente próxima_avaliacao_em]
+    H --> I[Trigger criar_alerta_pei dispara]
+    I --> J[Alerta criado em deadline_alerts]
+    J --> K[PEI aparece em página Demandas]
+    K --> L[Preencher 5 Módulos do PEI - Módulos 7 a 11]
+    L --> M[Adicionar Disciplinas ao PEI]
+    M --> N[PEAs criados automaticamente para cada disciplina]
+    N --> O{PEA define periodicidade?}
+    O -->|Sim| P[Periodicidade PEA ≤ Periodicidade PEI]
+    O -->|Não| Q[PEA sem prazo - Não aparece em Demandas]
+    P --> R[PEA aparece em Demandas]
+    Q --> S[PEA pode ser preenchido sem prazo]
+    R --> T[Professor preenche PEA]
+    S --> T
+    T --> U[PEA marcado como Concluído]
+    U --> V[RAI criado automaticamente]
+    V --> W[RAI herda periodicidade do PEA]
+    W --> X{PEA tinha periodicidade?}
+    X -->|Sim| Y[RAI aparece em Demandas com prazo]
+    X -->|Não| Z[RAI sem prazo - Não aparece em Demandas]`,
+    legend: [
+      'Periodicidade é OPCIONAL mas recomendada para controle de prazos',
+      'PEI define o prazo MÁXIMO - PEAs e RAIs devem ter prazos menores ou iguais',
+      'Triggers do banco calculam prazos automaticamente',
+      'Apenas documentos com periodicidade aparecem na página "Demandas"',
+      'RAI herda EXATAMENTE a periodicidade do PEA (sem fallback)'
+    ],
+    relatedTopics: ['pei-create', 'pea-create', 'rai-create', 'deadline-alerts'],
+    example: {
+      title: 'Exemplo Prático de Hierarquia de Periodicidade',
+      description: 'Como funciona a regra PEI ≥ PEA ≥ RAI na prática',
+      steps: [
+        '1. CLAI cria PEI com periodicidade SEMESTRAL (6 meses) e próxima avaliação em 31/12/2025',
+        '2. PEI aparece em "Demandas" com alerta: "Vence em 180 dias"',
+        '3. Coordenador adiciona 3 disciplinas ao PEI: Matemática, Português e História',
+        '4. Professor de Matemática define PEA como MENSAL → Prazo: 31/01/2025',
+        '5. Professor de Português define PEA como BIMESTRAL → Prazo: 28/02/2025',
+        '6. Professor de História NÃO define periodicidade → Sem prazo',
+        '7. Apenas PEAs de Matemática e Português aparecem em "Demandas"',
+        '8. Ao concluir PEA de Matemática, RAI herda periodicidade MENSAL → Prazo: 28/02/2025',
+        '9. Ao concluir PEA de História (sem periodicidade), RAI não tem prazo e não aparece em "Demandas"'
+      ]
+    }
+  },
+  {
+    id: 'demands-monitoring-flow',
+    title: 'Monitoramento de Demandas (Página Demandas)',
+    description: 'Como funciona o sistema de alertas e acompanhamento de prazos',
+    category: 'Acompanhamento',
+    mermaidCode: `graph TD
+    A[Documento criado com periodicidade] --> B{Tipo de Documento?}
+    B -->|PEI| C[Trigger criar_alerta_pei]
+    B -->|PEA| D[Trigger criar_alerta_pea]
+    B -->|RAI| E[Trigger criar_alerta_rai]
+    C --> F[Calcular prazo: calcular_proxima_data periodicidade]
+    D --> F
+    E --> F
+    F --> G[Inserir em deadline_alerts]
+    G --> H[Calcular dias_ate_vencimento]
+    H --> I[Alertar responsável dias_aviso_antecipado antes]
+    I --> J[Usuário acessa página Demandas]
+    J --> K{Perfil do Usuário?}
+    K -->|Coordenador| L[Ver TODOS alertas do curso]
+    K -->|Professor| M[Ver apenas suas disciplinas PEAs e RAIs]
+    K -->|CLAI/Admin| N[Ver TODOS alertas do sistema]
+    L --> O[Filtrar por tipo, status, prazo]
+    M --> O
+    N --> O
+    O --> P[Clicar em alerta]
+    P --> Q[Navegar direto ao documento]
+    Q --> R[Preencher/Atualizar documento]
+    R --> S{Documento concluído?}
+    S -->|Sim| T[Alerta removido ou recalculado]
+    S -->|Não| U[Alerta permanece ativo]
+    T --> V[Novo ciclo pode iniciar - próxima periodicidade]`,
+    legend: [
+      'Cores dos alertas: Vermelho (vencido/urgente), Amarelo (prazo razoável), Verde (prazo confortável)',
+      'Sistema envia notificações automáticas quando faltam X dias para vencimento',
+      'Coordenadores têm visão geral de TODO o curso',
+      'Professores veem apenas suas responsabilidades diretas',
+      'Filtros permitem priorizar documentos mais urgentes'
+    ],
+    relatedTopics: ['deadline-alerts', 'pei-create', 'pea-create', 'rai-create'],
+    example: {
+      title: 'Cenário Real de Monitoramento',
+      description: 'Como um coordenador usa a página Demandas no dia a dia',
+      steps: [
+        '1. Coordenador acessa "Demandas" toda segunda-feira',
+        '2. Vê 15 alertas: 3 PEIs, 8 PEAs e 4 RAIs',
+        '3. Filtra por "Vence esta semana" → 2 PEAs aparecem em vermelho',
+        '4. Clica no PEA de "João Silva - Matemática"',
+        '5. Vê que professor ainda não preencheu módulo',
+        '6. Adiciona comentário: "Professor, faltam 3 dias para vencimento"',
+        '7. Professor recebe notificação do comentário',
+        '8. Professor preenche e conclui PEA',
+        '9. RAI é criado automaticamente com novo prazo',
+        '10. Alerta do PEA desaparece, novo alerta do RAI surge na lista'
+      ]
+    }
+  },
+  {
+    id: 'periodicity-hierarchy-flow',
+    title: 'Hierarquia de Periodicidade (PEI → PEA → RAI)',
+    description: 'Regras de validação e herança de periodicidades entre documentos',
+    category: 'Gestão de Estudantes',
+    mermaidCode: `graph TD
+    A[PEI criado com periodicidade X] --> B{Validar Periodicidade}
+    B -->|Mensal: 1 mês| C[próxima_avaliacao_em = hoje + 1 mês]
+    B -->|Bimestral: 2 meses| D[próxima_avaliacao_em = hoje + 2 meses]
+    B -->|Trimestral: 3 meses| E[próxima_avaliacao_em = hoje + 3 meses]
+    B -->|Semestral: 6 meses| F[próxima_avaliacao_em = hoje + 6 meses]
+    B -->|Anual: 12 meses| G[próxima_avaliacao_em = hoje + 12 meses]
+    C --> H[PEI salvo no banco]
+    D --> H
+    E --> H
+    F --> H
+    G --> H
+    H --> I[Professor cria PEA]
+    I --> J{PEA define periodicidade?}
+    J -->|Não| K[PEA sem prazo - Válido]
+    J -->|Sim| L[Validar: Periodicidade PEA ≤ Periodicidade PEI]
+    L --> M{Validação passa?}
+    M -->|Sim| N[PEA salvo - prazo_conclusao calculado]
+    M -->|Não| O[ERRO: Periodicidade PEA maior que PEI - Rejeitar]
+    N --> P[Professor conclui PEA]
+    K --> P
+    P --> Q[auto_create_rai trigger dispara]
+    Q --> R[RAI criado]
+    R --> S{PEA tinha periodicidade?}
+    S -->|Sim| T[RAI herda periodicidade do PEA - prazo_conclusao calculado]
+    S -->|Não| U[RAI sem periodicidade e sem prazo]
+    T --> V[RAI aparece em Demandas]
+    U --> W[RAI não aparece em Demandas]`,
+    legend: [
+      'Regra fundamental: Periodicidade PEI ≥ Periodicidade PEA ≥ Periodicidade RAI',
+      'PEA pode NÃO ter periodicidade (opcional)',
+      'RAI SEMPRE herda periodicidade do PEA (sem alterações)',
+      'Triggers SQL validam hierarquia automaticamente',
+      'Documentos sem periodicidade são válidos mas não geram alertas'
+    ],
+    relatedTopics: ['pei-create', 'pea-create', 'rai-create', 'deadline-alerts'],
+    example: {
+      title: 'Exemplos de Validação',
+      description: 'Casos válidos e inválidos de periodicidade',
+      steps: [
+        '✅ VÁLIDO: PEI semestral (6m) → PEA bimestral (2m) → RAI bimestral (2m)',
+        '✅ VÁLIDO: PEI anual (12m) → PEA semestral (6m) → RAI semestral (6m)',
+        '✅ VÁLIDO: PEI trimestral (3m) → PEA mensal (1m) → RAI mensal (1m)',
+        '✅ VÁLIDO: PEI semestral (6m) → PEA sem periodicidade → RAI sem periodicidade',
+        '❌ INVÁLIDO: PEI bimestral (2m) → PEA semestral (6m) - ERRO: PEA > PEI',
+        '❌ INVÁLIDO: PEI mensal (1m) → PEA trimestral (3m) - ERRO: PEA > PEI',
+        'ℹ️ Exemplo prático: PEI semestral permite PEAs mensais, bimestrais, trimestrais ou semestrais',
+        'ℹ️ RAI SEMPRE copia a periodicidade do PEA - sem validação adicional'
+      ]
+    }
+  },
+  {
+    id: 'comments-collaboration-flow',
+    title: 'Sistema de Comentários e Colaboração',
+    description: 'Como funciona a comunicação entre usuários através de comentários em documentos',
+    category: 'Colaboração e Comunicação',
+    mermaidCode: `graph TD
+    A[Usuário acessa documento PEI/PEA/RAI/PAEE] --> B[Visualiza seção de comentários]
+    B --> C[Clica em Adicionar Comentário]
+    C --> D[Digita mensagem]
+    D --> E[Opcional: Anexar arquivo]
+    E --> F[Salvar comentário]
+    F --> G[Comentário inserido em document_comments]
+    G --> H[Trigger notify_comment_added dispara]
+    H --> I{Tipo de documento?}
+    I -->|PAEE| J[Notificar: coordenadores + professores de PEIs vinculados]
+    I -->|PEI| K[Notificar: coordenador + professores de todas disciplinas]
+    I -->|PEA| L[Notificar: professor da disciplina + coordenador do PEI]
+    I -->|RAI| M[Notificar: professor da disciplina + coordenador do PEI]
+    J --> N[Criar notificação para cada usuário relevante]
+    K --> N
+    L --> N
+    M --> N
+    N --> O[Usuário recebe notificação no sino]
+    O --> P[Clica na notificação]
+    P --> Q[Navega direto ao documento com comentário]
+    Q --> R[Visualiza comentário e pode responder]
+    R --> S[Ciclo de colaboração continua]`,
+    legend: [
+      'Comentários ficam permanentemente anexados ao documento',
+      'Todos os envolvidos no documento recebem notificações',
+      'Histórico de comentários permite rastreabilidade',
+      'Arquivos podem ser anexados aos comentários',
+      'Comentários são visíveis para todos com acesso ao documento'
+    ],
+    relatedTopics: ['paee-create', 'pei-create', 'pea-create', 'rai-create'],
+    example: {
+      title: 'Fluxo de Colaboração Real',
+      description: 'Como professores e coordenadores colaboram via comentários',
+      steps: [
+        '1. Coordenador revisa PEA de Matemática do estudante João',
+        '2. Adiciona comentário: "Professor, sugiro incluir atividades com material concreto"',
+        '3. Professor recebe notificação no sino',
+        '4. Professor acessa PEA via notificação',
+        '5. Lê comentário do coordenador',
+        '6. Responde: "Excelente sugestão! Vou incluir atividades com blocos lógicos"',
+        '7. Coordenador recebe notificação da resposta',
+        '8. Professor atualiza módulo do PEA com novas estratégias',
+        '9. Adiciona comentário final: "Atividades adicionadas. Disponível para revisão"',
+        '10. Coordenador recebe notificação e aprova alterações'
+      ]
+    }
+  },
+  {
     id: "paee-pei-pea-rai-flow",
     title: "Fluxo Completo: PAEE → PEI → PEA → RAI",
     description: "Visão completa do processo desde a criação do PAEE até os relatórios de acompanhamento",
-    category: "students",
+    category: "Gestão de Estudantes",
     mermaidCode: `graph LR
     A[👤 Estudante NEE] --> B[✅ Criar PAEE]
     B --> C{🔑 Autorizar}
@@ -39,12 +259,12 @@ export const systemFlows: SystemFlow[] = [
     style H fill:#f8bbd0,stroke:#c2185b,stroke-width:2px`,
     relatedTopics: ["paee-create", "pei-create", "pea-create", "rai-create"],
     legend: [
-      { color: '#e3f2fd', label: 'Início do processo' },
-      { color: '#c8e6c9', label: 'Autorizado' },
-      { color: '#ffcdd2', label: 'Negado' },
-      { color: '#fff9c4', label: 'PEI - Plano Individual' },
-      { color: '#ffe0b2', label: 'PEA - Plano de Disciplina' },
-      { color: '#f8bbd0', label: 'RAI - Relatório de Acompanhamento' }
+      'Início do processo',
+      'Autorizado',
+      'Negado',
+      'PEI - Plano Individual',
+      'PEA - Plano de Disciplina',
+      'RAI - Relatório de Acompanhamento'
     ],
     example: {
       title: "Exemplo Prático: Maria (Ensino Médio)",
@@ -63,7 +283,7 @@ export const systemFlows: SystemFlow[] = [
     id: "paee-authorization-flow",
     title: "Fluxo de Autorização de PAEE",
     description: "Processo detalhado de autorização incluindo re-autorização aos 18 anos",
-    category: "permissions",
+    category: "Autorização e Permissões",
     mermaidCode: `graph TD
     A[👤 Criar PAEE] --> B{📅 Idade?}
     B -->|< 18| C[📧 Responsável]
@@ -87,10 +307,10 @@ export const systemFlows: SystemFlow[] = [
     style N fill:#ffcdd2,stroke:#d32f2f,stroke-width:3px`,
     relatedTopics: ["paee-authorization", "paee-create"],
     legend: [
-      { color: '#c8e6c9', label: 'Autorizado/Ativo' },
-      { color: '#ffcdd2', label: 'Negado/Encerrado' },
-      { color: '#fff9c4', label: 'Pendente de resposta' },
-      { color: '#ffab91', label: 'Requer ação urgente' }
+      'Autorizado/Ativo',
+      'Negado/Encerrado',
+      'Pendente de resposta',
+      'Requer ação urgente'
     ],
     example: {
       title: "Exemplo: João completa 18 anos",
@@ -109,7 +329,7 @@ export const systemFlows: SystemFlow[] = [
     id: "permission-groups-flow",
     title: "Fluxo de Permissões e Grupos",
     description: "Como funcionam os grupos de permissão e perfis de acesso no sistema",
-    category: "permissions",
+    category: "Autorização e Permissões",
     mermaidCode: `graph TD
     A[👨‍💼 Criar Grupo] --> B[🏢 Ex: Campus]
     B --> C[⚙️ 5 Perfis Padrão]
@@ -133,12 +353,12 @@ export const systemFlows: SystemFlow[] = [
     style D fill:#ef9a9a,stroke:#c62828,stroke-width:3px`,
     relatedTopics: ["permission-groups", "permission-profiles"],
     legend: [
-      { color: '#e1bee7', label: 'Administradores' },
-      { color: '#c5e1a5', label: 'CLAI' },
-      { color: '#90caf9', label: 'Coordenadores' },
-      { color: '#ffecb3', label: 'Estudantes' },
-      { color: '#ffccbc', label: 'Professores' },
-      { color: '#ef9a9a', label: 'Administração Geral' }
+      'Administradores',
+      'CLAI',
+      'Coordenadores',
+      'Estudantes',
+      'Professores',
+      'Administração Geral'
     ],
     example: {
       title: "Exemplo: Estrutura do Campus Porto Alegre",
@@ -157,7 +377,7 @@ export const systemFlows: SystemFlow[] = [
     id: "course-management-flow",
     title: "Fluxo de Gestão de Cursos",
     description: "Processo de criação e gerenciamento da estrutura de cursos e disciplinas",
-    category: "management",
+    category: "Gestão Administrativa",
     mermaidCode: `graph TD
     A[➕ Criar Curso] --> B[📝 Dados básicos]
     B --> C[👤 Coordenador]
@@ -178,10 +398,10 @@ export const systemFlows: SystemFlow[] = [
     style M fill:#ffcdd2,stroke:#d32f2f,stroke-width:2px`,
     relatedTopics: ["course-create", "discipline-teachers"],
     legend: [
-      { color: '#e1f5fe', label: 'Início: Criação de curso' },
-      { color: '#fff9c4', label: 'Configuração importante' },
-      { color: '#c8e6c9', label: 'Configuração completa' },
-      { color: '#ffcdd2', label: 'Ação necessária' }
+      'Início: Criação de curso',
+      'Configuração importante',
+      'Configuração completa',
+      'Ação necessária'
     ],
     example: {
       title: "Exemplo: Curso de Informática",
@@ -201,7 +421,7 @@ export const systemFlows: SystemFlow[] = [
     id: "deadline-alerts-flow",
     title: "Fluxo de Alertas e Prazos",
     description: "Como o sistema calcula e notifica sobre prazos de PEIs e RAIs",
-    category: "monitoring",
+    category: "Acompanhamento",
     mermaidCode: `graph TD
     A[📝 PEI criado] --> B{⏰ Periodicidade?}
     B -->|Mensal| C[30d]
@@ -225,10 +445,10 @@ export const systemFlows: SystemFlow[] = [
     style P fill:#e1f5fe,stroke:#0277bd,stroke-width:2px`,
     relatedTopics: ["deadline-alerts", "pei-create", "rai-create"],
     legend: [
-      { color: '#fff9c4', label: 'Alerta amarelo (3-7 dias)' },
-      { color: '#ffab91', label: 'Alerta vermelho urgente (0-2 dias)' },
-      { color: '#ffcdd2', label: 'Alerta vermelho vencido' },
-      { color: '#e1f5fe', label: 'Onde visualizar alertas' }
+      'Alerta amarelo (3-7 dias)',
+      'Alerta vermelho urgente (0-2 dias)',
+      'Alerta vermelho vencido',
+      'Onde visualizar alertas'
     ],
     example: {
       title: "Exemplo: PEI Bimestral de Maria",
@@ -248,7 +468,7 @@ export const systemFlows: SystemFlow[] = [
     id: "user-view-permissions-flow",
     title: "O que Cada Perfil Pode Fazer",
     description: "Resumo visual das permissões de visualização e ação por tipo de usuário",
-    category: "monitoring",
+    category: "Acompanhamento",
     mermaidCode: `graph TD
     A[🔐 Login] --> B{👤 Perfil?}
     B -->|Admin Geral| C[⭐ GLOBAL]
@@ -278,14 +498,14 @@ export const systemFlows: SystemFlow[] = [
     style J fill:#a5d6a7,stroke:#388e3c,stroke-width:2px`,
     relatedTopics: ["permission-groups", "permission-profiles", "paee-authorization"],
     legend: [
-      { color: '#e1bee7', label: 'Admin Geral (acesso total)' },
-      { color: '#ce93d8', label: 'Admin de Grupo' },
-      { color: '#c5e1a5', label: 'CLAI' },
-      { color: '#90caf9', label: 'Coordenador' },
-      { color: '#ffccbc', label: 'Professor' },
-      { color: '#ffecb3', label: 'Estudante ≥18 anos' },
-      { color: '#fff9c4', label: 'Estudante <18 anos' },
-      { color: '#a5d6a7', label: 'Responsável' }
+      'Admin Geral (acesso total)',
+      'Admin de Grupo',
+      'CLAI',
+      'Coordenador',
+      'Professor',
+      'Estudante ≥18 anos',
+      'Estudante <18 anos',
+      'Responsável'
     ],
     example: {
       title: "Exemplo: Professora Carolina",
