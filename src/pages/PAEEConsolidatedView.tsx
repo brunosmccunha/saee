@@ -23,6 +23,8 @@ import {
   BookOpen, ClipboardList, InfoIcon
 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
 export default function PAEEConsolidatedView() {
   const { paee_id } = useParams();
@@ -127,11 +129,36 @@ export default function PAEEConsolidatedView() {
     }
   };
 
-  const renderFieldValue = (value: any) => {
-    if (!value) return <span className="text-muted-foreground">Não informado</span>;
-    if (Array.isArray(value)) return value.join(', ');
+  const renderFieldValue = (value: any): React.ReactNode => {
+    if (value === null || value === undefined || value === '') return <span className="text-muted-foreground">Não informado</span>;
     if (typeof value === 'boolean') return value ? 'Sim' : 'Não';
-    return value;
+    if (Array.isArray(value)) {
+      if (value.length === 0) return <span className="text-muted-foreground">Não informado</span>;
+      return (
+        <div className="flex flex-wrap gap-1">
+          {value.map((item, idx) => (
+            <Badge key={idx} variant="outline">{typeof item === 'object' ? JSON.stringify(item) : item}</Badge>
+          ))}
+        </div>
+      );
+    }
+    if (typeof value === 'object') return JSON.stringify(value);
+    return String(value);
+  };
+
+  const formatDate = (dateString: string | null | undefined): string => {
+    if (!dateString) return 'Não informado';
+    try {
+      return format(new Date(dateString), "dd 'de' MMMM 'de' yyyy", { locale: ptBR });
+    } catch {
+      return dateString;
+    }
+  };
+
+  const renderBooleanBadge = (value: any): React.ReactNode => {
+    if (value === null || value === undefined || value === '') return <Badge variant="secondary">Não informado</Badge>;
+    const isYes = value === 'sim' || value === true;
+    return <Badge variant={isYes ? 'default' : 'secondary'}>{isYes ? 'Sim' : 'Não'}</Badge>;
   };
 
   const getLevelLabel = (level?: string) => {
@@ -233,25 +260,35 @@ export default function PAEEConsolidatedView() {
                     {loadingModules.has(2) ? (
                       <Skeleton className="h-40" />
                     ) : getModuleData(2)?.module_data ? (
-                      <div className="grid gap-4 p-4">
-                        <div>
-                          <strong>Autoriza Avaliação:</strong> {getModuleData(2).module_data.autoriza_avaliacao === 'sim' ? 'Sim' : 'Não'}
+                      <div className="space-y-4 pt-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div className="flex items-center gap-2">
+                            <p className="text-sm font-medium text-muted-foreground">Autoriza Avaliação:</p>
+                            {renderBooleanBadge(getModuleData(2).module_data.autoriza_avaliacao)}
+                          </div>
+                          <div>
+                            <p className="text-sm font-medium text-muted-foreground mb-1">Data de Autorização</p>
+                            <p className="text-base">{formatDate(getModuleData(2).module_data.data_autorizacao)}</p>
+                          </div>
                         </div>
                         <div>
-                          <strong>Nome do Autorizador:</strong> {renderFieldValue(getModuleData(2).module_data.nome_autorizador)}
+                          <p className="text-sm font-medium text-muted-foreground mb-1">Nome do Autorizador</p>
+                          <p className="text-base">{renderFieldValue(getModuleData(2).module_data.nome_autorizador)}</p>
                         </div>
                         <div>
-                          <strong>CPF do Autorizador:</strong> {renderFieldValue(getModuleData(2).module_data.cpf_autorizador)}
+                          <p className="text-sm font-medium text-muted-foreground mb-1">CPF do Autorizador</p>
+                          <p className="text-base">{renderFieldValue(getModuleData(2).module_data.cpf_autorizador)}</p>
                         </div>
                         <div>
-                          <strong>Grau de Parentesco:</strong> {renderFieldValue(getModuleData(2).module_data.grau_parentesco)}
-                        </div>
-                        <div>
-                          <strong>Data de Autorização:</strong> {renderFieldValue(getModuleData(2).module_data.data_autorizacao)}
+                          <p className="text-sm font-medium text-muted-foreground mb-1">Grau de Parentesco</p>
+                          <p className="text-base">{renderFieldValue(getModuleData(2).module_data.grau_parentesco)}</p>
                         </div>
                         {getModuleData(2).module_data.notes && (
                           <div>
-                            <strong>Observações:</strong> {getModuleData(2).module_data.notes}
+                            <p className="text-sm font-medium text-muted-foreground mb-2">Observações</p>
+                            <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
+                              <p className="whitespace-pre-wrap">{getModuleData(2).module_data.notes}</p>
+                            </div>
                           </div>
                         )}
                       </div>
@@ -274,21 +311,29 @@ export default function PAEEConsolidatedView() {
                     {loadingModules.has(3) ? (
                       <Skeleton className="h-40" />
                     ) : getModuleData(3)?.module_data ? (
-                      <div className="grid gap-4 p-4">
-                        <div><strong>Nome Completo:</strong> {renderFieldValue(getModuleData(3).module_data.nome_completo)}</div>
-                        <div><strong>Data de Nascimento:</strong> {renderFieldValue(getModuleData(3).module_data.data_nascimento)}</div>
-                        <div><strong>Gênero:</strong> {renderFieldValue(getModuleData(3).module_data.genero)}</div>
-                        <div><strong>Telefone:</strong> {renderFieldValue(getModuleData(3).module_data.telefone_contato)}</div>
-                        <div><strong>Possui Filhos:</strong> {getModuleData(3).module_data.possui_filhos === 'sim' ? 'Sim' : 'Não'}</div>
-                        {getModuleData(3).module_data.trabalha === 'sim' && (
-                          <>
-                            <div><strong>Horário de Trabalho:</strong> {renderFieldValue(getModuleData(3).module_data.horario_trabalho)}</div>
-                            <div><strong>Jornada:</strong> {renderFieldValue(getModuleData(3).module_data.jornada_trabalho)}</div>
-                          </>
-                        )}
-                        {getModuleData(3).module_data.gostaria_aprender && (
-                          <div><strong>Gostaria de Aprender:</strong> {getModuleData(3).module_data.gostaria_aprender}</div>
-                        )}
+                      <div className="space-y-4 pt-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div>
+                            <p className="text-sm font-medium text-muted-foreground mb-1">Nome Completo</p>
+                            <p className="text-base">{renderFieldValue(getModuleData(3).module_data.nome_completo)}</p>
+                          </div>
+                          <div>
+                            <p className="text-sm font-medium text-muted-foreground mb-1">Data de Nascimento</p>
+                            <p className="text-base">{formatDate(getModuleData(3).module_data.data_nascimento)}</p>
+                          </div>
+                          <div>
+                            <p className="text-sm font-medium text-muted-foreground mb-1">Gênero</p>
+                            <p className="text-base">{renderFieldValue(getModuleData(3).module_data.genero)}</p>
+                          </div>
+                          <div>
+                            <p className="text-sm font-medium text-muted-foreground mb-1">Telefone</p>
+                            <p className="text-base">{renderFieldValue(getModuleData(3).module_data.telefone_contato)}</p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <p className="text-sm font-medium text-muted-foreground">Possui Filhos:</p>
+                            {renderBooleanBadge(getModuleData(3).module_data.possui_filhos)}
+                          </div>
+                        </div>
                       </div>
                     ) : (
                       <p className="text-muted-foreground p-4">Módulo não preenchido</p>
@@ -309,47 +354,57 @@ export default function PAEEConsolidatedView() {
                     {loadingModules.has(4) ? (
                       <Skeleton className="h-40" />
                     ) : getModuleData(4)?.module_data ? (
-                      <div className="grid gap-4 p-4">
-                        <div>
-                          <strong>Responsáveis:</strong>
-                          {getModuleData(4).module_data.responsaveis?.length > 0 ? (
-                            <div className="mt-2 space-y-2">
+                      <div className="space-y-4 pt-4">
+                        {getModuleData(4).module_data.responsaveis?.length > 0 && (
+                          <div>
+                            <p className="text-sm font-medium text-muted-foreground mb-3">Responsáveis</p>
+                            <div className="space-y-3">
                               {getModuleData(4).module_data.responsaveis.map((resp: any, idx: number) => (
-                                <div key={idx} className="border-l-2 border-primary pl-3">
-                                  <p><strong>Nome:</strong> {resp.nome}</p>
-                                  <p><strong>CPF:</strong> {resp.cpf}</p>
-                                  <p><strong>Telefone:</strong> {resp.telefone}</p>
-                                  <p><strong>Profissão:</strong> {resp.profissao}</p>
-                                  <p><strong>Escolaridade:</strong> {resp.escolaridade}</p>
-                                </div>
+                                <Card key={idx} className="bg-muted/30">
+                                  <CardContent className="pt-4 space-y-2">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
+                                      <p><strong>Nome:</strong> {resp.nome || 'Não informado'}</p>
+                                      <p><strong>CPF:</strong> {resp.cpf || 'Não informado'}</p>
+                                      <p><strong>Telefone:</strong> {resp.telefone || 'Não informado'}</p>
+                                      <p><strong>Profissão:</strong> {resp.profissao || 'Não informado'}</p>
+                                      <p><strong>Escolaridade:</strong> {resp.escolaridade || 'Não informado'}</p>
+                                    </div>
+                                  </CardContent>
+                                </Card>
                               ))}
                             </div>
-                          ) : <p>Não informado</p>}
+                          </div>
+                        )}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div>
+                            <p className="text-sm font-medium text-muted-foreground mb-1">Com quem convive</p>
+                            <p className="text-base">{renderFieldValue(getModuleData(4).module_data.membros_convivem)}</p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <p className="text-sm font-medium text-muted-foreground">Possui irmãos:</p>
+                            {renderBooleanBadge(getModuleData(4).module_data.possui_irmaos)}
+                          </div>
+                          {getModuleData(4).module_data.possui_irmaos === 'Sim' && (
+                            <>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Quantidade de irmãos</p>
+                                <p className="text-base">{renderFieldValue(getModuleData(4).module_data.quantidade_irmaos)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Afinidade com irmãos</p>
+                                <p className="text-base">{renderFieldValue(getModuleData(4).module_data.afinidade_irmaos)}</p>
+                              </div>
+                            </>
+                          )}
+                          <div>
+                            <p className="text-sm font-medium text-muted-foreground mb-1">Renda familiar</p>
+                            <p className="text-base">{renderFieldValue(getModuleData(4).module_data.renda_familiar)}</p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <p className="text-sm font-medium text-muted-foreground">Usa medicamento:</p>
+                            {renderBooleanBadge(getModuleData(4).module_data.usa_medicamento)}
+                          </div>
                         </div>
-                        <div><strong>Com quem convive:</strong> {renderFieldValue(getModuleData(4).module_data.membros_convivem)}</div>
-                        <div><strong>Possui irmãos:</strong> {getModuleData(4).module_data.possui_irmaos}</div>
-                        {getModuleData(4).module_data.possui_irmaos === 'Sim' && (
-                          <>
-                            <div><strong>Quantidade de irmãos:</strong> {getModuleData(4).module_data.quantidade_irmaos}</div>
-                            <div><strong>Afinidade com irmãos:</strong> {getModuleData(4).module_data.afinidade_irmaos}</div>
-                          </>
-                        )}
-                        <div><strong>Renda familiar:</strong> {getModuleData(4).module_data.renda_familiar}</div>
-                        <div><strong>Usa medicamento:</strong> {getModuleData(4).module_data.usa_medicamento}</div>
-                        {getModuleData(4).module_data.usa_medicamento === 'Sim' && (
-                          <div><strong>Qual medicamento:</strong> {getModuleData(4).module_data.qual_medicamento}</div>
-                        )}
-                        <div><strong>Diagnóstico de deficiência/TEA:</strong> {getModuleData(4).module_data.diagnostico_deficiencia_tea}</div>
-                        {getModuleData(4).module_data.diagnostico_deficiencia_tea === 'Sim' && (
-                          <>
-                            <div><strong>Qual diagnóstico:</strong> {getModuleData(4).module_data.qual_diagnostico}</div>
-                            <div><strong>Idade do diagnóstico:</strong> {getModuleData(4).module_data.idade_diagnostico}</div>
-                          </>
-                        )}
-                        <div><strong>Realiza acompanhamentos:</strong> {getModuleData(4).module_data.realiza_acompanhamentos}</div>
-                        {getModuleData(4).module_data.realiza_acompanhamentos === 'Sim' && (
-                          <div><strong>Quais acompanhamentos:</strong> {renderFieldValue(getModuleData(4).module_data.quais_acompanhamentos)}</div>
-                        )}
                       </div>
                     ) : (
                       <p className="text-muted-foreground p-4">Módulo não preenchido</p>
