@@ -119,4 +119,21 @@ export interface RAIModuleData {
     observacoes: string;
   }>;
   parecer?: string;
+  
+  // CAMPOS NOVOS conforme formulário
+  aspectos_relacionamento?: Record<string, boolean>;
+  aspectos_relacionamento_outros_texto?: string;
+  aspectos_relacionamento_comentario?: string;
+  aspectos_cognitivas?: Record<string, boolean>;
+  aspectos_cognitivas_outros_texto?: string;
+  aspectos_cognitivas_comentario?: string;
+  aspectos_socioemocionais?: Record<string, boolean>;
+  aspectos_socioemocionais_outros_texto?: string;
+  aspectos_socioemocionais_comentario?: string;
+  dificuldades_aprendizagem_observadas?: string;
+  habilidades_desenvolvidas?: Array<{
+    descricao: string;
+    nivel: string;
+    observacoes: string;
+  }>;
 }

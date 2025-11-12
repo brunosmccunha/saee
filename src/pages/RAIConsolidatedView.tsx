@@ -38,6 +38,15 @@ export default function RAIConsolidatedView() {
     }
   };
 
+  // Função helper para converter objeto de checkboxes em array
+  const convertCheckboxToArray = (checkboxObj: any): string[] => {
+    if (!checkboxObj) return [];
+    if (Array.isArray(checkboxObj)) return checkboxObj;
+    return Object.entries(checkboxObj)
+      .filter(([_, value]) => value === true)
+      .map(([key, _]) => key);
+  };
+
   const getLevelLabel = (level?: string) => {
     const labels: Record<string, string> = {
       'muito_satisfeito': 'Muito Satisfeito',
@@ -69,16 +78,19 @@ export default function RAIConsolidatedView() {
     }
   };
 
-  const formatCheckboxKey = (key: string, type: 'relacionamento' | 'cognitiva' | 'socioemocional') => {
-    const relacionamentoLabels: Record<string, string> = {
+  const formatRelacionamentoKey = (key: string) => {
+    const labels: Record<string, string> = {
       'afetivo': 'Afetivo',
       'agressivo': 'Agressivo',
       'socializado': 'Socializado',
       'antissocial': 'Antissocial',
       'outros': 'Outros'
     };
-    
-    const cognitivaLabels: Record<string, string> = {
+    return labels[key] || key;
+  };
+  
+  const formatCognitivaKey = (key: string) => {
+    const labels: Record<string, string> = {
       'foco': 'Foco',
       'memoria': 'Memória',
       'atencao': 'Atenção',
@@ -87,8 +99,11 @@ export default function RAIConsolidatedView() {
       'responsabilidades_sociais': 'Responsabilidades Sociais',
       'outros': 'Outros'
     };
-    
-    const socioemocionalLabels: Record<string, string> = {
+    return labels[key] || key;
+  };
+  
+  const formatSocioemocionalKey = (key: string) => {
+    const labels: Record<string, string> = {
       'empatia': 'Empatia',
       'autoestima': 'Autoestima',
       'etica': 'Ética',
@@ -100,11 +115,7 @@ export default function RAIConsolidatedView() {
       'paciencia': 'Paciência',
       'outros': 'Outros'
     };
-
-    if (type === 'relacionamento') return relacionamentoLabels[key] || key;
-    if (type === 'cognitiva') return cognitivaLabels[key] || key;
-    if (type === 'socioemocional') return socioemocionalLabels[key] || key;
-    return key;
+    return labels[key] || key;
   };
 
   const hasSatisfactionData = !!(
@@ -131,13 +142,13 @@ export default function RAIConsolidatedView() {
     { id: 'satisfacao', title: 'Níveis de Satisfação', hasContent: hasSatisfactionData },
     { id: 'relatos', title: 'Relatos de Aprendizagem', hasContent: hasReportsData },
     { id: 'habilidades', title: 'Habilidades Cognitivas/Socioemocionais', hasContent: hasSkillsData },
-    { id: 'aspectos-relacionamento', title: 'Aspectos - Relacionamento', hasContent: !!(moduleData.relacionamento || moduleData.relacionamento_comentario) },
-    { id: 'aspectos-cognitivas', title: 'Aspectos - Cognitivas', hasContent: !!(moduleData.habilidades_cognitivas || moduleData.habilidades_cognitivas_comentario) },
-    { id: 'aspectos-socioemocionais', title: 'Aspectos - Socioemocionais', hasContent: !!(moduleData.habilidades_socioemocionais || moduleData.habilidades_socioemocionais_comentario) },
-    { id: 'contexto-desenvolvimento', title: 'Contexto e Desenvolvimento', hasContent: !!(moduleData.avancos_gerais || moduleData.dificuldades_aprendizagem || moduleData.fatores_externos) },
-    { id: 'habilidades-desenvolvidas', title: 'Habilidades Desenvolvidas', hasContent: !!(moduleData.habilidades && moduleData.habilidades.length > 0) },
-    { id: 'parecer', title: 'Parecer Final', hasContent: !!moduleData.parecer },
-    { id: 'consideracoes', title: 'Considerações Finais', hasContent: !!moduleData.consideracoes_finais }
+    { id: 'aspectos-relacionamento', title: 'Aspectos - Relacionamento', hasContent: !!(moduleData.aspectos_relacionamento || moduleData.aspectos_relacionamento_comentario) },
+    { id: 'aspectos-cognitivas', title: 'Aspectos - Cognitivas', hasContent: !!(moduleData.aspectos_cognitivas || moduleData.aspectos_cognitivas_comentario) },
+    { id: 'aspectos-socioemocionais', title: 'Aspectos - Socioemocionais', hasContent: !!(moduleData.aspectos_socioemocionais || moduleData.aspectos_socioemocionais_comentario) },
+    { id: 'contexto-desenvolvimento', title: 'Contexto e Desenvolvimento', hasContent: !!(moduleData.avancos_gerais || moduleData.dificuldades_aprendizagem_observadas || moduleData.fatores_externos) },
+    { id: 'habilidades-desenvolvidas', title: 'Habilidades Desenvolvidas', hasContent: !!(moduleData.habilidades_desenvolvidas && moduleData.habilidades_desenvolvidas.length > 0) },
+    { id: 'consideracoes', title: 'Considerações Finais', hasContent: !!moduleData.consideracoes_finais },
+    { id: 'parecer', title: 'Parecer Final', hasContent: !!moduleData.parecer }
   ];
 
   if (loading) {
@@ -346,23 +357,28 @@ export default function RAIConsolidatedView() {
 
           {/* Aspectos Observados - Relacionamento */}
           <ConsolidatedSection id="aspectos-relacionamento" title="Aspectos Observados - Relacionamento" icon={Users}>
-            {moduleData.relacionamento && Array.isArray(moduleData.relacionamento) && moduleData.relacionamento.length > 0 && (
+            {moduleData.aspectos_relacionamento && convertCheckboxToArray(moduleData.aspectos_relacionamento).length > 0 && (
               <div className="space-y-2">
                 <p className="font-semibold">Tipo de relacionamento:</p>
                 <div className="flex flex-wrap gap-2">
-                  {moduleData.relacionamento.map((item, idx) => (
-                    <Badge key={idx} variant="secondary">
-                      {formatCheckboxKey(item, 'relacionamento')}
+                  {convertCheckboxToArray(moduleData.aspectos_relacionamento).map((key) => (
+                    <Badge key={key} variant="secondary">
+                      {formatRelacionamentoKey(key)}
                     </Badge>
                   ))}
                 </div>
+                {moduleData.aspectos_relacionamento_outros_texto && (
+                  <p className="text-sm text-muted-foreground mt-2">
+                    Outros: {moduleData.aspectos_relacionamento_outros_texto}
+                  </p>
+                )}
               </div>
             )}
-            {moduleData.relacionamento_comentario && (
+            {moduleData.aspectos_relacionamento_comentario && (
               <div className="mt-4">
                 <p className="font-semibold mb-2">Comentários:</p>
                 <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
-                  <p className="whitespace-pre-wrap">{moduleData.relacionamento_comentario}</p>
+                  <p className="whitespace-pre-wrap">{moduleData.aspectos_relacionamento_comentario}</p>
                 </div>
               </div>
             )}
@@ -370,23 +386,28 @@ export default function RAIConsolidatedView() {
 
           {/* Aspectos Observados - Habilidades Cognitivas */}
           <ConsolidatedSection id="aspectos-cognitivas" title="Aspectos Observados - Habilidades Cognitivas" icon={Brain}>
-            {moduleData.habilidades_cognitivas && Array.isArray(moduleData.habilidades_cognitivas) && moduleData.habilidades_cognitivas.length > 0 && (
+            {moduleData.aspectos_cognitivas && convertCheckboxToArray(moduleData.aspectos_cognitivas).length > 0 && (
               <div className="space-y-2">
-                <p className="font-semibold">Habilidades cognitivas observadas:</p>
+                <p className="font-semibold">Habilidades observadas:</p>
                 <div className="flex flex-wrap gap-2">
-                  {moduleData.habilidades_cognitivas.map((item, idx) => (
-                    <Badge key={idx} variant="secondary">
-                      {formatCheckboxKey(item, 'cognitiva')}
+                  {convertCheckboxToArray(moduleData.aspectos_cognitivas).map((key) => (
+                    <Badge key={key} variant="secondary">
+                      {formatCognitivaKey(key)}
                     </Badge>
                   ))}
                 </div>
+                {moduleData.aspectos_cognitivas_outros_texto && (
+                  <p className="text-sm text-muted-foreground mt-2">
+                    Outros: {moduleData.aspectos_cognitivas_outros_texto}
+                  </p>
+                )}
               </div>
             )}
-            {moduleData.habilidades_cognitivas_comentario && (
+            {moduleData.aspectos_cognitivas_comentario && (
               <div className="mt-4">
                 <p className="font-semibold mb-2">Comentários:</p>
                 <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
-                  <p className="whitespace-pre-wrap">{moduleData.habilidades_cognitivas_comentario}</p>
+                  <p className="whitespace-pre-wrap">{moduleData.aspectos_cognitivas_comentario}</p>
                 </div>
               </div>
             )}
@@ -394,66 +415,71 @@ export default function RAIConsolidatedView() {
 
           {/* Aspectos Observados - Habilidades Socioemocionais */}
           <ConsolidatedSection id="aspectos-socioemocionais" title="Aspectos Observados - Habilidades Socioemocionais" icon={Heart}>
-            {moduleData.habilidades_socioemocionais && Array.isArray(moduleData.habilidades_socioemocionais) && moduleData.habilidades_socioemocionais.length > 0 && (
+            {moduleData.aspectos_socioemocionais && convertCheckboxToArray(moduleData.aspectos_socioemocionais).length > 0 && (
               <div className="space-y-2">
-                <p className="font-semibold">Habilidades socioemocionais observadas:</p>
+                <p className="font-semibold">Habilidades observadas:</p>
                 <div className="flex flex-wrap gap-2">
-                  {moduleData.habilidades_socioemocionais.map((item, idx) => (
-                    <Badge key={idx} variant="secondary">
-                      {formatCheckboxKey(item, 'socioemocional')}
+                  {convertCheckboxToArray(moduleData.aspectos_socioemocionais).map((key) => (
+                    <Badge key={key} variant="secondary">
+                      {formatSocioemocionalKey(key)}
                     </Badge>
                   ))}
                 </div>
+                {moduleData.aspectos_socioemocionais_outros_texto && (
+                  <p className="text-sm text-muted-foreground mt-2">
+                    Outros: {moduleData.aspectos_socioemocionais_outros_texto}
+                  </p>
+                )}
               </div>
             )}
-            {moduleData.habilidades_socioemocionais_comentario && (
+            {moduleData.aspectos_socioemocionais_comentario && (
               <div className="mt-4">
                 <p className="font-semibold mb-2">Comentários:</p>
                 <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
-                  <p className="whitespace-pre-wrap">{moduleData.habilidades_socioemocionais_comentario}</p>
+                  <p className="whitespace-pre-wrap">{moduleData.aspectos_socioemocionais_comentario}</p>
                 </div>
               </div>
             )}
           </ConsolidatedSection>
 
-          {/* Contexto e Desenvolvimento do Estudante */}
-          <ConsolidatedSection id="contexto-desenvolvimento" title="Contexto e Desenvolvimento do Estudante" icon={TrendingUp}>
-            {moduleData.avancos_gerais && (
-              <div className="mb-4">
-                <p className="font-semibold mb-2">Avanços Gerais no Período</p>
-                <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
-                  <p className="whitespace-pre-wrap">{moduleData.avancos_gerais}</p>
-                </div>
+        {/* Contexto e Desenvolvimento do Estudante */}
+        <ConsolidatedSection id="contexto-desenvolvimento" title="Contexto e Desenvolvimento do Estudante" icon={TrendingUp}>
+          {moduleData.avancos_gerais && (
+            <div className="mb-4">
+              <p className="font-semibold mb-2">Avanços Gerais no Período</p>
+              <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
+                <p className="whitespace-pre-wrap">{moduleData.avancos_gerais}</p>
               </div>
-            )}
-            {moduleData.dificuldades_aprendizagem && (
-              <div className="mb-4">
-                <p className="font-semibold mb-2">Dificuldades de Aprendizagem Observadas</p>
-                <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
-                  <p className="whitespace-pre-wrap">{moduleData.dificuldades_aprendizagem}</p>
-                </div>
+            </div>
+          )}
+          {moduleData.dificuldades_aprendizagem_observadas && (
+            <div className="mb-4">
+              <p className="font-semibold mb-2">Dificuldades de Aprendizagem Observadas</p>
+              <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
+                <p className="whitespace-pre-wrap">{moduleData.dificuldades_aprendizagem_observadas}</p>
               </div>
-            )}
-            {moduleData.fatores_externos && (
-              <div>
-                <p className="font-semibold mb-2">Fatores Externos Influenciadores</p>
-                <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
-                  <p className="whitespace-pre-wrap">{moduleData.fatores_externos}</p>
-                </div>
+            </div>
+          )}
+          {moduleData.fatores_externos && (
+            <div>
+              <p className="font-semibold mb-2">Fatores Externos Influenciadores</p>
+              <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
+                <p className="whitespace-pre-wrap">{moduleData.fatores_externos}</p>
               </div>
-            )}
-          </ConsolidatedSection>
+            </div>
+          )}
+        </ConsolidatedSection>
 
           {/* Habilidades e Competências Desenvolvidas */}
           <ConsolidatedSection id="habilidades-desenvolvidas" title="Habilidades e Competências Desenvolvidas" icon={Target}>
-            {moduleData.habilidades && moduleData.habilidades.length > 0 && (
+            {moduleData.habilidades_desenvolvidas && moduleData.habilidades_desenvolvidas.length > 0 && (
               <div className="space-y-3">
-                {moduleData.habilidades.map((hab: any, idx: number) => (
+                {moduleData.habilidades_desenvolvidas.map((hab: any, idx: number) => (
                   <Card key={idx} className="border-l-4 border-l-primary/50">
                     <CardContent className="pt-4 pb-4">
                       <div className="flex items-start justify-between gap-4">
                         <div className="flex-1">
-                          <p className="font-semibold mb-1">{hab.habilidade || 'Não informado'}</p>
+                          <p className="font-semibold mb-1">{hab.descricao || 'Não informado'}</p>
                           {hab.observacoes && (
                             <p className="text-sm text-muted-foreground mt-2 whitespace-pre-wrap">{hab.observacoes}</p>
                           )}
@@ -469,20 +495,20 @@ export default function RAIConsolidatedView() {
             )}
           </ConsolidatedSection>
 
-          {/* Parecer Final */}
-          <ConsolidatedSection id="parecer" title="Parecer Final" icon={FileText}>
-            {moduleData.parecer && (
-              <div className="prose prose-sm max-w-none p-4 bg-muted/30 rounded-lg border-l-4 border-l-primary">
-                <p className="whitespace-pre-wrap">{moduleData.parecer}</p>
-              </div>
-            )}
-          </ConsolidatedSection>
-
           {/* Considerações Finais */}
           <ConsolidatedSection id="consideracoes" title="Considerações Finais" icon={FileText}>
             {moduleData.consideracoes_finais && (
               <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
                 <p className="whitespace-pre-wrap">{moduleData.consideracoes_finais}</p>
+              </div>
+            )}
+          </ConsolidatedSection>
+
+          {/* Parecer Final */}
+          <ConsolidatedSection id="parecer" title="Parecer Final" icon={FileText}>
+            {moduleData.parecer && (
+              <div className="prose prose-sm max-w-none p-4 bg-muted/30 rounded-lg border-l-4 border-l-primary">
+                <p className="whitespace-pre-wrap">{moduleData.parecer}</p>
               </div>
             )}
           </ConsolidatedSection>
