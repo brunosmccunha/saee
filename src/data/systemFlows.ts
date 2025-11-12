@@ -5,7 +5,7 @@ export interface SystemFlow {
   category: string;
   mermaidCode: string;
   relatedTopics?: string[];
-  legend?: string[];
+  legend?: Array<{ color: string; label: string }>;
   example?: {
     title: string;
     description: string;
@@ -46,13 +46,6 @@ export const systemFlows: SystemFlow[] = [
     W --> X{PEA tinha periodicidade?}
     X -->|Sim| Y[RAI aparece em Demandas com prazo]
     X -->|Não| Z[RAI sem prazo - Não aparece em Demandas]`,
-    legend: [
-      'Periodicidade é OPCIONAL mas recomendada para controle de prazos',
-      'PEI define o prazo MÁXIMO - PEAs e RAIs devem ter prazos menores ou iguais',
-      'Triggers do banco calculam prazos automaticamente',
-      'Apenas documentos com periodicidade aparecem na página "Demandas"',
-      'RAI herda EXATAMENTE a periodicidade do PEA (sem fallback)'
-    ],
     relatedTopics: ['pei-create', 'pea-create', 'rai-create', 'deadline-alerts'],
     example: {
       title: 'Exemplo Prático de Hierarquia de Periodicidade',
@@ -101,13 +94,6 @@ export const systemFlows: SystemFlow[] = [
     S -->|Sim| T[Alerta removido ou recalculado]
     S -->|Não| U[Alerta permanece ativo]
     T --> V[Novo ciclo pode iniciar - próxima periodicidade]`,
-    legend: [
-      'Cores dos alertas: Vermelho (vencido/urgente), Amarelo (prazo razoável), Verde (prazo confortável)',
-      'Sistema envia notificações automáticas quando faltam X dias para vencimento',
-      'Coordenadores têm visão geral de TODO o curso',
-      'Professores veem apenas suas responsabilidades diretas',
-      'Filtros permitem priorizar documentos mais urgentes'
-    ],
     relatedTopics: ['deadline-alerts', 'pei-create', 'pea-create', 'rai-create'],
     example: {
       title: 'Cenário Real de Monitoramento',
@@ -159,13 +145,6 @@ export const systemFlows: SystemFlow[] = [
     S -->|Não| U[RAI sem periodicidade e sem prazo]
     T --> V[RAI aparece em Demandas]
     U --> W[RAI não aparece em Demandas]`,
-    legend: [
-      'Regra fundamental: Periodicidade PEI ≥ Periodicidade PEA ≥ Periodicidade RAI',
-      'PEA pode NÃO ter periodicidade (opcional)',
-      'RAI SEMPRE herda periodicidade do PEA (sem alterações)',
-      'Triggers SQL validam hierarquia automaticamente',
-      'Documentos sem periodicidade são válidos mas não geram alertas'
-    ],
     relatedTopics: ['pei-create', 'pea-create', 'rai-create', 'deadline-alerts'],
     example: {
       title: 'Exemplos de Validação',
@@ -209,13 +188,6 @@ export const systemFlows: SystemFlow[] = [
     P --> Q[Navega direto ao documento com comentário]
     Q --> R[Visualiza comentário e pode responder]
     R --> S[Ciclo de colaboração continua]`,
-    legend: [
-      'Comentários ficam permanentemente anexados ao documento',
-      'Todos os envolvidos no documento recebem notificações',
-      'Histórico de comentários permite rastreabilidade',
-      'Arquivos podem ser anexados aos comentários',
-      'Comentários são visíveis para todos com acesso ao documento'
-    ],
     relatedTopics: ['paee-create', 'pei-create', 'pea-create', 'rai-create'],
     example: {
       title: 'Fluxo de Colaboração Real',
@@ -259,12 +231,12 @@ export const systemFlows: SystemFlow[] = [
     style H fill:#f8bbd0,stroke:#c2185b,stroke-width:2px`,
     relatedTopics: ["paee-create", "pei-create", "pea-create", "rai-create"],
     legend: [
-      'Início do processo',
-      'Autorizado',
-      'Negado',
-      'PEI - Plano Individual',
-      'PEA - Plano de Disciplina',
-      'RAI - Relatório de Acompanhamento'
+      { color: '#e3f2fd', label: 'Início do processo' },
+      { color: '#c8e6c9', label: 'Autorizado' },
+      { color: '#ffcdd2', label: 'Negado' },
+      { color: '#fff9c4', label: 'PEI - Plano Individual' },
+      { color: '#ffe0b2', label: 'PEA - Plano de Disciplina' },
+      { color: '#f8bbd0', label: 'RAI - Relatório de Acompanhamento' }
     ],
     example: {
       title: "Exemplo Prático: Maria (Ensino Médio)",
@@ -307,10 +279,10 @@ export const systemFlows: SystemFlow[] = [
     style N fill:#ffcdd2,stroke:#d32f2f,stroke-width:3px`,
     relatedTopics: ["paee-authorization", "paee-create"],
     legend: [
-      'Autorizado/Ativo',
-      'Negado/Encerrado',
-      'Pendente de resposta',
-      'Requer ação urgente'
+      { color: '#c8e6c9', label: 'Autorizado/Ativo' },
+      { color: '#ffcdd2', label: 'Negado/Encerrado' },
+      { color: '#fff9c4', label: 'Pendente de resposta' },
+      { color: '#ffab91', label: 'Requer ação urgente' }
     ],
     example: {
       title: "Exemplo: João completa 18 anos",
@@ -353,12 +325,12 @@ export const systemFlows: SystemFlow[] = [
     style D fill:#ef9a9a,stroke:#c62828,stroke-width:3px`,
     relatedTopics: ["permission-groups", "permission-profiles"],
     legend: [
-      'Administradores',
-      'CLAI',
-      'Coordenadores',
-      'Estudantes',
-      'Professores',
-      'Administração Geral'
+      { color: '#e1bee7', label: 'Administradores' },
+      { color: '#c5e1a5', label: 'CLAI' },
+      { color: '#90caf9', label: 'Coordenadores' },
+      { color: '#ffecb3', label: 'Estudantes' },
+      { color: '#ffccbc', label: 'Professores' },
+      { color: '#ef9a9a', label: 'Administração Geral' }
     ],
     example: {
       title: "Exemplo: Estrutura do Campus Porto Alegre",
@@ -398,10 +370,10 @@ export const systemFlows: SystemFlow[] = [
     style M fill:#ffcdd2,stroke:#d32f2f,stroke-width:2px`,
     relatedTopics: ["course-create", "discipline-teachers"],
     legend: [
-      'Início: Criação de curso',
-      'Configuração importante',
-      'Configuração completa',
-      'Ação necessária'
+      { color: '#e1f5fe', label: 'Início: Criação de curso' },
+      { color: '#fff9c4', label: 'Configuração importante' },
+      { color: '#c8e6c9', label: 'Configuração completa' },
+      { color: '#ffcdd2', label: 'Ação necessária' }
     ],
     example: {
       title: "Exemplo: Curso de Informática",
@@ -445,10 +417,10 @@ export const systemFlows: SystemFlow[] = [
     style P fill:#e1f5fe,stroke:#0277bd,stroke-width:2px`,
     relatedTopics: ["deadline-alerts", "pei-create", "rai-create"],
     legend: [
-      'Alerta amarelo (3-7 dias)',
-      'Alerta vermelho urgente (0-2 dias)',
-      'Alerta vermelho vencido',
-      'Onde visualizar alertas'
+      { color: '#fff9c4', label: 'Alerta amarelo (3-7 dias)' },
+      { color: '#ffab91', label: 'Alerta vermelho urgente (0-2 dias)' },
+      { color: '#ffcdd2', label: 'Alerta vermelho vencido' },
+      { color: '#e1f5fe', label: 'Onde visualizar alertas' }
     ],
     example: {
       title: "Exemplo: PEI Bimestral de Maria",
@@ -498,14 +470,14 @@ export const systemFlows: SystemFlow[] = [
     style J fill:#a5d6a7,stroke:#388e3c,stroke-width:2px`,
     relatedTopics: ["permission-groups", "permission-profiles", "paee-authorization"],
     legend: [
-      'Admin Geral (acesso total)',
-      'Admin de Grupo',
-      'CLAI',
-      'Coordenador',
-      'Professor',
-      'Estudante ≥18 anos',
-      'Estudante <18 anos',
-      'Responsável'
+      { color: '#e1bee7', label: 'Admin Geral (acesso total)' },
+      { color: '#ce93d8', label: 'Admin de Grupo' },
+      { color: '#c5e1a5', label: 'CLAI' },
+      { color: '#90caf9', label: 'Coordenador' },
+      { color: '#ffccbc', label: 'Professor' },
+      { color: '#ffecb3', label: 'Estudante ≥18 anos' },
+      { color: '#fff9c4', label: 'Estudante <18 anos' },
+      { color: '#a5d6a7', label: 'Responsável' }
     ],
     example: {
       title: "Exemplo: Professora Carolina",
