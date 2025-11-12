@@ -2444,6 +2444,10 @@ export type Database = {
         Returns: boolean
       }
       course_has_paees: { Args: { course_uuid: string }; Returns: boolean }
+      current_user_has_role: {
+        Args: { _role: Database["public"]["Enums"]["app_role"] }
+        Returns: boolean
+      }
       delete_paee:
         | { Args: { paee_id_param: string }; Returns: Json }
         | {
@@ -2696,6 +2700,7 @@ export type Database = {
           group_id: string
         }[]
       }
+      get_user_id_by_email: { Args: { _email: string }; Returns: string }
       get_user_minor_students: {
         Args: { responsible_user_id: string }
         Returns: {
