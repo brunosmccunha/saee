@@ -228,65 +228,55 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signIn = async (email: string, password: string) => {
     try {
-      setIsIdleLogout(false); // Resetar flag ao fazer login manual
+      setIsIdleLogout(false);
       setLoading(true);
       
-      // Verificar se o usuário existe na nossa tabela de usuários
-      const { data: userData, error: userError } = await supabase
-        .from('users')
-        .select('*')
-        .eq('email', email)
-        .single();
-
-      if (userError || !userData) {
-        throw new Error('Usuário não encontrado. Verifique seu e-mail.');
-      }
-
-      // 🆕 LIMPAR completamente sessão anterior antes de login
-      SessionLock.unlock(); // Destravar sessão anterior
+      // 1. Clean up previous session
+      SessionLock.unlock();
       console.log('🧹 Limpando sessão anterior...');
       await supabase.auth.signOut({ scope: 'local' });
 
-      // Tentar fazer login com Supabase Auth
+      // 2. Authenticate with Supabase Auth FIRST (this creates the JWT)
       const { error: signInError } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
 
       if (signInError) {
-        // Verificar se é problema de credenciais inválidas
         if (signInError.message === 'Invalid login credentials') {
-          throw new Error('Credenciais inválidas. Verifique seu e-mail e senha, ou solicite uma redefinição de senha ao administrador.');
+          throw new Error('Credenciais inválidas. Verifique seu e-mail e senha.');
         }
         throw signInError;
       }
 
-      // 🆕 Forçar atualização da sessão após login
+      // 3. Get the new session (now we have a JWT)
       const { data: { session: newSession } } = await supabase.auth.getSession();
       console.log('🔐 Nova sessão estabelecida:', {
         email: newSession?.user?.email,
         timestamp: new Date().toISOString(),
         jwt: newSession?.access_token?.substring(0, 20) + '...'
       });
-      
-      // ✅ Atualizar estados MANUALMENTE (não esperar onAuthStateChange)
+
+      // 4. NOW verify user exists in our users table (RLS policy will work with JWT)
+      const { data: userData, error: userError } = await supabase
+        .from('users')
+        .select('id')
+        .eq('email', email)
+        .maybeSingle();
+
+      if (userError || !userData) {
+        // User exists in Auth but not in our users table - data integrity issue
+        await supabase.auth.signOut();
+        throw new Error('Usuário não encontrado no sistema. Contate o administrador.');
+      }
+
+      // 5. Update state and complete login
       setSession(newSession);
       setUser(newSession?.user ?? null);
+      setUserId(userData.id);
+      SessionLock.lock(newSession!.user.email!);
       
-      if (newSession?.user) {
-        const { data: userData } = await supabase
-          .from('users')
-          .select('id')
-          .eq('email', newSession.user.email)
-          .single();
-        
-        if (userData) {
-          setUserId(userData.id);
-          // 🔒 TRAVAR SESSÃO após login bem-sucedido (apenas email)
-          SessionLock.lock(newSession.user.email!);
-          console.log('✅ Login completo:', newSession.user.email, '→', userData.id);
-        }
-      }
+      console.log('✅ Login completo:', newSession?.user?.email, '→', userData.id);
 
       toast({
         title: "Login realizado com sucesso",
