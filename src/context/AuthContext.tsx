@@ -453,7 +453,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (context === undefined) {
-    throw new Error("useAuth deve ser usado dentro de um AuthProvider");
+    // Durante hot reload, retornar um contexto padrão em vez de lançar erro
+    console.warn("useAuth chamado fora do AuthProvider - usando valores padrão");
+    return {
+      user: null,
+      session: null,
+      loading: true,
+      bonds: [],
+      signIn: async () => {},
+      signUp: async () => {},
+      signOut: async () => {},
+      createAdminUser: async () => false,
+    };
   }
   return context;
 };
