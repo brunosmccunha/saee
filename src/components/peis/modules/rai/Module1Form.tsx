@@ -555,7 +555,7 @@ export function Module1Form({ data, onSave }: Module1FormProps) {
                 index={index}
                 value={habilidade}
                 onChange={updateHabilidade}
-                onRemove={removeHabilidade}
+                onRemove={setHabilidadeToDelete}
                 canRemove={habilidades.length > 0}
               />
             ))}
