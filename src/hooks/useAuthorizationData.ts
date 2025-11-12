@@ -100,7 +100,7 @@ export const useAuthorizationData = (paeeId: string | undefined) => {
           responseData: requestData?.response_data || null,
           
           authorized: historyData?.authorized ?? null,
-          authorizationDate: historyData?.authorization_date || null,
+          authorizationDate: requestData?.confirmed_at || historyData?.authorization_date || null,
           authorizerType: historyData?.authorizer_type || null,
           authorizerWasMinor: historyData?.authorizer_was_minor ?? null,
           authorizerAgeAtTime: historyData?.authorizer_age_at_time || null,

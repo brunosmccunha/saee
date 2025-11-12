@@ -556,6 +556,27 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
                 </Alert>
               )}
 
+              {/* Status: Autorização Confirmada pelo Administrador */}
+              {activeRequest?.status === 'completed' && (
+                <Alert className="border-green-200 bg-green-50 dark:bg-green-950 dark:border-green-800">
+                  <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400" />
+                  <AlertDescription>
+                    <p className="font-medium mb-1 text-green-800 dark:text-green-300">
+                      Autorização confirmada pelo administrador
+                    </p>
+                    <p className="text-sm text-green-700 dark:text-green-400">
+                      Confirmada em {activeRequest.confirmed_at ? formatDateTimeBR(activeRequest.confirmed_at) : 'Data não disponível'}
+                    </p>
+                    {activeRequest.response_data && (
+                      <div className="mt-2 text-sm text-green-700 dark:text-green-400">
+                        <p><strong>Autorizador:</strong> {activeRequest.response_data.nome_autorizador}</p>
+                        <p><strong>Decisão:</strong> {activeRequest.response === 'authorized' ? '✅ Autorizado' : '❌ Não autorizado'}</p>
+                      </div>
+                    )}
+                  </AlertDescription>
+                </Alert>
+              )}
+
               {/* Status: Solicitação Cancelada pelo Admin */}
               {activeRequest?.status === 'cancelled_by_admin' && (
                 <Alert className="border-border bg-muted/50">
