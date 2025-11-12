@@ -649,6 +649,14 @@ export function Module1Form({ data, onSave }: Module1FormProps) {
             ℹ️ A assinatura do professor e a data serão registradas automaticamente ao concluir o RAI.
           </AlertDescription>
         </Alert>
+
+        <ConfirmDeleteDialog
+          open={habilidadeToDelete !== null}
+          onOpenChange={(open) => !open && setHabilidadeToDelete(null)}
+          onConfirm={confirmRemoveHabilidade}
+          title="Excluir habilidade desenvolvida?"
+          description="Esta ação removerá permanentemente esta habilidade e suas observações. Esta ação não pode ser desfeita."
+        />
       </form>
     </Form>
   );

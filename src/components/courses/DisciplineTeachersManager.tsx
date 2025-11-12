@@ -7,6 +7,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Plus, Trash2, Power, PowerOff, AlertCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { ConfirmDeleteDialog } from '@/components/ui/confirm-delete-dialog';
 
 interface DisciplineTeachersManagerProps {
   disciplineId: string;
@@ -43,6 +44,7 @@ const DisciplineTeachersManager: React.FC<DisciplineTeachersManagerProps> = ({
   const [selectedUserId, setSelectedUserId] = useState<string>('');
   const [selectedRole, setSelectedRole] = useState<string>('titular');
   const [loading, setLoading] = useState(false);
+  const [teacherToRemove, setTeacherToRemove] = useState<string | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -387,7 +389,7 @@ const DisciplineTeachersManager: React.FC<DisciplineTeachersManagerProps> = ({
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => handleRemoveTeacher(teacher.id)}
+                      onClick={() => setTeacherToRemove(teacher.id)}
                       title="Excluir"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -409,6 +411,19 @@ const DisciplineTeachersManager: React.FC<DisciplineTeachersManagerProps> = ({
           </CardContent>
         </Card>
       )}
+
+      <ConfirmDeleteDialog
+        open={teacherToRemove !== null}
+        onOpenChange={(open) => !open && setTeacherToRemove(null)}
+        onConfirm={async () => {
+          if (teacherToRemove) {
+            await handleRemoveTeacher(teacherToRemove);
+            setTeacherToRemove(null);
+          }
+        }}
+        title="Desvincular docente?"
+        description="Tem certeza que deseja desvincular este docente da disciplina? Esta ação não pode ser desfeita."
+      />
     </div>
   );
 };
