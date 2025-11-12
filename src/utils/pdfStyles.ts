@@ -182,7 +182,9 @@ export const checkNewPage = (
   requiredSpace: number,
   pageNumber: number
 ): { yPos: number; pageNumber: number } => {
-  if (yPos + requiredSpace > 276) {
+  // Margem de segurança maior para evitar cortes
+  const safetyMargin = 45;
+  if (yPos + requiredSpace + safetyMargin > 280) {
     addFooter(doc, pageNumber);
     doc.addPage();
     return { yPos: 20, pageNumber: pageNumber + 1 };
@@ -350,23 +352,50 @@ export const addTextareaField = (
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(0, 0, 0);
   const valueText = value || '-';
-  const maxWidth = 194 - indent - 6;
+  const maxWidth = 178 - indent; // Aumentar largura
   const splitText = doc.splitTextToSize(valueText, maxWidth);
   
-  const boxHeight = (splitText.length * 4) + 5;
-  const boxWidth = 182 - indent + 14;
+  // Limitar linhas por página para evitar cortes
+  const maxLinesPerPage = 35;
+  const chunks = [];
+  for (let i = 0; i < splitText.length; i += maxLinesPerPage) {
+    chunks.push(splitText.slice(i, i + maxLinesPerPage));
+  }
   
-  // Box com fundo muito claro e borda sutil
-  doc.setFillColor(249, 250, 251); // gray-50
-  roundRect(doc, indent, yPos - 1.5, boxWidth, boxHeight, 2, 'F');
+  let totalHeight = 0;
+  chunks.forEach((chunk, index) => {
+    if (index > 0) {
+      // Nova página para continuação
+      doc.addPage();
+      yPos = 20;
+      doc.setFontSize(8);
+      doc.setTextColor(107, 114, 128);
+      doc.text(`${label} (continuação):`, indent, yPos);
+      yPos += 4;
+    }
+    
+    const boxHeight = (chunk.length * 4.2) + 6; // Espaçamento melhor
+    const boxWidth = 182 - indent + 14;
+    
+    // Box com fundo muito claro e borda sutil
+    doc.setFillColor(249, 250, 251); // gray-50
+    roundRect(doc, indent, yPos - 1.5, boxWidth, boxHeight, 2, 'F');
+    
+    doc.setDrawColor(229, 231, 235); // gray-200
+    doc.setLineWidth(0.3);
+    roundRect(doc, indent, yPos - 1.5, boxWidth, boxHeight, 2, 'S');
+    
+    // Texto
+    doc.setFontSize(8.5);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(0, 0, 0);
+    doc.text(chunk, indent + 3, yPos + 1.5);
+    
+    totalHeight += boxHeight;
+    yPos += boxHeight + (index < chunks.length - 1 ? 0 : 2.5);
+  });
   
-  doc.setDrawColor(229, 231, 235); // gray-200
-  doc.setLineWidth(0.3);
-  roundRect(doc, indent, yPos - 1.5, boxWidth, boxHeight, 2, 'S');
-  
-  // Texto
-  doc.text(splitText, indent + 3, yPos + 1.5);
-  return yPos + boxHeight + 2.5;
+  return yPos;
 };
 
 /**
@@ -394,19 +423,32 @@ export const addArrayField = (
   
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(0, 0, 0);
+  const maxWidth = 178 - indent;
+  
   values.forEach((item) => {
+    // Verificar espaço antes de cada item
+    if (yPos > 270) {
+      doc.addPage();
+      yPos = 20;
+      doc.setFontSize(8);
+      doc.setTextColor(107, 114, 128);
+      doc.text(`${label} (continuação):`, indent, yPos);
+      yPos += 4;
+      doc.setFontSize(8.5);
+      doc.setTextColor(0, 0, 0);
+    }
+    
     // Bullet point verde suave
     doc.setFillColor(46, 125, 50);
     doc.circle(indent + 1.5, yPos - 1, 0.8, 'F');
     
-    // Texto
-    const maxWidth = 194 - indent - 6;
+    // Texto com quebra
     const splitText = doc.splitTextToSize(item, maxWidth);
     doc.text(splitText, indent + 4, yPos);
-    yPos += splitText.length * 4 + 1;
+    yPos += (splitText.length * 4.2) + 1.5; // Espaçamento consistente
   });
   
-  return yPos + 2;
+  return yPos + 3;
 };
 
 /**

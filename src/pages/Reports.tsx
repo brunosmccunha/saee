@@ -344,7 +344,7 @@ const Reports: React.FC = () => {
     }
   }, [selectedId]);
 
-  const generatePDFPreview = (): jsPDF => {
+  const generatePDFPreview = async (): Promise<jsPDF> => {
     if (!documentData) {
       throw new Error('Nenhum documento selecionado');
     }
@@ -356,7 +356,7 @@ const Reports: React.FC = () => {
         doc = exportPAEEToPDF(documentData, true);
         break;
       case 'peis':
-        doc = exportPEIToPDF(documentData, true);
+        doc = await exportPEIToPDF(documentData, true);
         break;
       case 'peas':
         doc = exportPEAToPDF(documentData, true);
@@ -382,7 +382,7 @@ const Reports: React.FC = () => {
     }
     
     try {
-      const doc = generatePDFPreview();
+      const doc = await generatePDFPreview();
       
       const filename = `${reportType.toUpperCase()}_${
         documentData.student?.name || 

@@ -260,7 +260,7 @@ export const exportPAEEToPDF = (paeeData: any, previewMode: boolean = false): js
 // EXPORTAR PEI
 // ===========================
 
-export const exportPEIToPDF = (peiData: any, previewMode: boolean = false): jsPDF => {
+export const exportPEIToPDF = async (peiData: any, previewMode: boolean = false): Promise<jsPDF> => {
   const doc = new jsPDF();
   let pageNumber = 1;
   
@@ -303,13 +303,30 @@ export const exportPEIToPDF = (peiData: any, previewMode: boolean = false): jsPD
   
   // Módulos do PEI (7 a 11)
   if (peiData.modules && peiData.modules.length > 0) {
-    peiData.modules.forEach((module: any) => {
+    // Importar supabase para buscar disciplinas
+    const { createClient } = await import('@supabase/supabase-js');
+    const supabase = createClient(
+      import.meta.env.VITE_SUPABASE_URL,
+      import.meta.env.VITE_SUPABASE_ANON_KEY
+    );
+    
+    for (const module of peiData.modules) {
       ({ yPos, pageNumber } = checkNewPage(doc, yPos, 30, pageNumber));
       
       yPos = addSectionHeader(doc, `Módulo ${module.module_number}`, yPos);
       
       const moduleData = module.module_data || {};
       const structure = PEI_MODULE_STRUCTURES[module.module_number];
+      
+      // Módulo 8: buscar nomes das disciplinas
+      if (module.module_number === 8 && moduleData.disciplinas_selecionadas) {
+        const { data: disciplines } = await supabase
+          .from('disciplines')
+          .select('id, name')
+          .in('id', moduleData.disciplinas_selecionadas);
+        
+        moduleData.disciplinas_nomes = disciplines?.map(d => d.name) || [];
+      }
       
       // Ignorar campos de assinaturas
       const filteredData = { ...moduleData };
@@ -318,9 +335,37 @@ export const exportPEIToPDF = (peiData: any, previewMode: boolean = false): jsPD
       delete filteredData.concluido_por;
       
       if (structure) {
+        // Agrupar por seção se existir
+        const sections: Record<string, FieldDefinition[]> = {};
         structure.forEach(field => {
+          const sectionName = field.section || 'Geral';
+          if (!sections[sectionName]) sections[sectionName] = [];
+          sections[sectionName].push(field);
+        });
+        
+        // Renderizar seções
+        Object.entries(sections).forEach(([sectionName, fields]) => {
+          // Verificar se há dados nesta seção
+          const hasData = fields.some(field => {
+            const value = filteredData[field.key];
+            return value !== undefined && value !== null && value !== '' && 
+                   (!Array.isArray(value) || value.length > 0);
+          });
+          
+          if (!hasData) return; // Pular seção vazia
+          
           ({ yPos, pageNumber } = checkNewPage(doc, yPos, 15, pageNumber));
-          yPos = addFieldFromDefinition(doc, field, filteredData, yPos);
+          
+          if (sectionName !== 'Geral') {
+            yPos = addSubsectionHeader(doc, sectionName, yPos);
+          }
+          
+          fields.forEach(field => {
+            ({ yPos, pageNumber } = checkNewPage(doc, yPos, 15, pageNumber));
+            yPos = addFieldFromDefinition(doc, field, filteredData, yPos);
+          });
+          
+          yPos += 2;
         });
       } else {
         // Renderizar campos genéricos
@@ -365,7 +410,7 @@ export const exportPEIToPDF = (peiData: any, previewMode: boolean = false): jsPD
       }
       
       yPos += 4;
-    });
+    }
   }
   
   // Disciplinas
@@ -583,8 +628,13 @@ export const exportRAIToPDF = (raiData: any, previewMode: boolean = false): jsPD
         ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber));
         
         // Verificar se há dados nesta seção
-        const hasData = fields.some(field => filteredData[field.key]);
-        if (!hasData) return;
+        const hasData = fields.some(field => {
+          const value = filteredData[field.key];
+          return value !== undefined && value !== null && value !== '' &&
+                 (!Array.isArray(value) || value.length > 0);
+        });
+        
+        if (!hasData) return; // Pular seção vazia
         
         yPos = addSubsectionHeader(doc, sectionTitle, yPos);
         
@@ -598,7 +648,7 @@ export const exportRAIToPDF = (raiData: any, previewMode: boolean = false): jsPD
             value = satisfactionMap[value] || value;
           }
           
-          if (value) {
+          if (value !== undefined && value !== null && value !== '') {
             if (field.type === 'textarea') {
               yPos = addTextareaField(doc, field.label, value, yPos);
             } else {

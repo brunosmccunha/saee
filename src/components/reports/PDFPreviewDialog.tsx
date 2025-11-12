@@ -19,7 +19,7 @@ interface PDFPreviewDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirmExport: () => void;
-  generatePreview: () => jsPDF;
+  generatePreview: () => jsPDF | Promise<jsPDF>;
   documentType: string;
 }
 
@@ -47,8 +47,8 @@ export const PDFPreviewDialog: React.FC<PDFPreviewDialogProps> = ({
   const renderPreview = async () => {
     setLoading(true);
     try {
-      // Gerar PDF
-      const doc = generatePreview();
+      // Gerar PDF (pode ser sync ou async)
+      const doc = await Promise.resolve(generatePreview());
       setPdfDoc(doc);
       
       // Converter para ArrayBuffer

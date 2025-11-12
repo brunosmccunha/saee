@@ -31,6 +31,16 @@ export const formatTextField = (value: any): string => {
   return String(value);
 };
 
+export const formatSatisfactionLevel = (value: string): string => {
+  const satisfactionMap: Record<string, string> = {
+    'muito_satisfeito': 'Muito satisfeito',
+    'satisfeito': 'Satisfeito',
+    'insatisfeito': 'Insatisfeito',
+    'muito_insatisfeito': 'Muito insatisfeito'
+  };
+  return satisfactionMap[value] || value || '-';
+};
+
 // ===========================
 // MAPEAMENTOS DE RÓTULOS PAEE
 // ===========================

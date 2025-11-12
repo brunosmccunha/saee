@@ -154,30 +154,110 @@ export const PAEE_MODULE_4_SECTIONS: Record<string, FieldDefinition[]> = {
 
 export const PEI_MODULE_STRUCTURES: Record<number, FieldDefinition[]> = {
   7: [
-    { key: 'identificacao_diagnostico', label: 'Identificação e Diagnóstico', type: 'textarea' },
-    { key: 'necessidades_especiais', label: 'Necessidades Especiais', type: 'textarea' },
-    { key: 'recursos_acessibilidade', label: 'Recursos de Acessibilidade', type: 'textarea' }
+    { key: 'estrategias_universalistas', label: 'Estratégias Universalistas', type: 'array' },
+    { key: 'estrategias_outro', label: 'Outras Estratégias', type: 'text' },
+    { key: 'condicoes_acessibilidade', label: 'Condições de Acessibilidade', type: 'array' },
+    { key: 'condicoes_acessibilidade_outro', label: 'Outras Condições de Acessibilidade', type: 'text' },
+    { key: 'testes_avaliativos_docente', label: 'Testes Avaliativos - Corpo Docente', type: 'textarea' },
+    { key: 'testes_avaliativos_aee', label: 'Testes Avaliativos - AEE', type: 'textarea' }
   ],
   8: [
-    { key: 'objetivos_gerais', label: 'Objetivos Gerais', type: 'textarea' },
-    { key: 'objetivos_especificos', label: 'Objetivos Específicos', type: 'textarea' },
-    { key: 'metas_curto_prazo', label: 'Metas de Curto Prazo', type: 'textarea' },
-    { key: 'metas_longo_prazo', label: 'Metas de Longo Prazo', type: 'textarea' }
+    { key: 'disciplinas_nomes', label: 'Disciplinas Selecionadas para Adaptação', type: 'array' }
   ],
   9: [
-    { key: 'recursos_pedagogicos', label: 'Recursos Pedagógicos', type: 'textarea' },
-    { key: 'adaptacoes_curriculares', label: 'Adaptações Curriculares', type: 'textarea' },
-    { key: 'metodologias_diferenciadas', label: 'Metodologias Diferenciadas', type: 'textarea' }
+    { key: 'equipe_docente', label: 'Equipe Docente', type: 'array', section: 'Equipe de Elaboração' },
+    { key: 'equipe_docente_outro', label: 'Outros Membros Docentes', type: 'text', section: 'Equipe de Elaboração' },
+    { key: 'equipe_gestao', label: 'Equipe de Gestão', type: 'array', section: 'Equipe de Elaboração' },
+    { key: 'equipe_gestao_outro', label: 'Outros Membros da Gestão', type: 'text', section: 'Equipe de Elaboração' },
+    { key: 'equipe_multidisciplinar', label: 'Equipe Multidisciplinar', type: 'array', section: 'Equipe de Elaboração' },
+    { key: 'equipe_multidisciplinar_outro', label: 'Outros Profissionais Multidisciplinares', type: 'text', section: 'Equipe de Elaboração' },
+    { key: 'equipe_apoio', label: 'Equipe de Apoio Escolar', type: 'array', section: 'Equipe de Elaboração' },
+    { key: 'equipe_apoio_outro', label: 'Outros Membros de Apoio', type: 'text', section: 'Equipe de Elaboração' },
+    { key: 'familia_responsaveis', label: 'Família/Responsáveis', type: 'array', section: 'Equipe de Elaboração' },
+    { key: 'familia_responsaveis_outros', label: 'Outros Familiares', type: 'text', section: 'Equipe de Elaboração' }
   ],
   10: [
-    { key: 'criterios_avaliacao', label: 'Critérios de Avaliação', type: 'textarea' },
-    { key: 'instrumentos_avaliacao', label: 'Instrumentos de Avaliação', type: 'textarea' },
-    { key: 'periodicidade_avaliacao', label: 'Periodicidade de Avaliação', type: 'text' }
+    { key: 'turma', label: 'Turma', type: 'text', section: 'Participação' },
+    { key: 'participacao_sala', label: 'Participação na Sala', type: 'text', section: 'Participação' },
+    { key: 'participacao_sala_outros', label: 'Outros (Participação)', type: 'text', section: 'Participação' },
+    { key: 'interacao_estudantes', label: 'Interação com Estudantes', type: 'array', section: 'Participação' },
+    { key: 'interacao_estudantes_outros', label: 'Observações Adicionais', type: 'text', section: 'Participação' },
+    { key: 'caracteristicas_estudante', label: 'Características do Estudante', type: 'array', section: 'Caracterização' }
   ],
   11: [
-    { key: 'plano_transicao', label: 'Plano de Transição', type: 'textarea' },
-    { key: 'preparacao_vida_adulta', label: 'Preparação para Vida Adulta', type: 'textarea' },
-    { key: 'orientacao_profissional', label: 'Orientação Profissional', type: 'textarea' }
+    // Aba 1: Adequações
+    { key: 'adequacoes_organizacionais_necessidade', label: 'Necessidade de Adequação Organizacional', type: 'text', section: 'Adequações Organizacionais' },
+    { key: 'adequacoes_organizacionais_tipos', label: 'Tipos de Adequação', type: 'array', section: 'Adequações Organizacionais' },
+    { key: 'adequacoes_organizacionais_outros', label: 'Outras Adequações', type: 'text', section: 'Adequações Organizacionais' },
+    
+    // Aba 2: Objetivos
+    { key: 'objetivos_diferenciacoes', label: 'Diferenciações nos Objetivos', type: 'text', section: 'Objetivos e Metas' },
+    { key: 'objetivos_tipos', label: 'Tipos de Diferenciação', type: 'array', section: 'Objetivos e Metas' },
+    { key: 'objetivos_tipos_outros', label: 'Outros Tipos', type: 'text', section: 'Objetivos e Metas' },
+    { key: 'objetivos_pontos_contemplados', label: 'Pontos Contemplados', type: 'array', section: 'Objetivos e Metas' },
+    { key: 'objetivos_pontos_outros', label: 'Outros Pontos', type: 'text', section: 'Objetivos e Metas' },
+    { key: 'objetivo_original', label: 'Objetivo Original', type: 'textarea', section: 'Objetivos e Metas' },
+    { key: 'objetivo_alterado', label: 'Objetivo Alterado', type: 'textarea', section: 'Objetivos e Metas' },
+    { key: 'meta_curto_prazo', label: 'Meta de Curto Prazo', type: 'textarea', section: 'Objetivos e Metas' },
+    { key: 'meta_medio_prazo', label: 'Meta de Médio Prazo', type: 'textarea', section: 'Objetivos e Metas' },
+    { key: 'meta_longo_prazo', label: 'Meta de Longo Prazo', type: 'textarea', section: 'Objetivos e Metas' },
+    
+    // Aba 3: Conteúdo e Metodologia
+    { key: 'conteudo_modificacoes', label: 'Modificações de Conteúdo', type: 'text', section: 'Conteúdo e Metodologia' },
+    { key: 'conteudo_tipos', label: 'Tipos de Modificação de Conteúdo', type: 'array', section: 'Conteúdo e Metodologia' },
+    { key: 'conteudo_tipos_outros', label: 'Outros Tipos de Modificação', type: 'text', section: 'Conteúdo e Metodologia' },
+    { key: 'conteudo_original_alterado', label: 'Conteúdo Original vs Alterado', type: 'textarea', section: 'Conteúdo e Metodologia' },
+    { key: 'metodologia_diferenciacoes', label: 'Diferenciações Metodológicas', type: 'text', section: 'Conteúdo e Metodologia' },
+    { key: 'metodologia_tipos', label: 'Tipos de Metodologia', type: 'array', section: 'Conteúdo e Metodologia' },
+    { key: 'metodologia_tipos_outros', label: 'Outros Tipos Metodológicos', type: 'text', section: 'Conteúdo e Metodologia' },
+    
+    // Aba 4: Reforços e Suportes
+    { key: 'reforcos_frequencia', label: 'Frequência de Reforços', type: 'text', section: 'Reforços e Suportes' },
+    { key: 'reforcos_tipos', label: 'Tipos de Reforços', type: 'array', section: 'Reforços e Suportes' },
+    { key: 'reforcos_tipos_outros', label: 'Outros Reforços', type: 'text', section: 'Reforços e Suportes' },
+    { key: 'suportes_orientacao_verbal_por', label: 'Orientação Verbal por', type: 'text', section: 'Reforços e Suportes' },
+    { key: 'suportes_dica_visual_por', label: 'Dica Visual por', type: 'text', section: 'Reforços e Suportes' },
+    { key: 'suportes_ajuda_fisica_por', label: 'Ajuda Física por', type: 'text', section: 'Reforços e Suportes' },
+    { key: 'suportes_outro', label: 'Outros Suportes', type: 'text', section: 'Reforços e Suportes' },
+    
+    // Aba 5: Estratégias de Escrita
+    { key: 'estrategias_escrita', label: 'Estratégias de Escrita', type: 'array', section: 'Estratégias de Escrita' },
+    { key: 'estrategias_escrita_outro', label: 'Outras Estratégias de Escrita', type: 'text', section: 'Estratégias de Escrita' },
+    
+    // Aba 6: Comunicação
+    { key: 'recursos_comunicacao', label: 'Recursos de Comunicação', type: 'array', section: 'Comunicação Alternativa' },
+    
+    // Aba 7: Materiais e Recursos
+    { key: 'materiais_alteracoes', label: 'Alterações em Materiais', type: 'text', section: 'Materiais e Recursos' },
+    { key: 'materiais_tipos', label: 'Tipos de Materiais', type: 'array', section: 'Materiais e Recursos' },
+    { key: 'materiais_outros', label: 'Outros Materiais', type: 'text', section: 'Materiais e Recursos' },
+    { key: 'materiais_frequencia', label: 'Frequência de Uso de Materiais', type: 'text', section: 'Materiais e Recursos' },
+    { key: 'materiais_procedencia', label: 'Procedência dos Materiais', type: 'text', section: 'Materiais e Recursos' },
+    { key: 'recursos_existentes', label: 'Recursos Existentes', type: 'array', section: 'Materiais e Recursos' },
+    { key: 'recursos_existentes_outros', label: 'Outros Recursos Existentes', type: 'text', section: 'Materiais e Recursos' },
+    { key: 'recursos_necessarios_novos', label: 'Novos Recursos Necessários', type: 'text', section: 'Materiais e Recursos' },
+    { key: 'recursos_necessarios_qual', label: 'Quais Recursos Novos', type: 'text', section: 'Materiais e Recursos' },
+    { key: 'recursos_justificativa', label: 'Justificativa dos Recursos', type: 'textarea', section: 'Materiais e Recursos' },
+    { key: 'recursos_como_obter', label: 'Como Obter Recursos', type: 'textarea', section: 'Materiais e Recursos' },
+    { key: 'recursos_treinamento', label: 'Treinamento Necessário', type: 'textarea', section: 'Materiais e Recursos' },
+    
+    // Aba 8: Avaliação
+    { key: 'avaliacao_frequencia_estudante', label: 'Frequência de Avaliação do Estudante', type: 'text', section: 'Avaliação' },
+    { key: 'avaliacao_frequencia_outros', label: 'Outras Frequências de Avaliação', type: 'text', section: 'Avaliação' },
+    { key: 'avaliacao_desempenho', label: 'Avaliação de Desempenho', type: 'text', section: 'Avaliação' },
+    { key: 'avaliacao_desempenho_outros', label: 'Outros Critérios de Desempenho', type: 'text', section: 'Avaliação' },
+    { key: 'avaliacao_alteracoes', label: 'Alterações na Avaliação', type: 'array', section: 'Avaliação' },
+    { key: 'avaliacao_alteracoes_outros', label: 'Outras Alterações', type: 'text', section: 'Avaliação' },
+    { key: 'avaliacao_escritas_modificacoes', label: 'Modificações em Avaliações Escritas', type: 'array', section: 'Avaliação' },
+    { key: 'avaliacao_escritas_outros', label: 'Outras Modificações em Avaliações', type: 'text', section: 'Avaliação' },
+    
+    // Aba 9: Serviços Extraclasse
+    { key: 'servicos_extraclasse', label: 'Serviços Extraclasse', type: 'array', section: 'Serviços Extraclasse' },
+    { key: 'servicos_extraclasse_outros', label: 'Outros Serviços', type: 'text', section: 'Serviços Extraclasse' },
+    
+    // Aba 10: Prazo
+    { key: 'periodicidade_avaliacao', label: 'Periodicidade de Avaliação', type: 'text', section: 'Prazo e Periodicidade' },
+    { key: 'dias_aviso_antecipado', label: 'Dias de Aviso Antecipado', type: 'number', section: 'Prazo e Periodicidade' }
   ]
 };
 
@@ -202,29 +282,26 @@ export const PEA_MODULE_1_STRUCTURE: FieldDefinition[] = [
 
 export const RAI_MODULE_1_SECTIONS: Record<string, FieldDefinition[]> = {
   'Níveis de Satisfação': [
-    { key: 'nivel_satisfacao_disciplina', label: 'Nível de Satisfação com a Disciplina', type: 'text' },
-    { key: 'nivel_satisfacao_metodologia', label: 'Nível de Satisfação com a Metodologia', type: 'text' },
-    { key: 'nivel_satisfacao_aprendizagem', label: 'Nível de Satisfação com a Aprendizagem', type: 'text' }
+    { key: 'satisfacao_objetivos', label: 'Alcance dos Objetivos', type: 'text' },
+    { key: 'satisfacao_metodologia', label: 'Adequação da Metodologia', type: 'text' },
+    { key: 'satisfacao_recursos', label: 'Adequação dos Recursos', type: 'text' }
   ],
   'Relatos de Aprendizagem': [
-    { key: 'relato_aprendizagem', label: 'Relato sobre a Aprendizagem', type: 'textarea' },
-    { key: 'relato_dificuldades', label: 'Relato sobre Dificuldades', type: 'textarea' }
+    { key: 'relato_avancos', label: 'Avanços na Aprendizagem', type: 'textarea' },
+    { key: 'relato_dificuldades', label: 'Dificuldades na Aprendizagem', type: 'textarea' }
   ],
-  'Habilidades Cognitivas': [
-    { key: 'atencao_concentracao', label: 'Atenção e Concentração', type: 'text' },
-    { key: 'memoria', label: 'Memória', type: 'text' },
-    { key: 'raciocinio_logico', label: 'Raciocínio Lógico', type: 'text' },
-    { key: 'resolucao_problemas', label: 'Resolução de Problemas', type: 'text' },
-    { key: 'criatividade', label: 'Criatividade', type: 'text' }
-  ],
-  'Habilidades Socioemocionais': [
-    { key: 'autonomia', label: 'Autonomia', type: 'text' },
-    { key: 'relacionamento_interpessoal', label: 'Relacionamento Interpessoal', type: 'text' },
-    { key: 'trabalho_equipe', label: 'Trabalho em Equipe', type: 'text' },
-    { key: 'autoestima', label: 'Autoestima', type: 'text' }
+  'Habilidades Cognitivas e Socioemocionais': [
+    { key: 'habilidade_atencao', label: 'Atenção/Concentração', type: 'text' },
+    { key: 'habilidade_criatividade', label: 'Criatividade', type: 'text' },
+    { key: 'habilidade_organizacao', label: 'Organização', type: 'text' },
+    { key: 'habilidade_autonomia', label: 'Autonomia', type: 'text' },
+    { key: 'habilidade_proatividade', label: 'Proatividade', type: 'text' },
+    { key: 'habilidade_frustracao', label: 'Gestão da Frustração', type: 'text' },
+    { key: 'habilidade_empatia', label: 'Empatia', type: 'text' },
+    { key: 'habilidade_autoestima', label: 'Autoestima', type: 'text' },
+    { key: 'habilidade_etica', label: 'Ética', type: 'text' }
   ],
   'Considerações Finais': [
-    { key: 'consideracoes_finais', label: 'Considerações Finais', type: 'textarea' },
-    { key: 'recomendacoes', label: 'Recomendações', type: 'textarea' }
+    { key: 'consideracoes_finais', label: 'Considerações Finais', type: 'textarea' }
   ]
 };
