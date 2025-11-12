@@ -31,9 +31,9 @@ const PEAModules: React.FC = () => {
     const fetchPEIInfo = async () => {
       if (!pea_id) return;
 
-      // ✅ UMA ÚNICA CONSULTA via RPC
+      // ✅ UMA ÚNICA CONSULTA via RPC SEGURA
       const { data, error } = await supabase
-        .rpc('get_pea_editing_data', { p_pea_id: pea_id })
+        .rpc('get_pea_editing_data_secure', { p_pea_id: pea_id })
         .maybeSingle();
 
       if (error) {
