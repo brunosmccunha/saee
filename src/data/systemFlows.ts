@@ -15,6 +15,93 @@ export interface SystemFlow {
 
 export const systemFlows: SystemFlow[] = [
   {
+    id: 'paee-authorization-complete-flow',
+    title: 'Fluxo Completo: Criação de PAEE com Autorização',
+    category: 'paee_pei',
+    description: 'Processo completo desde a criação do PAEE até a autorização final, incluindo validações e re-autorizações',
+    mermaidCode: `
+graph TD
+    A[CLAI/Admin acessa PAEE/PEI] --> B{Criar Novo PAEE}
+    B --> C{Tipo de Admin?}
+    C -->|Admin Geral| D[Seleciona Grupo manualmente]
+    C -->|CLAI/Admin Grupo| E[Grupo selecionado automaticamente]
+    D --> F[Busca Estudante por nome/matrícula]
+    E --> F
+    F --> G{Estudante menor de idade?}
+    G -->|Sim| H{Tem responsável cadastrado?}
+    G -->|Não| J[Permite criar PAEE]
+    H -->|Não| I[BLOQUEADO - Cadastrar responsável primeiro]
+    H -->|Sim| J
+    I --> K[Ir para Usuários e cadastrar responsável]
+    K --> F
+    J --> L[Criar PAEE status Em elaboração]
+    L --> M[Módulo 1: Informações Educacionais]
+    M --> N[Módulo 2: Dados Pessoais Estudante]
+    N --> O[Módulo 3: Dados Família]
+    O --> P[Módulo 4: Escolarização Prévia]
+    P --> Q[Módulo 5: Escolarização Instituição]
+    Q --> R{Todos módulos 1-5 completos?}
+    R -->|Não| S[Continue preenchendo]
+    S --> M
+    R -->|Sim| T[Módulo 6: Solicitar Autorização]
+    T --> U{Estudante maior de 18?}
+    U -->|Sim| V[Notificação enviada ao ESTUDANTE]
+    U -->|Não| W[Notificação enviada ao RESPONSÁVEL]
+    V --> X[Autorizador acessa Módulo 6]
+    W --> X
+    X --> Y{Decisão do Autorizador}
+    Y -->|Autorizar| Z[Preenche formulário: Nome, CPF, Assinatura, Observações]
+    Y -->|Não Autorizar| AA[Preenche formulário com justificativa]
+    Z --> AB[Envia resposta via Edge Function]
+    AA --> AB
+    AB --> AC[CLAI recebe notificação]
+    AC --> AD{Tipo de resposta?}
+    AD -->|Autorizada| AE[CLAI clica Seguir com Autorização]
+    AD -->|Negada| AF[CLAI clica Concluir sem PEI]
+    AE --> AG[PAEE status Ativo - Permite criar PEIs]
+    AF --> AH[PAEE status Ativo - Gera Declaração de Recusa PDF]
+    AG --> AI{Estudante mudou de menor para maior?}
+    AI -->|Sim| AJ[CLAI clica Reencaminhar Autorização]
+    AJ --> V
+    AI -->|Não| AK[Processo finalizado - Criar PEIs]
+    AH --> AL[Processo finalizado - Sem PEIs]
+    
+    style I fill:#ff6b6b
+    style K fill:#ffd93d
+    style AG fill:#51cf66
+    style AH fill:#ff922b
+    style AK fill:#51cf66
+  `,
+    legend: [
+      { color: '#ff6b6b', label: 'Bloqueio/Erro' },
+      { color: '#ffd93d', label: 'Ação corretiva necessária' },
+      { color: '#51cf66', label: 'Sucesso/Conclusão' },
+      { color: '#ff922b', label: 'Autorização negada' }
+    ],
+    relatedTopics: ['paee-create', 'paee-modules', 'users-create'],
+    example: {
+      title: 'Exemplo Prático: Maria (15 anos)',
+      description: 'Processo completo de criação de PAEE para estudante menor de idade',
+      steps: [
+        'CLAI acessa PAEE/PEI > Novo PAEE',
+        'Grupo "Campus Porto Alegre" selecionado automaticamente',
+        'Busca estudante "Maria Silva" por nome',
+        'Sistema detecta: Maria tem 15 anos e possui responsável cadastrado (João Silva)',
+        'PAEE criado com status "Em elaboração"',
+        'CLAI preenche Módulos 1-5 com dados de Maria',
+        'No Módulo 6, CLAI clica "Solicitar Autorização"',
+        'Sistema envia notificação para João Silva (responsável)',
+        'João acessa sistema, vê todos os dados do PAEE',
+        'João preenche: Nome completo, CPF 123.456.789-00, Assinatura "João Silva", Observações "Autorizo"',
+        'João clica "Enviar Resposta"',
+        'CLAI recebe notificação da autorização',
+        'CLAI clica "Seguir com Autorização"',
+        'PAEE de Maria fica "Ativo" e permite criação de PEIs',
+        'Quando Maria completar 18 anos, sistema alertará para re-autorização'
+      ]
+    }
+  },
+  {
     id: 'pei-periodicity-flow',
     title: 'Criação de PEI com Periodicidade e Alertas',
     description: 'Fluxo detalhado de como a periodicidade do PEI define prazos e gera alertas automáticos',
