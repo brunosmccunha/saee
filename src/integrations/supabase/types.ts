@@ -2916,6 +2916,8 @@ export type Database = {
         | "teacher"
         | "student"
         | "guardian"
+        | "system_admin"
+        | "clai_admin"
       permission_type:
         | "view_dashboard"
         | "add_pei"
@@ -3089,6 +3091,8 @@ export const Constants = {
         "teacher",
         "student",
         "guardian",
+        "system_admin",
+        "clai_admin",
       ],
       permission_type: [
         "view_dashboard",
