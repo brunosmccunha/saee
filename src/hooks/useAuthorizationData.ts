@@ -39,11 +39,12 @@ export const useAuthorizationData = (paeeId: string | undefined) => {
         setLoading(true);
         console.log('📡 Buscando dados de autorização para PAEE:', paeeId);
 
-        // Buscar a solicitação mais recente (com prioridade para ativas)
+        // Buscar a solicitação mais recente ATIVA/COMPLETA (ignorar canceladas)
         const { data: requestData, error: requestError } = await supabase
           .from('paee_authorization_requests')
           .select('*')
           .eq('paee_id', paeeId)
+          .in('status', ['pending_authorization', 'authorization_draft', 'completed'])
           .order('created_at', { ascending: false })
           .limit(1)
           .maybeSingle();

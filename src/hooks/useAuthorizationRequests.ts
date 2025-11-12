@@ -15,7 +15,7 @@ export const useAuthorizationRequests = (paeeId: string) => {
         .from('paee_authorization_requests')
         .select('*')
         .eq('paee_id', paeeId)
-        .in('status', ['pending_authorization', 'authorization_draft', 'cancelled_by_admin', 'cancelled_by_authorizer'])
+        .in('status', ['pending_authorization', 'authorization_draft', 'completed'])
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();

@@ -563,7 +563,7 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
                   <AlertDescription>
                     <p className="font-medium mb-1 text-foreground">Solicitação cancelada pelo administrador</p>
                     <p className="text-sm text-muted-foreground">
-                      Cancelada em {activeRequest.cancelled_at ? formatDateTimeBR(activeRequest.cancelled_at) : 'Data não disponível'}
+                      Cancelada em {activeRequest.responded_at ? formatDateTimeBR(activeRequest.responded_at) : formatDateTimeBR(activeRequest.updated_at)}
                     </p>
                   </AlertDescription>
                 </Alert>
