@@ -1993,6 +1993,41 @@ export type Database = {
           },
         ]
       }
+      user_roles: {
+        Row: {
+          created_at: string | null
+          group_id: string | null
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          group_id?: string | null
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          group_id?: string | null
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_roles_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       users: {
         Row: {
           birth_date: string | null
@@ -2469,6 +2504,34 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      get_deadline_alerts_for_user: {
+        Args: never
+        Returns: {
+          atualizado_em: string | null
+          coordenador_id: string | null
+          criado_em: string | null
+          curso_nome: string | null
+          dias_ate_vencimento: number | null
+          disciplina_nome: string | null
+          estudante_identifier: string | null
+          estudante_nome: string | null
+          id: string | null
+          periodo: string | null
+          prazo_vencimento: string | null
+          registro_id: string | null
+          responsavel_id: string | null
+          responsavel_nome: string | null
+          status: string | null
+          tipo: string | null
+          turno: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "deadline_alerts_enriched"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       get_discipline_teachers: {
         Args: { p_discipline_id: string }
         Returns: {
@@ -2627,6 +2690,12 @@ export type Database = {
       }
       get_user_active_bond: { Args: { user_email: string }; Returns: string }
       get_user_group_id: { Args: { user_email: string }; Returns: string }
+      get_user_group_ids: {
+        Args: { _user_id: string }
+        Returns: {
+          group_id: string
+        }[]
+      }
       get_user_minor_students: {
         Args: { responsible_user_id: string }
         Returns: {
@@ -2638,6 +2707,21 @@ export type Database = {
         Returns: {
           permission: string
         }[]
+      }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      has_role_in_group: {
+        Args: {
+          _group_id: string
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
       }
       is_administracao_geral_admin: {
         Args: { user_email: string }
@@ -2783,6 +2867,13 @@ export type Database = {
       }
     }
     Enums: {
+      app_role:
+        | "global_admin"
+        | "group_admin"
+        | "coordinator"
+        | "teacher"
+        | "student"
+        | "guardian"
       permission_type:
         | "view_dashboard"
         | "add_pei"
@@ -2949,6 +3040,14 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      app_role: [
+        "global_admin",
+        "group_admin",
+        "coordinator",
+        "teacher",
+        "student",
+        "guardian",
+      ],
       permission_type: [
         "view_dashboard",
         "add_pei",
