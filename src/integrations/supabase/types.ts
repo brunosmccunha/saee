@@ -2823,6 +2823,10 @@ export type Database = {
         Args: { p_discipline_id: string; p_user_email: string }
         Returns: boolean
       }
+      user_can_view_group: {
+        Args: { _group_id: string; _user_id: string }
+        Returns: boolean
+      }
       user_can_view_module_history: {
         Args: {
           p_module_id: string
