@@ -2707,6 +2707,12 @@ export type Database = {
           group_id: string
         }[]
       }
+      get_user_group_ids_via_profiles: {
+        Args: { p_user_id: string }
+        Returns: {
+          group_id: string
+        }[]
+      }
       get_user_id_by_email: { Args: { _email: string }; Returns: string }
       get_user_minor_students: {
         Args: { responsible_user_id: string }
@@ -2740,8 +2746,16 @@ export type Database = {
         Returns: boolean
       }
       is_global_admin: { Args: { _email: string }; Returns: boolean }
+      is_global_admin_via_profiles: {
+        Args: { p_user_id: string }
+        Returns: boolean
+      }
       is_group_admin: {
         Args: { _email: string; _group_id: string }
+        Returns: boolean
+      }
+      is_group_admin_via_profiles: {
+        Args: { p_group_id: string; p_user_id: string }
         Returns: boolean
       }
       is_pea_teacher: {
