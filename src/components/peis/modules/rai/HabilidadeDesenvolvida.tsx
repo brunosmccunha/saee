@@ -5,6 +5,8 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Trash2 } from 'lucide-react';
+import { ConfirmDeleteDialog } from '@/components/ui/confirm-delete-dialog';
+import { useState } from 'react';
 
 interface HabilidadeDesenvolvidaProps {
   index: number;
@@ -31,6 +33,7 @@ export function HabilidadeDesenvolvida({
   onRemove,
   canRemove
 }: HabilidadeDesenvolvidaProps) {
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   return (
     <Card className="relative">
       <CardHeader className="pb-3">
@@ -41,7 +44,7 @@ export function HabilidadeDesenvolvida({
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => onRemove(index)}
+              onClick={() => setShowDeleteDialog(true)}
               className="h-8 w-8 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
             >
               <Trash2 className="h-4 w-4" />
@@ -100,6 +103,14 @@ export function HabilidadeDesenvolvida({
           />
         </div>
       </CardContent>
+
+      <ConfirmDeleteDialog
+        open={showDeleteDialog}
+        onOpenChange={setShowDeleteDialog}
+        onConfirm={() => onRemove(index)}
+        title="Excluir habilidade desenvolvida?"
+        description="Esta ação removerá permanentemente esta habilidade e suas observações. Esta ação não pode ser desfeita."
+      />
     </Card>
   );
 }

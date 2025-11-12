@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { CheckboxGroupWithOther } from './CheckboxGroupWithOther';
 import { HabilidadeDesenvolvida } from './HabilidadeDesenvolvida';
+import { ConfirmDeleteDialog } from '@/components/ui/confirm-delete-dialog';
 
 interface Module1FormProps {
   data: any;
@@ -60,6 +61,7 @@ export function Module1Form({ data, onSave }: Module1FormProps) {
     nivel: 'satisfatorio' | 'bom' | 'otimo' | '';
     observacoes: string;
   }>>(data?.habilidades_desenvolvidas || []);
+  const [habilidadeToDelete, setHabilidadeToDelete] = useState<number | null>(null);
 
   const form = useForm({
     defaultValues: data || {},
@@ -101,9 +103,12 @@ export function Module1Form({ data, onSave }: Module1FormProps) {
     }
   };
 
-  const removeHabilidade = (index: number) => {
-    const newHabilidades = habilidades.filter((_, i) => i !== index);
-    setHabilidades(newHabilidades);
+  const confirmRemoveHabilidade = () => {
+    if (habilidadeToDelete !== null) {
+      const newHabilidades = habilidades.filter((_, i) => i !== habilidadeToDelete);
+      setHabilidades(newHabilidades);
+      setHabilidadeToDelete(null);
+    }
   };
 
   const updateHabilidade = (index: number, field: string, value: string) => {
@@ -550,7 +555,7 @@ export function Module1Form({ data, onSave }: Module1FormProps) {
                 index={index}
                 value={habilidade}
                 onChange={updateHabilidade}
-                onRemove={removeHabilidade}
+                onRemove={setHabilidadeToDelete}
                 canRemove={habilidades.length > 0}
               />
             ))}
@@ -644,6 +649,14 @@ export function Module1Form({ data, onSave }: Module1FormProps) {
             ℹ️ A assinatura do professor e a data serão registradas automaticamente ao concluir o RAI.
           </AlertDescription>
         </Alert>
+
+        <ConfirmDeleteDialog
+          open={habilidadeToDelete !== null}
+          onOpenChange={(open) => !open && setHabilidadeToDelete(null)}
+          onConfirm={confirmRemoveHabilidade}
+          title="Excluir habilidade desenvolvida?"
+          description="Esta ação removerá permanentemente esta habilidade e suas observações. Esta ação não pode ser desfeita."
+        />
       </form>
     </Form>
   );
