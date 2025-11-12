@@ -312,27 +312,54 @@ export const PEA_MODULE_1_STRUCTURE: FieldDefinition[] = [
 // ===========================
 
 export const RAI_MODULE_1_SECTIONS: Record<string, FieldDefinition[]> = {
-  'Níveis de Satisfação': [
-    { key: 'satisfacao_objetivos', label: 'Alcance dos Objetivos', type: 'text' },
-    { key: 'satisfacao_metodologia', label: 'Adequação da Metodologia', type: 'text' },
-    { key: 'satisfacao_recursos', label: 'Adequação dos Recursos', type: 'text' }
+  'Níveis de Satisfação da Aplicação do PEI': [
+    { key: 'satisfacao_objetivos', label: 'Alcance do(s) objetivo(s) de aprendizagem', type: 'text' },
+    { key: 'satisfacao_metodologia', label: 'Adequação da metodologia', type: 'text' },
+    { key: 'satisfacao_recursos', label: 'Adequação dos recursos didáticos', type: 'text' },
   ],
   'Relatos de Aprendizagem': [
-    { key: 'relato_avancos', label: 'Avanços na Aprendizagem', type: 'textarea' },
-    { key: 'relato_dificuldades', label: 'Dificuldades na Aprendizagem', type: 'textarea' }
+    { key: 'relato_avancos', label: 'Relato dos avanços na aprendizagem', type: 'textarea' },
+    { key: 'relato_dificuldades', label: 'Relato das dificuldades na aprendizagem', type: 'textarea' },
   ],
-  'Habilidades Cognitivas e Socioemocionais': [
-    { key: 'habilidade_atencao', label: 'Atenção/Concentração', type: 'text' },
+  'Observação das Habilidades Cognitivas/Socioemocionais': [
+    { key: 'habilidade_atencao', label: 'Atenção/concentração', type: 'text' },
     { key: 'habilidade_criatividade', label: 'Criatividade', type: 'text' },
     { key: 'habilidade_organizacao', label: 'Organização', type: 'text' },
     { key: 'habilidade_autonomia', label: 'Autonomia', type: 'text' },
     { key: 'habilidade_proatividade', label: 'Proatividade', type: 'text' },
-    { key: 'habilidade_frustracao', label: 'Gestão da Frustração', type: 'text' },
+    { key: 'habilidade_frustracao', label: 'Frustração', type: 'text' },
     { key: 'habilidade_empatia', label: 'Empatia', type: 'text' },
     { key: 'habilidade_autoestima', label: 'Autoestima', type: 'text' },
-    { key: 'habilidade_etica', label: 'Ética', type: 'text' }
+    { key: 'habilidade_etica', label: 'Ética', type: 'text' },
+  ],
+  'ASPECTOS OBSERVADOS - Relacionamento': [
+    { key: 'aspectos_relacionamento', label: 'Relacionamento', type: 'text' },
+    { key: 'aspectos_relacionamento_outros_texto', label: 'Outros relacionamentos', type: 'text' },
+    { key: 'aspectos_relacionamento_comentario', label: 'Comentário sobre relacionamento', type: 'textarea' },
+  ],
+  'ASPECTOS OBSERVADOS - Principais Habilidades Cognitivas': [
+    { key: 'aspectos_cognitivas', label: 'Habilidades cognitivas observadas', type: 'text' },
+    { key: 'aspectos_cognitivas_outros_texto', label: 'Outras habilidades cognitivas', type: 'text' },
+    { key: 'aspectos_cognitivas_comentario', label: 'Comentário sobre habilidades cognitivas', type: 'textarea' },
+  ],
+  'ASPECTOS OBSERVADOS - Principais Habilidades Socioemocionais': [
+    { key: 'aspectos_socioemocionais', label: 'Habilidades socioemocionais observadas', type: 'text' },
+    { key: 'aspectos_socioemocionais_outros_texto', label: 'Outras habilidades socioemocionais', type: 'text' },
+    { key: 'aspectos_socioemocionais_comentario', label: 'Comentário sobre habilidades socioemocionais', type: 'textarea' },
+  ],
+  'Contexto e Desenvolvimento do Estudante': [
+    { key: 'avancos_gerais', label: 'Avanços gerais do estudante no período', type: 'textarea' },
+    { key: 'dificuldades_aprendizagem_observadas', label: 'Dificuldades de aprendizagem observadas', type: 'textarea' },
+    { key: 'fatores_externos', label: 'Fatores externos influenciando o processo escolar', type: 'textarea' },
+  ],
+  'Habilidades e Competências Desenvolvidas': [
+    { key: 'habilidades_desenvolvidas', label: 'Habilidades desenvolvidas no componente curricular', type: 'array' },
   ],
   'Considerações Finais': [
-    { key: 'consideracoes_finais', label: 'Considerações Finais', type: 'textarea' }
-  ]
+    { key: 'consideracoes_finais', label: 'Considerações finais', type: 'textarea' },
+  ],
+  'PARECER': [
+    { key: 'parecer', label: 'Parecer final', type: 'textarea' },
+  ],
 };
+

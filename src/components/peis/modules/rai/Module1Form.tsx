@@ -1,12 +1,15 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Info } from 'lucide-react';
+import { Info, Plus } from 'lucide-react';
 import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { CheckboxGroupWithOther } from './CheckboxGroupWithOther';
+import { HabilidadeDesenvolvida } from './HabilidadeDesenvolvida';
 
 interface Module1FormProps {
   data: any;
@@ -20,7 +23,44 @@ const satisfactionOptions = [
   { value: 'muito_insatisfeito', label: 'Muito insatisfeito' }
 ];
 
+const relacionamentoOptions = [
+  { value: 'afetivo', label: 'Afetivo' },
+  { value: 'agressivo', label: 'Agressivo' },
+  { value: 'socializado', label: 'Socializado' },
+  { value: 'antissocial', label: 'Antissocial' },
+  { value: 'outros', label: 'Outros' }
+];
+
+const habilidadesCognitivasOptions = [
+  { value: 'foco', label: 'Foco' },
+  { value: 'memoria', label: 'Memória' },
+  { value: 'atencao', label: 'Atenção' },
+  { value: 'compreensao_geral', label: 'Compreensão geral' },
+  { value: 'criatividade', label: 'Criatividade' },
+  { value: 'responsabilidades_sociais', label: 'Responsabilidades sociais' },
+  { value: 'outros', label: 'Outros' }
+];
+
+const habilidadesSocioemocionaisOptions = [
+  { value: 'empatia', label: 'Empatia' },
+  { value: 'autoestima', label: 'Autoestima' },
+  { value: 'etica', label: 'Ética' },
+  { value: 'autoconhecimento', label: 'Autoconhecimento' },
+  { value: 'confianca', label: 'Confiança' },
+  { value: 'compromisso', label: 'Compromisso' },
+  { value: 'autonomia', label: 'Autonomia' },
+  { value: 'criatividade', label: 'Criatividade' },
+  { value: 'paciencia', label: 'Paciência' },
+  { value: 'outros', label: 'Outros' }
+];
+
 export function Module1Form({ data, onSave }: Module1FormProps) {
+  const [habilidades, setHabilidades] = useState<Array<{
+    descricao: string;
+    nivel: 'satisfatorio' | 'bom' | 'otimo' | '';
+    observacoes: string;
+  }>>(data?.habilidades_desenvolvidas || []);
+
   const form = useForm({
     defaultValues: data || {},
     values: data // FORÇAR re-render quando data mudar
@@ -43,11 +83,34 @@ export function Module1Form({ data, onSave }: Module1FormProps) {
   }, [data, form]);
 
   useEffect(() => {
+    if (data?.habilidades_desenvolvidas) {
+      setHabilidades(data.habilidades_desenvolvidas);
+    }
+  }, [data?.habilidades_desenvolvidas]);
+
+  useEffect(() => {
     const subscription = form.watch((value) => {
-      onSave(value);
+      onSave({ ...value, habilidades_desenvolvidas: habilidades });
     });
     return () => subscription.unsubscribe();
-  }, [form, onSave]);
+  }, [form, onSave, habilidades]);
+
+  const addHabilidade = () => {
+    if (habilidades.length < 10) {
+      setHabilidades([...habilidades, { descricao: '', nivel: '', observacoes: '' }]);
+    }
+  };
+
+  const removeHabilidade = (index: number) => {
+    const newHabilidades = habilidades.filter((_, i) => i !== index);
+    setHabilidades(newHabilidades);
+  };
+
+  const updateHabilidade = (index: number, field: string, value: string) => {
+    const newHabilidades = [...habilidades];
+    newHabilidades[index] = { ...newHabilidades[index], [field]: value };
+    setHabilidades(newHabilidades);
+  };
 
   return (
     <Form {...form} key={Object.keys(data || {}).length > 0 ? 'populated' : 'empty'}>
@@ -248,7 +311,274 @@ export function Module1Form({ data, onSave }: Module1FormProps) {
           </CardContent>
         </Card>
 
-        {/* SEÇÃO 4: Considerações Finais */}
+        {/* SEÇÃO 4: ASPECTOS OBSERVADOS - Relacionamento */}
+        <Card>
+          <CardHeader>
+            <CardTitle>ASPECTOS OBSERVADOS - Relacionamento</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <FormField
+              control={form.control}
+              name="aspectos_relacionamento"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Relacionamento:</FormLabel>
+                  <FormControl>
+                    <CheckboxGroupWithOther
+                      options={relacionamentoOptions}
+                      value={field.value || {}}
+                      outrosTexto={form.watch('aspectos_relacionamento_outros_texto') || ''}
+                      onChange={(checkboxValue, outrosTexto) => {
+                        field.onChange(checkboxValue);
+                        form.setValue('aspectos_relacionamento_outros_texto', outrosTexto || '');
+                      }}
+                      groupName="relacionamento"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="aspectos_relacionamento_comentario"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Comentário (se necessário):</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      {...field}
+                      placeholder="Adicione comentários adicionais sobre o relacionamento..."
+                      rows={3}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </CardContent>
+        </Card>
+
+        {/* SEÇÃO 5: ASPECTOS OBSERVADOS - Principais Habilidades Cognitivas */}
+        <Card>
+          <CardHeader>
+            <CardTitle>ASPECTOS OBSERVADOS - Principais Habilidades Cognitivas</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <FormField
+              control={form.control}
+              name="aspectos_cognitivas"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Principais habilidades cognitivas:</FormLabel>
+                  <FormControl>
+                    <CheckboxGroupWithOther
+                      options={habilidadesCognitivasOptions}
+                      value={field.value || {}}
+                      outrosTexto={form.watch('aspectos_cognitivas_outros_texto') || ''}
+                      onChange={(checkboxValue, outrosTexto) => {
+                        field.onChange(checkboxValue);
+                        form.setValue('aspectos_cognitivas_outros_texto', outrosTexto || '');
+                      }}
+                      groupName="cognitivas"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="aspectos_cognitivas_comentario"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Comentário (se necessário):</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      {...field}
+                      placeholder="Adicione comentários adicionais sobre as habilidades cognitivas..."
+                      rows={3}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </CardContent>
+        </Card>
+
+        {/* SEÇÃO 6: ASPECTOS OBSERVADOS - Principais Habilidades Socioemocionais */}
+        <Card>
+          <CardHeader>
+            <CardTitle>ASPECTOS OBSERVADOS - Principais Habilidades Socioemocionais</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <FormField
+              control={form.control}
+              name="aspectos_socioemocionais"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Principais habilidades socioemocionais:</FormLabel>
+                  <FormControl>
+                    <CheckboxGroupWithOther
+                      options={habilidadesSocioemocionaisOptions}
+                      value={field.value || {}}
+                      outrosTexto={form.watch('aspectos_socioemocionais_outros_texto') || ''}
+                      onChange={(checkboxValue, outrosTexto) => {
+                        field.onChange(checkboxValue);
+                        form.setValue('aspectos_socioemocionais_outros_texto', outrosTexto || '');
+                      }}
+                      groupName="socioemocionais"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="aspectos_socioemocionais_comentario"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Comentário (se necessário):</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      {...field}
+                      placeholder="Adicione comentários adicionais sobre as habilidades socioemocionais..."
+                      rows={3}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </CardContent>
+        </Card>
+
+        {/* SEÇÃO 7: Contexto e Desenvolvimento do Estudante */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Contexto e Desenvolvimento do Estudante</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <FormField
+              control={form.control}
+              name="avancos_gerais"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    Avanços gerais do(a) estudante no período *
+                  </FormLabel>
+                  <FormControl>
+                    <Textarea
+                      {...field}
+                      placeholder="Esta informação deve contemplar sua formação integral e outros aspectos para além da aprendizagem de maneira geral, como de sociabilidade, amadurecimento intelectual, social e outros..."
+                      rows={5}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="dificuldades_aprendizagem_observadas"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    Relato das dificuldades de aprendizagem observadas *
+                  </FormLabel>
+                  <FormControl>
+                    <Textarea
+                      {...field}
+                      placeholder="Descrever as dificuldades de aprendizagem observadas durante o período..."
+                      rows={5}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="fatores_externos"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    Fatores externos que estejam influenciando no processo escolar
+                  </FormLabel>
+                  <FormControl>
+                    <Textarea
+                      {...field}
+                      placeholder="Descrever fatores externos que possam estar influenciando o processo escolar (se houver)..."
+                      rows={4}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </CardContent>
+        </Card>
+
+        {/* SEÇÃO 8: Habilidades e Competências Desenvolvidas */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Habilidades e Competências Desenvolvidas no Componente Curricular</CardTitle>
+            <CardDescription>
+              Quais as habilidades desenvolvidas após as adaptações realizadas. Liste as habilidades por tópicos.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {habilidades.length === 0 && (
+              <Alert>
+                <Info className="h-4 w-4" />
+                <AlertDescription>
+                  Nenhuma habilidade adicionada ainda. Clique em "Adicionar Habilidade" para começar.
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {habilidades.map((habilidade, index) => (
+              <HabilidadeDesenvolvida
+                key={index}
+                index={index}
+                value={habilidade}
+                onChange={updateHabilidade}
+                onRemove={removeHabilidade}
+                canRemove={habilidades.length > 0}
+              />
+            ))}
+
+            {habilidades.length < 10 && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={addHabilidade}
+                className="w-full"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Adicionar Habilidade
+              </Button>
+            )}
+
+            {habilidades.length >= 10 && (
+              <Alert>
+                <Info className="h-4 w-4" />
+                <AlertDescription>
+                  Limite máximo de 10 habilidades atingido.
+                </AlertDescription>
+              </Alert>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* SEÇÃO 9: Considerações Finais */}
         <Card>
           <CardHeader>
             <CardTitle>Considerações Finais</CardTitle>
@@ -267,6 +597,38 @@ export function Module1Form({ data, onSave }: Module1FormProps) {
                       {...field}
                       placeholder="Descreva suas considerações..."
                       rows={6}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </CardContent>
+        </Card>
+
+        {/* SEÇÃO 10: PARECER */}
+        <Card>
+          <CardHeader>
+            <CardTitle>PARECER</CardTitle>
+            <CardDescription>
+              Descrever avanços do estudante, considerando os objetivos previstos para ele no Plano de Ensino Adaptado
+              e principais dificuldades. Procurar mencionar as propostas que tiveram êxito e aquelas que não tiveram,
+              o que se observou em ambos os casos. Pontuar o que pretende para a próxima etapa, em termos de objetivos
+              específicos de atuação junto ao estudante. Também destacar aspectos do seu desenvolvimento social.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <FormField
+              control={form.control}
+              name="parecer"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Parecer final *</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      {...field}
+                      placeholder="Descrever avanços, objetivos, propostas exitosas e não exitosas, dificuldades, próxima etapa, desenvolvimento social..."
+                      rows={10}
                     />
                   </FormControl>
                   <FormMessage />
