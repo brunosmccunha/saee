@@ -2486,6 +2486,7 @@ export type Database = {
         }[]
       }
       get_bond_usage_info: { Args: { p_bond_id: string }; Returns: Json }
+      get_current_user_email: { Args: never; Returns: string }
       get_current_user_id: { Args: never; Returns: string }
       get_deadline_alerts_enriched: {
         Args: never
