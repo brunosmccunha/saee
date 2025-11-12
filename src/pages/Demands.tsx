@@ -54,7 +54,7 @@ const Demands: React.FC = () => {
 
   const handleGoToDocument = (alert: any) => {
     if (alert.tipo === 'PEI') {
-      navigate(`/peis/${alert.registro_id}`);
+      navigate(`/pei-modules/${alert.registro_id}`);
     } else if (alert.tipo === 'PEA') {
       navigate(`/pea-modules/${alert.registro_id}`);
     } else if (alert.tipo === 'RAI') {
