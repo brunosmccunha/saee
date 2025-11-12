@@ -228,251 +228,194 @@ export default function RAIConsolidatedView() {
         <main className="space-y-4">
           {isMobile && <TableOfContents sections={sections} />}
 
-          <ConsolidatedSection id="satisfacao" title="Níveis de Satisfação da Aplicação do PEI" icon={ThumbsUp} hideIfEmpty={!hasSatisfactionData}>
-            <div className="space-y-4">
-              {moduleData.satisfacao_objetivos && (
-                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 p-3 bg-muted/50 rounded-lg">
-                  <span className={`font-medium ${isMobile ? 'text-sm' : ''}`}>Alcance dos objetivos</span>
-                  <Badge className={`${getLevelColor(moduleData.satisfacao_objetivos)} text-white w-fit`}>
-                    {getLevelLabel(moduleData.satisfacao_objetivos)}
-                  </Badge>
-                </div>
-              )}
-              {moduleData.satisfacao_metodologia && (
-                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 p-3 bg-muted/50 rounded-lg">
-                  <span className={`font-medium ${isMobile ? 'text-sm' : ''}`}>Adequação da metodologia</span>
-                  <Badge className={`${getLevelColor(moduleData.satisfacao_metodologia)} text-white w-fit`}>
-                    {getLevelLabel(moduleData.satisfacao_metodologia)}
-                  </Badge>
-                </div>
-              )}
-              {moduleData.satisfacao_recursos && (
-                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 p-3 bg-muted/50 rounded-lg">
-                  <span className={`font-medium ${isMobile ? 'text-sm' : ''}`}>Adequação dos recursos didáticos</span>
-                  <Badge className={`${getLevelColor(moduleData.satisfacao_recursos)} text-white w-fit`}>
-                    {getLevelLabel(moduleData.satisfacao_recursos)}
-                  </Badge>
-                </div>
-              )}
-            </div>
-          </ConsolidatedSection>
-
-          <ConsolidatedSection id="relatos" title="Relatos de Aprendizagem" icon={MessageSquare} hideIfEmpty={!hasReportsData}>
-            <div className="space-y-4">
-              {moduleData.relato_avancos && (
-                <div>
-                  <p className={`font-semibold mb-2 ${isMobile ? 'text-sm' : ''}`}>Avanços na aprendizagem</p>
-                  <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
-                    <p className="whitespace-pre-wrap">{moduleData.relato_avancos}</p>
+          {hasSatisfactionData && (
+            <ConsolidatedSection id="satisfacao" title="Níveis de Satisfação da Aplicação do PEI" icon={ThumbsUp}>
+              <div className="space-y-4">
+                {moduleData.satisfacao_objetivos && (
+                  <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 p-3 bg-muted/50 rounded-lg">
+                    <span className={`font-medium ${isMobile ? 'text-sm' : ''}`}>Alcance dos objetivos</span>
+                    <Badge className={`${getLevelColor(moduleData.satisfacao_objetivos)} text-white w-fit`}>
+                      {getLevelLabel(moduleData.satisfacao_objetivos)}
+                    </Badge>
                   </div>
-                </div>
-              )}
-              {moduleData.relato_dificuldades && (
-                <div>
-                  <p className={`font-semibold mb-2 ${isMobile ? 'text-sm' : ''}`}>Dificuldades na aprendizagem</p>
-                  <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
-                    <p className="whitespace-pre-wrap">{moduleData.relato_dificuldades}</p>
+                )}
+                {moduleData.satisfacao_metodologia && (
+                  <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 p-3 bg-muted/50 rounded-lg">
+                    <span className={`font-medium ${isMobile ? 'text-sm' : ''}`}>Adequação da metodologia</span>
+                    <Badge className={`${getLevelColor(moduleData.satisfacao_metodologia)} text-white w-fit`}>
+                      {getLevelLabel(moduleData.satisfacao_metodologia)}
+                    </Badge>
                   </div>
-                </div>
-              )}
-            </div>
-          </ConsolidatedSection>
+                )}
+                {moduleData.satisfacao_recursos && (
+                  <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 p-3 bg-muted/50 rounded-lg">
+                    <span className={`font-medium ${isMobile ? 'text-sm' : ''}`}>Adequação dos recursos didáticos</span>
+                    <Badge className={`${getLevelColor(moduleData.satisfacao_recursos)} text-white w-fit`}>
+                      {getLevelLabel(moduleData.satisfacao_recursos)}
+                    </Badge>
+                  </div>
+                )}
+              </div>
+            </ConsolidatedSection>
+          )}
 
-          <ConsolidatedSection id="habilidades" title="Observação das Habilidades Cognitivas/Socioemocionais" icon={Brain} hideIfEmpty={!hasSkillsData}>
-            <div className="grid md:grid-cols-2 gap-3">
-              {moduleData.habilidade_atencao && (
-                <div className="p-3 bg-muted/50 rounded-lg">
-                  <p className={`font-medium mb-1 ${isMobile ? 'text-sm' : ''}`}>Atenção/Concentração</p>
-                  <Badge className={`${getLevelColor(moduleData.habilidade_atencao)} text-white ${isMobile ? 'text-xs' : ''}`}>
-                    {getLevelLabel(moduleData.habilidade_atencao)}
-                  </Badge>
-                </div>
-              )}
-              {moduleData.habilidade_criatividade && (
-                <div className="p-3 bg-muted/50 rounded-lg">
-                  <p className={`font-medium mb-1 ${isMobile ? 'text-sm' : ''}`}>Criatividade</p>
-                  <Badge className={`${getLevelColor(moduleData.habilidade_criatividade)} text-white ${isMobile ? 'text-xs' : ''}`}>
-                    {getLevelLabel(moduleData.habilidade_criatividade)}
-                  </Badge>
-                </div>
-              )}
-              {moduleData.habilidade_organizacao && (
-                <div className="p-3 bg-muted/50 rounded-lg">
-                  <p className={`font-medium mb-1 ${isMobile ? 'text-sm' : ''}`}>Organização</p>
-                  <Badge className={`${getLevelColor(moduleData.habilidade_organizacao)} text-white ${isMobile ? 'text-xs' : ''}`}>
-                    {getLevelLabel(moduleData.habilidade_organizacao)}
-                  </Badge>
-                </div>
-              )}
-              {moduleData.habilidade_autonomia && (
-                <div className="p-3 bg-muted/50 rounded-lg">
-                  <p className={`font-medium mb-1 ${isMobile ? 'text-sm' : ''}`}>Autonomia</p>
-                  <Badge className={`${getLevelColor(moduleData.habilidade_autonomia)} text-white ${isMobile ? 'text-xs' : ''}`}>
-                    {getLevelLabel(moduleData.habilidade_autonomia)}
-                  </Badge>
-                </div>
-              )}
-              {moduleData.habilidade_proatividade && (
-                <div className="p-3 bg-muted/50 rounded-lg">
-                  <p className={`font-medium mb-1 ${isMobile ? 'text-sm' : ''}`}>Proatividade</p>
-                  <Badge className={`${getLevelColor(moduleData.habilidade_proatividade)} text-white ${isMobile ? 'text-xs' : ''}`}>
-                    {getLevelLabel(moduleData.habilidade_proatividade)}
-                  </Badge>
-                </div>
-              )}
-              {moduleData.habilidade_frustracao && (
-                <div className="p-3 bg-muted/50 rounded-lg">
-                  <p className={`font-medium mb-1 ${isMobile ? 'text-sm' : ''}`}>Tolerância à Frustração</p>
-                  <Badge className={`${getLevelColor(moduleData.habilidade_frustracao)} text-white ${isMobile ? 'text-xs' : ''}`}>
-                    {getLevelLabel(moduleData.habilidade_frustracao)}
-                  </Badge>
-                </div>
-              )}
-              {moduleData.habilidade_empatia && (
-                <div className="p-3 bg-muted/50 rounded-lg">
-                  <p className={`font-medium mb-1 ${isMobile ? 'text-sm' : ''}`}>Empatia</p>
-                  <Badge className={`${getLevelColor(moduleData.habilidade_empatia)} text-white ${isMobile ? 'text-xs' : ''}`}>
-                    {getLevelLabel(moduleData.habilidade_empatia)}
-                  </Badge>
-                </div>
-              )}
-              {moduleData.habilidade_autoestima && (
-                <div className="p-3 bg-muted/50 rounded-lg">
-                  <p className={`font-medium mb-1 ${isMobile ? 'text-sm' : ''}`}>Autoestima</p>
-                  <Badge className={`${getLevelColor(moduleData.habilidade_autoestima)} text-white ${isMobile ? 'text-xs' : ''}`}>
-                    {getLevelLabel(moduleData.habilidade_autoestima)}
-                  </Badge>
-                </div>
-              )}
-              {moduleData.habilidade_etica && (
-                <div className="p-3 bg-muted/50 rounded-lg">
-                  <p className={`font-medium mb-1 ${isMobile ? 'text-sm' : ''}`}>Ética</p>
-                  <Badge className={`${getLevelColor(moduleData.habilidade_etica)} text-white ${isMobile ? 'text-xs' : ''}`}>
-                    {getLevelLabel(moduleData.habilidade_etica)}
-                  </Badge>
-                </div>
-              )}
-            </div>
-          </ConsolidatedSection>
+          {hasReportsData && (
+            <ConsolidatedSection id="relatos" title="Relatos de Aprendizagem" icon={MessageSquare}>
+              <div className="space-y-4">
+                {moduleData.relato_avancos && (
+                  <div>
+                    <p className={`font-semibold mb-2 ${isMobile ? 'text-sm' : ''}`}>Avanços na aprendizagem</p>
+                    <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
+                      <p className="whitespace-pre-wrap">{moduleData.relato_avancos}</p>
+                    </div>
+                  </div>
+                )}
+                {moduleData.relato_dificuldades && (
+                  <div>
+                    <p className={`font-semibold mb-2 ${isMobile ? 'text-sm' : ''}`}>Dificuldades na aprendizagem</p>
+                    <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
+                      <p className="whitespace-pre-wrap">{moduleData.relato_dificuldades}</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </ConsolidatedSection>
+          )}
+
+          {hasSkillsData && (
+            <ConsolidatedSection id="habilidades" title="Observação das Habilidades Cognitivas/Socioemocionais" icon={Brain}>
+              <div className="grid md:grid-cols-2 gap-3">
+...
+              </div>
+            </ConsolidatedSection>
+          )}
 
           {/* Aspectos Observados - Relacionamento */}
-          <ConsolidatedSection id="aspectos-relacionamento" title="Aspectos Observados - Relacionamento" icon={Users}>
-            {moduleData.aspectos_relacionamento && convertCheckboxToArray(moduleData.aspectos_relacionamento).length > 0 && (
-              <div className="space-y-2">
-                <p className="font-semibold">Tipo de relacionamento:</p>
-                <div className="flex flex-wrap gap-2">
-                  {convertCheckboxToArray(moduleData.aspectos_relacionamento).map((key) => (
-                    <Badge key={key} variant="secondary">
-                      {formatRelacionamentoKey(key)}
-                    </Badge>
-                  ))}
+          {(moduleData.aspectos_relacionamento || moduleData.aspectos_relacionamento_comentario) && (
+            <ConsolidatedSection id="aspectos-relacionamento" title="Aspectos Observados - Relacionamento" icon={Users}>
+              {moduleData.aspectos_relacionamento && convertCheckboxToArray(moduleData.aspectos_relacionamento).length > 0 && (
+                <div className="space-y-2">
+                  <p className="font-semibold">Tipo de relacionamento:</p>
+                  <div className="flex flex-wrap gap-2">
+                    {convertCheckboxToArray(moduleData.aspectos_relacionamento).map((key) => (
+                      <Badge key={key} variant="secondary">
+                        {formatRelacionamentoKey(key)}
+                      </Badge>
+                    ))}
+                  </div>
+                  {moduleData.aspectos_relacionamento_outros_texto && (
+                    <p className="text-sm text-muted-foreground mt-2">
+                      Outros: {moduleData.aspectos_relacionamento_outros_texto}
+                    </p>
+                  )}
                 </div>
-                {moduleData.aspectos_relacionamento_outros_texto && (
-                  <p className="text-sm text-muted-foreground mt-2">
-                    Outros: {moduleData.aspectos_relacionamento_outros_texto}
-                  </p>
-                )}
-              </div>
-            )}
-            {moduleData.aspectos_relacionamento_comentario && (
-              <div className="mt-4">
-                <p className="font-semibold mb-2">Comentários:</p>
-                <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
-                  <p className="whitespace-pre-wrap">{moduleData.aspectos_relacionamento_comentario}</p>
+              )}
+              {moduleData.aspectos_relacionamento_comentario && (
+                <div className="mt-4">
+                  <p className="font-semibold mb-2">Comentários:</p>
+                  <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
+                    <p className="whitespace-pre-wrap">{moduleData.aspectos_relacionamento_comentario}</p>
+                  </div>
                 </div>
-              </div>
-            )}
-          </ConsolidatedSection>
+              )}
+            </ConsolidatedSection>
+          )}
 
           {/* Aspectos Observados - Habilidades Cognitivas */}
-          <ConsolidatedSection id="aspectos-cognitivas" title="Aspectos Observados - Habilidades Cognitivas" icon={Brain}>
-            {moduleData.aspectos_cognitivas && convertCheckboxToArray(moduleData.aspectos_cognitivas).length > 0 && (
-              <div className="space-y-2">
-                <p className="font-semibold">Habilidades observadas:</p>
-                <div className="flex flex-wrap gap-2">
-                  {convertCheckboxToArray(moduleData.aspectos_cognitivas).map((key) => (
-                    <Badge key={key} variant="secondary">
-                      {formatCognitivaKey(key)}
-                    </Badge>
-                  ))}
+          {(moduleData.aspectos_cognitivas || moduleData.aspectos_cognitivas_comentario) && (
+            <ConsolidatedSection id="aspectos-cognitivas" title="Aspectos Observados - Habilidades Cognitivas" icon={Brain}>
+              {moduleData.aspectos_cognitivas && convertCheckboxToArray(moduleData.aspectos_cognitivas).length > 0 && (
+                <div className="space-y-2">
+                  <p className="font-semibold">Habilidades observadas:</p>
+                  <div className="flex flex-wrap gap-2">
+                    {convertCheckboxToArray(moduleData.aspectos_cognitivas).map((key) => (
+                      <Badge key={key} variant="secondary">
+                        {formatCognitivaKey(key)}
+                      </Badge>
+                    ))}
+                  </div>
+                  {moduleData.aspectos_cognitivas_outros_texto && (
+                    <p className="text-sm text-muted-foreground mt-2">
+                      Outros: {moduleData.aspectos_cognitivas_outros_texto}
+                    </p>
+                  )}
                 </div>
-                {moduleData.aspectos_cognitivas_outros_texto && (
-                  <p className="text-sm text-muted-foreground mt-2">
-                    Outros: {moduleData.aspectos_cognitivas_outros_texto}
-                  </p>
-                )}
-              </div>
-            )}
-            {moduleData.aspectos_cognitivas_comentario && (
-              <div className="mt-4">
-                <p className="font-semibold mb-2">Comentários:</p>
-                <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
-                  <p className="whitespace-pre-wrap">{moduleData.aspectos_cognitivas_comentario}</p>
+              )}
+              {moduleData.aspectos_cognitivas_comentario && (
+                <div className="mt-4">
+                  <p className="font-semibold mb-2">Comentários:</p>
+                  <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
+                    <p className="whitespace-pre-wrap">{moduleData.aspectos_cognitivas_comentario}</p>
+                  </div>
                 </div>
-              </div>
-            )}
-          </ConsolidatedSection>
+              )}
+            </ConsolidatedSection>
+          )}
 
           {/* Aspectos Observados - Habilidades Socioemocionais */}
-          <ConsolidatedSection id="aspectos-socioemocionais" title="Aspectos Observados - Habilidades Socioemocionais" icon={Heart}>
-            {moduleData.aspectos_socioemocionais && convertCheckboxToArray(moduleData.aspectos_socioemocionais).length > 0 && (
-              <div className="space-y-2">
-                <p className="font-semibold">Habilidades observadas:</p>
-                <div className="flex flex-wrap gap-2">
-                  {convertCheckboxToArray(moduleData.aspectos_socioemocionais).map((key) => (
-                    <Badge key={key} variant="secondary">
-                      {formatSocioemocionalKey(key)}
-                    </Badge>
-                  ))}
+          {(moduleData.aspectos_socioemocionais || moduleData.aspectos_socioemocionais_comentario) && (
+            <ConsolidatedSection id="aspectos-socioemocionais" title="Aspectos Observados - Habilidades Socioemocionais" icon={Heart}>
+              {moduleData.aspectos_socioemocionais && convertCheckboxToArray(moduleData.aspectos_socioemocionais).length > 0 && (
+                <div className="space-y-2">
+                  <p className="font-semibold">Habilidades observadas:</p>
+                  <div className="flex flex-wrap gap-2">
+                    {convertCheckboxToArray(moduleData.aspectos_socioemocionais).map((key) => (
+                      <Badge key={key} variant="secondary">
+                        {formatSocioemocionalKey(key)}
+                      </Badge>
+                    ))}
+                  </div>
+                  {moduleData.aspectos_socioemocionais_outros_texto && (
+                    <p className="text-sm text-muted-foreground mt-2">
+                      Outros: {moduleData.aspectos_socioemocionais_outros_texto}
+                    </p>
+                  )}
                 </div>
-                {moduleData.aspectos_socioemocionais_outros_texto && (
-                  <p className="text-sm text-muted-foreground mt-2">
-                    Outros: {moduleData.aspectos_socioemocionais_outros_texto}
-                  </p>
-                )}
+              )}
+              {moduleData.aspectos_socioemocionais_comentario && (
+                <div className="mt-4">
+                  <p className="font-semibold mb-2">Comentários:</p>
+                  <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
+                    <p className="whitespace-pre-wrap">{moduleData.aspectos_socioemocionais_comentario}</p>
+                  </div>
+                </div>
+              )}
+            </ConsolidatedSection>
+          )}
+
+        {/* Contexto e Desenvolvimento do Estudante */}
+        {(moduleData.avancos_gerais || moduleData.dificuldades_aprendizagem_observadas || moduleData.fatores_externos) && (
+          <ConsolidatedSection id="contexto-desenvolvimento" title="Contexto e Desenvolvimento do Estudante" icon={TrendingUp}>
+            {moduleData.avancos_gerais && (
+              <div className="mb-4">
+                <p className="font-semibold mb-2">Avanços Gerais no Período</p>
+                <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
+                  <p className="whitespace-pre-wrap">{moduleData.avancos_gerais}</p>
+                </div>
               </div>
             )}
-            {moduleData.aspectos_socioemocionais_comentario && (
-              <div className="mt-4">
-                <p className="font-semibold mb-2">Comentários:</p>
+            {moduleData.dificuldades_aprendizagem_observadas && (
+              <div className="mb-4">
+                <p className="font-semibold mb-2">Dificuldades de Aprendizagem Observadas</p>
                 <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
-                  <p className="whitespace-pre-wrap">{moduleData.aspectos_socioemocionais_comentario}</p>
+                  <p className="whitespace-pre-wrap">{moduleData.dificuldades_aprendizagem_observadas}</p>
+                </div>
+              </div>
+            )}
+            {moduleData.fatores_externos && (
+              <div>
+                <p className="font-semibold mb-2">Fatores Externos Influenciadores</p>
+                <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
+                  <p className="whitespace-pre-wrap">{moduleData.fatores_externos}</p>
                 </div>
               </div>
             )}
           </ConsolidatedSection>
-
-        {/* Contexto e Desenvolvimento do Estudante */}
-        <ConsolidatedSection id="contexto-desenvolvimento" title="Contexto e Desenvolvimento do Estudante" icon={TrendingUp}>
-          {moduleData.avancos_gerais && (
-            <div className="mb-4">
-              <p className="font-semibold mb-2">Avanços Gerais no Período</p>
-              <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
-                <p className="whitespace-pre-wrap">{moduleData.avancos_gerais}</p>
-              </div>
-            </div>
-          )}
-          {moduleData.dificuldades_aprendizagem_observadas && (
-            <div className="mb-4">
-              <p className="font-semibold mb-2">Dificuldades de Aprendizagem Observadas</p>
-              <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
-                <p className="whitespace-pre-wrap">{moduleData.dificuldades_aprendizagem_observadas}</p>
-              </div>
-            </div>
-          )}
-          {moduleData.fatores_externos && (
-            <div>
-              <p className="font-semibold mb-2">Fatores Externos Influenciadores</p>
-              <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
-                <p className="whitespace-pre-wrap">{moduleData.fatores_externos}</p>
-              </div>
-            </div>
-          )}
-        </ConsolidatedSection>
+        )}
 
           {/* Habilidades e Competências Desenvolvidas */}
-          <ConsolidatedSection id="habilidades-desenvolvidas" title="Habilidades e Competências Desenvolvidas" icon={Target}>
-            {moduleData.habilidades_desenvolvidas && moduleData.habilidades_desenvolvidas.length > 0 && (
+          {moduleData.habilidades_desenvolvidas && moduleData.habilidades_desenvolvidas.length > 0 && (
+            <ConsolidatedSection id="habilidades-desenvolvidas" title="Habilidades e Competências Desenvolvidas" icon={Target}>
               <div className="space-y-3">
                 {moduleData.habilidades_desenvolvidas.map((hab: any, idx: number) => (
                   <Card key={idx} className="border-l-4 border-l-primary/50">
@@ -492,26 +435,26 @@ export default function RAIConsolidatedView() {
                   </Card>
                 ))}
               </div>
-            )}
-          </ConsolidatedSection>
+            </ConsolidatedSection>
+          )}
 
           {/* Considerações Finais */}
-          <ConsolidatedSection id="consideracoes" title="Considerações Finais" icon={FileText}>
-            {moduleData.consideracoes_finais && (
+          {moduleData.consideracoes_finais && (
+            <ConsolidatedSection id="consideracoes" title="Considerações Finais" icon={FileText}>
               <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
                 <p className="whitespace-pre-wrap">{moduleData.consideracoes_finais}</p>
               </div>
-            )}
-          </ConsolidatedSection>
+            </ConsolidatedSection>
+          )}
 
           {/* Parecer Final */}
-          <ConsolidatedSection id="parecer" title="Parecer Final" icon={FileText}>
-            {moduleData.parecer && (
+          {moduleData.parecer && (
+            <ConsolidatedSection id="parecer" title="Parecer Final" icon={FileText}>
               <div className="prose prose-sm max-w-none p-4 bg-muted/30 rounded-lg border-l-4 border-l-primary">
                 <p className="whitespace-pre-wrap">{moduleData.parecer}</p>
               </div>
-            )}
-          </ConsolidatedSection>
+            </ConsolidatedSection>
+          )}
 
           <SignatureSection
             signatures={moduleData.assinaturas}
