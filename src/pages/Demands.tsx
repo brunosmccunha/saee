@@ -157,7 +157,8 @@ const Demands: React.FC = () => {
                     </div>
                     <CardTitle className="mt-2">{alert.estudante?.name || 'Estudante não identificado'}</CardTitle>
                     <CardDescription>
-                      {alert.curso && `${alert.curso} - `}{alert.periodo}{alert.turno && ` | Turno: ${alert.turno}`}
+                      {alert.curso && alert.periodo ? `${alert.curso} - ${alert.periodo}` : alert.curso || alert.periodo || 'Informação não disponível'}
+                      {alert.turno && ` | Turno: ${alert.turno}`}
                       {alert.disciplina && ` | Disciplina: ${alert.disciplina}`}
                     </CardDescription>
                   </CardHeader>
@@ -208,7 +209,8 @@ const Demands: React.FC = () => {
                   </div>
                   <CardTitle className="mt-2">{alert.estudante?.name}</CardTitle>
                   <CardDescription>
-                    {alert.curso} - {alert.periodo}{alert.turno && ` | Turno: ${alert.turno}`}
+                    {alert.curso && alert.periodo ? `${alert.curso} - ${alert.periodo}` : alert.curso || alert.periodo || 'Informação não disponível'}
+                    {alert.turno && ` | Turno: ${alert.turno}`}
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -253,7 +255,8 @@ const Demands: React.FC = () => {
                   </div>
                   <CardTitle className="mt-2">{alert.estudante?.name}</CardTitle>
                   <CardDescription>
-                    {alert.disciplina} | {alert.curso} - {alert.periodo}
+                    {alert.disciplina && `${alert.disciplina} | `}
+                    {alert.curso && alert.periodo ? `${alert.curso} - ${alert.periodo}` : alert.curso || alert.periodo || 'Informação não disponível'}
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -298,7 +301,8 @@ const Demands: React.FC = () => {
                   </div>
                   <CardTitle className="mt-2">{alert.estudante?.name}</CardTitle>
                   <CardDescription>
-                    {alert.disciplina} | {alert.curso} - {alert.periodo}
+                    {alert.disciplina && `${alert.disciplina} | `}
+                    {alert.curso && alert.periodo ? `${alert.curso} - ${alert.periodo}` : alert.curso || alert.periodo || 'Informação não disponível'}
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -343,7 +347,7 @@ const Demands: React.FC = () => {
                   </div>
                   <CardTitle className="mt-2">{alert.estudante?.name}</CardTitle>
                   <CardDescription>
-                    {alert.curso} - {alert.periodo}
+                    {alert.curso && alert.periodo ? `${alert.curso} - ${alert.periodo}` : alert.curso || alert.periodo || 'Informação não disponível'}
                     {alert.disciplina && ` | ${alert.disciplina}`}
                   </CardDescription>
                 </CardHeader>
