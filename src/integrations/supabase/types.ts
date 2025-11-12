@@ -2739,9 +2739,9 @@ export type Database = {
         Args: { user_email: string }
         Returns: boolean
       }
-      is_global_admin: { Args: { user_email: string }; Returns: boolean }
+      is_global_admin: { Args: { _email: string }; Returns: boolean }
       is_group_admin: {
-        Args: { target_group_id: string; user_email: string }
+        Args: { _email: string; _group_id: string }
         Returns: boolean
       }
       is_pea_teacher: {
