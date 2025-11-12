@@ -2628,7 +2628,7 @@ export type Database = {
       get_user_active_bond: { Args: { user_email: string }; Returns: string }
       get_user_group_id: { Args: { user_email: string }; Returns: string }
       get_user_minor_students: {
-        Args: { p_user_id: string }
+        Args: { responsible_user_id: string }
         Returns: {
           student_id: string
         }[]
