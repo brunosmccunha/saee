@@ -2063,7 +2063,6 @@ export type Database = {
         Row: {
           atualizado_em: string | null
           coordenador_id: string | null
-          coordenador_nome: string | null
           criado_em: string | null
           curso_nome: string | null
           dias_ate_vencimento: number | null
@@ -2447,7 +2446,6 @@ export type Database = {
         Returns: {
           atualizado_em: string | null
           coordenador_id: string | null
-          coordenador_nome: string | null
           criado_em: string | null
           curso_nome: string | null
           dias_ate_vencimento: number | null
