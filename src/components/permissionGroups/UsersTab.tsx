@@ -2,10 +2,22 @@ import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Trash, UserPlus, CheckSquare, Users } from 'lucide-react';
 import { Profile, UserProfile } from '@/types/permissionGroups';
 import { ProfileUsersFilters } from './ProfileUsersFilters';
 import { ProfileUsersPagination } from './ProfileUsersPagination';
+import { RemoveUserFromProfileDialog } from './RemoveUserFromProfileDialog';
+import { useDialogActivity } from '@/hooks/useDialogActivity';
 
 interface UsersTabProps {
   users: UserProfile[];
@@ -26,6 +38,13 @@ const UsersTab: React.FC<UsersTabProps> = ({
 }) => {
   const [isMultiSelectMode, setIsMultiSelectMode] = useState(false);
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
+  const [userToRemove, setUserToRemove] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
+  const [showRemoveMultipleDialog, setShowRemoveMultipleDialog] = useState(false);
+
+  useDialogActivity(!!userToRemove || showRemoveMultipleDialog);
   
   // Pagination and filtering state
   const [currentPage, setCurrentPage] = useState(1);
@@ -116,11 +135,30 @@ const UsersTab: React.FC<UsersTabProps> = ({
     }
   };
 
+  const handleRemoveClick = (userProfile: UserProfile) => {
+    setUserToRemove({
+      id: userProfile.id,
+      name: userProfile.user?.name || 'Usuário'
+    });
+  };
+
+  const handleConfirmRemove = () => {
+    if (userToRemove) {
+      onRemoveUser(userToRemove.id);
+      setUserToRemove(null);
+    }
+  };
+
   const handleRemoveMultiple = () => {
+    setShowRemoveMultipleDialog(true);
+  };
+
+  const confirmRemoveMultiple = () => {
     if (onRemoveMultipleUsers && selectedUserIds.length > 0) {
       onRemoveMultipleUsers(selectedUserIds);
       setSelectedUserIds([]);
       setIsMultiSelectMode(false);
+      setShowRemoveMultipleDialog(false);
     }
   };
 
@@ -258,7 +296,7 @@ const UsersTab: React.FC<UsersTabProps> = ({
                   variant="outline"
                   size="icon"
                   className="shrink-0 w-8 h-8 sm:w-10 sm:h-10"
-                  onClick={() => onRemoveUser(userProfile.id)}
+                  onClick={() => handleRemoveClick(userProfile)}
                   title="Remover usuário"
                 >
                   <Trash className="h-3 w-3 sm:h-4 sm:w-4 text-destructive" />
@@ -283,6 +321,38 @@ const UsersTab: React.FC<UsersTabProps> = ({
           }}
         />
       )}
+
+      {/* Remove User Dialog */}
+      <RemoveUserFromProfileDialog
+        open={!!userToRemove}
+        onOpenChange={(open) => !open && setUserToRemove(null)}
+        onConfirm={handleConfirmRemove}
+        userName={userToRemove?.name}
+        profileName={selectedProfile?.name}
+      />
+
+      {/* Remove Multiple Users Dialog */}
+      <AlertDialog open={showRemoveMultipleDialog} onOpenChange={setShowRemoveMultipleDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar remoção múltipla</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja remover <strong>{selectedUserIds.length} usuário(s)</strong> do perfil <strong>{selectedProfile?.name}</strong>?
+              <br /><br />
+              Esta ação não pode ser desfeita e os usuários perderão todas as permissões associadas a este perfil.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={confirmRemoveMultiple}
+              className="bg-destructive hover:bg-destructive/90"
+            >
+              Remover {selectedUserIds.length} usuário(s)
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
