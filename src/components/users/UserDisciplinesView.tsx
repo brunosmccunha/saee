@@ -21,6 +21,7 @@ import { User } from '@/hooks/useUsers';
 import { useDisciplines, UserDiscipline } from '@/hooks/useDisciplines';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { ConfirmDeleteDialog } from '@/components/ui/confirm-delete-dialog';
 
 interface UserDisciplinesViewProps {
   user: User;
@@ -35,6 +36,7 @@ export const UserDisciplinesView: React.FC<UserDisciplinesViewProps> = ({
   const [selectedDisciplineId, setSelectedDisciplineId] = useState('');
   const [selectedRole, setSelectedRole] = useState('titular');
   const [isTeacher, setIsTeacher] = useState(false);
+  const [assignmentToRemove, setAssignmentToRemove] = useState<string | null>(null);
   const { toast } = useToast();
 
   const {
@@ -176,7 +178,7 @@ export const UserDisciplinesView: React.FC<UserDisciplinesViewProps> = ({
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => removeUserFromDiscipline(assignment.id)}
+                  onClick={() => setAssignmentToRemove(assignment.id)}
                   className="text-red-500 hover:text-red-700"
                 >
                   <X className="h-3 w-3" />
@@ -240,6 +242,19 @@ export const UserDisciplinesView: React.FC<UserDisciplinesViewProps> = ({
           </div>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDeleteDialog
+        open={assignmentToRemove !== null}
+        onOpenChange={(open) => !open && setAssignmentToRemove(null)}
+        onConfirm={() => {
+          if (assignmentToRemove) {
+            removeUserFromDiscipline(assignmentToRemove);
+            setAssignmentToRemove(null);
+          }
+        }}
+        title="Remover disciplina?"
+        description="Tem certeza que deseja remover o usuário desta disciplina? Esta ação não pode ser desfeita."
+      />
     </div>
   );
 };

@@ -16,6 +16,7 @@ import { formatInTimeZone } from 'date-fns-tz';
 import { ptBR } from 'date-fns/locale';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { ConfirmDeleteDialog } from '@/components/ui/confirm-delete-dialog';
 
 interface RefusalDeclarationProps {
   paeeId: string;
@@ -54,6 +55,7 @@ export const RefusalDeclaration: React.FC<RefusalDeclarationProps> = ({
     size: number;
   } | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [showRemoveDialog, setShowRemoveDialog] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -340,7 +342,7 @@ export const RefusalDeclaration: React.FC<RefusalDeclarationProps> = ({
               <Button
                 variant="ghost"
                 size="icon"
-                onClick={handleRemoveFile}
+                onClick={() => setShowRemoveDialog(true)}
               >
                 <X className="h-4 w-4" />
               </Button>
@@ -354,6 +356,14 @@ export const RefusalDeclaration: React.FC<RefusalDeclarationProps> = ({
           </Button>
           <Button onClick={handleDownloadPDF}>Download PDF</Button>
         </DialogFooter>
+
+        <ConfirmDeleteDialog
+          open={showRemoveDialog}
+          onOpenChange={setShowRemoveDialog}
+          onConfirm={handleRemoveFile}
+          title="Remover declaração de recusa?"
+          description="Esta ação removerá permanentemente o arquivo da declaração de recusa. Esta ação não pode ser desfeita."
+        />
       </DialogContent>
     </Dialog>
   );

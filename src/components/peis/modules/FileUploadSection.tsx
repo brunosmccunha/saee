@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { ConfirmDeleteDialog } from '@/components/ui/confirm-delete-dialog';
 
 interface FileUploadSectionProps {
   label: string;
@@ -23,6 +24,7 @@ export const FileUploadSection: React.FC<FileUploadSectionProps> = ({
   peiId
 }) => {
   const [uploading, setUploading] = useState(false);
+  const [fileToRemove, setFileToRemove] = useState<number | null>(null);
   const { toast } = useToast();
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -197,7 +199,7 @@ export const FileUploadSection: React.FC<FileUploadSectionProps> = ({
               <Button
                 variant="ghost"
                 size="icon"
-                onClick={() => handleRemoveFile(index)}
+                onClick={() => setFileToRemove(index)}
                 className="flex-shrink-0"
               >
                 <X className="h-4 w-4" />
@@ -206,6 +208,19 @@ export const FileUploadSection: React.FC<FileUploadSectionProps> = ({
           ))}
         </div>
       )}
+
+      <ConfirmDeleteDialog
+        open={fileToRemove !== null}
+        onOpenChange={(open) => !open && setFileToRemove(null)}
+        onConfirm={async () => {
+          if (fileToRemove !== null) {
+            await handleRemoveFile(fileToRemove);
+            setFileToRemove(null);
+          }
+        }}
+        title="Remover arquivo?"
+        description="Esta ação removerá permanentemente este arquivo. Você não poderá recuperá-lo depois."
+      />
     </div>
   );
 };
