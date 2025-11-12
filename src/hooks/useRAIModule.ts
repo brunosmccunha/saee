@@ -175,6 +175,12 @@ export const useRAIModule = (raiId: string) => {
   const saveModule = useCallback(async (moduleData: RAIModuleData, completed: boolean = false) => {
     if (!raiId) return false;
 
+    console.log('[useRAIModule] 🔄 Iniciando salvamento:', {
+      raiId,
+      completed,
+      dataKeys: Object.keys(moduleData)
+    });
+
     try {
       // Buscar user atual
       const { data: userData } = await supabase.auth.getUser();
@@ -223,7 +229,7 @@ export const useRAIModule = (raiId: string) => {
 
       let result;
       if (existingModule) {
-        // Atualizar
+        console.log('[useRAIModule] ♻️ Atualizando módulo existente:', existingModule.id);
         result = await supabase
           .from('rai_modules')
           .update({
@@ -236,7 +242,7 @@ export const useRAIModule = (raiId: string) => {
           .select()
           .single();
       } else {
-        // Criar
+        console.log('[useRAIModule] ➕ Criando novo módulo RAI');
         result = await supabase
           .from('rai_modules')
           .insert({
@@ -250,7 +256,27 @@ export const useRAIModule = (raiId: string) => {
           .single();
       }
 
-      if (result.error) throw result.error;
+      console.log('[useRAIModule] 📊 Resultado da operação:', { 
+        error: result.error, 
+        hasData: !!result.data,
+        operation: existingModule ? 'UPDATE' : 'INSERT'
+      });
+
+      if (result.error) {
+        console.error('[useRAIModule] ❌ Erro SQL:', result.error);
+        throw result.error;
+      }
+
+      // ✅ VALIDAÇÃO CRÍTICA: Garantir que dados foram retornados
+      if (!result.data) {
+        const errorMsg = existingModule 
+          ? 'Falha ao atualizar módulo RAI. Nenhum dado foi retornado. Verifique as permissões RLS.'
+          : 'Falha ao criar módulo RAI. Nenhum dado foi retornado. Verifique as permissões RLS.';
+        console.error('[useRAIModule] ⚠️ Nenhum dado retornado após operação!');
+        throw new Error(errorMsg);
+      }
+
+      console.log('[useRAIModule] ✅ Módulo salvo com sucesso:', result.data.id);
 
       // Registrar histórico de edição
       const changedFields = Object.keys(moduleData);
@@ -288,11 +314,23 @@ export const useRAIModule = (raiId: string) => {
 
       return true;
     } catch (error: any) {
-      console.error('Erro ao salvar RAI:', error);
+      console.error('[useRAIModule] ❌ Erro ao salvar RAI:', error);
+      
+      // Mensagem de erro mais específica
+      let errorMessage = 'Não foi possível salvar o RAI.';
+      
+      if (error.message?.includes('RLS') || error.message?.includes('permiss')) {
+        errorMessage = 'Você não tem permissão para salvar este RAI. Verifique com o administrador.';
+      } else if (error.code === '42501') {
+        errorMessage = 'Permissão negada. Verifique as políticas RLS com o administrador.';
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+
       toast({
         variant: 'destructive',
         title: 'Erro ao salvar',
-        description: error.message || 'Não foi possível salvar o RAI.'
+        description: errorMessage
       });
       return false;
     }
