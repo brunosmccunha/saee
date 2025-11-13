@@ -169,13 +169,13 @@ const fetchDashboardStats = async (userEmail?: string): Promise<Omit<DashboardSt
         ? supabase.from('paees').select('*', { count: 'exact', head: true })
         : supabase.from('paees').select('*', { count: 'exact', head: true }).eq('group_id', groupId),
       isGlobalAdmin
-        ? supabase.from('peis').select('id')
+        ? supabase.from('peis').select('*', { count: 'exact', head: true })
         : supabase.from('peis').select('id, paee:paees!inner(group_id)').eq('paee.group_id', groupId),
       isGlobalAdmin
-        ? supabase.from('peas').select('id')
+        ? supabase.from('peas').select('*', { count: 'exact', head: true })
         : supabase.from('peas').select('id, pei_discipline:pei_disciplines!inner(pei:peis!inner(paee:paees!inner(group_id)))').eq('pei_discipline.pei.paee.group_id', groupId),
       isGlobalAdmin
-        ? supabase.from('rais').select('id')
+        ? supabase.from('rais').select('*', { count: 'exact', head: true })
         : supabase.from('rais').select('id, pea:peas!inner(pei_discipline:pei_disciplines!inner(pei:peis!inner(paee:paees!inner(group_id))))').eq('pea.pei_discipline.pei.paee.group_id', groupId),
       supabase.from('users').select('*', { count: 'exact', head: true }),
       supabase.from('courses').select('*', { count: 'exact', head: true }).eq('active', true),
@@ -184,9 +184,9 @@ const fetchDashboardStats = async (userEmail?: string): Promise<Omit<DashboardSt
 
     return {
       totalPaees: paeesData.count || 0,
-      totalPeis: peisData.data?.length || 0,
-      totalPeas: peasData.data?.length || 0,
-      totalRais: raisData.data?.length || 0,
+      totalPeis: peisData.count || peisData.data?.length || 0,
+      totalPeas: peasData.count || peasData.data?.length || 0,
+      totalRais: raisData.count || raisData.data?.length || 0,
       totalUsers: usersData.count || 0,
       totalCourses: coursesData.count || 0,
       totalDisciplines: disciplinesData.count || 0,
