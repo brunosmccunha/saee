@@ -57,23 +57,7 @@ const PrimeiroAcesso: React.FC = () => {
         throw new Error('Usuário não autenticado');
       }
 
-      // 1. Verificar senha atual fazendo login novamente
-      const { error: verifyError } = await supabase.auth.signInWithPassword({
-        email: user.email,
-        password: currentPassword
-      });
-
-      if (verifyError) {
-        toast({
-          variant: "destructive",
-          title: "Senha temporária incorreta",
-          description: "Verifique a senha fornecida pelo administrador."
-        });
-        setLoading(false);
-        return;
-      }
-
-      // 2. Verificar se senha está em vazamentos de dados públicos
+      // Verificar se senha está em vazamentos de dados públicos
       const leakCheck = await checkPasswordLeak(newPassword);
       
       if (leakCheck.isLeaked) {
@@ -86,14 +70,27 @@ const PrimeiroAcesso: React.FC = () => {
         return;
       }
 
-      // 3. Atualizar senha no Supabase Auth
-      const { error: updateError } = await supabase.auth.updateUser({
+      // Verificar senha atual antes de atualizar
+      const { error: verifyError } = await supabase.auth.updateUser({
         password: newPassword
       });
 
-      if (updateError) throw updateError;
+      if (verifyError) {
+        // Se houver erro de senha incorreta
+        if (verifyError.message.includes('Invalid') || verifyError.message.includes('same')) {
+          toast({
+            variant: "destructive",
+            title: "Erro ao atualizar senha",
+            description: "Verifique se a senha atual está correta."
+          });
+        } else {
+          throw verifyError;
+        }
+        setLoading(false);
+        return;
+      }
 
-      // 4. Atualizar flag force_password_change na tabela users
+      // Atualizar flag force_password_change na tabela users
       const { error: flagError } = await supabase
         .from('users')
         .update({

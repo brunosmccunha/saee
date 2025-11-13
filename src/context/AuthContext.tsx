@@ -22,6 +22,7 @@ type AuthContextType = {
   session: Session | null;
   loading: boolean;
   bonds: UserBond[];
+  forcePasswordChange: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, name: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -35,6 +36,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
+  const [forcePasswordChange, setForcePasswordChange] = useState(false);
   const [showIdleWarning, setShowIdleWarning] = useState(false);
   const [isIdleLogout, setIsIdleLogout] = useState(false);
   const { toast } = useToast();
@@ -169,23 +171,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setSession(session);
       setUser(session?.user ?? null);
       
-      // Buscar userId da tabela users quando houver sessão
+      // Buscar userId e force_password_change da tabela users quando houver sessão
       if (session?.user) {
         setTimeout(() => {
           supabase
             .from('users')
-            .select('id')
+            .select('id, force_password_change')
             .eq('email', session.user.email)
             .single()
             .then(({ data }) => {
               if (data) {
                 console.log('✅ userId atualizado:', data.id, 'para', session.user.email);
                 setUserId(data.id);
+                setForcePasswordChange(data.force_password_change || false);
               }
             });
         }, 0);
       } else {
         setUserId(null);
+        setForcePasswordChange(false);
       }
       
       setLoading(false);
@@ -207,12 +211,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         
         supabase
           .from('users')
-          .select('id')
+          .select('id, force_password_change')
           .eq('email', session.user.email)
           .single()
           .then(({ data }) => {
             if (data) {
               setUserId(data.id);
+              setForcePasswordChange(data.force_password_change || false);
             }
           });
       }
@@ -409,6 +414,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     session,
     loading,
     bonds,
+    forcePasswordChange,
     signIn,
     signUp,
     signOut,
@@ -450,6 +456,7 @@ export const useAuth = () => {
       session: null,
       loading: true,
       bonds: [],
+      forcePasswordChange: false,
       signIn: async () => {},
       signUp: async () => {},
       signOut: async () => {},
