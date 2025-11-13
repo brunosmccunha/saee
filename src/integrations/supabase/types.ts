@@ -1943,6 +1943,17 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      get_desynchronized_users: {
+        Args: never
+        Returns: {
+          created_at: string
+          email: string
+          identifier: string
+          name: string
+          type: string
+          user_id: string
+        }[]
+      }
       get_discipline_teachers: {
         Args: { p_discipline_id: string }
         Returns: {
@@ -2205,6 +2216,10 @@ export type Database = {
       period_has_disciplines: {
         Args: { period_uuid: string }
         Returns: boolean
+      }
+      recover_deleted_auth_user: {
+        Args: { p_email: string; p_temp_password: string; p_user_id: string }
+        Returns: Json
       }
       refresh_rai_full_data: { Args: never; Returns: undefined }
       search_users_by_name: {
