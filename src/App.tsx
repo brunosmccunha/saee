@@ -2,9 +2,9 @@
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { useEffect } from "react";
+import { useAuth } from "@/context/AuthContext";
 import Login from "./pages/Login";
 import PasswordRecovery from "./pages/PasswordRecovery";
 import ResetPassword from "./pages/ResetPassword";
@@ -38,60 +38,11 @@ import RAIConsolidatedView from "./pages/RAIConsolidatedView";
 import PAEEView from "./pages/PAEEView";
 import PAEEConsolidatedView from "./pages/PAEEConsolidatedView";
 
-// Componente para redirecionar baseado no estado de autenticação
-const RootRedirect = () => {
-  const [checking, setChecking] = useState(true);
-  const navigate = useNavigate();
-  
-  console.log('🎯 [RootRedirect] Componente montado');
-  
-  useEffect(() => {
-    console.log('🔍 [RootRedirect] useEffect executando...');
-    
-    // Verificar sessão UMA VEZ, sem depender de useAuth()
-    supabase.auth.getSession()
-      .then(({ data: { session }, error }) => {
-        console.log('📦 [RootRedirect] getSession respondeu:', { 
-          hasSession: !!session, 
-          error: error?.message,
-          sessionEmail: session?.user?.email
-        });
-        
-        setChecking(false);
-        
-        // Navegar imediatamente
-        if (session) {
-          console.log('✅ [RootRedirect] Sessão válida - navegando para /dashboard');
-          navigate('/dashboard', { replace: true });
-        } else {
-          console.log('❌ [RootRedirect] Sem sessão - navegando para /login');
-          navigate('/login', { replace: true });
-        }
-      })
-      .catch(err => {
-        console.error('💥 [RootRedirect] ERRO ao verificar sessão:', err);
-        setChecking(false);
-        navigate('/login', { replace: true });
-      });
-  }, [navigate]);
-  
-  if (checking) {
-    console.log('⏳ [RootRedirect] Renderizando loading...');
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin h-8 w-8 border-4 border-brasil-green border-t-transparent rounded-full"></div>
-      </div>
-    );
-  }
-  
-  console.log('🚫 [RootRedirect] Renderizando null (fallback)');
-  // Fallback (nunca deve chegar aqui devido ao navigate acima)
-  return null;
-};
 
 // Componente interno para detectar mudanças de rota
 const AppContent = () => {
   const location = useLocation();
+  const { user, loading } = useAuth();
   
   useEffect(() => {
     // Disparar evento customizado quando rota mudar
@@ -160,7 +111,18 @@ const AppContent = () => {
       <Route path="/perfil" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
       
       {/* Rota raiz - redireciona baseado em autenticação */}
-      <Route path="/" element={<RootRedirect />} />
+      <Route 
+        path="/" 
+        element={
+          loading ? (
+            <div className="flex items-center justify-center min-h-screen">
+              <div className="animate-spin h-8 w-8 border-4 border-brasil-green border-t-transparent rounded-full"></div>
+            </div>
+          ) : (
+            <Navigate to={user ? "/dashboard" : "/login"} replace />
+          )
+        } 
+      />
       
       {/* Rota 404 */}
       <Route path="*" element={<NotFound />} />
