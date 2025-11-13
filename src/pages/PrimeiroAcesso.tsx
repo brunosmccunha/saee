@@ -9,12 +9,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/context/AuthContext';
 import { validatePassword } from '@/components/users/userUtils';
 import { Eye, EyeOff, Shield } from 'lucide-react';
-import { usePasswordChange } from '@/hooks/usePasswordChange';
+import { useFirstAccessPasswordChange } from '@/hooks/useFirstAccessPasswordChange';
 
 const PrimeiroAcesso: React.FC = () => {
   const { user } = useAuth();
   const { toast } = useToast();
-  const { changePassword, loading: changingPassword } = usePasswordChange();
+  const { changePasswordFirstAccess, loading: changingPassword } = useFirstAccessPasswordChange();
   
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -56,38 +56,13 @@ const PrimeiroAcesso: React.FC = () => {
       return;
     }
 
-    console.log('📞 [PrimeiroAcesso] Chamando changePassword do hook...');
-    const success = await changePassword(currentPassword, newPassword, confirmPassword);
-    console.log('✅ [PrimeiroAcesso] changePassword retornou:', success);
+    console.log('📞 [PrimeiroAcesso] Chamando changePasswordFirstAccess...');
+    const success = await changePasswordFirstAccess(newPassword, confirmPassword, user.email);
+    console.log('✅ [PrimeiroAcesso] Retorno:', success);
     
     if (success) {
-      console.log('💾 [PrimeiroAcesso] Atualizando flag force_password_change no banco...');
-      const { error: flagError } = await supabase
-        .from('users')
-        .update({ 
-          force_password_change: false,
-          last_password_reset: new Date().toISOString()
-        })
-        .eq('email', user.email);
-      
-      if (flagError) {
-        console.error('❌ [PrimeiroAcesso] Erro ao atualizar flag:', flagError);
-        toast({
-          variant: "destructive",
-          title: "Erro ao atualizar configurações",
-          description: "Entre em contato com o administrador."
-        });
-      } else {
-        console.log('✅ [PrimeiroAcesso] Flag atualizada com sucesso');
-      }
-      
-      toast({
-        title: "Senha alterada com sucesso!",
-        description: "Você será redirecionado para o dashboard."
-      });
-      
       console.log('🔄 [PrimeiroAcesso] Redirecionando para /dashboard...');
-      await new Promise(resolve => setTimeout(resolve, 500));
+      await new Promise(resolve => setTimeout(resolve, 1000));
       window.location.href = '/dashboard';
     }
   };
@@ -111,28 +86,6 @@ const PrimeiroAcesso: React.FC = () => {
           </Alert>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="currentPassword">Senha Temporária</Label>
-              <div className="relative">
-                <Input
-                  id="currentPassword"
-                  type={showCurrentPassword ? 'text' : 'password'}
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  placeholder="Digite sua senha temporária"
-                  required
-                  className="pr-10"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                >
-                  {showCurrentPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
-            </div>
-
             <div className="space-y-2">
               <Label htmlFor="newPassword">Nova Senha</Label>
               <div className="relative">
