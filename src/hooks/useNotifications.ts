@@ -104,12 +104,27 @@ export const useNotifications = () => {
             // Invalidar query para refetch
             queryClient.invalidateQueries({ queryKey: ['notifications'] });
             
-            // Toast customizado para notificações de remoção
+            // Toast customizado para diferentes tipos de notificações
             if (newNotification.type === 'discipline_removed' || newNotification.type === 'pea_removed') {
               toast({
                 title: newNotification.title,
                 description: newNotification.message,
                 variant: 'destructive'
+              });
+            } else if (newNotification.type === 'paee_created') {
+              toast({
+                title: '📋 ' + newNotification.title,
+                description: newNotification.message,
+              });
+            } else if (newNotification.type === 'pei_created') {
+              toast({
+                title: '📚 ' + newNotification.title,
+                description: newNotification.message,
+              });
+            } else if (newNotification.type === 'pei_updated') {
+              toast({
+                title: '✏️ ' + newNotification.title,
+                description: newNotification.message,
               });
             } else {
               // Toast padrão

@@ -198,42 +198,186 @@ Ao criar ação destrutiva:
 
 ---
 
-## 📋 3. Registro de Auditoria
+---
 
-### Regra #3: Ações críticas devem ser auditadas
+## 🔔 3. Sistema de Notificações
 
-**Ações que DEVEM gerar log de auditoria**:
-- Exclusão de registros importantes (usuários, cursos, documentos)
-- Alteração de status crítico (ativar/desativar)
-- Remoção de vínculos com impacto (disciplinas de PEI)
-- Alteração de permissões de usuário
-- Reset de senhas
+### Visão Geral
 
-### Implementação
+O sistema de notificações garante que todos os envolvidos sejam avisados sobre mudanças importantes nos documentos (PAEE, PEI, PEA, RAI).
 
-Use triggers do banco de dados para auditoria automática:
+### Notificações Automáticas Implementadas
+
+#### 3.1. Criação de PAEE
+**Quem recebe**:
+- ✅ Membros dos perfis "Administradores" do grupo
+- ✅ Membros do perfil "CLAI" do grupo
+
+**Tipo**: `paee_created`  
+**Quando**: Ao criar um novo PAEE  
+**Implementação**: Trigger `notify_paee_created()`
+
+#### 3.2. Resposta de Autorização
+**Quem recebe**:
+- ✅ Membros dos perfis "Administradores" do grupo
+- ✅ Membros do perfil "CLAI" do grupo
+- ✅ Coordenador do curso (via vínculo do estudante)
+
+**Tipo**: `authorization_response_pending`  
+**Quando**: Estudante/responsável responde autorização  
+**Implementação**: Edge function `respond-authorization`
+
+#### 3.3. Criação de PEI
+**Quem recebe**:
+- ✅ Membros dos perfis "Administradores" do grupo
+- ✅ Membros do perfil "CLAI" do grupo
+- ✅ Coordenador do curso
+- ✅ Docentes de cada disciplina selecionada
+
+**Tipo**: `pei_created`  
+**Quando**: PEI é criado com disciplinas  
+**Implementação**: Trigger `notify_pei_created()`
+
+#### 3.4. Atualização de PEI
+**Quem recebe**:
+- ✅ Membros dos perfis "Administradores" do grupo
+- ✅ Membros do perfil "CLAI" do grupo
+- ✅ Coordenador do curso
+- ✅ Docentes das disciplinas do PEI
+
+**Tipo**: `pei_updated`  
+**Quando**: Módulo de PEI é editado  
+**Implementação**: Trigger `notify_pei_updated()`
+
+### Frontend - Toasts Customizados
+
+```tsx
+// Em useNotifications.ts
+if (newNotification.type === 'paee_created') {
+  toast({
+    title: '📋 ' + newNotification.title,
+    description: newNotification.message,
+  });
+}
+```
+
+---
+
+## 📋 4. Sistema de Histórico de Edições
+
+### Visão Geral
+
+Todas as edições de módulos (PAEE, PEI, PEA, RAI) são registradas na tabela `module_edit_history` para auditoria completa.
+
+### Implementação Obrigatória
+
+#### 4.1. Registro Automático nos Hooks
+
+**PAEE** (`usePAEEModules.ts`):
+```tsx
+await supabase.from('module_edit_history').insert({
+  module_type: 'paee',
+  module_id: savedModule.id,
+  editor_id: userRecord.id,
+  fields_edited: {
+    module_number: moduleNumber,
+    completed,
+    fields_count: changedFields.length,
+    is_conclusion: completed
+  }
+});
+```
+
+**PEI** (`usePEIModules.ts`):
+```tsx
+await supabase.from('module_edit_history').insert({
+  module_type: 'pei',
+  module_id: data.id,
+  editor_id: userRecord.id,
+  fields_edited: {
+    module_number: moduleNumber,
+    completed,
+    fields_count: changedFields.length,
+    is_conclusion: completed
+  }
+});
+```
+
+**PEA** (`usePEAModule.ts`):
+```tsx
+await supabase.from('module_edit_history').insert({
+  module_type: 'pea',
+  module_id: data.id,
+  editor_id: userRecord.id,
+  fields_edited: {
+    completed,
+    fields_count: Object.keys(moduleData).length,
+    is_conclusion: completed
+  }
+});
+```
+
+**RAI** (`useRAIModule.ts`):
+```tsx
+await supabase.from('module_edit_history').insert({
+  module_type: 'rai',
+  module_id: result.data.id,
+  editor_id: userRecord.id,
+  fields_edited: changedFields
+});
+```
+
+#### 4.2. Componente de Visualização
+
+Use `<ModuleEditHistory />` para exibir o histórico:
+
+```tsx
+import { ModuleEditHistory } from '@/components/peis/modules/ModuleEditHistory';
+
+<ModuleEditHistory 
+  moduleId="module-uuid-here" 
+  moduleType="pei" // ou 'paee', 'pea', 'rai'
+/>
+```
+
+**Features**:
+- ✅ Lista todas as edições com data/hora
+- ✅ Mostra quem editou (nome e email)
+- ✅ Exibe campos modificados
+- ✅ Indica conclusões de módulos
+- ✅ Ordenação cronológica reversa (mais recente primeiro)
+
+### Estrutura da Tabela
 
 ```sql
--- Exemplo: Log de remoção de disciplinas
-CREATE OR REPLACE FUNCTION log_discipline_removal()
-RETURNS TRIGGER AS $$
-BEGIN
-  INSERT INTO pei_discipline_removal_log (
-    pei_id,
-    discipline_id,
-    removed_by,
-    removal_reason,
-    -- ... outros campos
-  ) VALUES (
-    OLD.pei_id,
-    OLD.discipline_id,
-    auth.uid(),
-    -- ... outros valores
-  );
-  RETURN OLD;
-END;
-$$ LANGUAGE plpgsql;
+CREATE TABLE module_edit_history (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  module_type TEXT NOT NULL, -- 'paee', 'pei', 'pea', 'rai'
+  module_id UUID NOT NULL,
+  editor_id UUID REFERENCES users(id),
+  edited_at TIMESTAMP DEFAULT now(),
+  fields_edited JSONB -- { module_number, completed, fields_count, etc }
+);
 ```
+
+### Consultas Úteis
+
+```sql
+-- Ver histórico de um módulo específico
+SELECT 
+  meh.*,
+  u.name as editor_name,
+  u.email as editor_email
+FROM module_edit_history meh
+JOIN users u ON u.id = meh.editor_id
+WHERE meh.module_id = 'uuid-aqui'
+  AND meh.module_type = 'pei'
+ORDER BY meh.edited_at DESC;
+```
+
+---
+
+## 📋 5. Registro de Auditoria
 
 ---
 

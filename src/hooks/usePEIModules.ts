@@ -122,6 +122,26 @@ export const usePEIModules = (peiId: string) => {
 
       if (error) throw error;
 
+      // 🆕 Registrar histórico de edição
+      const changedFields = Object.keys(moduleData);
+      const { error: historyError } = await supabase
+        .from('module_edit_history')
+        .insert({
+          module_type: 'pei',
+          module_id: data.id,
+          editor_id: userRecord?.id,
+          fields_edited: {
+            module_number: moduleNumber,
+            completed,
+            fields_count: changedFields.length,
+            is_conclusion: completed
+          }
+        });
+
+      if (historyError) {
+        console.warn('⚠️ Erro ao registrar histórico:', historyError);
+      }
+
       // Atualizar timestamp do PEI e marcar PEAs para revisão
       await supabase
         .from('peis')

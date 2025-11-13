@@ -99,18 +99,26 @@ serve(async (req) => {
       .eq('profiles.group_id', paeeData.group_id)
       .in('profiles.name', ['Administradores', 'CLAI']);
 
-    // Buscar coordenador do PEI
-    const { data: coordinatorData } = await supabaseClient
-      .from('peis')
-      .select('coordinator_id')
-      .eq('paee_id', request.paee_id)
+    // Buscar coordenador do CURSO via vínculo do estudante
+    const { data: paeeStudent } = await supabaseClient
+      .from('paees')
+      .select('student_id')
+      .eq('id', request.paee_id)
+      .single();
+
+    const { data: courseData } = await supabaseClient
+      .from('user_bonds')
+      .select('course:courses!inner(id, coordenador_id)')
+      .eq('user_id', paeeStudent?.student_id)
+      .eq('active', true)
+      .limit(1)
       .maybeSingle();
 
-    // Notificar admins, CLAI e coordenador
+    // Notificar admins, CLAI e coordenador do curso
     const usersToNotify = new Set<string>();
     admins?.forEach(admin => usersToNotify.add(admin.user_id));
-    if (coordinatorData?.coordinator_id) {
-      usersToNotify.add(coordinatorData.coordinator_id);
+    if (courseData?.course?.coordenador_id) {
+      usersToNotify.add(courseData.course.coordenador_id);
     }
 
     for (const userId of usersToNotify) {
