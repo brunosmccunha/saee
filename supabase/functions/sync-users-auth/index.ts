@@ -36,46 +36,86 @@ serve(async (req) => {
       }
     );
 
-    // Verificar autenticação do requisitante
-    const authHeader = req.headers.get('Authorization');
-    if (!authHeader) {
-      throw new Error('Não autenticado');
-    }
-
-    const token = authHeader.replace('Bearer ', '');
-    const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token);
+    // Parse do body para verificar se é sincronização de usuário específico
+    let specificEmail: string | null = null;
+    let requiresAuth = true;
     
-    if (authError || !user) {
-      throw new Error('Token inválido');
+    try {
+      const body = await req.json();
+      specificEmail = body.email || null;
+      // Se tem email específico, não requer autenticação de admin (auto-sync no login)
+      requiresAuth = !specificEmail;
+    } catch {
+      // Sem body, é sincronização completa - requer auth
+      requiresAuth = true;
     }
 
-    // Verificar se é admin do sistema
-    const { data: isAdmin, error: adminError } = await supabaseAdmin.rpc('is_system_admin');
-    
-    if (adminError || !isAdmin) {
-      console.log('❌ [SYNC-USERS-AUTH] Acesso negado para:', user.email);
-      return new Response(
-        JSON.stringify({ error: 'Acesso negado. Apenas administradores do sistema podem executar esta função.' }),
-        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+    // Verificar autenticação apenas se necessário
+    if (requiresAuth) {
+      const authHeader = req.headers.get('Authorization');
+      if (!authHeader) {
+        throw new Error('Não autenticado');
+      }
+
+      const token = authHeader.replace('Bearer ', '');
+      const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token);
+      
+      if (authError || !user) {
+        throw new Error('Token inválido');
+      }
+
+      // Verificar se é admin do sistema
+      const { data: isAdmin, error: adminError } = await supabaseAdmin.rpc('is_system_admin');
+      
+      if (adminError || !isAdmin) {
+        console.log('❌ [SYNC-USERS-AUTH] Acesso negado para:', user.email);
+        return new Response(
+          JSON.stringify({ error: 'Acesso negado. Apenas administradores do sistema podem executar esta função.' }),
+          { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      console.log('✅ [SYNC-USERS-AUTH] Verificação de admin OK:', user.email);
+    } else {
+      console.log('🔓 [SYNC-USERS-AUTH] Sincronização automática para:', specificEmail);
     }
 
-    console.log('✅ [SYNC-USERS-AUTH] Verificação de admin OK:', user.email);
-
-    // 1. Buscar todos os usuários da tabela users
-    const { data: allUsers, error: usersError } = await supabaseAdmin
+    // 1. Buscar usuários da tabela users (todos ou específico)
+    let query = supabaseAdmin
       .from('users')
-      .select('id, name, email, type, identifier')
-      .order('created_at', { ascending: true });
+      .select('id, name, email, type, identifier');
+    
+    if (specificEmail) {
+      query = query.eq('email', specificEmail);
+    } else {
+      query = query.order('created_at', { ascending: true });
+    }
+
+    const { data: allUsers, error: usersError } = await query;
 
     if (usersError) {
       throw usersError;
     }
 
-    console.log(`📊 [SYNC-USERS-AUTH] Total de usuários na tabela users: ${allUsers?.length || 0}`);
+    if (!allUsers || allUsers.length === 0) {
+      console.log('⚠️ [SYNC-USERS-AUTH] Nenhum usuário encontrado');
+      return new Response(
+        JSON.stringify({ 
+          total_users: 0,
+          users_in_auth: 0,
+          orphan_users: 0,
+          synced_users: [],
+          failed_users: [],
+          execution_time: '0s'
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    console.log(`📊 [SYNC-USERS-AUTH] Total de usuários para verificar: ${allUsers.length}`);
 
     const result: SyncResult = {
-      total_users: allUsers?.length || 0,
+      total_users: allUsers.length,
       users_in_auth: 0,
       orphan_users: 0,
       synced_users: [],
@@ -85,7 +125,7 @@ serve(async (req) => {
     // 2. Para cada usuário, verificar se existe no auth.users
     const orphanUsers = [];
     
-    for (const user of allUsers || []) {
+    for (const user of allUsers) {
       try {
         // Tentar buscar usuário no auth.users pelo email
         const { data: authUsers, error: authCheckError } = await supabaseAdmin.auth.admin.listUsers();
