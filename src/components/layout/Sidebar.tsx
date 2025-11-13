@@ -35,7 +35,6 @@ const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/peis', label: 'PAEE/PEI', icon: FileText },
   { href: '/usuarios', label: 'Usuários', icon: Users },
-  { href: '/user-id-sync', label: 'Sincronização de IDs', icon: RefreshCw, adminOnly: true },
   { href: '/grupos-permissao', label: 'Grupos de Permissão', icon: ShieldCheck },
   { href: '/cursos', label: 'Cursos', icon: BookOpen },
   { href: '/disciplinas', label: 'Disciplinas', icon: Clipboard },
