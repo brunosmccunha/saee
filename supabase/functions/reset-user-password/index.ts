@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
 
     console.log(`Resetando senha para usuário ID: ${userId}`);
 
-    // 1. Buscar email do usuário
+    // 1. Verificar se usuário existe na tabela users
     const { data: userData, error: userError } = await supabaseAdmin
       .from('users')
       .select('email')
@@ -45,61 +45,68 @@ Deno.serve(async (req) => {
     if (userError || !userData) {
       console.error('Erro ao buscar usuário:', userError);
       return new Response(
-        JSON.stringify({ error: 'Usuário não encontrado' }),
+        JSON.stringify({ error: 'Usuário não encontrado na tabela users' }),
         { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    // 2. Buscar usuário no auth.users pelo email
-    const { data: { users }, error: listError } = await supabaseAdmin.auth.admin.listUsers();
-    
-    if (listError) {
-      console.error('Erro ao listar usuários:', listError);
-      return new Response(
-        JSON.stringify({ error: 'Erro ao buscar credenciais do usuário' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
+    // 2. Tentar buscar usuário no auth.users pelo ID (mesma chave primária)
+    const { data: authUserData, error: getUserError } = await supabaseAdmin.auth.admin.getUserById(userId);
 
-    const authUser = users.find(u => u.email === userData.email);
-
-    if (!authUser) {
-      // Se o usuário não existe no auth.users, criar
-      console.log('Usuário não existe no auth, criando...');
+    if (getUserError || !authUserData.user) {
+      // Usuário não existe no auth, precisamos criar
+      console.log('⚠️ Usuário não existe no auth.users, criando com ID:', userId);
       
-      const { data: newAuthUser, error: signUpError } = await supabaseAdmin.auth.admin.createUser({
+      const { data: newAuthUser, error: createError } = await supabaseAdmin.auth.admin.createUser({
         email: userData.email,
         password: newPassword,
-        email_confirm: true, // Auto-confirmar email
+        email_confirm: true,
+        user_metadata: {
+          created_via: 'reset_password_function'
+        }
       });
 
-      if (signUpError) {
-        console.error('Erro ao criar usuário no auth:', signUpError);
+      if (createError) {
+        console.error('❌ Erro ao criar usuário no auth:', createError);
         return new Response(
-          JSON.stringify({ error: `Erro ao criar credenciais: ${signUpError.message}` }),
+          JSON.stringify({ error: `Erro ao criar credenciais: ${createError.message}` }),
           { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
 
-      console.log('Usuário criado no auth com sucesso:', newAuthUser.user.id);
+      console.log('✅ Usuário criado no auth com ID:', newAuthUser.user.id);
+      
+      // IMPORTANTE: Se o ID gerado for diferente, precisamos atualizar a tabela users
+      if (newAuthUser.user.id !== userId) {
+        console.warn('⚠️ IDs diferentes! Auth:', newAuthUser.user.id, 'Users:', userId);
+        // Atualizar o ID na tabela users para manter consistência
+        const { error: updateIdError } = await supabaseAdmin
+          .from('users')
+          .update({ id: newAuthUser.user.id })
+          .eq('id', userId);
+        
+        if (updateIdError) {
+          console.error('❌ Erro ao sincronizar IDs:', updateIdError);
+        }
+      }
     } else {
-      // Atualizar senha do usuário existente
-      console.log('Atualizando senha do usuário existente:', authUser.id);
+      // Usuário existe no auth, apenas atualizar senha
+      console.log('✅ Atualizando senha do usuário:', userId);
       
       const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(
-        authUser.id,
+        userId,
         { password: newPassword }
       );
 
       if (updateError) {
-        console.error('Erro ao atualizar senha:', updateError);
+        console.error('❌ Erro ao atualizar senha:', updateError);
         return new Response(
           JSON.stringify({ error: `Erro ao resetar senha: ${updateError.message}` }),
           { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
 
-      console.log('Senha atualizada com sucesso');
+      console.log('✅ Senha atualizada com sucesso');
     }
 
     // 3. Atualizar flag force_password_change na tabela users
