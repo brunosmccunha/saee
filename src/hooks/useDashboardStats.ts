@@ -23,7 +23,7 @@ const fetchDashboardStats = async (userId?: string): Promise<Omit<DashboardStats
   });
 
   try {
-    // PASSO 1: Buscar perfis do usuário (OTIMIZADO - queries separadas)
+    // PASSO 1: Buscar perfis do usuário (COM FALLBACK)
     console.log('🔍 [useDashboardStats] Buscando perfis do usuário...');
     const profilesStart = Date.now();
     
@@ -42,6 +42,22 @@ const fetchDashboardStats = async (userId?: string): Promise<Omit<DashboardStats
     const profileIds = userProfilesData?.map((up: any) => up.profile_id) || [];
     console.log(`✅ [useDashboardStats] user_profiles obtidos em ${Date.now() - profilesStart}ms:`, profileIds.length);
 
+    // ✅ PARTE 2: FALLBACK se não houver perfis
+    if (profileIds.length === 0) {
+      console.warn('⚠️ [useDashboardStats] NENHUM PERFIL ENCONTRADO - assumindo perfil "user"');
+      return {
+        totalPaees: 0,
+        totalPeis: 0,
+        totalPeas: 0,
+        totalRais: 0,
+        totalUsers: 0,
+        totalCourses: 0,
+        totalDisciplines: 0,
+        dominantProfile: 'user' as const,
+        isDocente: false
+      };
+    }
+
     // Query 2: Buscar profiles
     const { data: profilesData, error: profilesDataError } = await supabase
       .from('profiles')
@@ -54,6 +70,22 @@ const fetchDashboardStats = async (userId?: string): Promise<Omit<DashboardStats
     }
 
     console.log(`✅ [useDashboardStats] profiles obtidos em ${Date.now() - profilesStart}ms:`, profilesData?.length);
+
+    // ✅ FALLBACK se profiles vazio
+    if (!profilesData || profilesData.length === 0) {
+      console.warn('⚠️ [useDashboardStats] Profiles vazios - assumindo perfil "user"');
+      return {
+        totalPaees: 0,
+        totalPeis: 0,
+        totalPeas: 0,
+        totalRais: 0,
+        totalUsers: 0,
+        totalCourses: 0,
+        totalDisciplines: 0,
+        dominantProfile: 'user' as const,
+        isDocente: false
+      };
+    }
 
     // Query 3: Buscar groups
     const groupIds = profilesData?.map((p: any) => p.group_id).filter(Boolean) || [];

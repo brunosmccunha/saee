@@ -10,6 +10,10 @@ const Login: React.FC = () => {
 
   // Se já está logado, redirecionar para dashboard
   if (!loading && user) {
+    console.log('🔄 [Login] Usuário já autenticado, redirecionando...', {
+      email: user.email,
+      timestamp: new Date().toISOString()
+    });
     return <Navigate to="/dashboard" replace />;
   }
 

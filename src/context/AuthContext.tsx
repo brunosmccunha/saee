@@ -136,6 +136,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     let mounted = true;
+    let safetyTimeout: NodeJS.Timeout | null = null;
     
     logger.debug('🎬 [AuthContext] Inicializando autenticação', {
       timestamp: new Date().toISOString()
@@ -150,6 +151,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         timestamp: new Date().toISOString()
       });
       
+      // ✅ PARTE 1: Safety Timeout de 15 segundos
+      safetyTimeout = setTimeout(() => {
+        console.warn(`⚠️ [${source}] fetchUserData demorou mais de 15s!`, {
+          userId,
+          email,
+          duration: Date.now() - startTime
+        });
+        
+        if (mounted) {
+          logger.warn(`⏱️ [${source}] Safety timeout disparado - definindo loading = false`);
+          setLoading(false);
+        }
+      }, 15000);
+      
       try {
         const queryStart = Date.now();
         const { data, error } = await supabase
@@ -157,6 +172,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           .select('id, email, force_password_change')
           .eq('id', userId)
           .single();
+        
+        // Limpar timeout se query completou
+        if (safetyTimeout) clearTimeout(safetyTimeout);
         
         console.log(`✅ [${source}] Query users concluída em ${Date.now() - queryStart}ms`);
         
@@ -213,6 +231,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         console.log(`⏱️ [${source}] ══════ fetchUserData FIM sem dados (${Date.now() - startTime}ms) ══════`);
         return false;
       } catch (err: any) {
+        if (safetyTimeout) clearTimeout(safetyTimeout);
         logger.error(`❌ [${source}] Exceção em ${Date.now() - startTime}ms:`, err);
         return false;
       }
@@ -320,6 +339,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     
     return () => {
       mounted = false;
+      if (safetyTimeout) clearTimeout(safetyTimeout);
       logger.debug('🧹 [AuthContext] Removendo listener de autenticação');
       subscription.unsubscribe();
     };
@@ -536,14 +556,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
     
     try {
-      // 1. Fazer signOut do Supabase PRIMEIRO
-      await supabase.auth.signOut({ scope: 'local' });
+      // ✅ PARTE 3: Logout completo com limpeza de TODAS as chaves
       
-      // 2. Limpar TODAS as chaves do Supabase do localStorage (preservar apenas tema)
-      logger.debug('🧹 [signOut] Limpando localStorage completo...');
+      // 1. Fazer signOut GLOBAL do Supabase
+      logger.debug('🔐 [signOut] Executando signOut global...');
+      await supabase.auth.signOut({ scope: 'global' });
+      
+      // 2. Limpar TODAS as chaves do localStorage relacionadas ao Supabase (preservar apenas tema)
+      logger.debug('🧹 [signOut] Limpando TODO o localStorage do Supabase...');
       const theme = localStorage.getItem('theme');
-      localStorage.removeItem('saee-auth-session');
-      localStorage.removeItem('sb-iecczpuwbxwhysgwwngd-auth-token');
+      
+      // Iterar sobre TODAS as chaves e remover as do Supabase
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && (key.startsWith('sb-') || key.startsWith('saee-'))) {
+          keysToRemove.push(key);
+        }
+      }
+      
+      console.log(`🧹 [signOut] Removendo ${keysToRemove.length} chaves:`, keysToRemove);
+      keysToRemove.forEach(key => localStorage.removeItem(key));
+      
+      // Restaurar tema
       if (theme) localStorage.setItem('theme', theme);
       
       // 3. Desbloquear a sessão
@@ -555,7 +590,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUserId(null);
       setForcePasswordChange(false);
       
-      logger.debug('✅ [AuthContext.signOut] Logout concluído');
+      logger.debug('✅ [AuthContext.signOut] Logout concluído - redirecionando...');
       
       toast({
         title: "Logout realizado",
@@ -570,8 +605,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // Mesmo com erro, forçar limpeza completa
       SessionLock.unlock();
       const theme = localStorage.getItem('theme');
-      localStorage.removeItem('saee-auth-session');
-      localStorage.removeItem('sb-iecczpuwbxwhysgwwngd-auth-token');
+      
+      // Limpar TUDO mesmo com erro
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && (key.startsWith('sb-') || key.startsWith('saee-'))) {
+          keysToRemove.push(key);
+        }
+      }
+      keysToRemove.forEach(key => localStorage.removeItem(key));
+      
       if (theme) localStorage.setItem('theme', theme);
       window.location.href = '/login';
     }
