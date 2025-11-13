@@ -14,7 +14,8 @@ import {
   HelpCircle,
   X,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  RefreshCw
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
@@ -22,6 +23,7 @@ import { MENU_PERMISSIONS } from '@/types/permissionGroups';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDeadlineAlerts } from '@/hooks/useDeadlineAlerts';
 import { Badge } from '@/components/ui/badge';
+import { useIsSystemAdmin } from '@/hooks/useIsSystemAdmin';
 
 interface SidebarProps {
   collapsed?: boolean;
@@ -33,6 +35,7 @@ const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/peis', label: 'PAEE/PEI', icon: FileText },
   { href: '/usuarios', label: 'Usuários', icon: Users },
+  { href: '/user-id-sync', label: 'Sincronização de IDs', icon: RefreshCw, adminOnly: true },
   { href: '/grupos-permissao', label: 'Grupos de Permissão', icon: ShieldCheck },
   { href: '/cursos', label: 'Cursos', icon: BookOpen },
   { href: '/disciplinas', label: 'Disciplinas', icon: Clipboard },
@@ -44,11 +47,14 @@ const navItems = [
 
 const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile = false }) => {
   const { hasPermission, loading } = useUserPermissions();
+  const { isAdmin, loading: adminLoading } = useIsSystemAdmin();
   const { urgentes, vencidos } = useDeadlineAlerts();
   const totalAlertas = urgentes + vencidos;
   
-  // Filtrar itens do menu baseado nas permissões
+  // Filtrar itens do menu baseado nas permissões e admin
   const visibleNavItems = navItems.filter(item => {
+    // @ts-ignore - adminOnly pode não existir em todos os itens
+    if (item.adminOnly && !isAdmin) return false;
     const permission = MENU_PERMISSIONS[item.href];
     return permission ? hasPermission(permission) : true;
   });
@@ -60,7 +66,7 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
   };
 
   // Mostrar skeleton enquanto carrega permissões
-  if (loading) {
+  if (loading || adminLoading) {
     return (
       <aside className={cn(
         "h-full fixed left-0 top-16 bottom-0 flex flex-col bg-white dark:bg-background border-r-2 border-gray-300 dark:border-gray-700 shadow-md transition-all duration-300",
