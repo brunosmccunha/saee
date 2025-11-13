@@ -49,7 +49,6 @@ const DashboardCards: React.FC = () => {
     totalUsers, 
     totalCourses, 
     totalDisciplines, 
-    userType,
     dominantProfile,
     isDocente,
     loading 
@@ -177,9 +176,10 @@ const DashboardCards: React.FC = () => {
     );
   }
 
-  // Dashboard para Estudantes e Responsáveis
-  if (userType === 'Estudante' || userType === 'Responsável') {
-    const isResponsavel = userType === 'Responsável';
+  // Dashboard para Estudantes e Responsáveis (usuários sem perfil administrativo)
+  if (dominantProfile === 'user') {
+    // Detectar se é responsável verificando se há múltiplos estudantes nos dados
+    const isResponsavel = totalPaees > 1 || totalPeis > 1;
     
     const cardData = [
       {
