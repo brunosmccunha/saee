@@ -21,6 +21,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Info } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { checkPasswordLeak } from '@/lib/passwordLeakCheck';
 
 interface User {
   id: string;
@@ -52,17 +53,36 @@ export const ResetUserPasswordDialog: React.FC<ResetUserPasswordDialogProps> = (
 
     setIsResetting(true);
 
-    const { generateTemporaryPassword } = await import('@/utils/passwordGenerator');
-    const generatedPassword = generateTemporaryPassword();
+    try {
+      const { generateTemporaryPassword } = await import('@/utils/passwordGenerator');
+      const generatedPassword = generateTemporaryPassword();
 
-    const success = await onReset(user.id, generatedPassword);
-    setIsResetting(false);
+      // Verificar se senha gerada está em vazamentos (improvável mas possível)
+      const leakCheck = await checkPasswordLeak(generatedPassword);
+      
+      if (leakCheck.isLeaked) {
+        // Se a senha gerada estiver vazada, gerar outra
+        toast({
+          title: "Gerando nova senha",
+          description: "A senha gerada estava comprometida. Gerando uma nova senha segura...",
+        });
+        // Recursivamente tentar novamente
+        handleReset();
+        return;
+      }
 
-    if (success) {
-      setTempPassword(generatedPassword);
-      setShowPassword(true);
-      onOpenChange(false); // Fecha o AlertDialog de confirmação
-      setSuccessDialogOpen(true); // Abre o Dialog de sucesso
+      const success = await onReset(user.id, generatedPassword);
+      setIsResetting(false);
+
+      if (success) {
+        setTempPassword(generatedPassword);
+        setShowPassword(true);
+        onOpenChange(false); // Fecha o AlertDialog de confirmação
+        setSuccessDialogOpen(true); // Abre o Dialog de sucesso
+      }
+    } catch (error) {
+      console.error('Erro ao resetar senha:', error);
+      setIsResetting(false);
     }
   };
 

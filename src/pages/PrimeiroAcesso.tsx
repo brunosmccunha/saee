@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -8,7 +9,8 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/context/AuthContext';
 import { validatePassword } from '@/components/users/userUtils';
-import { Eye, EyeOff } from 'lucide-react';
+import { checkPasswordLeak } from '@/lib/passwordLeakCheck';
+import { Eye, EyeOff, Shield } from 'lucide-react';
 
 const PrimeiroAcesso: React.FC = () => {
   const { user } = useAuth();
@@ -71,14 +73,27 @@ const PrimeiroAcesso: React.FC = () => {
         return;
       }
 
-      // 2. Atualizar senha no Supabase Auth
+      // 2. Verificar se senha está em vazamentos de dados públicos
+      const leakCheck = await checkPasswordLeak(newPassword);
+      
+      if (leakCheck.isLeaked) {
+        toast({
+          variant: "destructive",
+          title: "⚠️ Senha Comprometida",
+          description: `Esta senha foi encontrada ${leakCheck.count.toLocaleString('pt-BR')} vezes em vazamentos de dados. Use uma senha mais segura.`,
+        });
+        setLoading(false);
+        return;
+      }
+
+      // 3. Atualizar senha no Supabase Auth
       const { error: updateError } = await supabase.auth.updateUser({
         password: newPassword
       });
 
       if (updateError) throw updateError;
 
-      // 3. Atualizar flag force_password_change na tabela users
+      // 4. Atualizar flag force_password_change na tabela users
       const { error: flagError } = await supabase
         .from('users')
         .update({
@@ -119,6 +134,13 @@ const PrimeiroAcesso: React.FC = () => {
         </CardHeader>
 
         <CardContent>
+          <Alert className="mb-4">
+            <Shield className="h-4 w-4" />
+            <AlertDescription>
+              O sistema verifica automaticamente se sua senha foi comprometida em vazamentos de dados conhecidos (HaveIBeenPwned).
+            </AlertDescription>
+          </Alert>
+          
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Campo senha atual */}
             <div className="space-y-2">

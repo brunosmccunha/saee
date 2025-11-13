@@ -4,9 +4,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Eye, EyeOff, CheckCircle } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Eye, EyeOff, CheckCircle, Shield } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
+import { checkPasswordLeak } from '@/lib/passwordLeakCheck';
 import AppLogo from '../AppLogo';
 
 const PasswordStrengthIndicator: React.FC<{ password: string }> = ({ password }) => {
@@ -90,8 +92,20 @@ const ResetPasswordForm: React.FC = () => {
     
     setLoading(true);
     
-    // Simulate API call
     try {
+      // Verificar se senha está em vazamentos de dados públicos
+      const leakCheck = await checkPasswordLeak(password);
+      
+      if (leakCheck.isLeaked) {
+        toast({
+          variant: "destructive",
+          title: "⚠️ Senha Comprometida",
+          description: `Esta senha foi encontrada ${leakCheck.count.toLocaleString('pt-BR')} vezes em vazamentos públicos. Escolha outra senha mais segura.`,
+        });
+        setLoading(false);
+        return;
+      }
+      
       // Here we'll implement the actual password reset logic later
       console.log('Password reset with token:', token);
       
@@ -161,6 +175,13 @@ const ResetPasswordForm: React.FC = () => {
         </CardDescription>
       </CardHeader>
       <CardContent>
+        <Alert className="mb-4">
+          <Shield className="h-4 w-4" />
+          <AlertDescription>
+            O sistema verifica automaticamente se sua senha foi comprometida em vazamentos de dados conhecidos (HaveIBeenPwned).
+          </AlertDescription>
+        </Alert>
+        
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="password">Nova Senha</Label>

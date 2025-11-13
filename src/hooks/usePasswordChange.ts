@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { checkPasswordLeak } from '@/lib/passwordLeakCheck';
 
 export const usePasswordChange = () => {
   const [loading, setLoading] = useState(false);
@@ -22,6 +23,16 @@ export const usePasswordChange = () => {
 
       if (newPassword.length < 8) {
         throw new Error('A nova senha deve ter pelo menos 8 caracteres');
+      }
+
+      // Verificar se senha está em vazamentos de dados públicos
+      const leakCheck = await checkPasswordLeak(newPassword);
+      
+      if (leakCheck.isLeaked) {
+        throw new Error(
+          `Esta senha foi encontrada ${leakCheck.count.toLocaleString('pt-BR')} vezes em vazamentos de dados públicos. ` +
+          `Por favor, escolha uma senha diferente e mais segura.`
+        );
       }
 
       // Verificar se o usuário está autenticado
