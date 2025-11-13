@@ -43,21 +43,40 @@ const RootRedirect = () => {
   const [checking, setChecking] = useState(true);
   const navigate = useNavigate();
   
+  console.log('🎯 [RootRedirect] Componente montado');
+  
   useEffect(() => {
+    console.log('🔍 [RootRedirect] useEffect executando...');
+    
     // Verificar sessão UMA VEZ, sem depender de useAuth()
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setChecking(false);
-      
-      // Navegar imediatamente
-      if (session) {
-        navigate('/dashboard', { replace: true });
-      } else {
+    supabase.auth.getSession()
+      .then(({ data: { session }, error }) => {
+        console.log('📦 [RootRedirect] getSession respondeu:', { 
+          hasSession: !!session, 
+          error: error?.message,
+          sessionEmail: session?.user?.email
+        });
+        
+        setChecking(false);
+        
+        // Navegar imediatamente
+        if (session) {
+          console.log('✅ [RootRedirect] Sessão válida - navegando para /dashboard');
+          navigate('/dashboard', { replace: true });
+        } else {
+          console.log('❌ [RootRedirect] Sem sessão - navegando para /login');
+          navigate('/login', { replace: true });
+        }
+      })
+      .catch(err => {
+        console.error('💥 [RootRedirect] ERRO ao verificar sessão:', err);
+        setChecking(false);
         navigate('/login', { replace: true });
-      }
-    });
+      });
   }, [navigate]);
   
   if (checking) {
+    console.log('⏳ [RootRedirect] Renderizando loading...');
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="animate-spin h-8 w-8 border-4 border-brasil-green border-t-transparent rounded-full"></div>
@@ -65,6 +84,7 @@ const RootRedirect = () => {
     );
   }
   
+  console.log('🚫 [RootRedirect] Renderizando null (fallback)');
   // Fallback (nunca deve chegar aqui devido ao navigate acima)
   return null;
 };
