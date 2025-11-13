@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Session, User } from '@supabase/supabase-js';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/integrations/supabase/client-with-timeout';
 import { useToast } from '@/hooks/use-toast';
 import { UserBond } from '@/types/userBonds';
 import { useUserBonds } from '@/hooks/useUserBonds';
@@ -134,7 +134,58 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   };
 
+  // Função de limpeza automática do localStorage
+  const cleanupLocalStorage = () => {
+    try {
+      const theme = localStorage.getItem('theme');
+      
+      // Obter TODAS as chaves do Supabase
+      const supabaseKeys = Object.keys(localStorage).filter(k => 
+        k.startsWith('sb-') || k.startsWith('saee-')
+      );
+      
+      console.log(`🧹 [AuthContext.cleanupLocalStorage] Verificando ${supabaseKeys.length} chaves do Supabase...`);
+      
+      // Verificar se há sessão válida
+      const sessionKey = 'sb-iecczpuwbxwhysgwwngd-auth-token';
+      const sessionData = localStorage.getItem(sessionKey);
+      
+      if (sessionData) {
+        try {
+          const parsed = JSON.parse(sessionData);
+          const expiresAt = parsed.expires_at;
+          const now = Math.floor(Date.now() / 1000);
+          
+          if (expiresAt && expiresAt < now) {
+            console.warn(`⚠️ [cleanupLocalStorage] Sessão EXPIRADA (${expiresAt} < ${now}) - limpando TUDO`);
+            supabaseKeys.forEach(k => localStorage.removeItem(k));
+            SessionLock.unlock();
+          } else {
+            console.log(`✅ [cleanupLocalStorage] Sessão válida (expira em ${new Date(expiresAt * 1000).toLocaleString()})`);
+          }
+        } catch (e) {
+          console.error(`❌ [cleanupLocalStorage] Erro ao parsear sessão - limpando TUDO`, e);
+          supabaseKeys.forEach(k => localStorage.removeItem(k));
+          SessionLock.unlock();
+        }
+      } else {
+        console.log(`🧹 [cleanupLocalStorage] Sem sessão ativa - limpando chaves órfãs (${supabaseKeys.length})`);
+        supabaseKeys.forEach(k => localStorage.removeItem(k));
+        SessionLock.unlock();
+      }
+      
+      // Restaurar tema
+      if (theme) localStorage.setItem('theme', theme);
+      
+    } catch (error) {
+      console.error('❌ [cleanupLocalStorage] Erro crítico na limpeza:', error);
+    }
+  };
+
   useEffect(() => {
+    // ✅ LIMPAR PRIMEIRO, antes de qualquer coisa
+    cleanupLocalStorage();
+    
     let mounted = true;
     let safetyTimeout: NodeJS.Timeout | null = null;
     
@@ -145,13 +196,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Função auxiliar para buscar dados do usuário
     const fetchUserData = async (userId: string, email: string, source: string) => {
       const startTime = Date.now();
-      console.log(`🔍 [${source}] ══════ fetchUserData INÍCIO ══════`, {
-        userId,
-        email,
-        timestamp: new Date().toISOString()
-      });
+      console.log(`🔍 [${source}] ══════ fetchUserData INÍCIO ══════`, { userId, email });
       
-      // ✅ PARTE 1: Safety Timeout de 15 segundos
+      // ✅ OTIMIZAÇÃO: Tentar buscar do cache primeiro (sessionStorage)
+      const cacheKey = `user-cache-${userId}`;
+      const cached = sessionStorage.getItem(cacheKey);
+      
+      if (cached) {
+        try {
+          const cachedData = JSON.parse(cached);
+          const cacheAge = Date.now() - cachedData.timestamp;
+          
+          // Se cache < 5 minutos, usar
+          if (cacheAge < 5 * 60 * 1000) {
+            console.log(`⚡ [${source}] Usando cache (idade: ${Math.floor(cacheAge / 1000)}s)`);
+            
+            if (mounted) {
+              setUserId(cachedData.id);
+              setForcePasswordChange(cachedData.force_password_change || false);
+              setLoading(false);
+            }
+            
+            return true;
+          } else {
+            console.log(`🕐 [${source}] Cache expirado (${Math.floor(cacheAge / 1000)}s) - buscando do DB`);
+            sessionStorage.removeItem(cacheKey);
+          }
+        } catch (e) {
+          console.warn(`⚠️ [${source}] Erro ao ler cache - ignorando`, e);
+        }
+      }
+      
+      // Safety timeout
       safetyTimeout = setTimeout(() => {
         console.warn(`⚠️ [${source}] fetchUserData demorou mais de 15s!`, {
           userId,
@@ -160,18 +236,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         });
         
         if (mounted) {
-          logger.warn(`⏱️ [${source}] Safety timeout disparado - definindo loading = false`);
-          setLoading(false);
+          logger.warn(`⏱️ [${source}] Safety timeout disparado - usando dados parciais`);
         }
       }, 15000);
       
       try {
         const queryStart = Date.now();
+        
+        // ✅ OTIMIZAÇÃO: Usar .maybeSingle() ao invés de .single()
         const { data, error } = await supabase
           .from('users')
           .select('id, email, force_password_change')
           .eq('id', userId)
-          .single();
+          .maybeSingle();
         
         // Limpar timeout se query completou
         if (safetyTimeout) clearTimeout(safetyTimeout);
@@ -211,28 +288,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         
         if (data && mounted) {
-          console.log(`✅ [${source}] Dados encontrados em ${Date.now() - startTime}ms:`, {
-            userId: data.id,
-            email,
+          // ✅ SALVAR NO CACHE (sessionStorage - limpa ao fechar navegador)
+          sessionStorage.setItem(cacheKey, JSON.stringify({
+            id: data.id,
+            email: data.email,
             force_password_change: data.force_password_change,
-            duration: Date.now() - startTime
-          });
+            timestamp: Date.now()
+          }));
+          
           setUserId(data.id);
           setForcePasswordChange(data.force_password_change || false);
-          
-          if (data.force_password_change) {
-            logger.warn(`⚠️ [${source}] Usuário precisa trocar senha`);
-          }
+          setLoading(false);
           
           console.log(`⏱️ [${source}] ══════ fetchUserData FIM (${Date.now() - startTime}ms) ══════`);
           return true;
         }
         
-        console.log(`⏱️ [${source}] ══════ fetchUserData FIM sem dados (${Date.now() - startTime}ms) ══════`);
+        if (mounted) setLoading(false);
         return false;
-      } catch (err: any) {
+        
+      } catch (err) {
         if (safetyTimeout) clearTimeout(safetyTimeout);
-        logger.error(`❌ [${source}] Exceção em ${Date.now() - startTime}ms:`, err);
+        logger.error(`❌ [${source}] Exceção em fetchUserData:`, err);
+        if (mounted) setLoading(false);
         return false;
       }
     };
