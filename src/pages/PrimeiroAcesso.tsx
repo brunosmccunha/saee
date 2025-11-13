@@ -90,14 +90,14 @@ const PrimeiroAcesso: React.FC = () => {
         return;
       }
 
-      // Atualizar flag force_password_change na tabela users
+      // Atualizar flag force_password_change na tabela users usando EMAIL
       const { error: flagError } = await supabase
         .from('users')
         .update({
           force_password_change: false,
           last_password_reset: new Date().toISOString()
         })
-        .eq('id', user.id);
+        .eq('email', user.email); // ✅ Usar email ao invés de id para evitar dessincronização
 
       if (flagError) {
         console.error('Erro ao atualizar flag:', flagError);
@@ -109,7 +109,10 @@ const PrimeiroAcesso: React.FC = () => {
         description: "Você será redirecionado para o dashboard."
       });
 
-      // Força atualização do contexto antes de redirecionar
+      // Aguardar 500ms para garantir propagação antes de redirecionar
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      // Redirecionar usando window.location para forçar reload completo
       window.location.href = '/dashboard';
 
     } catch (error: any) {
