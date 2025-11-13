@@ -181,9 +181,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           .single();
           
         if (data) {
-          console.log('✅ userId atualizado:', data.id, 'para', session.user.email);
+          console.log('✅ [AuthContext] userId:', data.id, 'email:', session.user.email, 'force_password_change:', data.force_password_change);
           setUserId(data.id);
           setForcePasswordChange(data.force_password_change || false);
+          
+          if (data.force_password_change) {
+            console.warn('⚠️ [AuthContext] Usuário ainda precisa trocar senha - redirecionando para /primeiro-acesso');
+          }
         } else {
           // Usuário existe em auth.users mas não em users - inconsistência crítica
           console.error('❌ Usuário existe em auth.users mas não na tabela users');

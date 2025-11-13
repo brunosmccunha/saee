@@ -91,7 +91,7 @@ const PrimeiroAcesso: React.FC = () => {
       }
 
       // Atualizar flag force_password_change na tabela users usando EMAIL
-      const { error: flagError } = await supabase
+      const { error: flagError, status, statusText } = await supabase
         .from('users')
         .update({
           force_password_change: false,
@@ -99,10 +99,19 @@ const PrimeiroAcesso: React.FC = () => {
         })
         .eq('email', user.email); // ✅ Usar email ao invés de id para evitar dessincronização
 
+      console.log('📊 [PrimeiroAcesso] Update status:', { status, statusText, error: flagError });
+
       if (flagError) {
-        console.error('Erro ao atualizar flag:', flagError);
+        console.error('❌ [PrimeiroAcesso] Erro ao atualizar flag:', flagError);
+        toast({
+          variant: "destructive",
+          title: "Erro ao atualizar senha",
+          description: `Falha na atualização: ${flagError.message}. Contate o administrador.`
+        });
         throw flagError;
       }
+
+      console.log('✅ [PrimeiroAcesso] Flag force_password_change atualizada com sucesso');
 
       toast({
         title: "✅ Senha alterada com sucesso!",
