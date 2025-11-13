@@ -277,10 +277,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         jwt: newSession?.access_token?.substring(0, 20) + '...'
       });
 
-      // 4. NOW verify user exists in our users table (RLS policy will work with JWT)
+      // 4. NOW verify user exists in our users table AND get force_password_change (RLS policy will work with JWT)
       const { data: userData, error: userError } = await supabase
         .from('users')
-        .select('id')
+        .select('id, force_password_change')
         .eq('email', email)
         .maybeSingle();
 
@@ -290,11 +290,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         throw new Error('Usuário não encontrado no sistema. Contate o administrador.');
       }
 
-      // 5. Update state and complete login
+      // 5. Update state and complete login - CRITICAL: set forcePasswordChange BEFORE returning
       setSession(newSession);
       setUser(newSession?.user ?? null);
       setUserId(userData.id);
+      setForcePasswordChange(userData.force_password_change || false);
       SessionLock.lock(newSession!.user.email!);
+      
+      console.log('✅ [AuthContext.signIn] Estado sincronizado:', {
+        userId: userData.id,
+        forcePasswordChange: userData.force_password_change
+      });
       
       console.log('✅ Login completo:', newSession?.user?.email, '→', userData.id);
 
