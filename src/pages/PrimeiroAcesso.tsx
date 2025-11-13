@@ -9,18 +9,18 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/context/AuthContext';
 import { validatePassword } from '@/components/users/userUtils';
-import { checkPasswordLeak } from '@/lib/passwordLeakCheck';
 import { Eye, EyeOff, Shield } from 'lucide-react';
+import { usePasswordChange } from '@/hooks/usePasswordChange';
 
 const PrimeiroAcesso: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { changePassword, loading: changingPassword } = usePasswordChange();
   
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [loading, setLoading] = useState(false);
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
