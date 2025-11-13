@@ -177,7 +177,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const { data } = await supabase
           .from('users')
           .select('id, force_password_change')
-          .eq('email', session.user.email)
+          .eq('id', session.user.id)
           .single();
           
         if (data) {
@@ -227,7 +227,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         supabase
           .from('users')
           .select('id, force_password_change')
-          .eq('email', session.user.email)
+          .eq('id', session.user.id)
           .single()
           .then(({ data }) => {
             if (data) {
