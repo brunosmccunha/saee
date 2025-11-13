@@ -20,6 +20,12 @@ export function NotificationBell() {
   const handleNotificationClick = (notification: any) => {
     markAsRead(notification.id);
 
+    // Notificações de remoção de disciplinas: redirecionar para histórico
+    if (notification.type === 'discipline_removed' || notification.type === 'pea_removed') {
+      navigate(`/relatorios?tab=historico&pei=${notification.document_id}`);
+      return;
+    }
+
     // Notificações relacionadas a autorizações de PAEE
     if (notification.document_type === 'paee') {
       // Para responsáveis: ir para página de autorização

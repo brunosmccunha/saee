@@ -104,11 +104,20 @@ export const useNotifications = () => {
             // Invalidar query para refetch
             queryClient.invalidateQueries({ queryKey: ['notifications'] });
             
-            // Toast de nova notificação
-            toast({
-              title: newNotification.title,
-              description: newNotification.message,
-            });
+            // Toast customizado para notificações de remoção
+            if (newNotification.type === 'discipline_removed' || newNotification.type === 'pea_removed') {
+              toast({
+                title: newNotification.title,
+                description: newNotification.message,
+                variant: 'destructive'
+              });
+            } else {
+              // Toast padrão
+              toast({
+                title: newNotification.title,
+                description: newNotification.message,
+              });
+            }
           }
         )
         .subscribe();
