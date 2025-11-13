@@ -141,33 +141,42 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       timestamp: new Date().toISOString()
     });
     
-    // Timeout de segurança: após 10 segundos, força loading = false COM valores padrão seguros
+    // Timeout de segurança: após 20 segundos, força loading = false COM valores padrão seguros
     const safetyTimeout = setTimeout(() => {
       if (mounted) {
-        logger.warn('⚠️ [AuthContext] Timeout de segurança - forçando loading = false COM valores padrão seguros');
+        logger.warn('⚠️ [AuthContext] Timeout de segurança (20s) - forçando loading = false COM valores padrão seguros');
         setForcePasswordChange(false); // ✅ Garantir valor padrão seguro
         setLoading(false);
       }
-    }, 10000);
+    }, 20000);
     
     // Função auxiliar para buscar dados do usuário
     const fetchUserData = async (userId: string, email: string, source: string) => {
+      const startTime = Date.now();
+      console.log(`🔍 [${source}] ══════ fetchUserData INÍCIO ══════`, {
+        userId,
+        email,
+        timestamp: new Date().toISOString()
+      });
+      
       try {
-        logger.debug(`🔍 [${source}] Buscando dados do usuário:`, userId);
-        
+        const queryStart = Date.now();
         const { data, error } = await supabase
           .from('users')
           .select('id, email, force_password_change')
           .eq('id', userId)
           .single();
         
+        console.log(`✅ [${source}] Query users concluída em ${Date.now() - queryStart}ms`);
+        
         if (error) {
-          logger.error(`❌ [${source}] Erro ao buscar usuário:`, {
+          logger.error(`❌ [${source}] Erro ao buscar usuário em ${Date.now() - startTime}ms:`, {
             error: error.message,
             code: error.code,
             details: error.details,
             userId,
-            email
+            email,
+            duration: Date.now() - startTime
           });
           
           if (error.code === 'PGRST116') {
@@ -193,10 +202,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         
         if (data && mounted) {
-          logger.debug(`✅ [${source}] Dados do usuário encontrados e validados`, {
+          console.log(`✅ [${source}] Dados encontrados em ${Date.now() - startTime}ms:`, {
             userId: data.id,
             email,
-            force_password_change: data.force_password_change
+            force_password_change: data.force_password_change,
+            duration: Date.now() - startTime
           });
           setUserId(data.id);
           setForcePasswordChange(data.force_password_change || false);
@@ -204,12 +214,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (data.force_password_change) {
             logger.warn(`⚠️ [${source}] Usuário precisa trocar senha`);
           }
+          
+          console.log(`⏱️ [${source}] ══════ fetchUserData FIM (${Date.now() - startTime}ms) ══════`);
           return true;
         }
         
+        console.log(`⏱️ [${source}] ══════ fetchUserData FIM sem dados (${Date.now() - startTime}ms) ══════`);
         return false;
       } catch (err: any) {
-        logger.error(`❌ [${source}] Exceção ao buscar dados:`, err);
+        logger.error(`❌ [${source}] Exceção em ${Date.now() - startTime}ms:`, err);
         return false;
       }
     };
