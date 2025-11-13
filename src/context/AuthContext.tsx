@@ -192,36 +192,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         
         if (data && mounted) {
-          // Validar se o userId corresponde ao email da sessão
-          if (data.email !== email) {
-            logger.error(`❌ [${source}] SESSÃO CORROMPIDA! UserId não corresponde ao email`, {
-              sessionEmail: email,
-              dbEmail: data.email,
-              userId: data.id
-            });
-            
-            // Forçar logout e limpar storage
-            await supabase.auth.signOut();
-            
-            // Preservar apenas o tema
-            const theme = localStorage.getItem('theme');
-            localStorage.clear();
-            if (theme) localStorage.setItem('theme', theme);
-            
-            if (mounted) {
-              setUser(null);
-              setSession(null);
-              setUserId(null);
-              setForcePasswordChange(false);
-              toast({
-                variant: "destructive",
-                title: "Sessão corrompida",
-                description: "Detectada sessão inválida. Por favor, faça login novamente."
-              });
-            }
-            return false;
-          }
-          
           logger.debug(`✅ [${source}] Dados do usuário encontrados e validados`, {
             userId: data.id,
             email,
