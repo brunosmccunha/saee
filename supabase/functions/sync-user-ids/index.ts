@@ -193,6 +193,7 @@ serve(async (req) => {
         console.log('✅ [SYNC-IDS] Usuário recriado com ID sincronizado');
 
         // Atualizar flags de senha
+        // A senha temporária gerada deve ser encaminhada manualmente pelo administrador
         await supabaseAdmin
           .from('users')
           .update({
@@ -201,17 +202,7 @@ serve(async (req) => {
           })
           .eq('email', user.email);
 
-        // Enviar email de redefinição de senha
-        const { error: resetError } = await supabaseAdmin.auth.admin.generateLink({
-          type: 'recovery',
-          email: user.email
-        });
-
-        if (resetError) {
-          console.warn('⚠️ [SYNC-IDS] Não foi possível enviar email de recuperação:', resetError);
-        } else {
-          console.log('✅ [SYNC-IDS] Email de recuperação enviado');
-        }
+        console.log(`✅ [SYNC-IDS] Senha temporária gerada. Deve ser encaminhada manualmente pelo administrador.`);
 
         results.push({
           email: user.email,
@@ -251,7 +242,7 @@ serve(async (req) => {
         results,
         message: dryRun 
           ? 'Simulação concluída. Execute novamente sem dryRun para aplicar mudanças.'
-          : 'Sincronização concluída. Usuários afetados receberão email de redefinição de senha.'
+          : 'Sincronização concluída. Senhas temporárias devem ser encaminhadas manualmente pelo administrador aos usuários afetados.'
       }, null, 2),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );

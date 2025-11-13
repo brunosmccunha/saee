@@ -97,16 +97,20 @@ const PrimeiroAcesso: React.FC = () => {
           force_password_change: false,
           last_password_reset: new Date().toISOString()
         })
-        .eq('email', user.email);
+        .eq('id', user.id);
 
-      if (flagError) throw flagError;
+      if (flagError) {
+        console.error('Erro ao atualizar flag:', flagError);
+        throw flagError;
+      }
 
       toast({
         title: "✅ Senha alterada com sucesso!",
         description: "Você será redirecionado para o dashboard."
       });
 
-      setTimeout(() => navigate('/dashboard'), 1500);
+      // Força atualização do contexto antes de redirecionar
+      window.location.href = '/dashboard';
 
     } catch (error: any) {
       console.error('Erro ao alterar senha:', error);
