@@ -91,7 +91,7 @@ export const useUsers = () => {
     }
   };
 
-  // Create a new user
+  // Create a new user using edge function (correct method)
   const createUser = async (userData: { 
     name: string; 
     type: string; 
@@ -106,79 +106,56 @@ export const useUsers = () => {
     last_password_reset?: string;
   }) => {
     try {
-      // Verificar se o usuário já existe
-      const { data: existingUser, error: checkError } = await supabase
-        .from('users')
-        .select('*')
-        .or(`email.eq.${userData.email},identifier.eq.${userData.identifier}`)
-        .limit(1);
-
-      if (checkError) throw checkError;
-
-      if (existingUser && existingUser.length > 0) {
-        let message = "Usuário já existe";
-        if (existingUser[0].email === userData.email) {
-          message = "Este e-mail já está registrado.";
-        } else if (existingUser[0].identifier === userData.identifier) {
-          message = "Este identificador (matrícula/CPF) já está registrado.";
+      // ✅ CORRETO: Usar edge function create-user que usa admin.createUser()
+      // Isso garante criação atômica no auth.users E na tabela users
+      const { data, error } = await supabase.functions.invoke('create-user', {
+        body: {
+          name: userData.name,
+          email: userData.email,
+          type: userData.type,
+          identifier: userData.identifier,
+          birth_date: userData.birth_date,
+          responsible_id: userData.responsible_id,
+          default_role: userData.default_role
         }
-        
-        toast({
-          variant: "destructive",
-          title: "Erro ao criar usuário",
-          description: message,
-        });
-        return false;
-      }
-
-      // Criar usuário no Supabase Auth primeiro
-      const { data: authData, error: authError } = await supabase.auth.signUp({
-        email: userData.email,
-        password: userData.password,
-        options: {
-          data: {
-            name: userData.name,
-          },
-          emailRedirectTo: window.location.origin,
-        },
       });
 
-      if (authError) throw authError;
-
-      // Inserir usuário na tabela users
-      const { data: newUser, error } = await supabase
-        .from('users')
-        .insert([{ 
-          name: userData.name, 
-          type: userData.type, 
-          identifier: userData.identifier, 
-          email: userData.email,
-          birth_date: userData.birth_date && userData.birth_date.trim() !== '' ? userData.birth_date : null,
-          responsible_id: userData.responsible_id && userData.responsible_id.trim() !== '' ? userData.responsible_id : null,
-          default_role: userData.type === 'Docente' ? (userData.default_role || 'titular') : null,
-          force_password_change: userData.force_password_change ?? false,
-          last_password_reset: userData.last_password_reset ?? null
-        }])
-        .select()
-        .single();
-
       if (error) throw error;
+
+      if (!data.success) {
+        throw new Error(data.error || 'Erro ao criar usuário');
+      }
 
       // Se for responsável e tiver estudantes vinculados
       if (userData.type === 'Responsável' && userData.supervised_students?.length) {
         const updates = userData.supervised_students.map(studentId => 
           supabase
             .from('users')
-            .update({ responsible_id: newUser.id })
+            .update({ responsible_id: data.user_id })
             .eq('id', studentId)
         );
         
         await Promise.all(updates);
       }
       
+      // Exibir senha temporária ao criador
       toast({
-        title: "Usuário criado",
-        description: `Usuário ${userData.name} criado com sucesso`,
+        title: "Usuário criado com sucesso",
+        description: (
+          <div className="space-y-2">
+            <p>Usuário {userData.name} criado.</p>
+            <div className="mt-2 p-2 bg-muted rounded">
+              <p className="text-xs font-semibold mb-1">Senha temporária:</p>
+              <code className="text-sm font-mono bg-background px-2 py-1 rounded">
+                {data.temp_password}
+              </code>
+            </div>
+            <p className="text-xs text-muted-foreground mt-2">
+              Repasse esta senha ao usuário. Ele deverá alterá-la no primeiro acesso.
+            </p>
+          </div>
+        ),
+        duration: 15000, // 15 segundos para ter tempo de copiar
       });
       
       await fetchUsers();

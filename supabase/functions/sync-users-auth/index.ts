@@ -1,0 +1,234 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.4';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+interface SyncResult {
+  total_users: number;
+  users_in_auth: number;
+  orphan_users: number;
+  synced_users: Array<{ email: string; name: string; temp_password: string }>;
+  failed_users: Array<{ email: string; name: string; error: string }>;
+  execution_time: string;
+}
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  const startTime = Date.now();
+  console.log('🔄 [SYNC-USERS-AUTH] Iniciando sincronização de usuários');
+
+  try {
+    // Criar cliente Supabase com permissões de admin
+    const supabaseAdmin = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+      {
+        auth: {
+          autoRefreshToken: false,
+          persistSession: false
+        }
+      }
+    );
+
+    // Verificar autenticação do requisitante
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) {
+      throw new Error('Não autenticado');
+    }
+
+    const token = authHeader.replace('Bearer ', '');
+    const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token);
+    
+    if (authError || !user) {
+      throw new Error('Token inválido');
+    }
+
+    // Verificar se é admin do sistema
+    const { data: isAdmin, error: adminError } = await supabaseAdmin.rpc('is_system_admin');
+    
+    if (adminError || !isAdmin) {
+      console.log('❌ [SYNC-USERS-AUTH] Acesso negado para:', user.email);
+      return new Response(
+        JSON.stringify({ error: 'Acesso negado. Apenas administradores do sistema podem executar esta função.' }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    console.log('✅ [SYNC-USERS-AUTH] Verificação de admin OK:', user.email);
+
+    // 1. Buscar todos os usuários da tabela users
+    const { data: allUsers, error: usersError } = await supabaseAdmin
+      .from('users')
+      .select('id, name, email, type, identifier')
+      .order('created_at', { ascending: true });
+
+    if (usersError) {
+      throw usersError;
+    }
+
+    console.log(`📊 [SYNC-USERS-AUTH] Total de usuários na tabela users: ${allUsers?.length || 0}`);
+
+    const result: SyncResult = {
+      total_users: allUsers?.length || 0,
+      users_in_auth: 0,
+      orphan_users: 0,
+      synced_users: [],
+      failed_users: []
+    };
+
+    // 2. Para cada usuário, verificar se existe no auth.users
+    const orphanUsers = [];
+    
+    for (const user of allUsers || []) {
+      try {
+        // Tentar buscar usuário no auth.users pelo email
+        const { data: authUsers, error: authCheckError } = await supabaseAdmin.auth.admin.listUsers();
+        
+        if (authCheckError) {
+          console.error('❌ Erro ao listar usuários do Auth:', authCheckError);
+          continue;
+        }
+
+        const existsInAuth = authUsers.users.some(authUser => authUser.email === user.email);
+
+        if (existsInAuth) {
+          result.users_in_auth++;
+          console.log(`✅ Usuário ${user.email} existe no Auth`);
+        } else {
+          orphanUsers.push(user);
+          result.orphan_users++;
+          console.log(`⚠️ Usuário órfão encontrado: ${user.email}`);
+        }
+      } catch (error) {
+        console.error(`❌ Erro ao verificar usuário ${user.email}:`, error);
+      }
+    }
+
+    console.log(`🔍 [SYNC-USERS-AUTH] Usuários órfãos encontrados: ${orphanUsers.length}`);
+
+    // 3. Sincronizar cada usuário órfão
+    for (const user of orphanUsers) {
+      try {
+        // Gerar senha temporária forte
+        const tempPassword = generateStrongPassword();
+
+        console.log(`🔧 [SYNC-USERS-AUTH] Criando usuário no Auth: ${user.email}`);
+
+        // Criar usuário no Auth
+        const { data: createdUser, error: createError } = await supabaseAdmin.auth.admin.createUser({
+          email: user.email,
+          password: tempPassword,
+          email_confirm: true, // Confirma email automaticamente
+          user_metadata: {
+            name: user.name
+          }
+        });
+
+        if (createError) {
+          throw createError;
+        }
+
+        console.log(`✅ [SYNC-USERS-AUTH] Usuário criado no Auth com sucesso: ${user.email}`);
+
+        // Atualizar force_password_change e last_password_reset
+        const { error: updateError } = await supabaseAdmin
+          .from('users')
+          .update({
+            force_password_change: true,
+            last_password_reset: new Date().toISOString()
+          })
+          .eq('id', user.id);
+
+        if (updateError) {
+          console.error('❌ Erro ao atualizar flags do usuário:', updateError);
+        }
+
+        // Registrar em audit_logs
+        await supabaseAdmin.from('audit_logs').insert({
+          user_id: user.id,
+          user_email: user.email,
+          action: 'sync_user_to_auth',
+          details: {
+            synced_by: user.email,
+            reason: 'Sincronização automática - usuário existia em users mas não em auth.users'
+          }
+        });
+
+        result.synced_users.push({
+          email: user.email,
+          name: user.name,
+          temp_password: tempPassword
+        });
+
+        console.log(`📝 [SYNC-USERS-AUTH] Auditoria registrada para: ${user.email}`);
+
+      } catch (error: any) {
+        console.error(`❌ [SYNC-USERS-AUTH] Falha ao sincronizar ${user.email}:`, error.message);
+        result.failed_users.push({
+          email: user.email,
+          name: user.name,
+          error: error.message
+        });
+      }
+    }
+
+    const endTime = Date.now();
+    result.execution_time = `${((endTime - startTime) / 1000).toFixed(2)}s`;
+
+    console.log('✅ [SYNC-USERS-AUTH] Sincronização concluída');
+    console.log(`📊 Estatísticas:`);
+    console.log(`   - Total de usuários: ${result.total_users}`);
+    console.log(`   - Usuários no Auth: ${result.users_in_auth}`);
+    console.log(`   - Usuários órfãos: ${result.orphan_users}`);
+    console.log(`   - Sincronizados com sucesso: ${result.synced_users.length}`);
+    console.log(`   - Falhas: ${result.failed_users.length}`);
+    console.log(`   - Tempo de execução: ${result.execution_time}`);
+
+    return new Response(
+      JSON.stringify(result),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+
+  } catch (error: any) {
+    console.error('❌ [SYNC-USERS-AUTH] Erro geral:', error);
+    return new Response(
+      JSON.stringify({ error: error.message }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  }
+});
+
+/**
+ * Gera uma senha temporária forte com 16 caracteres
+ * - 4 maiúsculas
+ * - 4 minúsculas  
+ * - 4 números
+ * - 4 símbolos
+ */
+function generateStrongPassword(): string {
+  const uppercase = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const lowercase = 'abcdefghijklmnopqrstuvwxyz';
+  const numbers = '0123456789';
+  const symbols = '!@#$%&*';
+
+  const getRandomChar = (chars: string) => chars[Math.floor(Math.random() * chars.length)];
+
+  let password = '';
+  
+  // Adicionar 4 de cada tipo
+  for (let i = 0; i < 4; i++) {
+    password += getRandomChar(uppercase);
+    password += getRandomChar(lowercase);
+    password += getRandomChar(numbers);
+    password += getRandomChar(symbols);
+  }
+
+  // Embaralhar a senha
+  return password.split('').sort(() => Math.random() - 0.5).join('');
+}
