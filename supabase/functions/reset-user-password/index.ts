@@ -1,3 +1,4 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.4';
 
 const corsHeaders = {
@@ -5,14 +6,14 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-Deno.serve(async (req) => {
-  // Handle CORS preflight requests
+serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
+  console.log('🔄 [RESET-PASSWORD] Iniciando reset de senha');
+
   try {
-    // Create Supabase Admin client with service role key
     const supabaseAdmin = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
@@ -25,6 +26,7 @@ Deno.serve(async (req) => {
     );
 
     const { userId, newPassword } = await req.json();
+    console.log('📝 [RESET-PASSWORD] Reset solicitado para userId:', userId);
 
     if (!userId || !newPassword) {
       return new Response(
@@ -33,9 +35,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    console.log(`🔐 Resetando senha para usuário ID: ${userId}`);
-
-    // 1. Buscar dados do usuário na tabela users
+    // PASSO 1: Buscar email do usuário na tabela users
     const { data: userData, error: userError } = await supabaseAdmin
       .from('users')
       .select('email, id')
@@ -43,132 +43,114 @@ Deno.serve(async (req) => {
       .single();
 
     if (userError || !userData) {
-      console.error('❌ Erro ao buscar usuário:', userError);
+      console.error('❌ [RESET-PASSWORD] Usuário não encontrado na tabela users:', userError);
       return new Response(
         JSON.stringify({ error: 'Usuário não encontrado na tabela users' }),
         { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    console.log(`📧 Email: ${userData.email}, ID: ${userData.id}`);
+    console.log('✅ [RESET-PASSWORD] Usuário encontrado:', userData.email);
 
-    // 2. ESTRATÉGIA: Tentar atualizar PRIMEIRO (assume que usuário existe no auth)
-    console.log('🔄 Tentando atualizar senha no auth.users...');
-    
+    // PASSO 2: Tentar atualizar senha diretamente usando o userId fornecido
+    console.log('🔧 [RESET-PASSWORD] Tentando atualizar senha com userId:', userId);
     const { data: updateData, error: updateError } = await supabaseAdmin.auth.admin.updateUserById(
       userId,
       { password: newPassword }
     );
 
-    if (updateError) {
-      // Se erro for "user not found", tentar criar
-      if (updateError.message?.includes('not found') || updateError.status === 404) {
-        console.log('⚠️ Usuário não existe no auth, tentando criar...');
-        
-        const { data: newAuthUser, error: createError } = await supabaseAdmin.auth.admin.createUser({
-          email: userData.email,
-          password: newPassword,
-          email_confirm: true,
-          user_metadata: {
-            created_via: 'reset_password_function'
-          }
-        });
+    if (!updateError && updateData) {
+      console.log('✅ [RESET-PASSWORD] Senha atualizada com sucesso usando userId direto');
+      
+      // Atualizar flag de troca de senha na tabela users (usando email para segurança)
+      await supabaseAdmin
+        .from('users')
+        .update({
+          force_password_change: true,
+          last_password_reset: new Date().toISOString()
+        })
+        .eq('email', userData.email);
 
-        if (createError) {
-          console.error('❌ Erro ao criar usuário:', createError);
-          
-          // Se erro for "email já existe", buscar ID correto pelo email
-          if (createError.message?.includes('already been registered')) {
-            console.log('⚠️ Email já registrado, buscando ID correto...');
-            
-            // Buscar usuário pelo email (paginado)
-            let page = 1;
-            let foundUser = null;
-            const perPage = 1000;
-            
-            while (!foundUser && page <= 10) { // Limite de 10 páginas = 10.000 usuários
-              const { data: { users: authUsers }, error: listError } = await supabaseAdmin.auth.admin.listUsers({
-                page,
-                perPage
-              });
-              
-              if (listError) break;
-              
-              foundUser = authUsers.find(u => u.email === userData.email);
-              if (!foundUser && authUsers.length < perPage) break; // Última página
-              page++;
-            }
-            
-            if (foundUser) {
-              console.log(`✅ Usuário encontrado no auth com ID: ${foundUser.id}`);
-              
-              // Sincronizar ID na tabela users
-              if (foundUser.id !== userId) {
-                console.log('🔧 Sincronizando ID inconsistente...');
-                const { error: syncError } = await supabaseAdmin
-                  .from('users')
-                  .update({ id: foundUser.id })
-                  .eq('id', userId);
-                
-                if (syncError) {
-                  console.error('❌ Erro ao sincronizar ID:', syncError);
-                } else {
-                  console.log('✅ ID sincronizado');
-                }
-              }
-              
-              // Agora atualizar senha com ID correto
-              const { error: retryError } = await supabaseAdmin.auth.admin.updateUserById(
-                foundUser.id,
-                { password: newPassword }
-              );
-              
-              if (retryError) {
-                console.error('❌ Erro ao atualizar senha após sincronização:', retryError);
-                return new Response(
-                  JSON.stringify({ error: `Erro ao resetar senha: ${retryError.message}` }),
-                  { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-                );
-              }
-              
-              console.log('✅ Senha atualizada após sincronização');
-            } else {
-              return new Response(
-                JSON.stringify({ error: 'Não foi possível localizar usuário no auth.users' }),
-                { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-              );
-            }
-          } else {
-            return new Response(
-              JSON.stringify({ error: `Erro ao criar credenciais: ${createError.message}` }),
-              { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-            );
-          }
-        } else {
-          console.log('✅ Usuário criado no auth:', newAuthUser.user.id);
-          
-          // Sincronizar ID se necessário
-          if (newAuthUser.user.id !== userId) {
-            console.log('🔧 Sincronizando novo ID...');
-            await supabaseAdmin
-              .from('users')
-              .update({ id: newAuthUser.user.id })
-              .eq('id', userId);
-          }
-        }
-      } else {
-        console.error('❌ Erro ao atualizar senha:', updateError);
-        return new Response(
-          JSON.stringify({ error: `Erro ao resetar senha: ${updateError.message}` }),
-          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-      }
-    } else {
-      console.log('✅ Senha atualizada com sucesso');
+      return new Response(
+        JSON.stringify({ 
+          success: true, 
+          message: 'Senha atualizada com sucesso',
+          user_id: userId
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
 
-    // 3. Atualizar flag na tabela users
-    const { error: updateFlagError } = await supabaseAdmin
+    // PASSO 3: Se falhou, buscar usuário no auth.users pelo email
+    console.log('⚠️ [RESET-PASSWORD] Falha ao atualizar com userId, buscando por email...');
+    
+    let authUserId = null;
+    let page = 1;
+    const perPage = 1000;
+    let found = false;
+
+    while (!found && page <= 10) {
+      const { data: { users: authUsers }, error: listError } = await supabaseAdmin.auth.admin.listUsers({
+        page,
+        perPage
+      });
+
+      if (listError) {
+        console.error('❌ [RESET-PASSWORD] Erro ao listar usuários:', listError);
+        break;
+      }
+
+      const matchedUser = authUsers.find(u => u.email === userData.email);
+      if (matchedUser) {
+        authUserId = matchedUser.id;
+        found = true;
+        console.log('✅ [RESET-PASSWORD] Usuário encontrado no auth por email:', authUserId);
+      }
+
+      if (authUsers.length < perPage) break;
+      page++;
+    }
+
+    if (!authUserId) {
+      console.error('❌ [RESET-PASSWORD] Usuário não encontrado no auth.users');
+      return new Response(
+        JSON.stringify({ 
+          error: 'Usuário não encontrado no sistema de autenticação. Execute sincronização de IDs.',
+          needsSync: true,
+          userId,
+          email: userData.email
+        }),
+        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // PASSO 4: Verificar se IDs estão diferentes (inconsistência detectada)
+    if (authUserId !== userId) {
+      console.warn('⚠️ [RESET-PASSWORD] INCONSISTÊNCIA DETECTADA!');
+      console.warn(`  - ID na tabela users: ${userId}`);
+      console.warn(`  - ID no auth.users: ${authUserId}`);
+      console.warn(`  - Email: ${userData.email}`);
+      console.warn('  ⚡ RECOMENDAÇÃO: Execute a função sync-user-ids para corrigir');
+      
+      // NÃO tentar corrigir automaticamente - apenas logar e continuar
+    }
+
+    // PASSO 5: Atualizar senha usando o authUserId correto
+    console.log('🔧 [RESET-PASSWORD] Atualizando senha com authUserId:', authUserId);
+    const { error: finalUpdateError } = await supabaseAdmin.auth.admin.updateUserById(
+      authUserId,
+      { password: newPassword }
+    );
+
+    if (finalUpdateError) {
+      console.error('❌ [RESET-PASSWORD] Erro ao atualizar senha:', finalUpdateError);
+      throw new Error(`Erro ao atualizar senha: ${finalUpdateError.message}`);
+    }
+
+    console.log('✅ [RESET-PASSWORD] Senha atualizada com sucesso');
+
+    // PASSO 6: Atualizar flags na tabela users (usando email para evitar problemas)
+    await supabaseAdmin
       .from('users')
       .update({
         force_password_change: true,
@@ -176,22 +158,21 @@ Deno.serve(async (req) => {
       })
       .eq('email', userData.email);
 
-    if (updateFlagError) {
-      console.error('❌ Erro ao atualizar flag:', updateFlagError);
-    } else {
-      console.log('✅ Flag atualizada');
-    }
+    console.log('✅ [RESET-PASSWORD] Flags atualizadas na tabela users');
 
     return new Response(
       JSON.stringify({ 
-        success: true,
-        message: 'Senha resetada com sucesso' 
+        success: true, 
+        message: 'Senha redefinida com sucesso',
+        warning: authUserId !== userId ? 'IDs inconsistentes detectados. Considere executar sync-user-ids.' : null,
+        user_id: userId,
+        auth_user_id: authUserId
       }),
-      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
 
-  } catch (error) {
-    console.error('Erro na edge function:', error);
+  } catch (error: any) {
+    console.error('❌ [RESET-PASSWORD] Erro geral:', error);
     return new Response(
       JSON.stringify({ error: error.message }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
