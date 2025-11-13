@@ -212,16 +212,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setForcePasswordChange(data.force_password_change || false);
           
           if (data.force_password_change) {
-            // Não redirecionar se já estiver na página de primeiro acesso
-            const currentPath = window.location.pathname;
-            if (currentPath !== '/primeiro-acesso') {
-              logger.warn('⚠️ [onAuthStateChange] Usuário precisa trocar senha - redirecionará para /primeiro-acesso');
-              setTimeout(() => {
-                window.location.href = '/primeiro-acesso';
-              }, 100);
-            } else {
-              logger.info('✅ [onAuthStateChange] Já está em /primeiro-acesso, não redireciona');
-            }
+            logger.warn('⚠️ [onAuthStateChange] Usuário precisa trocar senha');
           }
         } else if (error?.code === 'PGRST116') {
           // Usuário não existe na tabela users - erro crítico

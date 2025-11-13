@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
@@ -12,6 +13,7 @@ import { Eye, EyeOff, Shield } from 'lucide-react';
 import { useFirstAccessPasswordChange } from '@/hooks/useFirstAccessPasswordChange';
 
 const PrimeiroAcesso: React.FC = () => {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
   const { changePasswordFirstAccess, loading: changingPassword } = useFirstAccessPasswordChange();
@@ -60,11 +62,11 @@ const PrimeiroAcesso: React.FC = () => {
     const success = await changePasswordFirstAccess(newPassword, confirmPassword, user.email);
     console.log('✅ [PrimeiroAcesso] Retorno:', success);
     
-    if (success) {
-      console.log('🔄 [PrimeiroAcesso] Redirecionando para /dashboard...');
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      window.location.href = '/dashboard';
-    }
+  if (success) {
+    console.log('🔄 [PrimeiroAcesso] Redirecionando para /dashboard...');
+    await new Promise(resolve => setTimeout(resolve, 500));
+    navigate('/dashboard', { replace: true });
+  }
   };
 
   return (
