@@ -41,6 +41,7 @@ import PAEEConsolidatedView from "./pages/PAEEConsolidatedView";
 
 // Componente interno para detectar mudanças de rota
 const AppContent = () => {
+  console.log('🆕 [App] NOVA VERSÃO - Sem RootRedirect - Build:', new Date().toISOString());
   const location = useLocation();
   const { user, loading } = useAuth();
   
