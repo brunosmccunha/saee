@@ -50,12 +50,25 @@ Deno.serve(async (req) => {
       );
     }
 
-    // 2. Tentar buscar usuário no auth.users pelo ID (mesma chave primária)
-    const { data: authUserData, error: getUserError } = await supabaseAdmin.auth.admin.getUserById(userId);
+    console.log(`📧 Email do usuário: ${userData.email}`);
 
-    if (getUserError || !authUserData.user) {
-      // Usuário não existe no auth, precisamos criar
-      console.log('⚠️ Usuário não existe no auth.users, criando com ID:', userId);
+    // 2. Buscar usuário no auth.users PELO EMAIL (não pelo ID, pois pode haver inconsistência)
+    const { data: { users: authUsers }, error: listError } = await supabaseAdmin.auth.admin.listUsers();
+    
+    if (listError) {
+      console.error('❌ Erro ao listar usuários:', listError);
+      return new Response(
+        JSON.stringify({ error: 'Erro ao buscar credenciais do usuário' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Procurar usuário pelo email
+    const authUser = authUsers.find(u => u.email === userData.email);
+
+    if (!authUser) {
+      // Usuário não existe no auth, criar novo
+      console.log('⚠️ Usuário não existe no auth.users, criando...');
       
       const { data: newAuthUser, error: createError } = await supabaseAdmin.auth.admin.createUser({
         email: userData.email,
@@ -76,10 +89,9 @@ Deno.serve(async (req) => {
 
       console.log('✅ Usuário criado no auth com ID:', newAuthUser.user.id);
       
-      // IMPORTANTE: Se o ID gerado for diferente, precisamos atualizar a tabela users
+      // CRÍTICO: Sincronizar ID entre tabelas
       if (newAuthUser.user.id !== userId) {
-        console.warn('⚠️ IDs diferentes! Auth:', newAuthUser.user.id, 'Users:', userId);
-        // Atualizar o ID na tabela users para manter consistência
+        console.warn(`⚠️ Sincronizando IDs - Auth: ${newAuthUser.user.id}, Users: ${userId}`);
         const { error: updateIdError } = await supabaseAdmin
           .from('users')
           .update({ id: newAuthUser.user.id })
@@ -87,14 +99,34 @@ Deno.serve(async (req) => {
         
         if (updateIdError) {
           console.error('❌ Erro ao sincronizar IDs:', updateIdError);
+        } else {
+          console.log('✅ IDs sincronizados com sucesso');
         }
       }
     } else {
-      // Usuário existe no auth, apenas atualizar senha
-      console.log('✅ Atualizando senha do usuário:', userId);
+      // Usuário existe no auth, verificar se IDs são diferentes
+      if (authUser.id !== userId) {
+        console.warn(`⚠️ INCONSISTÊNCIA DETECTADA - Auth ID: ${authUser.id}, Users ID: ${userId}`);
+        console.log('🔧 Corrigindo inconsistência de ID na tabela users...');
+        
+        // Atualizar ID na tabela users para corresponder ao auth
+        const { error: syncError } = await supabaseAdmin
+          .from('users')
+          .update({ id: authUser.id })
+          .eq('id', userId);
+        
+        if (syncError) {
+          console.error('❌ Erro ao sincronizar ID:', syncError);
+        } else {
+          console.log('✅ ID sincronizado com auth.users');
+        }
+      }
+
+      // Atualizar senha
+      console.log('🔄 Atualizando senha no auth.users...');
       
       const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(
-        userId,
+        authUser.id, // Usar ID do auth, não da tabela users
         { password: newPassword }
       );
 
@@ -109,18 +141,20 @@ Deno.serve(async (req) => {
       console.log('✅ Senha atualizada com sucesso');
     }
 
-    // 3. Atualizar flag force_password_change na tabela users
+    // 3. Atualizar flag force_password_change na tabela users (usar email para buscar, caso ID tenha mudado)
     const { error: updateFlagError } = await supabaseAdmin
       .from('users')
       .update({
         force_password_change: true,
         last_password_reset: new Date().toISOString()
       })
-      .eq('id', userId);
+      .eq('email', userData.email); // Usar email ao invés de ID
 
     if (updateFlagError) {
-      console.error('Erro ao atualizar flag:', updateFlagError);
+      console.error('❌ Erro ao atualizar flag:', updateFlagError);
       // Não retorna erro aqui pois a senha já foi resetada com sucesso
+    } else {
+      console.log('✅ Flag de alteração de senha atualizada');
     }
 
     return new Response(
