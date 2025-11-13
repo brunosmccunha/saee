@@ -360,14 +360,44 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           error: userError.message,
           code: userError.code
         });
-        await supabase.auth.signOut();
-        throw new Error('Erro ao carregar dados do usuário: ' + userError.message);
+        
+        // ✅ NÃO fazer signOut - apenas alertar e continuar com defaults
+        logger.warn('⚠️ [AuthContext.signIn] Continuando login com valores padrão');
+        setSession(newSession);
+        setUser(newSession?.user ?? null);
+        setUserId(newSession!.user.id); // Usar ID do auth
+        setForcePasswordChange(false); // Assumir que não precisa trocar senha
+        SessionLock.lock(newSession!.user.email!);
+        
+        toast({
+          variant: "destructive",
+          title: "Aviso",
+          description: "Algumas configurações podem não estar disponíveis. Contate o administrador se persistir."
+        });
+        
+        setLoading(false);
+        return; // ✅ Retornar sem lançar erro
       }
 
       if (!userData) {
         logger.error('❌ [AuthContext.signIn] Usuário não encontrado na tabela users');
-        await supabase.auth.signOut();
-        throw new Error('Usuário não encontrado no sistema. Contate o administrador.');
+        
+        // ✅ Mesma lógica: continuar com defaults ao invés de bloquear login
+        logger.warn('⚠️ [AuthContext.signIn] Continuando login com valores padrão');
+        setSession(newSession);
+        setUser(newSession?.user ?? null);
+        setUserId(newSession!.user.id);
+        setForcePasswordChange(false);
+        SessionLock.lock(newSession!.user.email!);
+        
+        toast({
+          variant: "destructive",
+          title: "Aviso",
+          description: "Usuário não encontrado no sistema. Contate o administrador."
+        });
+        
+        setLoading(false);
+        return;
       }
 
       logger.debug('✅ [AuthContext.signIn] Dados do usuário encontrados', {
@@ -469,20 +499,42 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signOut = async () => {
+    logger.debug('🚪 [AuthContext.signOut] Iniciando logout', {
+      timestamp: new Date().toISOString()
+    });
+    
     try {
-      // 🔓 LIBERAR TRAVA de sessão antes de logout
+      // 1. Limpar SessionLock PRIMEIRO
       SessionLock.unlock();
-      await supabase.auth.signOut();
+      
+      // 2. Limpar estados locais
+      setSession(null);
+      setUser(null);
+      setUserId(null);
+      setForcePasswordChange(false);
+      
+      // 3. Fazer signOut do Supabase
+      await supabase.auth.signOut({ scope: 'local' });
+      
+      // 4. Limpar manualmente o localStorage do Supabase (fallback)
+      localStorage.removeItem('saee-auth-session');
+      
+      logger.debug('✅ [AuthContext.signOut] Logout concluído');
+      
       toast({
-        title: "Logout realizado com sucesso",
+        title: "Logout realizado",
+        description: "Você foi desconectado com sucesso.",
       });
-    } catch (error: any) {
-      console.error('Erro ao fazer logout:', error);
-      toast({
-        variant: "destructive",
-        title: "Erro ao fazer logout",
-        description: error.message,
-      });
+      
+      // 5. Forçar reload da página para garantir reset completo
+      window.location.href = '/login';
+      
+    } catch (error) {
+      logger.error('❌ [AuthContext.signOut] Erro no logout:', error);
+      // Mesmo com erro, forçar limpeza
+      SessionLock.unlock();
+      localStorage.removeItem('saee-auth-session');
+      window.location.href = '/login';
     }
   };
 
