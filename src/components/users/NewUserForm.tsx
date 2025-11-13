@@ -21,12 +21,14 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { ResponsibleSelector } from './ResponsibleSelector';
 import { MinorStudentSelector } from './MinorStudentSelector';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { InfoIcon, Copy } from 'lucide-react';
+import { InfoIcon, Copy, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { parseISO } from 'date-fns';
 import { generateTemporaryPassword } from '@/utils/passwordGenerator';
 import { useToast } from '@/hooks/use-toast';
+import { useEmailValidation } from '@/hooks/useEmailValidation';
+import { cn } from '@/lib/utils';
 
 interface NewUserFormProps {
   open: boolean;
@@ -69,6 +71,7 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
   const [showPasswordDialog, setShowPasswordDialog] = useState(false);
   const { toast } = useToast();
   const isMobile = useIsMobile();
+  const { isValid: isEmailValid, error: emailError, isChecking: isCheckingEmail, validateEmail, clearValidation } = useEmailValidation();
 
   // Verificar se é o primeiro docente
   useEffect(() => {
@@ -95,6 +98,15 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
+    
+    // Validar e-mail em tempo real
+    if (name === 'email') {
+      if (value.trim() === '') {
+        clearValidation();
+      } else {
+        validateEmail(value);
+      }
+    }
   };
 
   const handleTypeChange = (value: string) => {
@@ -161,7 +173,7 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
     onOpenChange(false);
   };
 
-  const isFormValid = formData.name && formData.email && formData.type && formData.identifier;
+  const isFormValid = formData.name && formData.email && formData.type && formData.identifier && isEmailValid && !isCheckingEmail;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -183,15 +195,41 @@ export const NewUserForm: React.FC<NewUserFormProps> = ({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="email" className={isMobile ? 'text-sm' : ''}>E-mail</Label>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              value={formData.email}
-              onChange={handleInputChange}
-              className={isMobile ? 'text-sm' : ''}
-            />
+            <Label htmlFor="email" className={isMobile ? 'text-sm' : ''}>E-mail *</Label>
+            <div className="relative">
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                value={formData.email}
+                onChange={handleInputChange}
+                onBlur={() => formData.email && validateEmail(formData.email)}
+                className={cn(
+                  isMobile ? 'text-sm' : '',
+                  emailError && formData.email && 'border-destructive focus-visible:ring-destructive',
+                  isEmailValid && formData.email && !isCheckingEmail && 'border-green-500 focus-visible:ring-green-500'
+                )}
+              />
+              {formData.email && (
+                <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                  {isCheckingEmail && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+                  {!isCheckingEmail && isEmailValid && <CheckCircle2 className="h-4 w-4 text-green-500" />}
+                  {!isCheckingEmail && emailError && <XCircle className="h-4 w-4 text-destructive" />}
+                </div>
+              )}
+            </div>
+            {emailError && formData.email && (
+              <p className="text-sm text-destructive flex items-center gap-1">
+                <XCircle className="h-3 w-3" />
+                {emailError}
+              </p>
+            )}
+            {isCheckingEmail && (
+              <p className="text-sm text-muted-foreground flex items-center gap-1">
+                <Loader2 className="h-3 w-3 animate-spin" />
+                Verificando disponibilidade...
+              </p>
+            )}
           </div>
 
           <div className="space-y-2">

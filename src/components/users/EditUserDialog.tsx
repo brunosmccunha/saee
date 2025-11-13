@@ -22,11 +22,13 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { ResponsibleSelector } from './ResponsibleSelector';
 import { MinorStudentSelector } from './MinorStudentSelector';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { InfoIcon } from 'lucide-react';
+import { InfoIcon, CheckCircle2, XCircle, Loader2, AlertTriangle } from 'lucide-react';
 import { UserBondsManager } from './UserBondsManager';
 import { parseISO } from 'date-fns';
 import { Separator } from '@/components/ui/separator';
 import { supabase } from '@/integrations/supabase/client';
+import { useEmailValidation } from '@/hooks/useEmailValidation';
+import { cn } from '@/lib/utils';
 
 interface EditUserDialogProps {
   open: boolean;
@@ -54,6 +56,8 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
     default_role: 'titular' as 'titular' | 'substituto',
   });
   const isMobile = useIsMobile();
+  const { isValid: isEmailValid, error: emailError, isChecking: isCheckingEmail, validateEmail, clearValidation } = useEmailValidation(user?.email);
+  const [emailChanged, setEmailChanged] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -73,6 +77,18 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
+    
+    // Validar e-mail em tempo real e detectar mudança
+    if (name === 'email') {
+      const hasChanged = user && value.toLowerCase() !== user.email.toLowerCase();
+      setEmailChanged(hasChanged);
+      
+      if (value.trim() === '') {
+        clearValidation();
+      } else {
+        validateEmail(value);
+      }
+    }
   };
 
   const handleTypeChange = (value: string) => {
@@ -141,15 +157,49 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="email" className={isMobile ? 'text-sm' : ''}>E-mail</Label>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              value={formData.email}
-              onChange={handleInputChange}
-              className={isMobile ? 'text-sm' : ''}
-            />
+            <Label htmlFor="email" className={isMobile ? 'text-sm' : ''}>E-mail *</Label>
+            <div className="relative">
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                value={formData.email}
+                onChange={handleInputChange}
+                onBlur={() => formData.email && validateEmail(formData.email)}
+                className={cn(
+                  isMobile ? 'text-sm' : '',
+                  emailError && formData.email && 'border-destructive focus-visible:ring-destructive',
+                  isEmailValid && formData.email && !isCheckingEmail && 'border-green-500 focus-visible:ring-green-500'
+                )}
+              />
+              {formData.email && (
+                <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                  {isCheckingEmail && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+                  {!isCheckingEmail && isEmailValid && <CheckCircle2 className="h-4 w-4 text-green-500" />}
+                  {!isCheckingEmail && emailError && <XCircle className="h-4 w-4 text-destructive" />}
+                </div>
+              )}
+            </div>
+            {emailChanged && (
+              <Alert className="bg-amber-50 dark:bg-amber-950/20 border-amber-200">
+                <AlertTriangle className="h-4 w-4 text-amber-600" />
+                <AlertDescription className="text-sm text-amber-800 dark:text-amber-200">
+                  ⚠️ Alterar o e-mail afetará o login do usuário. Confirme que o novo e-mail está correto.
+                </AlertDescription>
+              </Alert>
+            )}
+            {emailError && formData.email && (
+              <p className="text-sm text-destructive flex items-center gap-1">
+                <XCircle className="h-3 w-3" />
+                {emailError}
+              </p>
+            )}
+            {isCheckingEmail && (
+              <p className="text-sm text-muted-foreground flex items-center gap-1">
+                <Loader2 className="h-3 w-3 animate-spin" />
+                Verificando disponibilidade...
+              </p>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -276,7 +326,7 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
           </Button>
           <Button 
             onClick={handleSubmit}
-            disabled={isSubmitting}
+            disabled={isSubmitting || !isEmailValid || isCheckingEmail}
             className={`bg-brasil-green hover:bg-brasil-green/90 ${isMobile ? 'w-full' : ''}`}
           >
             {isSubmitting ? "Salvando..." : "Salvar"}
