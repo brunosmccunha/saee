@@ -184,6 +184,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 console.log('✅ userId atualizado:', data.id, 'para', session.user.email);
                 setUserId(data.id);
                 setForcePasswordChange(data.force_password_change || false);
+              } else {
+                // Usuário existe em auth.users mas não em users - inconsistência crítica
+                console.error('❌ Usuário existe em auth.users mas não na tabela users');
+                supabase.auth.signOut();
+                setUser(null);
+                setSession(null);
+                setUserId(null);
+                setForcePasswordChange(false);
+                toast({
+                  variant: "destructive",
+                  title: "Erro de sincronização",
+                  description: "Sua conta precisa ser sincronizada. Entre em contato com o administrador."
+                });
               }
             });
         }, 0);
