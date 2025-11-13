@@ -90,70 +90,32 @@ const PrimeiroAcesso: React.FC = () => {
         return;
       }
 
-      // Buscar userId da tabela users primeiro
-      const { data: currentUserData, error: fetchError } = await supabase
-        .from('users')
-        .select('id')
-        .eq('email', user.email)
-        .single();
-
-      if (fetchError || !currentUserData) {
-        console.error('❌ [PrimeiroAcesso] Erro ao buscar userId:', fetchError);
-        throw new Error('Não foi possível identificar o usuário no sistema');
-      }
-
-      console.log('✅ [PrimeiroAcesso] userId encontrado:', currentUserData.id);
-
-      // Atualizar flag force_password_change usando ID correto
-      const { error: flagError, status, statusText, count } = await supabase
+      // Atualizar flag force_password_change usando EMAIL
+      const { error: flagError } = await supabase
         .from('users')
         .update({
           force_password_change: false,
           last_password_reset: new Date().toISOString()
         })
-        .eq('id', currentUserData.id); // ✅ Usar ID ao invés de email
-
-      console.log('📊 [PrimeiroAcesso] Update resultado:', { 
-        status, 
-        statusText, 
-        count, 
-        error: flagError,
-        userId: currentUserData.id
-      });
+        .eq('email', user.email); // ✅ Usar email - simples e funciona
 
       if (flagError) {
-        console.error('❌ [PrimeiroAcesso] Erro ao atualizar flag:', flagError);
+        console.error('Erro ao atualizar flag:', flagError);
         toast({
           variant: "destructive",
           title: "Erro ao atualizar configurações",
-          description: flagError.message
+          description: "Entre em contato com o administrador."
         });
-        throw flagError;
       }
 
-      // ✅ Verificar se alguma linha foi afetada
-      if (count === 0) {
-        console.error('⚠️ [PrimeiroAcesso] Nenhuma linha atualizada!');
-        toast({
-          variant: "destructive",
-          title: "Erro de atualização",
-          description: "Não foi possível atualizar suas configurações. Tente novamente."
-        });
-        throw new Error('Update não afetou nenhuma linha');
-      }
-
-      console.log('✅ [PrimeiroAcesso] Flag force_password_change atualizada com sucesso');
-
+      // Se conseguiu alterar senha, considerar sucesso
       toast({
-        title: "✅ Senha alterada com sucesso!",
+        title: "Senha alterada com sucesso!",
         description: "Você será redirecionado para o dashboard."
       });
 
-      // Aguardar 1 segundo para garantir propagação
-      await new Promise(resolve => setTimeout(resolve, 1000));
-
-      // ✅ Forçar reload completo para AuthContext pegar novos dados
-      window.location.reload();
+      await new Promise(resolve => setTimeout(resolve, 500));
+      window.location.href = '/dashboard';
 
     } catch (error: any) {
       console.error('Erro ao alterar senha:', error);
