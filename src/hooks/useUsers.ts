@@ -394,11 +394,13 @@ export const useUsers = () => {
     }
   };
 
-  const getDesynchronizedUsers = async () => {
+  const getDesynchronizedUsers = async (): Promise<any[]> => {
     try {
-      const { data, error } = await supabase.rpc('get_desynchronized_users');
+      const { data, error } = await supabase.functions.invoke('get-desynchronized-users');
+      
       if (error) throw error;
-      return data || [];
+      
+      return data?.users || [];
     } catch (error) {
       console.error('Erro ao buscar usuários dessincronizados:', error);
       throw error;

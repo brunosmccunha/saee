@@ -42,11 +42,11 @@ export const RecoverUsersDialog = ({ open, onOpenChange, onRecoveryComplete }: R
     setLoading(true);
     try {
       const { supabase } = await import('@/integrations/supabase/client');
-      const { data, error } = await supabase.rpc('get_desynchronized_users');
+      const { data, error } = await supabase.functions.invoke('get-desynchronized-users');
 
       if (error) throw error;
 
-      setUsers(data || []);
+      setUsers(data?.users || []);
       setSelectedUserIds(new Set());
       setShowResults(false);
       setRecoveryResults([]);
