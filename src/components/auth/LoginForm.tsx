@@ -101,10 +101,21 @@ const LoginForm = () => {
       await signIn(email, currentPassword);
       logger.debug('✅ [LoginForm.handleSubmit] signIn completado com sucesso');
       
-      // signIn() já sincronizou forcePasswordChange no contexto
-      // ProtectedRoute redirecionará automaticamente se necessário
-      logger.debug('🚪 [LoginForm.handleSubmit] Redirecionando para /dashboard');
-      navigate('/dashboard');
+      // Verificar se precisa trocar senha
+      logger.debug('🔍 [LoginForm.handleSubmit] Verificando force_password_change...');
+      const { data: userData } = await supabase
+        .from('users')
+        .select('force_password_change')
+        .eq('email', email)
+        .single();
+
+      if (userData?.force_password_change) {
+        logger.debug('🔐 [LoginForm.handleSubmit] Usuário precisa trocar senha, redirecionando para /primeiro-acesso');
+        navigate('/primeiro-acesso');
+      } else {
+        logger.debug('✅ [LoginForm.handleSubmit] Login completo, redirecionando para /dashboard');
+        navigate('/dashboard');
+      }
     } catch (error: any) {
       logger.error('❌ [LoginForm.handleSubmit] Erro no login:', {
         error: error.message,

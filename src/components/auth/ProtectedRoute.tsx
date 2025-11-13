@@ -21,14 +21,17 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
 
   // Se não estiver autenticado, redireciona para login
   if (!user) {
+    console.log('🔐 [ProtectedRoute] Usuário não autenticado, redirecionando para /login');
     return <Navigate to="/login" replace />;
   }
 
   // Se precisa trocar senha, redireciona para primeiro acesso
   if (forcePasswordChange) {
+    console.log('🔐 [ProtectedRoute] Usuário precisa trocar senha, redirecionando para /primeiro-acesso');
     return <Navigate to="/primeiro-acesso" replace />;
   }
 
+  console.log('✅ [ProtectedRoute] Acesso permitido');
   // Se estiver autenticado, renderiza os filhos
   return <>{children}</>;
 };
