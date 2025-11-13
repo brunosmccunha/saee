@@ -12,6 +12,7 @@ import { DeleteUserDialog } from '@/components/users/DeleteUserDialog';
 import { LinkResponsibleDialog } from '@/components/users/LinkResponsibleDialog';
 import { ResetUserPasswordDialog } from '@/components/users/ResetUserPasswordDialog';
 import { OrphanUsersAlert } from '@/components/users/OrphanUsersAlert';
+import { RecoverUsersDialog } from '@/components/users/RecoverUsersDialog';
 import { useUsers, User, UsersSorting } from '@/hooks/useUsers';
 import MainLayout from '@/components/layout/MainLayout';
 import { useToast } from '@/hooks/use-toast';
@@ -25,6 +26,8 @@ const Users: React.FC = () => {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showLinkDialog, setShowLinkDialog] = useState(false);
   const [showResetPasswordDialog, setShowResetPasswordDialog] = useState(false);
+  const [showRecoverUsersDialog, setShowRecoverUsersDialog] = useState(false);
+  const [desynchronizedCount, setDesynchronizedCount] = useState(0);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [filters, setFilters] = useState({
@@ -41,6 +44,18 @@ const Users: React.FC = () => {
   });
   const { toast } = useToast();
 
+  // Verificar usuários dessincronizados
+  const checkDesynchronizedUsers = async () => {
+    try {
+      const { data, error } = await supabase.rpc('get_desynchronized_users');
+      if (!error && data) {
+        setDesynchronizedCount(data.length);
+      }
+    } catch (error) {
+      console.error('Erro ao verificar usuários dessincronizados:', error);
+    }
+  };
+
   // Fetch users when filters, sorting, or pagination change
   // Debounce search filter to avoid excessive queries
   useEffect(() => {
@@ -54,6 +69,11 @@ const Users: React.FC = () => {
 
     return () => clearTimeout(timeoutId);
   }, [pagination, sorting, filters]);
+
+  // Verificar usuários dessincronizados ao montar
+  useEffect(() => {
+    checkDesynchronizedUsers();
+  }, []);
 
   const handleAddUser = () => {
     setShowNewUserForm(true);
