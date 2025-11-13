@@ -312,10 +312,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsIdleLogout(false);
       setLoading(true);
       
-      // 1. Clean up previous session
+      // 1. Clean up previous session - SEM chamar signOut para evitar deadlock
       SessionLock.unlock();
       logger.debug('🧹 [AuthContext.signIn] Limpando sessão anterior...');
-      await supabase.auth.signOut({ scope: 'local' });
+      
+      // Limpar localStorage diretamente (mais rápido, sem side effects)
+      localStorage.removeItem('saee-auth-session');
+      setSession(null);
+      setUser(null);
+      setUserId(null);
+      setForcePasswordChange(false);
+      
+      logger.debug('✅ [AuthContext.signIn] Sessão anterior limpa');
 
       // 2. Authenticate with Supabase Auth FIRST (this creates the JWT)
       logger.debug('🔐 [AuthContext.signIn] Autenticando com Supabase Auth...');
