@@ -64,11 +64,14 @@ serve(async (req) => {
         throw new Error('Token inválido');
       }
 
-      // Verificar se é admin do sistema
-      const { data: isAdmin, error: adminError } = await supabaseAdmin.rpc('is_system_admin');
+      // Verificar se é admin do sistema - CORREÇÃO: passar o email como parâmetro
+      const { data: isAdmin, error: adminError } = await supabaseAdmin.rpc('is_system_admin', {
+        user_email: user.email
+      });
       
       if (adminError || !isAdmin) {
         console.log('❌ [SYNC-USERS-AUTH] Acesso negado para:', user.email);
+        console.log('❌ [SYNC-USERS-AUTH] Erro da função is_system_admin:', adminError);
         return new Response(
           JSON.stringify({ error: 'Acesso negado. Apenas administradores do sistema podem executar esta função.' }),
           { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
