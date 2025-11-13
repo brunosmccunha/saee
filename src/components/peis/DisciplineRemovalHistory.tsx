@@ -21,11 +21,16 @@ import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { useDisciplineRemovalLogs, DisciplineRemovalLog } from '@/hooks/useDisciplineRemovalLogs';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { useUserPermissions } from '@/hooks/useUserPermissions';
+import { useUnifiedPermissions } from '@/hooks/useUnifiedPermissions';
+import { useAuth } from '@/context/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
+import { useQuery } from '@tanstack/react-query';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
 export const DisciplineRemovalHistory: React.FC = () => {
-  const { hasAnyPermission } = useUserPermissions();
+  const { isAdministracaoGeral } = useUnifiedPermissions();
+  const { user } = useAuth();
+  
   const [filters, setFilters] = useState<{
     startDate?: Date;
     endDate?: Date;
@@ -36,12 +41,24 @@ export const DisciplineRemovalHistory: React.FC = () => {
   const [expandedRow, setExpandedRow] = useState<string | null>(null);
 
   const { logs, loading, stats } = useDisciplineRemovalLogs(filters);
-
-  // Verificar permissões - ajustado para nomes corretos
-  const canView = hasAnyPermission([
-    'grupos_admin' as any, // Administração Geral
-    'cursos_gerenciar' as any // Coordenadores
-  ]);
+  
+  // ✅ Verifica se é coordenador de algum curso
+  const { data: isCoordenador } = useQuery({
+    queryKey: ['is-coordinator', user?.id],
+    queryFn: async () => {
+      if (!user?.id) return false;
+      const { data } = await supabase
+        .from('courses')
+        .select('id')
+        .eq('coordenador_id', user.id)
+        .limit(1);
+      return !!data?.length;
+    },
+    enabled: !!user?.id
+  });
+  
+  // ✅ Administração Geral ou Coordenadores podem ver
+  const canView = isAdministracaoGeral || isCoordenador;
 
   const exportToCSV = () => {
     const headers = [

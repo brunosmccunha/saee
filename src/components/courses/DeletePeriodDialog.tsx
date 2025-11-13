@@ -1,14 +1,5 @@
-import React from 'react';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import React, { useState } from 'react';
+import { ConfirmActionDialog } from '@/components/ui/confirm-action-dialog';
 
 interface DeletePeriodDialogProps {
   open: boolean;
@@ -16,34 +7,42 @@ interface DeletePeriodDialogProps {
   onConfirm: () => Promise<void>;
   periodNumber: number;
   periodType: 'year' | 'period';
+  loading?: boolean;
 }
 
+/**
+ * ✅ Refatorado para usar ConfirmActionDialog padrão
+ */
 export const DeletePeriodDialog: React.FC<DeletePeriodDialogProps> = ({
   open,
   onOpenChange,
   onConfirm,
   periodNumber,
   periodType,
+  loading = false
 }) => {
+  const [isDeleting, setIsDeleting] = useState(false);
   const label = periodType === 'year' ? 'ano' : 'período';
 
+  const handleConfirm = async () => {
+    setIsDeleting(true);
+    try {
+      await onConfirm();
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
-          <AlertDialogDescription>
-            Tem certeza que deseja excluir o {periodNumber}º {label}? 
-            Esta ação removerá permanentemente este registro e todas as disciplinas associadas.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancelar</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm} className="bg-destructive hover:bg-destructive/90">
-            Excluir
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmActionDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Confirmar exclusão"
+      description={`Tem certeza que deseja excluir o ${periodNumber}º ${label}? Esta ação removerá permanentemente este registro e todas as disciplinas associadas.`}
+      actionLabel="Excluir"
+      variant="destructive"
+      onConfirm={handleConfirm}
+      loading={isDeleting || loading}
+    />
   );
 };

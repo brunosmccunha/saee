@@ -1,14 +1,4 @@
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { useDialogActivity } from '@/hooks/useDialogActivity';
+import { ConfirmActionDialog } from '@/components/ui/confirm-action-dialog';
 
 interface RemoveUserFromProfileDialogProps {
   open: boolean;
@@ -16,41 +6,30 @@ interface RemoveUserFromProfileDialogProps {
   onConfirm: () => void;
   userName?: string;
   profileName?: string;
+  loading?: boolean;
 }
 
+/**
+ * ✅ Refatorado para usar ConfirmActionDialog padrão
+ */
 export const RemoveUserFromProfileDialog = ({
   open,
   onOpenChange,
   onConfirm,
   userName,
-  profileName
+  profileName,
+  loading = false
 }: RemoveUserFromProfileDialogProps) => {
-  useDialogActivity(open);
-
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Confirmar remoção</AlertDialogTitle>
-          <AlertDialogDescription>
-            Tem certeza que deseja remover <strong>{userName || 'este usuário'}</strong> do perfil <strong>{profileName || 'selecionado'}</strong>?
-            <br /><br />
-            Esta ação não pode ser desfeita e o usuário perderá todas as permissões associadas a este perfil.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancelar</AlertDialogCancel>
-          <AlertDialogAction 
-            onClick={() => {
-              onConfirm();
-              onOpenChange(false);
-            }}
-            className="bg-destructive hover:bg-destructive/90"
-          >
-            Remover
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmActionDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Confirmar remoção"
+      description={`Tem certeza que deseja remover ${userName || 'este usuário'} do perfil ${profileName || 'selecionado'}? Esta ação não pode ser desfeita e o usuário perderá todas as permissões associadas a este perfil.`}
+      actionLabel="Remover"
+      variant="destructive"
+      onConfirm={onConfirm}
+      loading={loading}
+    />
   );
 };
