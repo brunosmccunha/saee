@@ -4,6 +4,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { useEffect } from "react";
+import { useAuth } from "@/context/AuthContext";
 import Login from "./pages/Login";
 import PasswordRecovery from "./pages/PasswordRecovery";
 import ResetPassword from "./pages/ResetPassword";
@@ -36,6 +37,21 @@ import PEAConsolidatedView from "./pages/PEAConsolidatedView";
 import RAIConsolidatedView from "./pages/RAIConsolidatedView";
 import PAEEView from "./pages/PAEEView";
 import PAEEConsolidatedView from "./pages/PAEEConsolidatedView";
+
+// Componente para redirecionar baseado no estado de autenticação
+const RootRedirect = () => {
+  const { user, loading } = useAuth();
+  
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin h-8 w-8 border-4 border-brasil-green border-t-transparent rounded-full"></div>
+      </div>
+    );
+  }
+  
+  return <Navigate replace to={user ? "/dashboard" : "/login"} />;
+};
 
 // Componente interno para detectar mudanças de rota
 const AppContent = () => {
@@ -107,8 +123,8 @@ const AppContent = () => {
       <Route path="/configuracoes" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
       <Route path="/perfil" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
       
-      {/* Rota raiz - redireciona para login */}
-      <Route path="/" element={<Navigate replace to="/login" />} />
+      {/* Rota raiz - redireciona baseado em autenticação */}
+      <Route path="/" element={<RootRedirect />} />
       
       {/* Rota 404 */}
       <Route path="*" element={<NotFound />} />
