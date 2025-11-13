@@ -156,7 +156,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         
         const { data, error } = await supabase
           .from('users')
-          .select('id, force_password_change')
+          .select('id, email, force_password_change')
           .eq('id', userId)
           .single();
         
@@ -192,7 +192,37 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         
         if (data && mounted) {
-          logger.debug(`✅ [${source}] Dados do usuário encontrados`, {
+          // Validar se o userId corresponde ao email da sessão
+          if (data.email !== email) {
+            logger.error(`❌ [${source}] SESSÃO CORROMPIDA! UserId não corresponde ao email`, {
+              sessionEmail: email,
+              dbEmail: data.email,
+              userId: data.id
+            });
+            
+            // Forçar logout e limpar storage
+            await supabase.auth.signOut();
+            
+            // Preservar apenas o tema
+            const theme = localStorage.getItem('theme');
+            localStorage.clear();
+            if (theme) localStorage.setItem('theme', theme);
+            
+            if (mounted) {
+              setUser(null);
+              setSession(null);
+              setUserId(null);
+              setForcePasswordChange(false);
+              toast({
+                variant: "destructive",
+                title: "Sessão corrompida",
+                description: "Detectada sessão inválida. Por favor, faça login novamente."
+              });
+            }
+            return false;
+          }
+          
+          logger.debug(`✅ [${source}] Dados do usuário encontrados e validados`, {
             userId: data.id,
             email,
             force_password_change: data.force_password_change
@@ -536,20 +566,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
     
     try {
-      // 1. Limpar SessionLock PRIMEIRO
+      // 1. Limpar localStorage ANTES do signOut (preservar apenas tema)
+      logger.debug('🧹 [signOut] Limpando localStorage completo...');
+      const theme = localStorage.getItem('theme');
+      localStorage.clear();
+      if (theme) localStorage.setItem('theme', theme);
+      
+      // 2. Desbloquear a sessão
       SessionLock.unlock();
       
-      // 2. Limpar estados locais
+      // 3. Limpar estados locais
       setSession(null);
       setUser(null);
       setUserId(null);
       setForcePasswordChange(false);
       
-      // 3. Fazer signOut do Supabase
+      // 4. Fazer signOut do Supabase
       await supabase.auth.signOut({ scope: 'local' });
-      
-      // 4. Limpar manualmente o localStorage do Supabase (fallback)
-      localStorage.removeItem('saee-auth-session');
       
       logger.debug('✅ [AuthContext.signOut] Logout concluído');
       

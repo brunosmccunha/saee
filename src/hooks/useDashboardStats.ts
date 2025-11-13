@@ -17,16 +17,24 @@ export interface DashboardStats {
 }
 
 const fetchDashboardStats = async (userEmail?: string): Promise<Omit<DashboardStats, 'loading'>> => {
+  console.log('📊 [useDashboardStats] INÍCIO fetchDashboardStats', {
+    userEmail,
+    timestamp: new Date().toISOString()
+  });
+
   // Buscar tipo de usuário e perfis
   let userType = 'staff';
   let userId: string | null = null;
   
   if (userEmail) {
+    console.log('🔍 [useDashboardStats] Buscando userData...');
     const { data: userData } = await supabase
       .from('users')
       .select('id, type')
       .eq('email', userEmail)
       .single();
+    
+    console.log('📦 [useDashboardStats] userData retornou:', userData);
     
     if (userData) {
       userType = userData.type;
@@ -35,12 +43,15 @@ const fetchDashboardStats = async (userEmail?: string): Promise<Omit<DashboardSt
   }
 
   // Buscar perfis do usuário com ORDER BY para garantir consistência
+  console.log('🔍 [useDashboardStats] Buscando userProfiles...');
   const { data: userProfiles } = await supabase
     .from('user_profiles')
     .select('profile:profiles(id, name, group_id, group:groups(name))')
     .eq('user_id', userId)
     .order('created_at', { ascending: true });
 
+  console.log('📦 [useDashboardStats] userProfiles retornou:', userProfiles);
+  
   const profileNames = userProfiles?.map((up: any) => up.profile?.name) || [];
 
   // Determinar perfil dominante
@@ -91,14 +102,18 @@ const fetchDashboardStats = async (userEmail?: string): Promise<Omit<DashboardSt
                           isDocente ? 'docente' : 'user';
   // Estudantes e Responsáveis veem dados dos estudantes vinculados
   if (userType === 'Estudante' || userType === 'Responsável') {
+    console.log('👨‍🎓 [useDashboardStats] Fluxo Estudante/Responsável');
     let studentIds = [userId]; // Inclui próprio usuário
     
     // Para Responsável: buscar IDs dos estudantes menores vinculados
     if (userType === 'Responsável') {
+      console.log('🔍 [useDashboardStats] Buscando estudantes menores...');
       const { data: minorStudents } = await supabase
         .from('users')
         .select('id')
         .eq('responsible_id', userId);
+      
+      console.log('📦 [useDashboardStats] Estudantes menores:', minorStudents);
       
       if (minorStudents && minorStudents.length > 0) {
         studentIds = minorStudents.map(s => s.id);
@@ -106,10 +121,13 @@ const fetchDashboardStats = async (userEmail?: string): Promise<Omit<DashboardSt
     }
     
     // Buscar PAEEs dos estudantes (próprios ou menores)
+    console.log('🔍 [useDashboardStats] Buscando PAEEs...');
     const { count: paeeCount } = await supabase
       .from('paees')
       .select('*', { count: 'exact', head: true })
       .in('student_id', studentIds);
+    
+    console.log('📦 [useDashboardStats] PAEEs count:', paeeCount);
     
     // Buscar PEIs dos estudantes
     const { data: peiData } = await supabase
@@ -346,11 +364,41 @@ export const useDashboardStats = () => {
   
   const { data, isLoading } = useQuery({
     queryKey: ['dashboard-stats', user?.email],
-    queryFn: () => fetchDashboardStats(user?.email),
-    staleTime: 10 * 60 * 1000, // Cache por 10 minutos (aumentado)
-    gcTime: 60 * 60 * 1000, // Manter em cache por 1 hora (aumentado)
+    queryFn: async () => {
+      console.log('⏱️ [useDashboardStats] Query iniciada com timeout de 30s');
+      
+      // Timeout de 30 segundos
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        setTimeout(() => reject(new Error('Timeout ao buscar estatísticas do dashboard')), 30000);
+      });
+      
+      const dataPromise = fetchDashboardStats(user?.email);
+      
+      try {
+        const stats = await Promise.race([dataPromise, timeoutPromise]);
+        console.log('✅ [useDashboardStats] Stats retornadas:', stats);
+        return stats;
+      } catch (error: any) {
+        console.error('❌ [useDashboardStats] Erro ou timeout:', error);
+        // Retornar dados vazios em caso de erro
+        return {
+          totalPaees: 0,
+          totalPeis: 0,
+          totalPeas: 0,
+          totalRais: 0,
+          totalUsers: 0,
+          totalCourses: 0,
+          totalDisciplines: 0,
+          dominantProfile: 'user' as const,
+          isDocente: false
+        };
+      }
+    },
+    enabled: !!user?.email,
+    staleTime: 10 * 60 * 1000,
+    gcTime: 60 * 60 * 1000,
     refetchOnWindowFocus: false,
-    retry: 1, // Reduzir tentativas de retry
+    retry: 1,
   });
 
   return {
