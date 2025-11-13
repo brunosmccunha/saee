@@ -394,6 +394,43 @@ export const useUsers = () => {
     }
   };
 
+  const getDesynchronizedUsers = async () => {
+    try {
+      const { data, error } = await supabase.rpc('get_desynchronized_users');
+      if (error) throw error;
+      return data || [];
+    } catch (error) {
+      console.error('Erro ao buscar usuários dessincronizados:', error);
+      throw error;
+    }
+  };
+
+  const recoverUsers = async (userIds: string[]) => {
+    try {
+      const { data, error } = await supabase.functions.invoke('recover-deleted-users', {
+        body: { user_ids: userIds }
+      });
+      if (error) throw error;
+      return data;
+    } catch (error) {
+      console.error('Erro ao recuperar usuários:', error);
+      throw error;
+    }
+  };
+
+  const recoverAllUsers = async () => {
+    try {
+      const { data, error } = await supabase.functions.invoke('recover-deleted-users', {
+        body: { all: true }
+      });
+      if (error) throw error;
+      return data;
+    } catch (error) {
+      console.error('Erro ao recuperar todos os usuários:', error);
+      throw error;
+    }
+  };
+
   return {
     users,
     totalCount,
@@ -409,5 +446,8 @@ export const useUsers = () => {
     getMinorStudentsWithoutResponsible,
     getStudentsByResponsible,
     unlinkResponsible,
+    getDesynchronizedUsers,
+    recoverUsers,
+    recoverAllUsers,
   };
 };

@@ -1,7 +1,8 @@
 
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { Plus, Users, RefreshCw } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Plus, Users, RefreshCw, AlertTriangle } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Link } from 'react-router-dom';
 import { useIsSystemAdmin } from '@/hooks/useIsSystemAdmin';
@@ -9,9 +10,16 @@ import { useIsSystemAdmin } from '@/hooks/useIsSystemAdmin';
 interface UsersHeaderProps {
   onAddClick: () => void;
   onManageLinksClick?: () => void;
+  onRecoverClick?: () => void;
+  desynchronizedCount?: number;
 }
 
-export const UsersHeader: React.FC<UsersHeaderProps> = ({ onAddClick, onManageLinksClick }) => {
+export const UsersHeader: React.FC<UsersHeaderProps> = ({ 
+  onAddClick, 
+  onManageLinksClick, 
+  onRecoverClick,
+  desynchronizedCount = 0 
+}) => {
   const isMobile = useIsMobile();
   const { isAdmin, loading } = useIsSystemAdmin();
 
@@ -24,6 +32,18 @@ export const UsersHeader: React.FC<UsersHeaderProps> = ({ onAddClick, onManageLi
         </p>
       </div>
       <div className={`flex gap-2 ${isMobile ? 'w-full flex-col' : ''}`}>
+        {!loading && isAdmin && desynchronizedCount > 0 && onRecoverClick && (
+          <Button 
+            onClick={onRecoverClick}
+            variant="destructive"
+            className={isMobile ? 'w-full text-sm' : ''}
+            size={isMobile ? 'sm' : 'default'}
+          >
+            <AlertTriangle className={`mr-2 ${isMobile ? 'h-3 w-3' : 'h-4 w-4'}`} />
+            Recuperar Usuários
+            <Badge variant="secondary" className="ml-2">{desynchronizedCount}</Badge>
+          </Button>
+        )}
         {!loading && isAdmin && (
           <Link to="/user-id-sync">
             <Button 
