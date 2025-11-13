@@ -9,19 +9,23 @@ export class SessionLock {
       timestamp: Date.now()
     };
     localStorage.setItem(this.LOCK_KEY, JSON.stringify(lockData));
-    console.log('🔒 Sessão travada para:', email);
+    console.log('🔒 [SessionLock.lock] Sessão travada para:', email, 'at', new Date().toISOString());
   }
   
   // Verificar se sessão é válida (apenas email)
   static isValid(email: string): boolean {
     const lockData = this.getLock();
-    if (!lockData) return true; // Sem trava = permitir
+    if (!lockData) {
+      console.log('🔍 [SessionLock.isValid] Sem trava registrada - permitindo acesso');
+      return true; // Sem trava = permitir
+    }
     
     const isValid = lockData.email === email;
-    console.log('🔍 Validação de sessão:', { 
+    console.log('🔍 [SessionLock.isValid] Validação de sessão:', { 
       expected: lockData.email, 
       received: email, 
-      valid: isValid 
+      valid: isValid,
+      timestamp: new Date().toISOString()
     });
     
     return isValid;
@@ -41,6 +45,6 @@ export class SessionLock {
   // Liberar trava
   static unlock() {
     localStorage.removeItem(this.LOCK_KEY);
-    console.log('🔓 Sessão destravada');
+    console.log('🔓 [SessionLock.unlock] Sessão destravada at', new Date().toISOString());
   }
 }
