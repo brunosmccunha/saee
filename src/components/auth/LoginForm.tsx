@@ -86,18 +86,8 @@ const LoginForm = () => {
     try {
       await signIn(email, currentPassword);
       
-      // Verificar se precisa trocar senha
-      const { data: userData } = await supabase
-        .from('users')
-        .select('force_password_change')
-        .eq('email', email)
-        .maybeSingle();
-      
-      if (userData?.force_password_change) {
-        navigate('/primeiro-acesso');
-      } else {
-        navigate('/dashboard');
-      }
+      // forcePasswordChange agora vem do contexto, será checado pelo ProtectedRoute
+      navigate('/dashboard');
     } catch (error: any) {
       console.error('Erro no login:', error);
       

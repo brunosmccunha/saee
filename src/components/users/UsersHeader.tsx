@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { Plus, Users, ShieldAlert, RefreshCw } from 'lucide-react';
+import { Plus, Users, RefreshCw } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Link } from 'react-router-dom';
 import { useIsSystemAdmin } from '@/hooks/useIsSystemAdmin';
@@ -36,16 +36,6 @@ export const UsersHeader: React.FC<UsersHeaderProps> = ({ onAddClick, onManageLi
             </Button>
           </Link>
         )}
-        <Link to="/user-audit">
-          <Button 
-            variant="outline"
-            className={isMobile ? 'w-full text-sm' : ''}
-            size={isMobile ? 'sm' : 'default'}
-          >
-            <ShieldAlert className={`mr-2 ${isMobile ? 'h-3 w-3' : 'h-4 w-4'}`} />
-            Auditoria
-          </Button>
-        </Link>
         {onManageLinksClick && (
           <Button 
             onClick={onManageLinksClick}

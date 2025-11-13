@@ -8,7 +8,7 @@ interface ProtectedRouteProps {
 }
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
-  const { user, loading } = useAuth();
+  const { user, loading, forcePasswordChange } = useAuth();
 
   // Se ainda está carregando, mostrar um estado de carregamento
   if (loading) {
@@ -22,6 +22,11 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   // Se não estiver autenticado, redireciona para login
   if (!user) {
     return <Navigate to="/login" replace />;
+  }
+
+  // Se precisa trocar senha, redireciona para primeiro acesso
+  if (forcePasswordChange) {
+    return <Navigate to="/primeiro-acesso" replace />;
   }
 
   // Se estiver autenticado, renderiza os filhos
