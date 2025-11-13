@@ -135,12 +135,88 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
-    logger.debug('🔧 [AuthContext.useEffect] Configurando listener de autenticação...', {
+    let mounted = true;
+    
+    logger.debug('🎬 [AuthContext] Inicializando autenticação', {
       timestamp: new Date().toISOString()
     });
     
-    // Configura o listener para mudanças no estado de autenticação PRIMEIRO
+    // Timeout de segurança: após 10 segundos, força loading = false
+    const safetyTimeout = setTimeout(() => {
+      if (mounted) {
+        logger.warn('⚠️ [AuthContext] Timeout de segurança - forçando loading = false');
+        setLoading(false);
+      }
+    }, 10000);
+    
+    // Função auxiliar para buscar dados do usuário
+    const fetchUserData = async (userId: string, email: string, source: string) => {
+      try {
+        logger.debug(`🔍 [${source}] Buscando dados do usuário:`, userId);
+        
+        const { data, error } = await supabase
+          .from('users')
+          .select('id, force_password_change')
+          .eq('id', userId)
+          .single();
+        
+        if (error) {
+          logger.error(`❌ [${source}] Erro ao buscar usuário:`, {
+            error: error.message,
+            code: error.code,
+            details: error.details,
+            userId,
+            email
+          });
+          
+          if (error.code === 'PGRST116') {
+            // Usuário não existe na tabela users
+            logger.error(`❌ [${source}] Usuário existe em auth.users mas não na tabela users`);
+            await supabase.auth.signOut();
+            if (mounted) {
+              setUser(null);
+              setSession(null);
+              setUserId(null);
+              setForcePasswordChange(false);
+              toast({
+                variant: "destructive",
+                title: "Erro de sincronização",
+                description: "Sua conta precisa ser sincronizada. Entre em contato com o administrador."
+              });
+            }
+            return false;
+          } else {
+            logger.warn(`⚠️ [${source}] Erro temporário ao buscar dados - mantendo sessão`);
+            return false;
+          }
+        }
+        
+        if (data && mounted) {
+          logger.debug(`✅ [${source}] Dados do usuário encontrados`, {
+            userId: data.id,
+            email,
+            force_password_change: data.force_password_change
+          });
+          setUserId(data.id);
+          setForcePasswordChange(data.force_password_change || false);
+          
+          if (data.force_password_change) {
+            logger.warn(`⚠️ [${source}] Usuário precisa trocar senha`);
+          }
+          return true;
+        }
+        
+        return false;
+      } catch (err: any) {
+        logger.error(`❌ [${source}] Exceção ao buscar dados:`, err);
+        return false;
+      }
+    };
+    
+    // Configurar listener PRIMEIRO
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (!mounted) return;
+      
       // Ignorar eventos automáticos durante logout por inatividade
       if (isIdleLogout && event === 'SIGNED_IN') {
         logger.debug('🚫 [onAuthStateChange] Ignorando evento automático durante logout:', event);
@@ -154,150 +230,98 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         timestamp: new Date().toISOString()
       });
       
-      // 🆕 VALIDAÇÃO COM SESSION LOCK (apenas email) - para outros eventos
-      if (session?.user) {
-        // Verificar se é troca de usuário durante sessão ativa (não no login)
-        if (user && user.email !== session.user.email && event !== 'SIGNED_IN') {
-          logger.error('⚠️ [onAuthStateChange] Tentativa de trocar usuário durante sessão ativa!', {
-            currentUser: user.email,
-            newUser: session.user.email,
-            event
-          });
-          
-          toast({
-            variant: "destructive",
-            title: "Erro de autenticação",
-            description: "Detectada tentativa de mudança de sessão. Por favor, faça logout primeiro."
-          });
-          
-          return;
-        }
+      // Validação de troca de usuário
+      if (session?.user && user && user.email !== session.user.email && event !== 'SIGNED_IN') {
+        logger.error('⚠️ [onAuthStateChange] Tentativa de trocar usuário durante sessão ativa!', {
+          currentUser: user.email,
+          newUser: session.user.email,
+          event
+        });
+        
+        toast({
+          variant: "destructive",
+          title: "Erro de autenticação",
+          description: "Detectada tentativa de mudança de sessão. Por favor, faça logout primeiro."
+        });
+        
+        return;
       }
       
       logger.debug('🔄 [onAuthStateChange] Atualizando session e user...');
-      // ✅ Sessão válida - pode atualizar
       setSession(session);
       setUser(session?.user ?? null);
       
-      // Buscar userId e force_password_change da tabela users quando houver sessão
+      // Buscar dados do usuário se houver sessão
       if (session?.user) {
-        logger.debug('🔍 [onAuthStateChange] Buscando dados do usuário:', session.user.id);
-        
-        // ✅ CAPTURAR ERROR para diagnóstico
-        const { data, error } = await supabase
-          .from('users')
-          .select('id, force_password_change')
-          .eq('id', session.user.id)
-          .single();
-        
-        // 🔍 LOG DETALHADO DO RESULTADO
-        if (error) {
-          logger.error('❌ [onAuthStateChange] Erro ao buscar usuário:', {
-            error: error.message,
-            code: error.code,
-            details: error.details,
-            hint: error.hint,
-            userId: session.user.id,
-            email: session.user.email
-          });
-        }
-        
-        if (data) {
-          logger.debug('✅ [onAuthStateChange] Dados do usuário encontrados', {
-            userId: data.id,
-            email: session.user.email,
-            force_password_change: data.force_password_change
-          });
-          setUserId(data.id);
-          setForcePasswordChange(data.force_password_change || false);
-          
-          if (data.force_password_change) {
-            logger.warn('⚠️ [onAuthStateChange] Usuário precisa trocar senha');
-          }
-        } else if (error?.code === 'PGRST116') {
-          // Usuário não existe na tabela users - erro crítico
-          logger.error('❌ [onAuthStateChange] Usuário existe em auth.users mas não na tabela users (PGRST116)');
-          await supabase.auth.signOut();
-          setUser(null);
-          setSession(null);
-          setUserId(null);
-          setForcePasswordChange(false);
-          toast({
-            variant: "destructive",
-            title: "Erro de sincronização",
-            description: "Sua conta precisa ser sincronizada. Entre em contato com o administrador."
-          });
-        } else if (error) {
-          // Outro tipo de erro (possivelmente RLS temporário) - NÃO fazer signOut ainda
-          logger.warn('⚠️ [onAuthStateChange] Erro temporário ao buscar dados - mantendo sessão', {
-            errorCode: error.code
-          });
-          // Manter sessão mas não definir userId ainda - vai tentar novamente
-        }
+        await fetchUserData(session.user.id, session.user.email || '', 'onAuthStateChange');
       } else {
         logger.debug('🧹 [onAuthStateChange] Sem sessão - limpando estados');
-        setUserId(null);
-        setForcePasswordChange(false);
+        if (mounted) {
+          setUserId(null);
+          setForcePasswordChange(false);
+        }
       }
       
       logger.debug('✅ [onAuthStateChange] Processamento concluído, loading = false');
-      setLoading(false);
-    });
-
-    // DEPOIS verifica sessão existente
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      logger.debug('🔐 [AuthContext.getSession] Verificando sessão existente', {
-        email: session?.user?.email,
-        hasSession: !!session,
-        jwt: session?.access_token ? 'presente' : 'ausente',
-        timestamp: new Date().toISOString()
-      });
-      setSession(session);
-      setUser(session?.user ?? null);
-      
-      if (session?.user) {
-        // Limpar notificações órfãs ao fazer login
-        cleanupOrphanNotifications();
-        
-        logger.debug('🔍 [getSession] Buscando dados do usuário:', session.user.id);
-        supabase
-          .from('users')
-          .select('id, force_password_change')
-          .eq('id', session.user.id)
-          .single()
-          .then(({ data, error }) => {
-            if (error) {
-              logger.error('❌ [getSession] Erro ao buscar usuário:', {
-                error: error.message,
-                code: error.code,
-                details: error.details,
-                userId: session.user.id,
-                email: session.user.email
-              });
-            }
-            
-            if (data) {
-              logger.debug('✅ [getSession] Dados do usuário encontrados', {
-                userId: data.id,
-                force_password_change: data.force_password_change
-              });
-              setUserId(data.id);
-              setForcePasswordChange(data.force_password_change || false);
-            } else if (error?.code === 'PGRST116') {
-              logger.error('❌ [getSession] Usuário não existe na tabela users');
-            } else if (error) {
-              logger.warn('⚠️ [getSession] Erro temporário ao buscar dados');
-            }
-          });
+      if (mounted) {
+        setLoading(false);
+        clearTimeout(safetyTimeout);
       }
-      
-      logger.debug('✅ [getSession] Processamento concluído, loading = false');
-      setLoading(false);
     });
-
+    
+    // DEPOIS verificar sessão existente
+    const initSession = async () => {
+      try {
+        const { data: { session }, error } = await supabase.auth.getSession();
+        
+        if (error) {
+          logger.error('❌ [getSession] Erro ao obter sessão:', error);
+          if (mounted) {
+            setLoading(false);
+            clearTimeout(safetyTimeout);
+          }
+          return;
+        }
+        
+        logger.debug('🔐 [AuthContext.getSession] Verificando sessão existente', {
+          email: session?.user?.email,
+          hasSession: !!session,
+          jwt: session?.access_token ? 'presente' : 'ausente',
+          timestamp: new Date().toISOString()
+        });
+        
+        if (mounted) {
+          setSession(session);
+          setUser(session?.user ?? null);
+        }
+        
+        if (session?.user) {
+          // Limpar notificações órfãs ao fazer login
+          cleanupOrphanNotifications();
+          await fetchUserData(session.user.id, session.user.email || '', 'getSession');
+        }
+        
+        logger.debug('✅ [getSession] Processamento concluído, loading = false');
+        if (mounted) {
+          setLoading(false);
+          clearTimeout(safetyTimeout);
+        }
+      } catch (err: any) {
+        logger.error('❌ [getSession] Exceção ao verificar sessão:', err);
+        if (mounted) {
+          setLoading(false);
+          clearTimeout(safetyTimeout);
+        }
+      }
+    };
+    
+    initSession();
+    
     return () => {
+      mounted = false;
       logger.debug('🧹 [AuthContext] Removendo listener de autenticação');
       subscription.unsubscribe();
+      clearTimeout(safetyTimeout);
     };
   }, []);
 
