@@ -211,6 +211,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (cacheAge < 5 * 60 * 1000) {
             console.log(`⚡ [${source}] Usando cache (idade: ${Math.floor(cacheAge / 1000)}s)`);
             
+            // ✅ VERIFICAÇÃO: Avisar se source for onAuthStateChange (possível problema)
+            if (source === 'onAuthStateChange') {
+              console.warn(`⚠️ [${source}] Usando cache durante onAuthStateChange - pode estar usando dados desatualizados`);
+            }
+            
             if (mounted) {
               setUserId(cachedData.id);
               setForcePasswordChange(cachedData.force_password_change || false);
@@ -355,6 +360,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       
       // Buscar dados do usuário se houver sessão
       if (session?.user) {
+        // ✅ NOVO: Se for USER_UPDATED, invalidar cache primeiro
+        if (event === 'USER_UPDATED') {
+          const cacheKey = `user-cache-${session.user.id}`;
+          sessionStorage.removeItem(cacheKey);
+          console.log('🔄 [onAuthStateChange] USER_UPDATED detectado - cache invalidado, forçando re-fetch');
+        }
+        
         await fetchUserData(session.user.id, session.user.email || '', 'onAuthStateChange');
       } else {
         logger.debug('🧹 [onAuthStateChange] Sem sessão - limpando estados');

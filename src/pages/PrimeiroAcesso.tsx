@@ -64,7 +64,8 @@ const PrimeiroAcesso: React.FC = () => {
     
   if (success) {
     console.log('🔄 [PrimeiroAcesso] Redirecionando para /dashboard...');
-    await new Promise(resolve => setTimeout(resolve, 500));
+    // ✅ AUMENTAR para 1 segundo (dar tempo pro evento ser processado)
+    await new Promise(resolve => setTimeout(resolve, 1000));
     navigate('/dashboard', { replace: true });
   }
   };
