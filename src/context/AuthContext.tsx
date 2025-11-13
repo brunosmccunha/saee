@@ -24,6 +24,7 @@ type AuthContextType = {
   loading: boolean;
   bonds: UserBond[];
   forcePasswordChange: boolean;
+  userData: { id: string; type: string; email: string } | null;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, name: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -37,6 +38,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
+  const [userData, setUserData] = useState<{ id: string; type: string; email: string } | null>(null);
   const [forcePasswordChange, setForcePasswordChange] = useState(false);
   const [showIdleWarning, setShowIdleWarning] = useState(false);
   const [isIdleLogout, setIsIdleLogout] = useState(false);
@@ -157,7 +159,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         
         const { data, error } = await supabase
           .from('users')
-          .select('id, email, force_password_change')
+          .select('id, email, type, force_password_change')
           .eq('id', userId)
           .single();
         
@@ -196,9 +198,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           logger.debug(`✅ [${source}] Dados do usuário encontrados e validados`, {
             userId: data.id,
             email,
+            type: data.type,
             force_password_change: data.force_password_change
           });
           setUserId(data.id);
+          setUserData({ id: data.id, type: data.type, email: data.email });
           setForcePasswordChange(data.force_password_change || false);
           
           if (data.force_password_change) {
@@ -625,6 +629,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     loading,
     bonds,
     forcePasswordChange,
+    userData,
     signIn,
     signUp,
     signOut,
@@ -667,6 +672,7 @@ export const useAuth = () => {
       loading: true,
       bonds: [],
       forcePasswordChange: false,
+      userData: null,
       signIn: async () => {},
       signUp: async () => {},
       signOut: async () => {},
