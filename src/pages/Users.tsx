@@ -11,6 +11,7 @@ import { UserDetailsDialog } from '@/components/users/UserDetailsDialog';
 import { DeleteUserDialog } from '@/components/users/DeleteUserDialog';
 import { LinkResponsibleDialog } from '@/components/users/LinkResponsibleDialog';
 import { ResetUserPasswordDialog } from '@/components/users/ResetUserPasswordDialog';
+import { OrphanUsersAlert } from '@/components/users/OrphanUsersAlert';
 import { useUsers, User, UsersSorting } from '@/hooks/useUsers';
 import MainLayout from '@/components/layout/MainLayout';
 import { useToast } from '@/hooks/use-toast';
@@ -186,6 +187,8 @@ const Users: React.FC = () => {
           onAddClick={handleAddUser}
           onManageLinksClick={() => setShowLinkDialog(true)}
         />
+
+        <OrphanUsersAlert />
         
         <Card className="p-4 sm:p-6">
           <UsersFilters 

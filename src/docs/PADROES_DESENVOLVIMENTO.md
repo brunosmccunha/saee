@@ -500,6 +500,155 @@ const removeDiscipline = async (
 
 ---
 
+## 🆕 6. Criação de Usuários - Método Correto
+
+### Regra #5: NUNCA usar signUp para criar usuários por admin
+
+**CRÍTICO**: Quando um administrador cria um usuário, deve-se usar a edge function `create-user`, que utiliza `supabaseAdmin.auth.admin.createUser()`. Isso garante criação atômica no `auth.users` E na tabela `users`.
+
+#### ❌ INCORRETO - Nunca Fazer Isso
+
+```typescript
+// NÃO usar signUp para criar usuários por admin
+const { data } = await supabase.auth.signUp({
+  email: user.email,
+  password: user.password
+});
+
+// Depois inserir na tabela users
+await supabase.from('users').insert({ ... });
+```
+
+**Problema**: `signUp` é projetado para auto-registro de usuários. Quando usado por um admin para criar outro usuário, pode resultar em:
+- ❌ Usuário criado em `users` mas NÃO em `auth.users` (usuário órfão)
+- ❌ Impossibilidade de login
+- ❌ Inconsistência de dados
+- ❌ Necessidade de sincronização manual
+
+#### ✅ CORRETO - Sempre Usar
+
+```typescript
+// Usar edge function com admin.createUser
+const { data, error } = await supabase.functions.invoke('create-user', {
+  body: { 
+    name: 'João Silva',
+    email: 'joao@example.com',
+    type: 'Docente',
+    identifier: '123456',
+    birth_date: '1990-01-01',
+    default_role: 'titular'
+  }
+});
+
+if (data.success) {
+  // Senha temporária retornada em data.temp_password
+  console.log('Senha temporária:', data.temp_password);
+}
+```
+
+**Por quê é correto:**
+- ✅ Edge function usa `supabaseAdmin.auth.admin.createUser()`
+- ✅ Cria atomicamente no Auth E na tabela users
+- ✅ Gera senha temporária forte automaticamente
+- ✅ Define `force_password_change = true`
+- ✅ Registra em `audit_logs`
+- ✅ Executa rollback automático em caso de erro
+
+#### Fluxo de Criação Correto
+
+```mermaid
+sequenceDiagram
+    participant Admin
+    participant Frontend
+    participant EdgeFunction
+    participant AuthUsers
+    participant UsersTable
+    participant AuditLogs
+
+    Admin->>Frontend: Criar usuário
+    Frontend->>EdgeFunction: invoke('create-user')
+    EdgeFunction->>EdgeFunction: Validar dados
+    EdgeFunction->>EdgeFunction: Gerar senha forte
+    EdgeFunction->>AuthUsers: admin.createUser()
+    AuthUsers-->>EdgeFunction: Sucesso (user_id)
+    EdgeFunction->>UsersTable: INSERT (user_id)
+    UsersTable-->>EdgeFunction: Sucesso
+    EdgeFunction->>AuditLogs: Registrar criação
+    EdgeFunction-->>Frontend: { success, user_id, temp_password }
+    Frontend-->>Admin: Exibir senha temporária
+```
+
+#### Hook useUsers Atualizado
+
+```typescript
+// Em src/hooks/useUsers.ts
+const createUser = async (userData) => {
+  const { data, error } = await supabase.functions.invoke('create-user', {
+    body: {
+      name: userData.name,
+      email: userData.email,
+      type: userData.type,
+      identifier: userData.identifier,
+      birth_date: userData.birth_date,
+      responsible_id: userData.responsible_id,
+      default_role: userData.default_role
+    }
+  });
+
+  if (data.success) {
+    toast({
+      title: "Usuário criado com sucesso",
+      description: `Senha temporária: ${data.temp_password}`
+    });
+  }
+};
+```
+
+### Sincronização de Usuários Órfãos
+
+Se você já tem usuários órfãos (existem em `users` mas não em `auth.users`), use o dashboard de auditoria:
+
+**Acessar**: `/user-audit`
+
+**Funcionalidades**:
+- 📊 Visualizar estatísticas (total, sincronizados, órfãos)
+- 🔄 Executar sincronização automática
+- 🔐 Gerar senhas temporárias automaticamente
+- 📝 Relatório detalhado de sincronização
+- ⚠️ Identificar falhas
+
+**Edge Function**: `sync-users-auth`
+- Lista todos os usuários da tabela `users`
+- Identifica quais não existem no `auth.users`
+- Cria automaticamente com senha temporária
+- Atualiza `force_password_change = true`
+- Retorna relatório completo
+
+### Sistema de Monitoramento
+
+**Trigger Automático**: Após cada criação de usuário na tabela `users`, um trigger notifica administradores para verificar se a autenticação foi configurada corretamente.
+
+```sql
+-- Trigger: trigger_validate_user_in_auth
+-- Função: validate_user_in_auth()
+-- Ação: Cria notificação para administradores
+```
+
+### Checklist de Criação de Usuários
+
+Ao implementar criação de usuários:
+
+- [ ] Usar edge function `create-user` (não `signUp`)
+- [ ] Exibir senha temporária ao criador
+- [ ] Verificar que `force_password_change = true`
+- [ ] Registrar em `audit_logs`
+- [ ] Implementar rollback em caso de falha
+- [ ] Validar unicidade de email e identifier
+- [ ] Gerar senha forte (12+ caracteres, maiúsculas, minúsculas, números, símbolos)
+- [ ] Testar login imediato após criação
+
+---
+
 ## 🔍 7. Auditoria e Conformidade
 
 ### Como Auditar o Código

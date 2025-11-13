@@ -141,20 +141,7 @@ export const useUsers = () => {
       // Exibir senha temporária ao criador
       toast({
         title: "Usuário criado com sucesso",
-        description: (
-          <div className="space-y-2">
-            <p>Usuário {userData.name} criado.</p>
-            <div className="mt-2 p-2 bg-muted rounded">
-              <p className="text-xs font-semibold mb-1">Senha temporária:</p>
-              <code className="text-sm font-mono bg-background px-2 py-1 rounded">
-                {data.temp_password}
-              </code>
-            </div>
-            <p className="text-xs text-muted-foreground mt-2">
-              Repasse esta senha ao usuário. Ele deverá alterá-la no primeiro acesso.
-            </p>
-          </div>
-        ),
+        description: `Usuário ${userData.name} criado. Senha temporária: ${data.temp_password} (Repasse ao usuário, que deverá alterá-la no primeiro acesso)`,
         duration: 15000, // 15 segundos para ter tempo de copiar
       });
       

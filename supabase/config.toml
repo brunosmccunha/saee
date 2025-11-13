@@ -17,3 +17,9 @@ verify_jwt = true
 
 [functions.reforward-authorization]
 verify_jwt = true
+
+[functions.sync-users-auth]
+verify_jwt = true
+
+[functions.create-user]
+verify_jwt = true

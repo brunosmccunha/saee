@@ -11,6 +11,7 @@ import PrimeiroAcesso from "./pages/PrimeiroAcesso";
 import Dashboard from "./pages/Dashboard";
 import PEIs from "./pages/PEIs";
 import Users from "./pages/Users";
+import UserAudit from "./pages/UserAudit";
 import NotFound from "./pages/NotFound";
 import PermissionGroups from "./pages/PermissionGroups";
 import Courses from "./pages/Courses";
@@ -93,6 +94,7 @@ const AppContent = () => {
       />
       
       <Route path="/usuarios" element={<ProtectedRoute><Users /></ProtectedRoute>} />
+      <Route path="/user-audit" element={<ProtectedRoute><UserAudit /></ProtectedRoute>} />
       <Route path="/grupos-permissao" element={<ProtectedRoute><PermissionGroups /></ProtectedRoute>} />
       <Route path="/cursos" element={<ProtectedRoute><Courses /></ProtectedRoute>} />
       <Route path="/disciplinas" element={<ProtectedRoute><Disciplines /></ProtectedRoute>} />
