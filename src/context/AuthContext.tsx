@@ -141,10 +141,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       timestamp: new Date().toISOString()
     });
     
-    // Timeout de segurança: após 10 segundos, força loading = false
+    // Timeout de segurança: após 10 segundos, força loading = false COM valores padrão seguros
     const safetyTimeout = setTimeout(() => {
       if (mounted) {
-        logger.warn('⚠️ [AuthContext] Timeout de segurança - forçando loading = false');
+        logger.warn('⚠️ [AuthContext] Timeout de segurança - forçando loading = false COM valores padrão seguros');
+        setForcePasswordChange(false); // ✅ Garantir valor padrão seguro
         setLoading(false);
       }
     }, 10000);
