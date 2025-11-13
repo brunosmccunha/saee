@@ -957,6 +957,84 @@ export type Database = {
           },
         ]
       }
+      pei_discipline_removal_log: {
+        Row: {
+          created_at: string | null
+          discipline_id: string
+          discipline_name: string
+          had_pea: boolean
+          had_rai: boolean
+          id: string
+          pea_data: Json | null
+          pea_id: string | null
+          pea_status: string | null
+          pea_teacher_id: string | null
+          pea_teacher_name: string | null
+          pei_id: string
+          rai_data: Json | null
+          rai_id: string | null
+          rai_status: string | null
+          removal_reason: string
+          removed_at: string
+          removed_by: string
+        }
+        Insert: {
+          created_at?: string | null
+          discipline_id: string
+          discipline_name: string
+          had_pea?: boolean
+          had_rai?: boolean
+          id?: string
+          pea_data?: Json | null
+          pea_id?: string | null
+          pea_status?: string | null
+          pea_teacher_id?: string | null
+          pea_teacher_name?: string | null
+          pei_id: string
+          rai_data?: Json | null
+          rai_id?: string | null
+          rai_status?: string | null
+          removal_reason: string
+          removed_at?: string
+          removed_by: string
+        }
+        Update: {
+          created_at?: string | null
+          discipline_id?: string
+          discipline_name?: string
+          had_pea?: boolean
+          had_rai?: boolean
+          id?: string
+          pea_data?: Json | null
+          pea_id?: string | null
+          pea_status?: string | null
+          pea_teacher_id?: string | null
+          pea_teacher_name?: string | null
+          pei_id?: string
+          rai_data?: Json | null
+          rai_id?: string | null
+          rai_status?: string | null
+          removal_reason?: string
+          removed_at?: string
+          removed_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pei_discipline_removal_log_discipline_id_fkey"
+            columns: ["discipline_id"]
+            isOneToOne: false
+            referencedRelation: "disciplines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pei_discipline_removal_log_removed_by_fkey"
+            columns: ["removed_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pei_disciplines: {
         Row: {
           created_at: string

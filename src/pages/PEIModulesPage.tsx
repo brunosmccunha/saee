@@ -21,6 +21,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { StudentInfoHeader } from '@/components/peis/modules/StudentInfoHeader';
 import { StickyModuleHeader } from '@/components/peis/modules/StickyModuleHeader';
 import { useToast } from '@/hooks/use-toast';
+import { usePEIDisciplineRemoval } from '@/hooks/usePEIDisciplineRemoval';
+import { ConfirmDisciplineRemovalDialog } from '@/components/peis/ConfirmDisciplineRemovalDialog';
 
 const peiModulesList = [
   { number: 7, title: 'Etapas para elaboração do PEI' },
@@ -46,6 +48,10 @@ const PEIModulesPage: React.FC = () => {
   const { toast } = useToast();
   const [isPeiFinalized, setIsPeiFinalized] = useState(false);
   const [isAuthorized, setIsAuthorized] = useState(false);
+  const { checkPEARAIBeforeRemoval, logRemovalAndExecute, checking, removing } = usePEIDisciplineRemoval();
+  const [removalDialogOpen, setRemovalDialogOpen] = useState(false);
+  const [disciplinesToRemove, setDisciplinesToRemove] = useState<any[]>([]);
+  const [removalReason, setRemovalReason] = useState('');
 
   useEffect(() => {
     const checkPeiStatus = async () => {
@@ -294,9 +300,62 @@ const PEIModulesPage: React.FC = () => {
     }
   };
 
+  const executeDisciplineRemoval = async (disciplineIds: string[]) => {
+    const { data: existingPeiDiscs } = await supabase
+      .from('pei_disciplines')
+      .select('id, discipline_id')
+      .eq('pei_id', pei_id);
+
+    const peiDisciplinesToDelete = existingPeiDiscs?.filter(
+      pd => disciplineIds.includes(pd.discipline_id)
+    ).map(pd => pd.id) || [];
+    
+    if (peiDisciplinesToDelete.length > 0) {
+      const { data: peasToDelete } = await supabase
+        .from('peas')
+        .select('id')
+        .in('pei_discipline_id', peiDisciplinesToDelete);
+      
+      if (peasToDelete && peasToDelete.length > 0) {
+        const peaIds = peasToDelete.map(p => p.id);
+        
+        await supabase
+          .from('notifications')
+          .delete()
+          .eq('document_type', 'pea')
+          .in('document_id', peaIds);
+      }
+      
+      await supabase
+        .from('peas')
+        .delete()
+        .in('pei_discipline_id', peiDisciplinesToDelete);
+      
+      await supabase
+        .from('pei_disciplines')
+        .delete()
+        .in('id', peiDisciplinesToDelete);
+    }
+  };
+
+  const handleConfirmRemoval = async () => {
+    const success = await logRemovalAndExecute(
+      pei_id!,
+      disciplinesToRemove,
+      removalReason
+    );
+    
+    if (success) {
+      await executeDisciplineRemoval(disciplinesToRemove.map(d => d.disciplineId));
+      setRemovalDialogOpen(false);
+      setRemovalReason('');
+      setDisciplinesToRemove([]);
+      window.location.reload();
+    }
+  };
+
   const handleUpdatePEI = async () => {
     try {
-      // 1. Buscar disciplinas do Módulo 8
       const module8Data = modules?.modules[8]?.data;
       const selectedDisciplineIds = (module8Data?.disciplinas_selecionadas || []).filter(
         (id: string) => id && typeof id === 'string' && id.trim().length > 0
@@ -311,84 +370,41 @@ const PEIModulesPage: React.FC = () => {
         return;
       }
 
-      // 2. Buscar pei_disciplines existentes
       const { data: existingPeiDiscs } = await supabase
         .from('pei_disciplines')
         .select('id, discipline_id')
         .eq('pei_id', pei_id);
 
       const existingDisciplineIds = existingPeiDiscs?.map(d => d.discipline_id) || [];
-
-      // 3. Identificar disciplinas REMOVIDAS (que existiam mas não estão mais selecionadas)
       const removedDisciplineIds = existingDisciplineIds.filter(
         (id: string) => !selectedDisciplineIds.includes(id)
       );
 
-      console.log('[PEI] Disciplinas removidas:', removedDisciplineIds);
-
-      // 4. Deletar pei_disciplines e PEAs das disciplinas removidas
       if (removedDisciplineIds.length > 0) {
-        // Buscar IDs dos pei_disciplines a deletar
-        const peiDisciplinesToDelete = existingPeiDiscs?.filter(
-          pd => removedDisciplineIds.includes(pd.discipline_id)
-        ).map(pd => pd.id) || [];
+        const removalInfo = await checkPEARAIBeforeRemoval(
+          pei_id!,
+          removedDisciplineIds
+        );
         
-        if (peiDisciplinesToDelete.length > 0) {
-          // 4.1. Buscar PEAs que serão deletados (para deletar notificações)
-          const { data: peasToDelete } = await supabase
-            .from('peas')
-            .select('id, teacher_id')
-            .in('pei_discipline_id', peiDisciplinesToDelete);
-          
-          if (peasToDelete && peasToDelete.length > 0) {
-            const peaIds = peasToDelete.map(p => p.id);
-            
-            // 4.2. Deletar notificações dos docentes PRIMEIRO
-            const { error: deleteNotifError } = await supabase
-              .from('notifications')
-              .delete()
-              .eq('document_type', 'pea')
-              .in('document_id', peaIds);
-            
-            if (deleteNotifError) {
-              console.error('[PEI] Erro ao deletar notificações:', deleteNotifError);
-            }
-            
-            console.log(`[PEI] ${peaIds.length} notificações de PEA deletadas`);
-          }
-          
-          // 4.3. Deletar PEAs (CASCADE deleta pea_modules, rai_modules, pea_rai_comments)
-          const { error: deletePeasError } = await supabase
-            .from('peas')
-            .delete()
-            .in('pei_discipline_id', peiDisciplinesToDelete);
-          
-          if (deletePeasError) throw deletePeasError;
-          
-          // 4.4. Deletar pei_disciplines
-          const { error: deletePeiDiscsError } = await supabase
-            .from('pei_disciplines')
-            .delete()
-            .in('id', peiDisciplinesToDelete);
-          
-          if (deletePeiDiscsError) throw deletePeiDiscsError;
-          
-          console.log(`[PEI] ${peiDisciplinesToDelete.length} pei_disciplines, PEAs e notificações removidos`);
-          
-          toast({
-            title: "Disciplinas removidas",
-            description: `${peiDisciplinesToDelete.length} disciplina(s) e seus PEAs foram removidos.`,
-            variant: "default"
-          });
+        const hasAnyPEARAI = removalInfo.some(info => info.hasPEA || info.hasRAI);
+        
+        if (hasAnyPEARAI) {
+          setDisciplinesToRemove(removalInfo);
+          setRemovalDialogOpen(true);
+          return;
         }
+        
+        await executeDisciplineRemoval(removedDisciplineIds);
+        toast({
+          title: "Disciplinas removidas",
+          description: `${removedDisciplineIds.length} disciplina(s) removida(s).`
+        });
       }
 
-      // 5. Identificar disciplinas NOVAS (que não existiam antes)
       const newDisciplineIds = selectedDisciplineIds.filter(
         (id: string) => !existingDisciplineIds.includes(id)
       );
 
-      // 6. Criar pei_disciplines para disciplinas novas
       const { data: userData } = await supabase.auth.getUser();
       const { data: currentUserData } = await supabase
         .from('users')
@@ -411,7 +427,6 @@ const PEIModulesPage: React.FC = () => {
 
         if (createError) throw createError;
 
-        // 7. Criar PEAs para as novas disciplinas
         let peasCreated = 0;
         for (const peiDiscipline of createdPeiDisciplines || []) {
           const { data: teachers } = await supabase
@@ -434,8 +449,6 @@ const PEIModulesPage: React.FC = () => {
             
             if (newPea) {
               peasCreated++;
-              
-              // ✅ Notificar docente do novo PEA
               const { data: disciplineInfo } = await supabase
                 .from('disciplines')
                 .select('name')
@@ -458,13 +471,12 @@ const PEIModulesPage: React.FC = () => {
 
         if (peasCreated > 0) {
           toast({
-            title: "PEI atualizado com sucesso!",
-            description: `${peasCreated} novo(s) PEA(s) criado(s). Docentes foram notificados.`
+            title: "PEI atualizado!",
+            description: `${peasCreated} novo(s) PEA(s) criado(s).`
           });
         }
       }
 
-      // 8. Atualizar timestamp do PEI para notificar docentes
       await supabase
         .from('peis')
         .update({ updated_at: new Date().toISOString() })
@@ -748,6 +760,16 @@ const PEIModulesPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <ConfirmDisciplineRemovalDialog
+        open={removalDialogOpen}
+        onOpenChange={setRemovalDialogOpen}
+        disciplines={disciplinesToRemove}
+        removalReason={removalReason}
+        onRemovalReasonChange={setRemovalReason}
+        onConfirm={handleConfirmRemoval}
+        loading={removing}
+      />
     </MainLayout>
   );
 };
