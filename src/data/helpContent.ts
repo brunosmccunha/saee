@@ -3,6 +3,7 @@ export interface HelpTopic {
   title: string;
   category: string;
   description: string;
+  prerequisites?: string[]; // Novo campo: pré-requisitos
   steps: string[];
   tips?: string[];
   relatedTopics?: string[];
@@ -65,6 +66,13 @@ export const helpTopics: HelpTopic[] = [
     title: 'Como criar um PAEE',
     category: 'paee-pei',
     description: 'Passo a passo para criar e autorizar um registro PAEE',
+    prerequisites: [
+      '✅ Ter ao menos 1 grupo (campus/unidade) cadastrado',
+      '✅ Ter estudante cadastrado no sistema',
+      '✅ Se estudante menor de 18 anos: ter responsável cadastrado e vinculado',
+      '✅ Estudante deve ter vínculo ativo com curso',
+      '✅ Usuário precisa ter perfil CLAI ou Administrador'
+    ],
     steps: [
       'Acesse "PAEE/PEI" > "Gerenciar PAEEs"',
       'Clique em "Novo PAEE"',
@@ -132,6 +140,13 @@ export const helpTopics: HelpTopic[] = [
     title: 'Como criar um PEI',
     category: 'paee-pei',
     description: 'Processo de criação do Plano Educacional Individualizado',
+    prerequisites: [
+      '✅ PAEE criado e autorizado (status "Autorizado")',
+      '✅ Curso cadastrado com períodos/semestres',
+      '✅ Coordenador do curso definido',
+      '✅ Estudante com vínculo ativo no curso',
+      '✅ Usuário precisa ter perfil CLAI, Coordenador ou Administrador'
+    ],
     steps: [
       'Acesse "PAEE/PEI" > "Gerenciar PAEEs"',
       'Localize o PAEE autorizado do estudante',
@@ -157,6 +172,13 @@ export const helpTopics: HelpTopic[] = [
     title: 'Como criar um PEA',
     category: 'paee-pei',
     description: 'PEAs são criados automaticamente ao adicionar disciplinas ao PEI',
+    prerequisites: [
+      '✅ PEI criado',
+      '✅ Disciplinas cadastradas no sistema',
+      '✅ Disciplinas vinculadas ao curso/período do PEI',
+      '✅ Docentes atribuídos às disciplinas',
+      '✅ Usuário precisa ter perfil Coordenador ou Administrador para adicionar disciplinas'
+    ],
     steps: [
       'Acesse o PEI correspondente',
       'Vá para "Disciplinas e PEAs"',
@@ -181,6 +203,11 @@ export const helpTopics: HelpTopic[] = [
     title: 'Como criar um RAI',
     category: 'paee-pei',
     description: 'RAIs são criados automaticamente ao concluir um PEA',
+    prerequisites: [
+      '✅ PEA criado e vinculado a uma disciplina',
+      '✅ PEA preenchido completamente (módulo concluído)',
+      '✅ Usuário precisa ser o docente da disciplina ou Administrador'
+    ],
     steps: [
       'Acesse o PEA correspondente',
       'Preencha completamente o módulo do PEA',
@@ -228,6 +255,10 @@ export const helpTopics: HelpTopic[] = [
     title: "Como Adicionar um Usuário",
     category: "usuarios",
     description: "Cadastre usuários no sistema",
+    prerequisites: [
+      '✅ Ter ao menos 1 grupo (campus/unidade) cadastrado',
+      '✅ Usuário precisa ter perfil Administrador ou CLAI'
+    ],
     steps: [
       'Acesse "Usuários" no menu',
       'Clique em "Adicionar Usuário"',
@@ -253,6 +284,11 @@ export const helpTopics: HelpTopic[] = [
     title: "Gerenciar Vínculos de Usuários",
     category: "usuarios",
     description: "Usuários podem ter múltiplos vínculos (ex: docente em dois campi diferentes).",
+    prerequisites: [
+      '✅ Usuário já cadastrado no sistema',
+      '✅ Cursos cadastrados (se vínculo for de Estudante)',
+      '✅ Usuário precisa ter perfil Administrador'
+    ],
     steps: [
       "Acesse a lista de usuários",
       'Clique no botão "Editar" do usuário',
@@ -281,6 +317,9 @@ export const helpTopics: HelpTopic[] = [
     title: "Grupos de Permissão",
     category: "permissoes",
     description: "Organize usuários em grupos e perfis",
+    prerequisites: [
+      '✅ Usuário precisa ter perfil Administrador do Sistema'
+    ],
     steps: [
       'Acesse "Grupos de Permissão"',
       'Clique em "Criar Grupo"',
@@ -303,6 +342,11 @@ export const helpTopics: HelpTopic[] = [
     title: "Configurar Perfis de Permissão",
     category: "permissoes",
     description: "Defina quais funcionalidades cada perfil pode acessar",
+    prerequisites: [
+      '✅ Grupo de permissão criado',
+      '✅ Perfis criados (padrão ou customizados)',
+      '✅ Usuário precisa ter perfil Administrador do Sistema'
+    ],
     steps: [
       "Acesse o grupo desejado",
       "Clique no perfil a editar",
@@ -323,6 +367,11 @@ export const helpTopics: HelpTopic[] = [
     title: "Como Cadastrar um Curso",
     category: "cursos",
     description: "Cadastre cursos e sua estrutura curricular",
+    prerequisites: [
+      '✅ Ter ao menos 1 grupo (campus/unidade) cadastrado',
+      '✅ Coordenador do curso cadastrado (usuário tipo Docente ou TAE)',
+      '✅ Usuário precisa ter perfil Administrador ou CLAI'
+    ],
     steps: [
       'Acesse "Cursos"',
       'Clique em "Adicionar Curso"',
@@ -351,6 +400,12 @@ export const helpTopics: HelpTopic[] = [
     title: "Gerenciar Docentes de Disciplinas",
     category: "cursos",
     description: "Adicione, edite ou remova docentes (titulares e substitutos) de disciplinas.",
+    prerequisites: [
+      '✅ Curso cadastrado com estrutura (períodos/semestres)',
+      '✅ Disciplinas cadastradas e vinculadas ao curso',
+      '✅ Docentes cadastrados (tipo Docente ou TAE)',
+      '✅ Usuário precisa ter perfil Administrador ou Coordenador do curso'
+    ],
     steps: [
       "Acesse o curso desejado",
       "Navegue até a disciplina",
