@@ -182,13 +182,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // Buscar userId e force_password_change da tabela users quando houver sessão
       if (session?.user) {
         logger.debug('🔍 [onAuthStateChange] Buscando dados do usuário:', session.user.id);
-        // ✅ FASE 2: Buscar ID e flag da tabela users SINCRONAMENTE (sem setTimeout)
-        const { data } = await supabase
+        
+        // ✅ CAPTURAR ERROR para diagnóstico
+        const { data, error } = await supabase
           .from('users')
           .select('id, force_password_change')
           .eq('id', session.user.id)
           .single();
-          
+        
+        // 🔍 LOG DETALHADO DO RESULTADO
+        if (error) {
+          logger.error('❌ [onAuthStateChange] Erro ao buscar usuário:', {
+            error: error.message,
+            code: error.code,
+            details: error.details,
+            hint: error.hint,
+            userId: session.user.id,
+            email: session.user.email
+          });
+        }
+        
         if (data) {
           logger.debug('✅ [onAuthStateChange] Dados do usuário encontrados', {
             userId: data.id,
@@ -201,9 +214,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (data.force_password_change) {
             logger.warn('⚠️ [onAuthStateChange] Usuário precisa trocar senha - redirecionará para /primeiro-acesso');
           }
-        } else {
-          // Usuário existe em auth.users mas não em users - inconsistência crítica
-          logger.error('❌ [onAuthStateChange] Usuário existe em auth.users mas não na tabela users');
+        } else if (error?.code === 'PGRST116') {
+          // Usuário não existe na tabela users - erro crítico
+          logger.error('❌ [onAuthStateChange] Usuário existe em auth.users mas não na tabela users (PGRST116)');
           await supabase.auth.signOut();
           setUser(null);
           setSession(null);
@@ -214,6 +227,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             title: "Erro de sincronização",
             description: "Sua conta precisa ser sincronizada. Entre em contato com o administrador."
           });
+        } else if (error) {
+          // Outro tipo de erro (possivelmente RLS temporário) - NÃO fazer signOut ainda
+          logger.warn('⚠️ [onAuthStateChange] Erro temporário ao buscar dados - mantendo sessão', {
+            errorCode: error.code
+          });
+          // Manter sessão mas não definir userId ainda - vai tentar novamente
         }
       } else {
         logger.debug('🧹 [onAuthStateChange] Sem sessão - limpando estados');
@@ -246,7 +265,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           .select('id, force_password_change')
           .eq('id', session.user.id)
           .single()
-          .then(({ data }) => {
+          .then(({ data, error }) => {
+            if (error) {
+              logger.error('❌ [getSession] Erro ao buscar usuário:', {
+                error: error.message,
+                code: error.code,
+                details: error.details,
+                userId: session.user.id,
+                email: session.user.email
+              });
+            }
+            
             if (data) {
               logger.debug('✅ [getSession] Dados do usuário encontrados', {
                 userId: data.id,
@@ -254,6 +283,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               });
               setUserId(data.id);
               setForcePasswordChange(data.force_password_change || false);
+            } else if (error?.code === 'PGRST116') {
+              logger.error('❌ [getSession] Usuário não existe na tabela users');
+            } else if (error) {
+              logger.warn('⚠️ [getSession] Erro temporário ao buscar dados');
             }
           });
       }
