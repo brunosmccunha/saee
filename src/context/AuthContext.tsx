@@ -7,6 +7,7 @@ import { useUserBonds } from '@/hooks/useUserBonds';
 import { useIdleTimeout } from '@/hooks/useIdleTimeout';
 import { cleanupOrphanNotifications } from '@/utils/cleanupOrphanNotifications';
 import { SessionLock } from '@/utils/sessionLock';
+import { logger } from '@/lib/logger';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -65,24 +66,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Sistema de timeout por inatividade (30 minutos)
   const handleIdleTimeout = async () => {
-    console.log('🚪 [AuthContext] handleIdleTimeout chamado - iniciando logout por inatividade');
+    logger.debug('🚪 [AuthContext.handleIdleTimeout] Chamado - iniciando logout por inatividade', {
+      timestamp: new Date().toISOString()
+    });
     
     // Evitar múltiplas chamadas simultâneas
     if (isIdleLogout) {
-      console.log('⚠️ [AuthContext] Logout já em andamento, ignorando');
+      logger.warn('⚠️ [AuthContext.handleIdleTimeout] Logout já em andamento, ignorando');
       return;
     }
     
     setIsIdleLogout(true);
-    console.log('⏱️ Sessão expirada por inatividade');
+    logger.info('⏱️ [AuthContext.handleIdleTimeout] Sessão expirada por inatividade');
     setShowIdleWarning(false);
     
     // Forçar logout completo e limpar storage
-    console.log('📤 [AuthContext] Executando signOut do Supabase');
+    logger.debug('📤 [AuthContext.handleIdleTimeout] Executando signOut do Supabase');
     await supabase.auth.signOut({ scope: 'local' });
     
     // Limpar estados manualmente para garantir
-    console.log('🧹 [AuthContext] Limpando estados da sessão');
+    logger.debug('🧹 [AuthContext.handleIdleTimeout] Limpando estados da sessão');
     setSession(null);
     setUser(null);
     setUserId(null);
@@ -100,13 +103,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const handleIdleWarning = () => {
-    console.log('⚠️ [AuthContext] handleIdleWarning chamado - exibindo aviso');
+    logger.debug('⚠️ [AuthContext.handleIdleWarning] Chamado - exibindo aviso', {
+      timestamp: new Date().toISOString()
+    });
     setShowIdleWarning(true);
   };
 
   const handleActivity = () => {
     if (showIdleWarning) {
-      console.log('✓ Atividade detectada, sessão mantida');
+      logger.debug('✓ [AuthContext.handleActivity] Atividade detectada, sessão mantida');
       setShowIdleWarning(false);
     }
   };
@@ -130,17 +135,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
-    console.log('Configurando listener de autenticação...');
+    logger.debug('🔧 [AuthContext.useEffect] Configurando listener de autenticação...', {
+      timestamp: new Date().toISOString()
+    });
     
     // Configura o listener para mudanças no estado de autenticação PRIMEIRO
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       // Ignorar eventos automáticos durante logout por inatividade
       if (isIdleLogout && event === 'SIGNED_IN') {
-        console.log('🚫 Ignorando evento automático durante logout:', event);
+        logger.debug('🚫 [onAuthStateChange] Ignorando evento automático durante logout:', event);
         return;
       }
       
-      console.log('🔐 [onAuthStateChange]', {
+      logger.debug('🔐 [onAuthStateChange] Evento de autenticação recebido', {
         event,
         newEmail: session?.user?.email,
         currentEmail: user?.email,
@@ -151,7 +158,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (session?.user) {
         // Verificar se é troca de usuário durante sessão ativa (não no login)
         if (user && user.email !== session.user.email && event !== 'SIGNED_IN') {
-          console.error('⚠️ Tentativa de trocar usuário durante sessão ativa!', {
+          logger.error('⚠️ [onAuthStateChange] Tentativa de trocar usuário durante sessão ativa!', {
             currentUser: user.email,
             newUser: session.user.email,
             event
@@ -167,12 +174,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
       
+      logger.debug('🔄 [onAuthStateChange] Atualizando session e user...');
       // ✅ Sessão válida - pode atualizar
       setSession(session);
       setUser(session?.user ?? null);
       
       // Buscar userId e force_password_change da tabela users quando houver sessão
       if (session?.user) {
+        logger.debug('🔍 [onAuthStateChange] Buscando dados do usuário:', session.user.id);
         // ✅ FASE 2: Buscar ID e flag da tabela users SINCRONAMENTE (sem setTimeout)
         const { data } = await supabase
           .from('users')
@@ -181,16 +190,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           .single();
           
         if (data) {
-          console.log('✅ [AuthContext] userId:', data.id, 'email:', session.user.email, 'force_password_change:', data.force_password_change);
+          logger.debug('✅ [onAuthStateChange] Dados do usuário encontrados', {
+            userId: data.id,
+            email: session.user.email,
+            force_password_change: data.force_password_change
+          });
           setUserId(data.id);
           setForcePasswordChange(data.force_password_change || false);
           
           if (data.force_password_change) {
-            console.warn('⚠️ [AuthContext] Usuário ainda precisa trocar senha - redirecionando para /primeiro-acesso');
+            logger.warn('⚠️ [onAuthStateChange] Usuário precisa trocar senha - redirecionará para /primeiro-acesso');
           }
         } else {
           // Usuário existe em auth.users mas não em users - inconsistência crítica
-          console.error('❌ Usuário existe em auth.users mas não na tabela users');
+          logger.error('❌ [onAuthStateChange] Usuário existe em auth.users mas não na tabela users');
           await supabase.auth.signOut();
           setUser(null);
           setSession(null);
@@ -203,19 +216,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           });
         }
       } else {
+        logger.debug('🧹 [onAuthStateChange] Sem sessão - limpando estados');
         setUserId(null);
         setForcePasswordChange(false);
       }
       
+      logger.debug('✅ [onAuthStateChange] Processamento concluído, loading = false');
       setLoading(false);
     });
 
     // DEPOIS verifica sessão existente
     supabase.auth.getSession().then(({ data: { session } }) => {
-      console.log('🔐 [AuthContext] Sessão existente:', {
+      logger.debug('🔐 [AuthContext.getSession] Verificando sessão existente', {
         email: session?.user?.email,
         hasSession: !!session,
-        jwt: session?.access_token ? 'presente' : 'ausente'
+        jwt: session?.access_token ? 'presente' : 'ausente',
+        timestamp: new Date().toISOString()
       });
       setSession(session);
       setUser(session?.user ?? null);
@@ -224,6 +240,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // Limpar notificações órfãs ao fazer login
         cleanupOrphanNotifications();
         
+        logger.debug('🔍 [getSession] Buscando dados do usuário:', session.user.id);
         supabase
           .from('users')
           .select('id, force_password_change')
@@ -231,54 +248,73 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           .single()
           .then(({ data }) => {
             if (data) {
+              logger.debug('✅ [getSession] Dados do usuário encontrados', {
+                userId: data.id,
+                force_password_change: data.force_password_change
+              });
               setUserId(data.id);
               setForcePasswordChange(data.force_password_change || false);
             }
           });
       }
       
+      logger.debug('✅ [getSession] Processamento concluído, loading = false');
       setLoading(false);
     });
 
     return () => {
-      console.log('Removendo listener de autenticação');
+      logger.debug('🧹 [AuthContext] Removendo listener de autenticação');
       subscription.unsubscribe();
     };
   }, []);
 
   const signIn = async (email: string, password: string) => {
+    const startTime = Date.now();
+    logger.debug('🔐 [AuthContext.signIn] ══════ INÍCIO DO LOGIN ══════', {
+      email,
+      timestamp: new Date().toISOString()
+    });
+    
     try {
       setIsIdleLogout(false);
       setLoading(true);
       
       // 1. Clean up previous session
       SessionLock.unlock();
-      console.log('🧹 Limpando sessão anterior...');
+      logger.debug('🧹 [AuthContext.signIn] Limpando sessão anterior...');
       await supabase.auth.signOut({ scope: 'local' });
 
       // 2. Authenticate with Supabase Auth FIRST (this creates the JWT)
+      logger.debug('🔐 [AuthContext.signIn] Autenticando com Supabase Auth...');
       const { error: signInError } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
 
       if (signInError) {
+        logger.error('❌ [AuthContext.signIn] Erro na autenticação Supabase:', {
+          error: signInError.message,
+          timestamp: new Date().toISOString()
+        });
         if (signInError.message === 'Invalid login credentials') {
           throw new Error('Credenciais inválidas. Verifique seu e-mail e senha.');
         }
         throw signInError;
       }
 
+      logger.debug('✅ [AuthContext.signIn] Autenticação bem-sucedida');
+
       // 3. Get the new session (now we have a JWT)
       const { data: { session: newSession } } = await supabase.auth.getSession();
-      console.log('🔐 Nova sessão estabelecida:', {
+      logger.debug('🔐 [AuthContext.signIn] Nova sessão estabelecida', {
         email: newSession?.user?.email,
         timestamp: new Date().toISOString(),
-        jwt: newSession?.access_token?.substring(0, 20) + '...'
+        jwt: newSession?.access_token?.substring(0, 20) + '...',
+        expiresAt: newSession?.expires_at ? new Date(newSession.expires_at * 1000).toISOString() : 'N/A'
       });
 
       // 4. NOW verify user exists in our users table AND get force_password_change using auth.uid()
-      console.log('🔍 [AuthContext.signIn] Buscando dados do usuário:', newSession!.user.id);
+      logger.debug('🔍 [AuthContext.signIn] Buscando dados do usuário na tabela users:', newSession!.user.id);
       
       const { data: userData, error: userError } = await supabase
         .from('users')
@@ -287,30 +323,47 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .single();
 
       if (userError) {
-        console.error('❌ [AuthContext.signIn] Erro ao buscar usuário:', userError);
+        logger.error('❌ [AuthContext.signIn] Erro ao buscar usuário:', {
+          error: userError.message,
+          code: userError.code
+        });
         await supabase.auth.signOut();
         throw new Error('Erro ao carregar dados do usuário: ' + userError.message);
       }
 
       if (!userData) {
-        console.error('❌ [AuthContext.signIn] Usuário não encontrado na tabela users');
+        logger.error('❌ [AuthContext.signIn] Usuário não encontrado na tabela users');
         await supabase.auth.signOut();
         throw new Error('Usuário não encontrado no sistema. Contate o administrador.');
       }
 
+      logger.debug('✅ [AuthContext.signIn] Dados do usuário encontrados', {
+        userId: userData.id,
+        force_password_change: userData.force_password_change
+      });
+
       // 5. Update state and complete login - CRITICAL: set forcePasswordChange BEFORE returning
+      logger.debug('🔄 [AuthContext.signIn] Atualizando estados do contexto...');
       setSession(newSession);
       setUser(newSession?.user ?? null);
       setUserId(userData.id);
       setForcePasswordChange(userData.force_password_change || false);
       SessionLock.lock(newSession!.user.email!);
       
-      console.log('✅ [AuthContext.signIn] Estado sincronizado:', {
+      logger.debug('✅ [AuthContext.signIn] Estado sincronizado', {
         userId: userData.id,
-        forcePasswordChange: userData.force_password_change
+        forcePasswordChange: userData.force_password_change || false,
+        sessionLocked: true
       });
       
-      console.log('✅ Login completo:', newSession?.user?.email, '→', userData.id);
+      // Limpar notificações órfãs
+      cleanupOrphanNotifications();
+      
+      const elapsed = Date.now() - startTime;
+      logger.debug('✅ [AuthContext.signIn] ══════ LOGIN COMPLETO ══════', {
+        totalTime: `${elapsed}ms`,
+        timestamp: new Date().toISOString()
+      });
 
       toast({
         title: "Login realizado com sucesso",
@@ -318,7 +371,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
       
     } catch (error: any) {
-      console.error('Erro ao fazer login:', error);
+      const elapsed = Date.now() - startTime;
+      logger.error('❌ [AuthContext.signIn] Erro no login', {
+        error: error.message,
+        stack: error.stack,
+        totalTime: `${elapsed}ms`,
+        timestamp: new Date().toISOString()
+      });
       toast({
         variant: "destructive",
         title: "Erro ao fazer login",
@@ -326,6 +385,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
       throw error;
     } finally {
+      logger.debug('🔄 [AuthContext.signIn] Finalizando (loading = false)');
       setLoading(false);
     }
   };

@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { TempPasswordDialog } from './TempPasswordDialog';
+import { logger } from '@/lib/logger';
 
 const LoginForm = () => {
   const [email, setEmail] = useState('');
@@ -24,7 +25,10 @@ const LoginForm = () => {
 
   const tryAutoSync = async (userEmail: string): Promise<string | null> => {
     try {
-      console.log('🔄 Tentando sincronizar usuário órfão:', userEmail);
+      logger.debug('🔄 [LoginForm.tryAutoSync] Tentando sincronizar usuário órfão:', {
+        email: userEmail,
+        timestamp: new Date().toISOString()
+      });
       
       // Verificar se usuário existe na tabela users mas não no auth
       const { data: userExists } = await supabase
@@ -34,11 +38,11 @@ const LoginForm = () => {
         .maybeSingle();
 
       if (!userExists) {
-        console.log('❌ Usuário não existe na tabela users');
+        logger.debug('❌ [LoginForm.tryAutoSync] Usuário não existe na tabela users');
         return null;
       }
 
-      console.log('✅ Usuário existe na tabela, tentando sincronizar...');
+      logger.debug('✅ [LoginForm.tryAutoSync] Usuário existe na tabela, tentando sincronizar...');
 
       // Chamar edge function para sincronizar este usuário específico
       const { data, error } = await supabase.functions.invoke('sync-users-auth', {
@@ -46,18 +50,21 @@ const LoginForm = () => {
       });
 
       if (error) {
-        console.error('❌ Erro ao sincronizar:', error);
+        logger.error('❌ [LoginForm.tryAutoSync] Erro ao sincronizar:', error);
         return null;
       }
 
       if (data?.synced_users?.length > 0) {
-        console.log('✅ Usuário sincronizado com sucesso!');
+        logger.debug('✅ [LoginForm.tryAutoSync] Usuário sincronizado com sucesso!', {
+          tempPassword: '[REDACTED]',
+          timestamp: new Date().toISOString()
+        });
         return data.synced_users[0].temp_password;
       }
 
       return null;
     } catch (error) {
-      console.error('❌ Erro na sincronização automática:', error);
+      logger.error('❌ [LoginForm.tryAutoSync] Erro na sincronização automática:', error);
       return null;
     }
   };
@@ -80,21 +87,34 @@ const LoginForm = () => {
       return;
     }
 
+    logger.debug('🔐 [LoginForm.handleSubmit] Iniciando login', {
+      email,
+      timestamp: new Date().toISOString(),
+      isOverridePassword: !!overridePassword
+    });
+
     setIsLoading(true);
     setErrorMessage(null);
     
     try {
+      logger.debug('🔐 [LoginForm.handleSubmit] Chamando signIn do contexto...');
       await signIn(email, currentPassword);
+      logger.debug('✅ [LoginForm.handleSubmit] signIn completado com sucesso');
       
       // signIn() já sincronizou forcePasswordChange no contexto
       // ProtectedRoute redirecionará automaticamente se necessário
+      logger.debug('🚪 [LoginForm.handleSubmit] Redirecionando para /dashboard');
       navigate('/dashboard');
     } catch (error: any) {
-      console.error('Erro no login:', error);
+      logger.error('❌ [LoginForm.handleSubmit] Erro no login:', {
+        error: error.message,
+        stack: error.stack,
+        timestamp: new Date().toISOString()
+      });
       
       // Se erro de credenciais inválidas e ainda não tentamos sincronizar
       if (error.message === 'Invalid login credentials' && !overridePassword) {
-        console.log('🔍 Verificando se é usuário órfão...');
+        logger.debug('🔍 [LoginForm.handleSubmit] Verificando se é usuário órfão...');
         
         const syncedPassword = await tryAutoSync(email);
         
