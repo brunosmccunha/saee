@@ -34,21 +34,56 @@ const fetchDashboardStats = async (userEmail?: string): Promise<Omit<DashboardSt
     }
   }
 
-  // Buscar perfis do usuário
+  // Buscar perfis do usuário com ORDER BY para garantir consistência
   const { data: userProfiles } = await supabase
     .from('user_profiles')
     .select('profile:profiles(id, name, group_id, group:groups(name))')
-    .eq('user_id', userId);
+    .eq('user_id', userId)
+    .order('created_at', { ascending: true });
 
   const profileNames = userProfiles?.map((up: any) => up.profile?.name) || [];
-  const groupId = userProfiles?.[0]?.profile?.group_id;
-  const groupName = userProfiles?.[0]?.profile?.group?.name;
 
   // Determinar perfil dominante
   const isAdmin = profileNames.includes('Administradores');
   const isCLAI = profileNames.includes('CLAI');
   const isCoordenador = profileNames.includes('Coordenadores de Cursos');
   const isDocente = profileNames.includes('Professores') || userType === 'Docente';
+
+  // Pegar grupo do perfil de maior privilégio
+  let groupId: string | null = null;
+  let groupName: string | null = null;
+
+  if (isAdmin || isCLAI) {
+    // Para admin/CLAI, buscar o perfil "Administradores" ou "CLAI"
+    const adminProfile = userProfiles?.find((up: any) => 
+      up.profile?.name === 'Administradores' || up.profile?.name === 'CLAI'
+    );
+    groupId = adminProfile?.profile?.group_id || null;
+    groupName = adminProfile?.profile?.group?.name || null;
+  } else if (isCoordenador) {
+    // Para coordenador, buscar perfil de coordenador
+    const coordProfile = userProfiles?.find((up: any) => 
+      up.profile?.name === 'Coordenadores de Cursos'
+    );
+    groupId = coordProfile?.profile?.group_id || null;
+    groupName = coordProfile?.profile?.group?.name || null;
+  } else {
+    // Para outros perfis, pegar o primeiro
+    groupId = userProfiles?.[0]?.profile?.group_id || null;
+    groupName = userProfiles?.[0]?.profile?.group?.name || null;
+  }
+
+  console.log('🔍 [useDashboardStats] Perfil detectado:', {
+    userEmail,
+    userId,
+    isAdmin,
+    isCLAI,
+    isCoordenador,
+    isDocente,
+    groupId,
+    groupName,
+    profileNames
+  });
   
   const dominantProfile = isAdmin ? 'admin' : 
                           isCLAI ? 'clai' : 
