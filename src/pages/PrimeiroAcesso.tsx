@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
@@ -14,7 +13,6 @@ import { usePasswordChange } from '@/hooks/usePasswordChange';
 
 const PrimeiroAcesso: React.FC = () => {
   const { user } = useAuth();
-  const navigate = useNavigate();
   const { toast } = useToast();
   const { changePassword, loading: changingPassword } = usePasswordChange();
   
@@ -25,7 +23,6 @@ const PrimeiroAcesso: React.FC = () => {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  // Validação de senha forte
   const passwordRequirements = {
     length: newPassword.length >= 8,
     uppercase: /[A-Z]/.test(newPassword),
@@ -39,6 +36,7 @@ const PrimeiroAcesso: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    console.log('🔐 [PrimeiroAcesso] Iniciando alteração de senha...');
     
     if (!isPasswordValid || !passwordsMatch) {
       toast({
@@ -49,114 +47,79 @@ const PrimeiroAcesso: React.FC = () => {
       return;
     }
 
-    setLoading(true);
-
-    try {
-      // Verificar se usuário está autenticado
-      if (!user?.email) {
-        throw new Error('Usuário não autenticado');
-      }
-
-      // Verificar se senha está em vazamentos de dados públicos
-      const leakCheck = await checkPasswordLeak(newPassword);
-      
-      if (leakCheck.isLeaked) {
-        toast({
-          variant: "destructive",
-          title: "⚠️ Senha Comprometida",
-          description: `Esta senha foi encontrada ${leakCheck.count.toLocaleString('pt-BR')} vezes em vazamentos de dados. Use uma senha mais segura.`,
-        });
-        setLoading(false);
-        return;
-      }
-
-      // Verificar senha atual antes de atualizar
-      const { error: verifyError } = await supabase.auth.updateUser({
-        password: newPassword
+    if (!user?.email) {
+      toast({
+        variant: "destructive",
+        title: "Erro",
+        description: "Usuário não autenticado."
       });
+      return;
+    }
 
-      if (verifyError) {
-        // Se houver erro de senha incorreta
-        if (verifyError.message.includes('Invalid') || verifyError.message.includes('same')) {
-          toast({
-            variant: "destructive",
-            title: "Erro ao atualizar senha",
-            description: "Verifique se a senha atual está correta."
-          });
-        } else {
-          throw verifyError;
-        }
-        setLoading(false);
-        return;
-      }
-
-      // Atualizar flag force_password_change usando EMAIL
+    console.log('📞 [PrimeiroAcesso] Chamando changePassword do hook...');
+    const success = await changePassword(currentPassword, newPassword, confirmPassword);
+    console.log('✅ [PrimeiroAcesso] changePassword retornou:', success);
+    
+    if (success) {
+      console.log('💾 [PrimeiroAcesso] Atualizando flag force_password_change no banco...');
       const { error: flagError } = await supabase
         .from('users')
-        .update({
+        .update({ 
           force_password_change: false,
           last_password_reset: new Date().toISOString()
         })
-        .eq('email', user.email); // ✅ Usar email - simples e funciona
-
+        .eq('email', user.email);
+      
       if (flagError) {
-        console.error('Erro ao atualizar flag:', flagError);
+        console.error('❌ [PrimeiroAcesso] Erro ao atualizar flag:', flagError);
         toast({
           variant: "destructive",
           title: "Erro ao atualizar configurações",
           description: "Entre em contato com o administrador."
         });
+      } else {
+        console.log('✅ [PrimeiroAcesso] Flag atualizada com sucesso');
       }
-
-      // Se conseguiu alterar senha, considerar sucesso
+      
       toast({
         title: "Senha alterada com sucesso!",
         description: "Você será redirecionado para o dashboard."
       });
-
+      
+      console.log('🔄 [PrimeiroAcesso] Redirecionando para /dashboard...');
       await new Promise(resolve => setTimeout(resolve, 500));
       window.location.href = '/dashboard';
-
-    } catch (error: any) {
-      console.error('Erro ao alterar senha:', error);
-      toast({
-        variant: "destructive",
-        title: "Erro ao alterar senha",
-        description: error.message
-      });
-    } finally {
-      setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <Card className="max-w-md w-full">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted p-4">
+      <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>🔐 Primeiro Acesso</CardTitle>
-          <CardDescription>
-            Por segurança, você precisa criar uma nova senha antes de continuar.
+          <CardTitle className="text-2xl font-bold text-center">Primeiro Acesso</CardTitle>
+          <CardDescription className="text-center">
+            Por favor, altere sua senha temporária para uma senha forte e segura
           </CardDescription>
         </CardHeader>
-
+        
         <CardContent>
-          <Alert className="mb-4">
+          <Alert className="mb-6">
             <Shield className="h-4 w-4" />
             <AlertDescription>
-              O sistema verifica automaticamente se sua senha foi comprometida em vazamentos de dados conhecidos (HaveIBeenPwned).
+              Sua senha será verificada em bancos de dados públicos de vazamentos para garantir a segurança.
             </AlertDescription>
           </Alert>
-          
+
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Campo senha atual */}
             <div className="space-y-2">
               <Label htmlFor="currentPassword">Senha Temporária</Label>
               <div className="relative">
                 <Input
                   id="currentPassword"
-                  type={showCurrentPassword ? "text" : "password"}
+                  type={showCurrentPassword ? 'text' : 'password'}
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder="Digite sua senha temporária"
                   required
                   className="pr-10"
                 />
@@ -170,15 +133,15 @@ const PrimeiroAcesso: React.FC = () => {
               </div>
             </div>
 
-            {/* Campo nova senha */}
             <div className="space-y-2">
               <Label htmlFor="newPassword">Nova Senha</Label>
               <div className="relative">
                 <Input
                   id="newPassword"
-                  type={showNewPassword ? "text" : "password"}
+                  type={showNewPassword ? 'text' : 'password'}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Digite sua nova senha"
                   required
                   className="pr-10"
                 />
@@ -190,41 +153,43 @@ const PrimeiroAcesso: React.FC = () => {
                   {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
+              
+              <div className="mt-3 space-y-1.5 text-sm">
+                <p className="font-medium text-foreground">A senha deve conter:</p>
+                <div className="space-y-1">
+                  <div className={`flex items-center gap-2 ${passwordRequirements.length ? 'text-green-600' : 'text-muted-foreground'}`}>
+                    <span className="text-xs">{passwordRequirements.length ? '✓' : '○'}</span>
+                    <span>Mínimo 8 caracteres</span>
+                  </div>
+                  <div className={`flex items-center gap-2 ${passwordRequirements.uppercase ? 'text-green-600' : 'text-muted-foreground'}`}>
+                    <span className="text-xs">{passwordRequirements.uppercase ? '✓' : '○'}</span>
+                    <span>Uma letra maiúscula</span>
+                  </div>
+                  <div className={`flex items-center gap-2 ${passwordRequirements.lowercase ? 'text-green-600' : 'text-muted-foreground'}`}>
+                    <span className="text-xs">{passwordRequirements.lowercase ? '✓' : '○'}</span>
+                    <span>Uma letra minúscula</span>
+                  </div>
+                  <div className={`flex items-center gap-2 ${passwordRequirements.number ? 'text-green-600' : 'text-muted-foreground'}`}>
+                    <span className="text-xs">{passwordRequirements.number ? '✓' : '○'}</span>
+                    <span>Um número</span>
+                  </div>
+                  <div className={`flex items-center gap-2 ${passwordRequirements.special ? 'text-green-600' : 'text-muted-foreground'}`}>
+                    <span className="text-xs">{passwordRequirements.special ? '✓' : '○'}</span>
+                    <span>Um caractere especial</span>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            {/* Requisitos de senha */}
-            {newPassword && (
-              <div className="space-y-1 text-sm">
-                <p className="font-semibold">Requisitos da senha:</p>
-                <ul className="space-y-1">
-                  <li className={passwordRequirements.length ? 'text-green-600' : 'text-muted-foreground'}>
-                    {passwordRequirements.length ? '✅' : '⭕'} Mínimo de 8 caracteres
-                  </li>
-                  <li className={passwordRequirements.uppercase ? 'text-green-600' : 'text-muted-foreground'}>
-                    {passwordRequirements.uppercase ? '✅' : '⭕'} Pelo menos uma letra maiúscula
-                  </li>
-                  <li className={passwordRequirements.lowercase ? 'text-green-600' : 'text-muted-foreground'}>
-                    {passwordRequirements.lowercase ? '✅' : '⭕'} Pelo menos uma letra minúscula
-                  </li>
-                  <li className={passwordRequirements.number ? 'text-green-600' : 'text-muted-foreground'}>
-                    {passwordRequirements.number ? '✅' : '⭕'} Pelo menos um número
-                  </li>
-                  <li className={passwordRequirements.special ? 'text-green-600' : 'text-muted-foreground'}>
-                    {passwordRequirements.special ? '✅' : '⭕'} Pelo menos um caractere especial (!@#$%&*)
-                  </li>
-                </ul>
-              </div>
-            )}
-
-            {/* Confirmar senha */}
             <div className="space-y-2">
               <Label htmlFor="confirmPassword">Confirmar Nova Senha</Label>
               <div className="relative">
                 <Input
                   id="confirmPassword"
-                  type={showConfirmPassword ? "text" : "password"}
+                  type={showConfirmPassword ? 'text' : 'password'}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Confirme sua nova senha"
                   required
                   className="pr-10"
                 />
@@ -236,17 +201,20 @@ const PrimeiroAcesso: React.FC = () => {
                   {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
-              {confirmPassword && !passwordsMatch && (
-                <p className="text-sm text-destructive mt-1">As senhas não conferem</p>
+              
+              {confirmPassword && (
+                <p className={`text-sm ${passwordsMatch ? 'text-green-600' : 'text-destructive'}`}>
+                  {passwordsMatch ? '✓ As senhas coincidem' : '✗ As senhas não coincidem'}
+                </p>
               )}
             </div>
 
-            <Button
-              type="submit"
-              className="w-full"
-              disabled={loading || !isPasswordValid || !passwordsMatch}
+            <Button 
+              type="submit" 
+              className="w-full" 
+              disabled={!isPasswordValid || !passwordsMatch || changingPassword}
             >
-              {loading ? "Alterando..." : "Alterar Senha e Continuar"}
+              {changingPassword ? 'Alterando...' : 'Alterar Senha'}
             </Button>
           </form>
         </CardContent>
