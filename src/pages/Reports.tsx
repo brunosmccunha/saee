@@ -94,6 +94,8 @@ const Reports: React.FC = () => {
             discipline: { name: row.discipline_name },
             pei: {
               paee: {
+                id: row.student_id,
+                student_id: row.student_id,
                 student: {
                   id: row.student_id,
                   name: row.student_name,
