@@ -2,9 +2,9 @@
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { Routes, Route, Navigate, useLocation } from "react-router-dom";
-import { useEffect } from "react";
-import { useAuth } from "@/context/AuthContext";
+import { Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import Login from "./pages/Login";
 import PasswordRecovery from "./pages/PasswordRecovery";
 import ResetPassword from "./pages/ResetPassword";
@@ -40,9 +40,24 @@ import PAEEConsolidatedView from "./pages/PAEEConsolidatedView";
 
 // Componente para redirecionar baseado no estado de autenticação
 const RootRedirect = () => {
-  const { user, loading } = useAuth();
+  const [checking, setChecking] = useState(true);
+  const navigate = useNavigate();
   
-  if (loading) {
+  useEffect(() => {
+    // Verificar sessão UMA VEZ, sem depender de useAuth()
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setChecking(false);
+      
+      // Navegar imediatamente
+      if (session) {
+        navigate('/dashboard', { replace: true });
+      } else {
+        navigate('/login', { replace: true });
+      }
+    });
+  }, [navigate]);
+  
+  if (checking) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="animate-spin h-8 w-8 border-4 border-brasil-green border-t-transparent rounded-full"></div>
@@ -50,7 +65,8 @@ const RootRedirect = () => {
     );
   }
   
-  return <Navigate replace to={user ? "/dashboard" : "/login"} />;
+  // Fallback (nunca deve chegar aqui devido ao navigate acima)
+  return null;
 };
 
 // Componente interno para detectar mudanças de rota
