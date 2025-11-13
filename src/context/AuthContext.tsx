@@ -141,15 +141,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       timestamp: new Date().toISOString()
     });
     
-    // Timeout de segurança: após 20 segundos, força loading = false COM valores padrão seguros
-    const safetyTimeout = setTimeout(() => {
-      if (mounted) {
-        logger.warn('⚠️ [AuthContext] Timeout de segurança (20s) - forçando loading = false COM valores padrão seguros');
-        setForcePasswordChange(false); // ✅ Garantir valor padrão seguro
-        setLoading(false);
-      }
-    }, 20000);
-    
     // Função auxiliar para buscar dados do usuário
     const fetchUserData = async (userId: string, email: string, source: string) => {
       const startTime = Date.now();
@@ -279,7 +270,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       logger.debug('✅ [onAuthStateChange] Processamento concluído, loading = false');
       if (mounted) {
         setLoading(false);
-        clearTimeout(safetyTimeout);
       }
     });
     
@@ -292,7 +282,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           logger.error('❌ [getSession] Erro ao obter sessão:', error);
           if (mounted) {
             setLoading(false);
-            clearTimeout(safetyTimeout);
           }
           return;
         }
@@ -318,13 +307,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         logger.debug('✅ [getSession] Processamento concluído, loading = false');
         if (mounted) {
           setLoading(false);
-          clearTimeout(safetyTimeout);
         }
       } catch (err: any) {
         logger.error('❌ [getSession] Exceção ao verificar sessão:', err);
         if (mounted) {
           setLoading(false);
-          clearTimeout(safetyTimeout);
         }
       }
     };
@@ -335,7 +322,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       mounted = false;
       logger.debug('🧹 [AuthContext] Removendo listener de autenticação');
       subscription.unsubscribe();
-      clearTimeout(safetyTimeout);
     };
   }, []);
 
@@ -550,23 +536,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
     
     try {
-      // 1. Limpar localStorage ANTES do signOut (preservar apenas tema)
+      // 1. Fazer signOut do Supabase PRIMEIRO
+      await supabase.auth.signOut({ scope: 'local' });
+      
+      // 2. Limpar TODAS as chaves do Supabase do localStorage (preservar apenas tema)
       logger.debug('🧹 [signOut] Limpando localStorage completo...');
       const theme = localStorage.getItem('theme');
-      localStorage.clear();
+      localStorage.removeItem('saee-auth-session');
+      localStorage.removeItem('sb-iecczpuwbxwhysgwwngd-auth-token');
       if (theme) localStorage.setItem('theme', theme);
       
-      // 2. Desbloquear a sessão
+      // 3. Desbloquear a sessão
       SessionLock.unlock();
       
-      // 3. Limpar estados locais
+      // 4. Limpar estados locais
       setSession(null);
       setUser(null);
       setUserId(null);
       setForcePasswordChange(false);
-      
-      // 4. Fazer signOut do Supabase
-      await supabase.auth.signOut({ scope: 'local' });
       
       logger.debug('✅ [AuthContext.signOut] Logout concluído');
       
@@ -580,9 +567,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       
     } catch (error) {
       logger.error('❌ [AuthContext.signOut] Erro no logout:', error);
-      // Mesmo com erro, forçar limpeza
+      // Mesmo com erro, forçar limpeza completa
       SessionLock.unlock();
+      const theme = localStorage.getItem('theme');
       localStorage.removeItem('saee-auth-session');
+      localStorage.removeItem('sb-iecczpuwbxwhysgwwngd-auth-token');
+      if (theme) localStorage.setItem('theme', theme);
       window.location.href = '/login';
     }
   };

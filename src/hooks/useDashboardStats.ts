@@ -23,26 +23,66 @@ const fetchDashboardStats = async (userId?: string): Promise<Omit<DashboardStats
   });
 
   try {
-    // PASSO 1: Buscar perfis do usuário
+    // PASSO 1: Buscar perfis do usuário (OTIMIZADO - queries separadas)
     console.log('🔍 [useDashboardStats] Buscando perfis do usuário...');
     const profilesStart = Date.now();
     
-    const { data: userProfiles, error: profilesError } = await supabase
+    // Query 1: Buscar profile_ids
+    const { data: userProfilesData, error: profilesError } = await supabase
       .from('user_profiles')
-      .select('profile:profiles(id, name, group_id, group:groups(name))')
+      .select('profile_id')
       .eq('user_id', userId)
       .order('created_at', { ascending: true });
 
-    console.log(`✅ [useDashboardStats] Perfis obtidos em ${Date.now() - profilesStart}ms:`, {
-      count: userProfiles?.length || 0,
-      profiles: userProfiles?.map((up: any) => up.profile?.name),
-      error: profilesError
-    });
-
     if (profilesError) {
-      console.error('❌ [useDashboardStats] Erro ao buscar perfis:', profilesError);
+      console.error('❌ [useDashboardStats] Erro ao buscar user_profiles:', profilesError);
       throw profilesError;
     }
+
+    const profileIds = userProfilesData?.map((up: any) => up.profile_id) || [];
+    console.log(`✅ [useDashboardStats] user_profiles obtidos em ${Date.now() - profilesStart}ms:`, profileIds.length);
+
+    // Query 2: Buscar profiles
+    const { data: profilesData, error: profilesDataError } = await supabase
+      .from('profiles')
+      .select('id, name, group_id')
+      .in('id', profileIds);
+
+    if (profilesDataError) {
+      console.error('❌ [useDashboardStats] Erro ao buscar profiles:', profilesDataError);
+      throw profilesDataError;
+    }
+
+    console.log(`✅ [useDashboardStats] profiles obtidos em ${Date.now() - profilesStart}ms:`, profilesData?.length);
+
+    // Query 3: Buscar groups
+    const groupIds = profilesData?.map((p: any) => p.group_id).filter(Boolean) || [];
+    const { data: groupsData, error: groupsError } = await supabase
+      .from('groups')
+      .select('id, name')
+      .in('id', groupIds);
+
+    if (groupsError) {
+      console.error('❌ [useDashboardStats] Erro ao buscar groups:', groupsError);
+      throw groupsError;
+    }
+
+    console.log(`✅ [useDashboardStats] groups obtidos em ${Date.now() - profilesStart}ms:`, groupsData?.length);
+
+    // Montar estrutura final
+    const userProfiles = profilesData?.map((profile: any) => ({
+      profile: {
+        id: profile.id,
+        name: profile.name,
+        group_id: profile.group_id,
+        group: groupsData?.find((g: any) => g.id === profile.group_id)
+      }
+    })) || [];
+
+    console.log(`✅ [useDashboardStats] Perfis montados em ${Date.now() - profilesStart}ms:`, {
+      count: userProfiles.length,
+      profiles: userProfiles.map((up: any) => up.profile?.name)
+    });
 
     // PASSO 2: Determinar perfis do usuário
     const profileNames = userProfiles?.map((up: any) => up.profile?.name) || [];
