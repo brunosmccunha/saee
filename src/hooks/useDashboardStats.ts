@@ -175,10 +175,34 @@ const fetchDashboardStats = async (userId?: string): Promise<Omit<DashboardStats
       
       try {
         const queryStart = Date.now();
-        const [paeesData, usersData, coursesData, disciplinesData] = await Promise.all([
+        const [paeesData, peisData, peasData, raisData, usersData, coursesData, disciplinesData] = await Promise.all([
+          // PAEEs query
           isGlobalAdmin 
             ? supabase.from('paees').select('*', { count: 'exact', head: true })
             : supabase.from('paees').select('*', { count: 'exact', head: true }).eq('group_id', groupId),
+          
+          // PEIs query
+          isGlobalAdmin
+            ? supabase.from('peis').select('*', { count: 'exact', head: true })
+            : supabase.from('peis')
+                .select('paee:paees!inner(group_id)', { count: 'exact', head: true })
+                .eq('paee.group_id', groupId),
+          
+          // PEAs query
+          isGlobalAdmin
+            ? supabase.from('peas').select('*', { count: 'exact', head: true })
+            : supabase.from('peas')
+                .select('pei_discipline:pei_disciplines!inner(pei:peis!inner(paee:paees!inner(group_id)))', { count: 'exact', head: true })
+                .eq('pei_discipline.pei.paee.group_id', groupId),
+          
+          // RAIs query
+          isGlobalAdmin
+            ? supabase.from('rais').select('*', { count: 'exact', head: true })
+            : supabase.from('rais')
+                .select('pea:peas!inner(pei_discipline:pei_disciplines!inner(pei:peis!inner(paee:paees!inner(group_id))))', { count: 'exact', head: true })
+                .eq('pea.pei_discipline.pei.paee.group_id', groupId),
+          
+          // Outras queries
           supabase.from('users').select('*', { count: 'exact', head: true }),
           supabase.from('courses').select('*', { count: 'exact', head: true }).eq('active', true),
           supabase.from('disciplines').select('*', { count: 'exact', head: true }).eq('active', true)
@@ -186,6 +210,9 @@ const fetchDashboardStats = async (userId?: string): Promise<Omit<DashboardStats
         
         console.log(`✅ [useDashboardStats] Queries Admin/CLAI concluídas em ${Date.now() - queryStart}ms:`, {
           paees: paeesData.count,
+          peis: peisData.count,
+          peas: peasData.count,
+          rais: raisData.count,
           users: usersData.count,
           courses: coursesData.count,
           disciplines: disciplinesData.count
@@ -193,9 +220,9 @@ const fetchDashboardStats = async (userId?: string): Promise<Omit<DashboardStats
         
         const result = {
           totalPaees: paeesData.count || 0,
-          totalPeis: 0,
-          totalPeas: 0,
-          totalRais: 0,
+          totalPeis: peisData.count || 0,
+          totalPeas: peasData.count || 0,
+          totalRais: raisData.count || 0,
           totalUsers: usersData.count || 0,
           totalCourses: coursesData.count || 0,
           totalDisciplines: disciplinesData.count || 0,
