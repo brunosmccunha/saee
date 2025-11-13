@@ -16,29 +16,12 @@ export interface DashboardStats {
   isDocente?: boolean;
 }
 
-const fetchDashboardStats = async (userId?: string): Promise<Omit<DashboardStats, 'loading'>> => {
+const fetchDashboardStats = async (userId?: string, userType: string = 'staff'): Promise<Omit<DashboardStats, 'loading'>> => {
   console.log('📊 [useDashboardStats] INÍCIO fetchDashboardStats', {
     userId,
+    userType,
     timestamp: new Date().toISOString()
   });
-
-  // Buscar tipo de usuário direto pelo ID (sem usar email)
-  let userType = 'staff';
-  
-  if (userId) {
-    console.log('🔍 [useDashboardStats] Buscando userData por ID...');
-    const { data: userData, error } = await supabase
-      .from('users')
-      .select('type')
-      .eq('id', userId)
-      .single();
-    
-    console.log('📦 [useDashboardStats] userData retornou:', userData, error);
-    
-    if (userData) {
-      userType = userData.type;
-    }
-  }
 
   // Buscar perfis do usuário com ORDER BY para garantir consistência
   console.log('🔍 [useDashboardStats] Buscando userProfiles...');
@@ -357,7 +340,7 @@ const fetchDashboardStats = async (userId?: string): Promise<Omit<DashboardStats
 };
 
 export const useDashboardStats = () => {
-  const { user } = useAuth();
+  const { user, userData } = useAuth();
   
   const { data, isLoading } = useQuery({
     queryKey: ['dashboard-stats', user?.id],
@@ -369,7 +352,7 @@ export const useDashboardStats = () => {
         setTimeout(() => reject(new Error('Timeout ao buscar estatísticas do dashboard')), 30000);
       });
       
-      const dataPromise = fetchDashboardStats(user?.id);
+      const dataPromise = fetchDashboardStats(user?.id, userData?.type || 'staff');
       
       try {
         const stats = await Promise.race([dataPromise, timeoutPromise]);
