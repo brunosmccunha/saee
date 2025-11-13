@@ -16,29 +16,27 @@ export interface DashboardStats {
   isDocente?: boolean;
 }
 
-const fetchDashboardStats = async (userEmail?: string): Promise<Omit<DashboardStats, 'loading'>> => {
+const fetchDashboardStats = async (userId?: string): Promise<Omit<DashboardStats, 'loading'>> => {
   console.log('📊 [useDashboardStats] INÍCIO fetchDashboardStats', {
-    userEmail,
+    userId,
     timestamp: new Date().toISOString()
   });
 
-  // Buscar tipo de usuário e perfis
+  // Buscar tipo de usuário direto pelo ID (sem usar email)
   let userType = 'staff';
-  let userId: string | null = null;
   
-  if (userEmail) {
-    console.log('🔍 [useDashboardStats] Buscando userData...');
-    const { data: userData } = await supabase
+  if (userId) {
+    console.log('🔍 [useDashboardStats] Buscando userData por ID...');
+    const { data: userData, error } = await supabase
       .from('users')
-      .select('id, type')
-      .eq('email', userEmail)
+      .select('type')
+      .eq('id', userId)
       .single();
     
-    console.log('📦 [useDashboardStats] userData retornou:', userData);
+    console.log('📦 [useDashboardStats] userData retornou:', userData, error);
     
     if (userData) {
       userType = userData.type;
-      userId = userData.id;
     }
   }
 
@@ -85,7 +83,6 @@ const fetchDashboardStats = async (userEmail?: string): Promise<Omit<DashboardSt
   }
 
   console.log('🔍 [useDashboardStats] Perfil detectado:', {
-    userEmail,
     userId,
     isAdmin,
     isCLAI,
@@ -363,7 +360,7 @@ export const useDashboardStats = () => {
   const { user } = useAuth();
   
   const { data, isLoading } = useQuery({
-    queryKey: ['dashboard-stats', user?.email],
+    queryKey: ['dashboard-stats', user?.id],
     queryFn: async () => {
       console.log('⏱️ [useDashboardStats] Query iniciada com timeout de 30s');
       
@@ -372,7 +369,7 @@ export const useDashboardStats = () => {
         setTimeout(() => reject(new Error('Timeout ao buscar estatísticas do dashboard')), 30000);
       });
       
-      const dataPromise = fetchDashboardStats(user?.email);
+      const dataPromise = fetchDashboardStats(user?.id);
       
       try {
         const stats = await Promise.race([dataPromise, timeoutPromise]);
@@ -394,7 +391,7 @@ export const useDashboardStats = () => {
         };
       }
     },
-    enabled: !!user?.email,
+    enabled: !!user?.id,
     staleTime: 10 * 60 * 1000,
     gcTime: 60 * 60 * 1000,
     refetchOnWindowFocus: false,
