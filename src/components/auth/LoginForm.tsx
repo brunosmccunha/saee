@@ -11,6 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { TempPasswordDialog } from './TempPasswordDialog';
 import { logger } from '@/lib/logger';
+import { SessionLock } from '@/utils/sessionLock';
 
 const LoginForm = () => {
   const [email, setEmail] = useState('');
