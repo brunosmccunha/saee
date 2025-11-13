@@ -133,7 +133,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     console.log('Configurando listener de autenticação...');
     
     // Configura o listener para mudanças no estado de autenticação PRIMEIRO
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       // Ignorar eventos automáticos durante logout por inatividade
       if (isIdleLogout && event === 'SIGNED_IN') {
         console.log('🚫 Ignorando evento automático durante logout:', event);
@@ -173,33 +173,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       
       // Buscar userId e force_password_change da tabela users quando houver sessão
       if (session?.user) {
-        setTimeout(() => {
-          supabase
-            .from('users')
-            .select('id, force_password_change')
-            .eq('email', session.user.email)
-            .single()
-            .then(({ data }) => {
-              if (data) {
-                console.log('✅ userId atualizado:', data.id, 'para', session.user.email);
-                setUserId(data.id);
-                setForcePasswordChange(data.force_password_change || false);
-              } else {
-                // Usuário existe em auth.users mas não em users - inconsistência crítica
-                console.error('❌ Usuário existe em auth.users mas não na tabela users');
-                supabase.auth.signOut();
-                setUser(null);
-                setSession(null);
-                setUserId(null);
-                setForcePasswordChange(false);
-                toast({
-                  variant: "destructive",
-                  title: "Erro de sincronização",
-                  description: "Sua conta precisa ser sincronizada. Entre em contato com o administrador."
-                });
-              }
-            });
-        }, 0);
+        // ✅ FASE 2: Buscar ID e flag da tabela users SINCRONAMENTE (sem setTimeout)
+        const { data } = await supabase
+          .from('users')
+          .select('id, force_password_change')
+          .eq('email', session.user.email)
+          .single();
+          
+        if (data) {
+          console.log('✅ userId atualizado:', data.id, 'para', session.user.email);
+          setUserId(data.id);
+          setForcePasswordChange(data.force_password_change || false);
+        } else {
+          // Usuário existe em auth.users mas não em users - inconsistência crítica
+          console.error('❌ Usuário existe em auth.users mas não na tabela users');
+          await supabase.auth.signOut();
+          setUser(null);
+          setSession(null);
+          setUserId(null);
+          setForcePasswordChange(false);
+          toast({
+            variant: "destructive",
+            title: "Erro de sincronização",
+            description: "Sua conta precisa ser sincronizada. Entre em contato com o administrador."
+          });
+        }
       } else {
         setUserId(null);
         setForcePasswordChange(false);
