@@ -277,15 +277,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         jwt: newSession?.access_token?.substring(0, 20) + '...'
       });
 
-      // 4. NOW verify user exists in our users table AND get force_password_change (RLS policy will work with JWT)
+      // 4. NOW verify user exists in our users table AND get force_password_change using auth.uid()
+      console.log('🔍 [AuthContext.signIn] Buscando dados do usuário:', newSession!.user.id);
+      
       const { data: userData, error: userError } = await supabase
         .from('users')
         .select('id, force_password_change')
-        .eq('email', email)
-        .maybeSingle();
+        .eq('id', newSession!.user.id)  // ✅ Usar auth.uid() da sessão (compatível com RLS)
+        .single();
 
-      if (userError || !userData) {
-        // User exists in Auth but not in our users table - data integrity issue
+      if (userError) {
+        console.error('❌ [AuthContext.signIn] Erro ao buscar usuário:', userError);
+        await supabase.auth.signOut();
+        throw new Error('Erro ao carregar dados do usuário: ' + userError.message);
+      }
+
+      if (!userData) {
+        console.error('❌ [AuthContext.signIn] Usuário não encontrado na tabela users');
         await supabase.auth.signOut();
         throw new Error('Usuário não encontrado no sistema. Contate o administrador.');
       }

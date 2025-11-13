@@ -86,22 +86,9 @@ const LoginForm = () => {
     try {
       await signIn(email, currentPassword);
       
-      // Aguardar contexto atualizar (signIn já sincronizou o estado)
-      // Agora forcePasswordChange está correto
-      const { data: checkData } = await supabase
-        .from('users')
-        .select('force_password_change')
-        .eq('email', email)
-        .single();
-      
-      // Navegação inteligente baseada no force_password_change
-      if (checkData?.force_password_change) {
-        console.log('🔐 [LoginForm] Redirecionando para /primeiro-acesso');
-        navigate('/primeiro-acesso');
-      } else {
-        console.log('✅ [LoginForm] Redirecionando para /dashboard');
-        navigate('/dashboard');
-      }
+      // signIn() já sincronizou forcePasswordChange no contexto
+      // ProtectedRoute redirecionará automaticamente se necessário
+      navigate('/dashboard');
     } catch (error: any) {
       console.error('Erro no login:', error);
       
