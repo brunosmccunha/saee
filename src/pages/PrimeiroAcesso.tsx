@@ -58,16 +58,21 @@ const PrimeiroAcesso: React.FC = () => {
       return;
     }
 
+    // Mostrar toast de progresso
+    toast({
+      title: "Alterando senha...",
+      description: "Por favor, aguarde. Isso pode levar alguns segundos.",
+    });
+
     console.log('📞 [PrimeiroAcesso] Chamando changePasswordFirstAccess...');
     const success = await changePasswordFirstAccess(newPassword, confirmPassword, user.email);
     console.log('✅ [PrimeiroAcesso] Retorno:', success);
     
-  if (success) {
-    console.log('🔄 [PrimeiroAcesso] Redirecionando para /dashboard...');
-    // ✅ AUMENTAR para 1 segundo (dar tempo pro evento ser processado)
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    navigate('/dashboard', { replace: true });
-  }
+    if (success) {
+      console.log('🔄 [PrimeiroAcesso] Redirecionando para /dashboard...');
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      navigate('/dashboard', { replace: true });
+    }
   };
 
   return (
