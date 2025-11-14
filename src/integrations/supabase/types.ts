@@ -1976,6 +1976,7 @@ export type Database = {
         Returns: {
           atualizado_em: string
           coordenador_id: string
+          coordenador_nome: string
           criado_em: string
           curso_nome: string
           dias_ate_vencimento: number
