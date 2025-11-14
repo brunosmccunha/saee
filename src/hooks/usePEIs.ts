@@ -1,49 +1,19 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { PEI } from '@/types/peiTypes';
 
+// ✅ FASE 3: Remover filtragem manual - SQL já faz tudo
 const fetchPEIsData = async (paeeId?: string): Promise<PEI[]> => {
-  // Buscar tipo de usuário
-  const { data: { user } } = await supabase.auth.getUser();
-  let studentFilter: string[] | null = null;
-  
-  if (user) {
-    const { data: currentUser } = await supabase
-      .from('users')
-      .select('id, type')
-      .eq('email', user.email)
-      .single();
-
-    // Se for responsável, buscar apenas PEIs de seus dependentes
-    if (currentUser?.type === 'Responsável') {
-      const { data: minors } = await supabase
-        .from('users')
-        .select('id')
-        .eq('responsible_id', currentUser.id);
-      
-      studentFilter = minors?.map(m => m.id) || [];
-      
-      if (studentFilter.length === 0) {
-        return [];
-      }
-    }
-  }
-
   const { data, error } = await supabase
     .rpc('get_peis_with_relations', { p_paee_id: paeeId || null });
   
   if (error) throw error;
   if (!data) return [];
 
-  // Filtrar por responsável se necessário
-  let filteredData = data;
-  if (studentFilter) {
-    filteredData = data.filter(row => studentFilter!.includes(row.student_id));
-  }
-
   // Mapear resultado da função para estrutura PEI
-  return filteredData.map(row => ({
+  return data.map(row => ({
     id: row.id,  // ✅ Corrigido: usar row.id ao invés de row.pei_id
     paee_id: row.paee_id,
     course_id: row.course_id,
@@ -77,6 +47,11 @@ const fetchPEIsData = async (paeeId?: string): Promise<PEI[]> => {
 export const usePEIs = (paeeId?: string) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  // ✅ FASE 4: Invalidar cache na montagem
+  useEffect(() => {
+    queryClient.invalidateQueries({ queryKey: ['peis'] });
+  }, [queryClient]);
   
   const { data: peis = [], isLoading: loading } = useQuery({
     queryKey: ['peis', paeeId],
