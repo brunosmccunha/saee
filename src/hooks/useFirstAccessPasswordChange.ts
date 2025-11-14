@@ -36,10 +36,7 @@ export const useFirstAccessPasswordChange = () => {
         );
       }
 
-      // 1️⃣ PRIMEIRO: Atualizar flag no banco (ANTES de updateUser para evitar deadlock)
-      console.log('💾 [useFirstAccessPasswordChange] Atualizando flag no banco...');
-      
-      // Buscar ID do usuário autenticado para respeitar RLS policy
+      // Buscar ID do usuário autenticado
       const { data: { user: authUser } } = await supabase.auth.getUser();
       
       if (!authUser) {
@@ -47,22 +44,7 @@ export const useFirstAccessPasswordChange = () => {
         throw new Error('Usuário não autenticado');
       }
 
-      const { error: flagError } = await supabase
-        .from('users')
-        .update({ 
-          force_password_change: false,
-          last_password_reset: new Date().toISOString()
-        })
-        .eq('id', authUser.id);  // Usar ID ao invés de email para respeitar RLS
-      
-      if (flagError) {
-        console.error('❌ [useFirstAccessPasswordChange] Erro ao atualizar flag:', flagError);
-        throw new Error('Erro ao atualizar configurações de usuário');
-      }
-
-      console.log('✅ [useFirstAccessPasswordChange] Flag atualizada com sucesso');
-
-      // 2️⃣ DEPOIS: Atualizar senha (agora flag já está atualizada no DB)
+      // 1️⃣ PRIMEIRO: Atualizar senha (não causa lock na tabela users)
       console.log('🔄 [useFirstAccessPasswordChange] Atualizando senha...');
       const { error: updateError } = await supabase.auth.updateUser({
         password: newPassword
@@ -73,7 +55,24 @@ export const useFirstAccessPasswordChange = () => {
         throw new Error(`Erro ao alterar a senha: ${updateError.message}`);
       }
 
-      console.log('✅ [useFirstAccessPasswordChange] Senha atualizada');
+      console.log('✅ [useFirstAccessPasswordChange] Senha atualizada com sucesso');
+
+      // 2️⃣ DEPOIS: Atualizar flag no banco (sem risco de deadlock)
+      console.log('💾 [useFirstAccessPasswordChange] Atualizando flag no banco...');
+      const { error: flagError } = await supabase
+        .from('users')
+        .update({ 
+          force_password_change: false,
+          last_password_reset: new Date().toISOString()
+        })
+        .eq('id', authUser.id);
+      
+      if (flagError) {
+        console.error('❌ [useFirstAccessPasswordChange] Erro ao atualizar flag:', flagError);
+        throw new Error('Erro ao atualizar configurações de usuário');
+      }
+
+      console.log('✅ [useFirstAccessPasswordChange] Flag atualizada com sucesso');
 
       toast({
         title: "Senha alterada com sucesso!",
