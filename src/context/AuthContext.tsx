@@ -248,10 +248,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       try {
         const queryStart = Date.now();
         
-        // ✅ OTIMIZAÇÃO: Usar função SECURITY DEFINER para bypass de RLS
+        // ✅ OTIMIZAÇÃO: Query direta com filtro auth.uid() que Postgres otimiza
         const { data, error } = await supabase
-          .rpc('get_own_user_profile')
-          .maybeSingle();
+          .from('users')
+          .select('id, email, force_password_change')
+          .eq('id', userId)
+          .single();
         
         // Limpar timeout se query completou
         if (safetyTimeout) clearTimeout(safetyTimeout);
