@@ -48,7 +48,8 @@ const fetchDashboardStats = async (userId?: string): Promise<Omit<DashboardStats
       throw error;
     }
 
-    console.log(`✅ [useDashboardStats] RPC concluído em ${Date.now() - rpcStart}ms. Resultado:`, data);
+    const duration = Date.now() - rpcStart;
+    console.log(`✅ [useDashboardStats] RPC concluído em ${duration}ms. Resultado:`, data);
 
     // Parse do resultado JSON
     const result = typeof data === 'string' ? JSON.parse(data) : data;
@@ -65,11 +66,29 @@ const fetchDashboardStats = async (userId?: string): Promise<Omit<DashboardStats
       isDocente: result.isDocente || false
     };
 
-    console.log(`✅ [useDashboardStats] ══════ SUCESSO ══════ Tempo total: ${Date.now() - startTime}ms`, stats);
+    const totalDuration = Date.now() - startTime;
+    console.log(`✅ [useDashboardStats] ══════ SUCESSO ══════ Tempo total: ${totalDuration}ms`, stats);
+
+    // Log de performance para queries lentas
+    if (totalDuration > 1000) {
+      console.warn(`⚠️ [useDashboardStats] Query lenta detectada: ${totalDuration}ms`);
+      // Log no banco se disponível
+      try {
+        await supabase.rpc('log_performance', {
+          p_operation: 'get_dashboard_stats',
+          p_duration_ms: totalDuration,
+          p_metadata: { userId }
+        });
+      } catch (logError) {
+        // Silenciar erro de log para não afetar a UX
+        console.debug('Erro ao registrar log de performance:', logError);
+      }
+    }
 
     return stats;
   } catch (error) {
-    console.error(`❌ [useDashboardStats] Erro após ${Date.now() - startTime}ms:`, error);
+    const duration = Date.now() - startTime;
+    console.error(`❌ [useDashboardStats] Erro após ${duration}ms:`, error);
     return {
       totalPaees: 0,
       totalPeis: 0,

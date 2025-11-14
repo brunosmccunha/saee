@@ -1249,6 +1249,33 @@ export type Database = {
           },
         ]
       }
+      performance_logs: {
+        Row: {
+          created_at: string | null
+          duration_ms: number
+          id: string
+          metadata: Json | null
+          operation: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          duration_ms: number
+          id?: string
+          metadata?: Json | null
+          operation: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          duration_ms?: number
+          id?: string
+          metadata?: Json | null
+          operation?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       permissions: {
         Row: {
           created_at: string
@@ -1785,6 +1812,17 @@ export type Database = {
           },
         ]
       }
+      recent_activity_summary: {
+        Row: {
+          created_at: string | null
+          id: string | null
+          name: string | null
+          status: string | null
+          type: string | null
+          user_type: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       add_all_menu_permissions: {
@@ -2185,6 +2223,12 @@ export type Database = {
           permission: string
         }[]
       }
+      get_visible_user_ids: {
+        Args: { viewer_id: string }
+        Returns: {
+          user_id: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -2223,6 +2267,10 @@ export type Database = {
         Returns: boolean
       }
       is_system_admin: { Args: { user_email: string }; Returns: boolean }
+      log_performance: {
+        Args: { p_duration_ms: number; p_metadata?: Json; p_operation: string }
+        Returns: undefined
+      }
       pei_has_dependencies: { Args: { pei_uuid: string }; Returns: Json }
       period_has_disciplines: {
         Args: { period_uuid: string }
@@ -2233,6 +2281,7 @@ export type Database = {
         Returns: Json
       }
       refresh_rai_full_data: { Args: never; Returns: undefined }
+      refresh_recent_activity_summary: { Args: never; Returns: undefined }
       search_users_by_name: {
         Args: { search_term: string }
         Returns: {
