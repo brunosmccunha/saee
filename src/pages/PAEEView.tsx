@@ -282,12 +282,8 @@ const PAEEView: React.FC = () => {
                           Docente: {pea.teacher?.name || 'Não atribuído'}
                         </p>
                       </div>
-                      <Badge 
-                        className={pea.status?.toLowerCase() === 'concluído' 
-                          ? 'bg-green-50 text-green-700 border-green-200 hover:bg-green-50 hover:text-green-700' 
-                          : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-50 hover:text-gray-700'}
-                      >
-                        {pea.status}
+                      <Badge variant={getStatusVariant(pea.status)}>
+                        {getStatusLabel(pea.status)}
                       </Badge>
                     </div>
                   </CardHeader>
