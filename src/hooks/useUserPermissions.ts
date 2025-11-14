@@ -51,13 +51,13 @@ export const useUserPermissions = () => {
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 5000)
   });
 
-  // Timeout de segurança: forçar loading=false após 5s
+  // ✅ FASE 5: Reduzir timeout de 5s para 3s
   useEffect(() => {
     if (loading) {
       const timer = setTimeout(() => {
-        console.warn('⏱️ [useUserPermissions] TIMEOUT 5s - forçando loading=false');
+        console.warn('⏱️ [useUserPermissions] TIMEOUT 3s - forçando loading=false');
         setTimeoutLoading(true);
-      }, 5000);
+      }, 3000); // Reduzido de 5000 para 3000
       return () => clearTimeout(timer);
     } else {
       setTimeoutLoading(false);

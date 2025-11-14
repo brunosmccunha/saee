@@ -4,69 +4,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { PEA } from '@/types/peaTypes';
 
+// ✅ FASE 3: Remover toda filtragem manual - confiar no RLS do Supabase
 const fetchPEAsData = async (): Promise<PEA[]> => {
-  // Buscar tipo de usuário e verificar se é admin de grupo
-  const { data: { user } } = await supabase.auth.getUser();
-  let studentFilter: string[] | null = null;
-  
-  if (user) {
-    const { data: currentUser } = await supabase
-      .from('users')
-      .select('id, type')
-      .eq('email', user.email)
-      .single();
-
-    // ✨ FASE 2: Verificar se é admin de grupo
-    const { data: userProfiles } = await supabase
-      .from('user_profiles')
-      .select('profile_id, profiles(name, group_id)')
-      .eq('user_id', currentUser?.id || '');
-
-    const isGroupAdmin = userProfiles?.some(up => 
-      up.profiles?.name === 'Administradores' || 
-      up.profiles?.name === 'CLAI'
-    );
-
-    // Admin de grupo não precisa de filtro - vê todos do grupo via RLS
-    if (isGroupAdmin) {
-      studentFilter = null;
-    } else if (currentUser?.type === 'Responsável') {
-      const { data: minors } = await supabase
-        .from('users')
-        .select('id')
-        .eq('responsible_id', currentUser.id);
-      
-      studentFilter = minors?.map(m => m.id) || [];
-      
-      if (studentFilter.length === 0) {
-        return [];
-      }
-    } else if (currentUser?.type === 'Docente') {
-      // Filtro para coordenadores (não admins)
-      const { data: coordinatedCourses } = await supabase
-        .from('courses')
-        .select('id')
-        .eq('coordenador_id', currentUser.id);
-      
-      if (coordinatedCourses && coordinatedCourses.length > 0) {
-        const courseIds = coordinatedCourses.map(c => c.id);
-        
-        // Buscar student_ids via peis.course_id (direto)
-        const { data: courseStudents } = await supabase
-          .from('peis')
-          .select('paee:paees(student_id)')
-          .in('course_id', courseIds);
-        
-        studentFilter = courseStudents
-          ?.map(cs => cs.paee?.student_id)
-          .filter(Boolean) as string[] || [];
-        
-        if (studentFilter.length === 0) {
-          return [];
-        }
-      }
-    }
-  }
 
   // 1. Buscar PEAs sem foreign key joins
   const { data: peasData, error } = await supabase
@@ -149,16 +88,8 @@ const fetchPEAsData = async (): Promise<PEA[]> => {
     };
   });
 
-  // Filtrar por responsável se necessário
-  let filteredData = enrichedPeas;
-  if (studentFilter && filteredData.length > 0) {
-    filteredData = filteredData.filter(pea => 
-      pea.pei_discipline?.pei?.paee?.student_id &&
-      studentFilter.includes(pea.pei_discipline.pei.paee.student_id)
-    );
-  }
-
-  return filteredData as any;
+  // ✅ FASE 3: Não filtrar manualmente - RLS do Supabase já faz isso
+  return enrichedPeas as any;
 };
 
 export const usePEAs = () => {

@@ -1871,6 +1871,7 @@ export type Database = {
         Args: { p_rai_id: string; p_user_id: string }
         Returns: boolean
       }
+      check_is_group_admin: { Args: never; Returns: boolean }
       check_password_strength: { Args: { password: string }; Returns: boolean }
       course_has_dependencies: {
         Args: { course_uuid: string }

@@ -47,20 +47,18 @@ export const UserGroupProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           return;
         }
 
-        // Buscar o perfil do usuário e seu grupo
+        // ✅ FASE 2: Simplificar - usar apenas a primeira user_profile
         const { data: profileData, error: profileError } = await supabase
           .from('user_profiles')
           .select(`
-            profile_id,
             profile:profiles!user_profiles_profile_id_fkey(
-              id,
               name,
               group_id
             )
           `)
           .eq('user_id', userData.id)
           .limit(1)
-          .single();
+          .maybeSingle();
 
         if (profileError || !profileData || !profileData.profile) {
           console.log('Usuário sem grupo associado');
@@ -71,9 +69,7 @@ export const UserGroupProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           return;
         }
 
-        const profile = Array.isArray(profileData.profile) 
-          ? profileData.profile[0] 
-          : profileData.profile;
+        const profile = profileData.profile;
 
         const isAdminProfile = profile.name === 'Administradores';
         
