@@ -94,7 +94,7 @@ export const useDisciplines = () => {
           {
             p_coordinator_id: userData.id,
             p_search: search || null,
-            p_active_only: status === 'active' ? true : status === 'inactive' ? false : null,
+            p_status: status === 'all' ? null : status,
             p_page_size: pageSize,
             p_page: page,
             p_sort_by: sortBy,
