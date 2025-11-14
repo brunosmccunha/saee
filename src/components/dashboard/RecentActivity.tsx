@@ -24,61 +24,52 @@ const RecentActivity: React.FC = () => {
   }, []);
 
   const fetchActivities = async () => {
-    const startTime = Date.now();
-    
     try {
-      // Usar view materializada para performance otimizada
-      const { data: recentData, error } = await supabase
-        .from('recent_activity_summary' as any)
+      // Usar a view materializada otimizada (cache de 5 minutos)
+      const { data, error } = await supabase
+        .from('recent_activity_summary')
         .select('*')
         .order('created_at', { ascending: false })
         .limit(5);
 
       if (error) {
         console.error('Erro ao buscar atividades recentes:', error);
+        setLoading(false);
         return;
       }
 
-      const allActivities: Activity[] = [];
-
-      recentData?.forEach((item: any) => {
+      const allActivities: Activity[] = (data || []).map(item => {
         if (item.type === 'paee') {
-          allActivities.push({
+          return {
             id: item.id,
             type: 'paee',
             title: 'Novo PAEE criado',
             description: `Status: ${item.status}`,
             timestamp: item.created_at,
             icon: <FileText className="h-4 w-4 text-brasil-green" />
-          });
+          };
         } else if (item.type === 'pei') {
-          allActivities.push({
+          return {
             id: item.id,
             type: 'pei',
             title: 'Novo PEI elaborado',
             description: `Status: ${item.status}`,
             timestamp: item.created_at,
             icon: <GraduationCap className="h-4 w-4 text-blue-500" />
-          });
-        } else if (item.type === 'user') {
-          allActivities.push({
+          };
+        } else {
+          return {
             id: item.id,
             type: 'user',
             title: 'Novo usuário cadastrado',
             description: `${item.name} (${item.user_type})`,
             timestamp: item.created_at,
             icon: <User className="h-4 w-4 text-purple-500" />
-          });
+          };
         }
       });
 
       setActivities(allActivities);
-      
-      // Log de performance
-      const duration = Date.now() - startTime;
-      if (duration > 1000) {
-        console.warn(`⚠️ [RecentActivity] Query lenta: ${duration}ms`);
-      }
     } catch (error) {
       console.error('Erro ao buscar atividades recentes:', error);
     } finally {
