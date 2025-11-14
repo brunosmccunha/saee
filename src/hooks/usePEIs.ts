@@ -44,7 +44,7 @@ const fetchPEIsData = async (paeeId?: string): Promise<PEI[]> => {
 
   // Mapear resultado da função para estrutura PEI
   return filteredData.map(row => ({
-    id: row.pei_id,
+    id: row.id,  // ✅ Corrigido: usar row.id ao invés de row.pei_id
     paee_id: row.paee_id,
     course_id: row.course_id,
     course_period_id: row.course_period_id,
@@ -52,10 +52,10 @@ const fetchPEIsData = async (paeeId?: string): Promise<PEI[]> => {
     school_semester: row.school_semester,
     turno: row.turno,
     coordinator_id: row.coordinator_id,
-    status: row.status,
+    status: 'active',  // ✅ Campo não existe na função, usar padrão
     created_at: row.created_at,
     updated_at: row.updated_at,
-    created_by: row.created_by,
+    created_by: row.coordinator_id,  // ✅ Usar coordinator_id como fallback
     bond_id: row.bond_id,
     course: row.course_name ? {
       id: row.course_id,
@@ -70,7 +70,7 @@ const fetchPEIsData = async (paeeId?: string): Promise<PEI[]> => {
         identifier: row.student_identifier
       }
     } : undefined,
-    disciplines: Array.isArray(row.disciplines) ? row.disciplines : []
+    disciplines: []  // ✅ Campo não existe na função, usar array vazio
   })) as PEI[];
 };
 
