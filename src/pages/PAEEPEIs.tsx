@@ -25,37 +25,69 @@ const fetchPAEEData = async (paeeId?: string) => {
     user_email: userEmail || ''
   });
 
-  // Buscar PAEE
-  const { data: paee, error: paeeError } = await supabase
+  // Buscar PAEE sem foreign key join
+  const { data: paeeRecord, error: paeeError } = await supabase
     .from('paees')
-    .select(`
-      *,
-      student:users!paees_student_id_fkey(name, identifier)
-    `)
+    .select('*')
     .eq('id', paeeId)
     .single();
 
   if (paeeError) throw paeeError;
 
+  // Buscar student data separadamente
+  let studentData = null;
+  if (paeeRecord?.student_id) {
+    const { data: student } = await supabase
+      .from('users')
+      .select('id, name, identifier')
+      .eq('id', paeeRecord.student_id)
+      .maybeSingle();
+    studentData = student;
+  }
+
+  // Enriquecer PAEE com student data
+  const paee = {
+    ...paeeRecord,
+    student: studentData
+  };
+
   // OTIMIZADO: Buscar dados essenciais dos PEIs primeiro
-  const { data: peisData, error: peisError } = await supabase
+  // Buscar PEIs sem foreign key joins
+  const { data: peisBasicData, error: peisError } = await supabase
     .from('peis')
-    .select(`
-      id,
-      status,
-      turno,
-      school_semester,
-      course:courses!peis_course_id_fkey(
-        name,
-        coordenador:users!courses_coordenador_id_fkey(name)
-      )
-    `)
+    .select('id, status, turno, school_semester, course_id')
     .eq('paee_id', paeeId);
 
   if (peisError) throw peisError;
-  if (!peisData || peisData.length === 0) {
+  if (!peisBasicData || peisBasicData.length === 0) {
     return { paee, peis: [] };
   }
+
+  // Buscar courses e coordenadores separadamente
+  const courseIds = [...new Set(peisBasicData.map(p => p.course_id).filter(Boolean))];
+  const { data: coursesData } = await supabase
+    .from('courses')
+    .select('id, name, coordenador_id')
+    .in('id', courseIds);
+
+  const coordenadorIds = [...new Set((coursesData || []).map(c => c.coordenador_id).filter(Boolean))];
+  const { data: coordenadoresData } = await supabase
+    .from('users')
+    .select('id, name')
+    .in('id', coordenadorIds);
+
+  // Criar maps
+  const coordenadoresMap = new Map((coordenadoresData || []).map(c => [c.id, c]));
+  const coursesMap = new Map((coursesData || []).map(c => [c.id, {
+    name: c.name,
+    coordenador: c.coordenador_id ? coordenadoresMap.get(c.coordenador_id) : null
+  }]));
+
+  // Enriquecer PEIs com course data
+  const peisData = peisBasicData.map(pei => ({
+    ...pei,
+    course: coursesMap.get(pei.course_id) || null
+  }));
 
   // OTIMIZADO: Buscar disciplinas e PEAs em batch usando IN
   const peiIds = peisData.map(p => p.id);
@@ -107,22 +139,29 @@ const fetchPAEEData = async (paeeId?: string) => {
     const startPeas = performance.now();
     const { data: peas, error: peasError } = await supabase
       .from('peas')
-      .select(`
-        id,
-        status,
-        pei_updated_at,
-        updated_at,
-        pei_discipline_id,
-        teacher:users!peas_teacher_id_fkey(name, email)
-      `)
+      .select('id, status, pei_updated_at, updated_at, pei_discipline_id, teacher_id')
       .in('pei_discipline_id', peiDisciplineIds);
     
     logger.debug(`⏱️ [PAEEPEIs] PEAs carregados em ${(performance.now() - startPeas).toFixed(0)}ms`);
     
     if (peasError) {
       logger.error('❌ [PAEEPEIs] Erro ao buscar PEAs:', peasError);
-    } else {
-      peasData = peas || [];
+    } else if (peas) {
+      // Buscar teachers para os PEAs
+      const teacherIds = [...new Set(peas.map(p => p.teacher_id).filter(Boolean))];
+      const { data: teachersData } = await supabase
+        .from('users')
+        .select('id, name, email')
+        .in('id', teacherIds);
+
+      const teachersMap = new Map((teachersData || []).map(t => [t.id, t]));
+
+      // Enriquecer PEAs com teacher data
+      peasData = peas.map(pea => ({
+        ...pea,
+        teacher: pea.teacher_id ? teachersMap.get(pea.teacher_id) : null
+      }));
+      
       logger.debug(`✅ [PAEEPEIs] ${peasData.length} PEAs encontrados`);
     }
   }

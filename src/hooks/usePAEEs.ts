@@ -47,32 +47,37 @@ const fetchPAEEsData = async (): Promise<PAEE[]> => {
     }
   }
 
-  // FASE 2: Query principal COM FILTRO aplicado no banco
-  let query = supabase
+  // FASE 2: Buscar PAEEs sem foreign key joins
+  const { data: paeesData, error } = await supabase
     .from('paees')
-    .select(`
-      id,
-      group_id,
-      student_id,
-      status,
-      created_at,
-      updated_at,
-      created_by,
-      student:users!paees_student_id_fkey(id, name, identifier)
-    `)
+    .select('id, group_id, student_id, status, created_at, updated_at, created_by')
     .order('created_at', { ascending: false });
-  
-  // ✅ Aplicar filtro de responsible NA QUERY (server-side)
-  if (studentFilter) {
-    query = query.in('student_id', studentFilter);
-  }
-
-  const { data: paeesData, error } = await query;
 
   if (error) throw error;
+  if (!paeesData || paeesData.length === 0) return [];
 
-  // FASE 3: Buscar bonds dos estudantes
-  const studentIds = paeesData?.map(p => p.student_id).filter(Boolean) || [];
+  // Aplicar filtro de responsible client-side se necessário
+  let filteredPaees = paeesData;
+  if (studentFilter) {
+    filteredPaees = paeesData.filter(p => studentFilter.includes(p.student_id));
+  }
+
+  // FASE 3: Buscar students separadamente
+  const studentIds = filteredPaees.map(p => p.student_id).filter(Boolean);
+  let studentsMap = new Map();
+  
+  if (studentIds.length > 0) {
+    const { data: studentsData } = await supabase
+      .from('users')
+      .select('id, name, identifier')
+      .in('id', studentIds);
+    
+    if (studentsData) {
+      studentsData.forEach(s => studentsMap.set(s.id, s));
+    }
+  }
+
+  // FASE 4: Buscar bonds dos estudantes
   let bondsMap: Record<string, string> = {};
 
   if (studentIds.length > 0) {
@@ -88,9 +93,9 @@ const fetchPAEEsData = async (): Promise<PAEE[]> => {
     });
   }
 
-  // FASE 4: Enriquecer dados
-  const enrichedData = (paeesData || []).map(paee => {
-    const student = paee.student as any;
+  // FASE 5: Enriquecer dados
+  const enrichedData = filteredPaees.map(paee => {
+    const student = studentsMap.get(paee.student_id);
     return {
       ...paee,
       student: {
