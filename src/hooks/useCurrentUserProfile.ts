@@ -28,13 +28,17 @@ export const useCurrentUserProfile = () => {
 
       // OTIMIZAÇÃO: Usar função SECURITY DEFINER que bypassa RLS
       const result = await supabase.rpc('get_own_user_profile' as any).maybeSingle();
-      const data = result.data as { id: string; email: string; force_password_change: boolean } | null;
+      const data = result.data as { id: string; email: string; name: string; force_password_change: boolean } | null;
       const error = result.error;
 
       if (!error && data) {
-        // A função retorna apenas dados essenciais
-        // Se precisar de todos os campos, fazer query adicional
-        setProfileData(data as any);
+        // Agora retorna id, email, name e force_password_change
+        setProfileData({
+          ...data,
+          type: '',
+          identifier: '',
+          created_at: new Date().toISOString()
+        } as User);
       }
       setLoading(false);
     };
