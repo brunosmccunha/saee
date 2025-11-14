@@ -4,16 +4,23 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { RAI } from '@/types/raiTypes';
 
-// ✅ FASE 2: Usar função SQL otimizada com todas as relações e filtros no backend
+// ✅ FASE 3: Usar campos qualificados da nova função
 const fetchRAIsData = async (): Promise<RAI[]> => {
   const { data, error } = await supabase.rpc('get_rais_with_relations');
 
   if (error) throw error;
   if (!data || data.length === 0) return [];
 
-  // Transformar dados para o formato esperado
+  // Transformar dados usando os campos qualificados
   return data.map((rai: any) => ({
-    ...rai,
+    id: rai.rai_id,
+    status: rai.rai_status,
+    created_at: rai.rai_created_at,
+    updated_at: rai.rai_updated_at,
+    pea_id: rai.pea_id,
+    periodicidade_avaliacao: rai.periodicidade_avaliacao,
+    prazo_conclusao: rai.prazo_conclusao,
+    dias_aviso_antecipado: rai.dias_aviso_antecipado,
     pea: rai.pea_id ? {
       id: rai.pea_id,
       teacher: rai.teacher_id ? {
@@ -22,7 +29,7 @@ const fetchRAIsData = async (): Promise<RAI[]> => {
         email: rai.teacher_email
       } : null,
       pei_discipline: {
-        id: rai.pei_discipline_id,
+        id: rai.discipline_id,
         discipline: rai.discipline_id ? {
           id: rai.discipline_id,
           name: rai.discipline_name
