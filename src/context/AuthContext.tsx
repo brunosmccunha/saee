@@ -192,37 +192,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // ✅ LIMPAR PRIMEIRO, antes de qualquer coisa
     cleanupLocalStorage();
     
-    // ✅ SOLUÇÃO SIMPLES: Hard refresh = Logout automático
+    // ✅ CORREÇÃO: Apenas invalidar cache em hard refresh, mas NÃO fazer logout
     const isHardRefresh = 
       (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming)?.type === 'reload';
     
     if (isHardRefresh) {
-      console.info('🔄 [AuthContext] Hard refresh detectado - fazendo logout IMEDIATO');
+      console.info('🔄 [AuthContext] Hard refresh detectado - invalidando cache');
       
-      // ✅ LIMPAR ESTADO IMEDIATAMENTE (síncrono)
-      setUser(null);
-      setSession(null);
-      setUserId(null);
-      setForcePasswordChange(false);
-      setLoading(false);
-      
-      // ✅ LIMPAR STORAGE IMEDIATAMENTE (síncrono)
-      localStorage.removeItem('saee-auth-session');
+      // ✅ Limpar cache para forçar refetch de dados
+      queryClient.clear();
       sessionStorage.clear();
       
-      // ✅ LIMPAR CACHE IMEDIATAMENTE (síncrono)
-      queryClient.clear();
-      
-      // ✅ FAZER LOGOUT NO SUPABASE (async, mas não esperamos)
-      supabase.auth.signOut().catch(err => {
-        console.warn('⚠️ [AuthContext] Erro no logout (ignorado):', err);
-      });
-      
-      // ✅ REDIRECIONAR IMEDIATAMENTE
-      window.location.href = '/login';
-      
-      // ✅ PARAR EXECUÇÃO DO USEEFFECT
-      return;
+      // ✅ NÃO fazer logout - deixar Supabase restaurar a sessão naturalmente
+      console.info('🔐 [AuthContext] Sessão será restaurada do localStorage');
     }
     
     let mounted = true;

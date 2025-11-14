@@ -63,15 +63,20 @@ export const useDeadlineAlerts = () => {
         const { data, error } = await supabase
           .rpc('get_user_deadline_alerts');
 
-        console.log('🔍 DEBUG Alertas RPC:', {
+        console.log('🔍 [useDeadlineAlerts] DEBUG Alertas RPC:', {
           total: data?.length || 0,
           userEmail: user.email,
+          userId: user.id,
           error: error?.message,
           hasData: !!data,
-          firstAlert: data?.[0]
+          firstAlert: data?.[0],
+          allAlertIds: data?.map((a: any) => a.id)
         });
 
-        if (error) throw error;
+        if (error) {
+          console.error('❌ [useDeadlineAlerts] Erro na RPC:', error);
+          throw error;
+        }
 
         // Filtrar alertas órfãos (sem dados de estudante)
         const validAlerts = (data || []).filter((alert: any) => {
