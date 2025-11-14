@@ -59,7 +59,7 @@ export const useDeadlineAlerts = () => {
       }
 
       try {
-        // ✅ NOVO: Usar materialized view diretamente (sem RPC)
+        // ✅ Usar materialized view com permissão concedida
         const { data, error } = await supabase
           .from('deadline_alerts_enriched')
           .select('*')
