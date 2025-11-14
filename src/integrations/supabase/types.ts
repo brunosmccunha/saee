@@ -2028,14 +2028,11 @@ export type Database = {
         }
         Returns: {
           active: boolean
-          course_names: string
           created_at: string
           description: string
           group_id: string
           id: string
           name: string
-          student_count: number
-          teacher_count: number
           total_count: number
           updated_at: string
         }[]
