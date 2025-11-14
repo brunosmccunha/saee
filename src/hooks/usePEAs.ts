@@ -49,9 +49,10 @@ export const usePEAs = () => {
   const { data: peas = [], isLoading: loading, error } = useQuery({
     queryKey: ['peas'],
     queryFn: fetchPEAsData,
-    staleTime: 5 * 60 * 1000, // Cache por 5 minutos
+    staleTime: 1 * 60 * 1000, // Reduzido para 1 minuto para forçar refetch
     gcTime: 30 * 60 * 1000, // Manter em cache por 30 minutos
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: true, // Refetch ao focar na janela
+    refetchOnMount: true, // CRÍTICO: Sempre refetch ao montar
   });
 
   // Mostrar toast de erro apenas quando o erro mudar

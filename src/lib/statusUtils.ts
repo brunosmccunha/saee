@@ -32,3 +32,21 @@ export const getStatusVariant = (status: string): 'default' | 'secondary' | 'des
   
   return 'outline';
 };
+
+export const getStatusColor = (status: string): string => {
+  const normalized = status.toLowerCase();
+  
+  if (normalized === 'concluído' || normalized === 'finalizado' || normalized === 'ativo') {
+    return "bg-green-50 text-green-700 border-green-200 hover:bg-green-50 hover:text-green-700";
+  }
+  
+  if (normalized === 'em elaboração' || normalized === 'active') {
+    return "bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-50 hover:text-gray-700";
+  }
+  
+  if (normalized === 'em revisão') {
+    return "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-50 hover:text-blue-700";
+  }
+  
+  return "bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-50 hover:text-gray-700";
+};
