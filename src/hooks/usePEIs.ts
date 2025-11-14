@@ -4,7 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { PEI } from '@/types/peiTypes';
 
-// ✅ FASE 3: Remover filtragem manual - SQL já faz tudo
+// ✅ FASE 2 COMPLETA: Agrupar disciplines por PEI
 const fetchPEIsData = async (paeeId?: string): Promise<PEI[]> => {
   const { data, error } = await supabase
     .rpc('get_peis_with_relations', { p_paee_id: paeeId || null });
@@ -12,36 +12,76 @@ const fetchPEIsData = async (paeeId?: string): Promise<PEI[]> => {
   if (error) throw error;
   if (!data) return [];
 
-  // Mapear resultado da função para estrutura PEI
-  return data.map(row => ({
-    id: row.id,  // ✅ Corrigido: usar row.id ao invés de row.pei_id
-    paee_id: row.paee_id,
-    course_id: row.course_id,
-    course_period_id: row.course_period_id,
-    school_year: row.school_year,
-    school_semester: row.school_semester,
-    turno: row.turno,
-    coordinator_id: row.coordinator_id,
-    status: 'active',  // ✅ Campo não existe na função, usar padrão
-    created_at: row.created_at,
-    updated_at: row.updated_at,
-    created_by: row.coordinator_id,  // ✅ Usar coordinator_id como fallback
-    bond_id: row.bond_id,
-    course: row.course_name ? {
-      id: row.course_id,
-      name: row.course_name
-    } : undefined,
-    paee: row.student_id ? {
-      id: row.paee_id,
-      student_id: row.student_id,
-      student: {
-        id: row.student_id,
-        name: row.student_name,
-        identifier: row.student_identifier
+  // Agrupar linhas por PEI (pois LEFT JOIN com disciplines cria múltiplas linhas)
+  const peisMap = new Map<string, any>();
+  
+  data.forEach((row: any) => {
+    const peiId = row.id;
+    
+    if (!peisMap.has(peiId)) {
+      // Criar novo PEI
+      peisMap.set(peiId, {
+        id: row.id,
+        paee_id: row.paee_id,
+        course_id: row.course_id,
+        course_period_id: row.course_period_id,
+        school_year: row.school_year,
+        school_semester: row.school_semester,
+        turno: row.turno,
+        coordinator_id: row.coordinator_id,
+        status: row.status || 'Em elaboração',  // ✅ USAR STATUS REAL
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+        created_by: row.coordinator_id,
+        bond_id: row.bond_id,
+        course: row.course_name ? {
+          id: row.course_id,
+          name: row.course_name
+        } : undefined,
+        paee: row.student_id ? {
+          id: row.paee_id,
+          student_id: row.student_id,
+          student: {
+            id: row.student_id,
+            name: row.student_name,
+            identifier: row.student_identifier
+          }
+        } : undefined,
+        disciplines: []
+      });
+    }
+    
+    // ✅ Adicionar disciplina se existir
+    if (row.pei_discipline_id && row.discipline_id) {
+      const pei = peisMap.get(peiId);
+      
+      // Verificar se já não adicionamos essa disciplina
+      const disciplineExists = pei.disciplines.some(
+        (d: any) => d.id === row.pei_discipline_id
+      );
+      
+      if (!disciplineExists) {
+        pei.disciplines.push({
+          id: row.pei_discipline_id,
+          pei_id: peiId,
+          discipline_id: row.discipline_id,
+          needs_adaptation: row.needs_adaptation,
+          discipline: {
+            id: row.discipline_id,
+            name: row.discipline_name
+          },
+          // ✅ ADICIONAR PEA SE EXISTIR
+          pea: row.pea_id ? {
+            id: row.pea_id,
+            status: row.pea_status,
+            teacher_id: row.pea_teacher_id
+          } : undefined
+        });
       }
-    } : undefined,
-    disciplines: []  // ✅ Campo não existe na função, usar array vazio
-  })) as PEI[];
+    }
+  });
+  
+  return Array.from(peisMap.values()) as PEI[];
 };
 
 export const usePEIs = (paeeId?: string) => {
