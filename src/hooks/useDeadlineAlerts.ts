@@ -59,9 +59,9 @@ export const useDeadlineAlerts = () => {
       }
 
       try {
-        // ✅ Usar materialized view com permissão concedida
+        // ✅ Usar VIEW com controle de acesso
         const { data, error } = await supabase
-          .from('deadline_alerts_enriched')
+          .from('deadline_alerts_view')
           .select('*')
           .order('dias_ate_vencimento', { ascending: true });
 

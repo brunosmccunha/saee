@@ -1769,6 +1769,43 @@ export type Database = {
           },
         ]
       }
+      deadline_alerts_view: {
+        Row: {
+          atualizado_em: string | null
+          coordenador_id: string | null
+          criado_em: string | null
+          curso_nome: string | null
+          dias_ate_vencimento: number | null
+          disciplina_nome: string | null
+          estudante_identifier: string | null
+          estudante_nome: string | null
+          id: string | null
+          periodo: string | null
+          prazo_vencimento: string | null
+          registro_id: string | null
+          responsavel_id: string | null
+          responsavel_nome: string | null
+          status: string | null
+          tipo: string | null
+          turno: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deadline_alerts_coordenador_id_fkey"
+            columns: ["coordenador_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deadline_alerts_responsavel_id_fkey"
+            columns: ["responsavel_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rai_full_data: {
         Row: {
           course_id: string | null
