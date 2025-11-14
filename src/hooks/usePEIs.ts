@@ -4,7 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { PEI } from '@/types/peiTypes';
 
-// ✅ FASE 2 COMPLETA: Agrupar disciplines por PEI
+// ✅ FASE 2: Processar disciplines com PEAs
 const fetchPEIsData = async (paeeId?: string): Promise<PEI[]> => {
   const { data, error } = await supabase
     .rpc('get_peis_with_relations', { p_paee_id: paeeId || null });
@@ -12,15 +12,12 @@ const fetchPEIsData = async (paeeId?: string): Promise<PEI[]> => {
   if (error) throw error;
   if (!data) return [];
 
-  // Agrupar linhas por PEI (pois LEFT JOIN com disciplines cria múltiplas linhas)
+  // Agrupar rows por PEI ID
   const peisMap = new Map<string, any>();
   
-  data.forEach((row: any) => {
-    const peiId = row.id;
-    
-    if (!peisMap.has(peiId)) {
-      // Criar novo PEI
-      peisMap.set(peiId, {
+  data.forEach(row => {
+    if (!peisMap.has(row.id)) {
+      peisMap.set(row.id, {
         id: row.id,
         paee_id: row.paee_id,
         course_id: row.course_id,
@@ -29,7 +26,7 @@ const fetchPEIsData = async (paeeId?: string): Promise<PEI[]> => {
         school_semester: row.school_semester,
         turno: row.turno,
         coordinator_id: row.coordinator_id,
-        status: row.status || 'Em elaboração',  // ✅ USAR STATUS REAL
+        status: row.status || 'active',  // ✅ AGORA USA O STATUS REAL
         created_at: row.created_at,
         updated_at: row.updated_at,
         created_by: row.coordinator_id,
@@ -51,31 +48,23 @@ const fetchPEIsData = async (paeeId?: string): Promise<PEI[]> => {
       });
     }
     
-    // ✅ Adicionar disciplina se existir
+    // Adicionar disciplina se existir
     if (row.pei_discipline_id && row.discipline_id) {
-      const pei = peisMap.get(peiId);
-      
-      // Verificar se já não adicionamos essa disciplina
-      const disciplineExists = pei.disciplines.some(
-        (d: any) => d.id === row.pei_discipline_id
-      );
-      
-      if (!disciplineExists) {
+      const pei = peisMap.get(row.id);
+      const existingDiscipline = pei.disciplines.find(d => d.id === row.pei_discipline_id);
+      if (!existingDiscipline) {
         pei.disciplines.push({
           id: row.pei_discipline_id,
-          pei_id: peiId,
-          discipline_id: row.discipline_id,
-          needs_adaptation: row.needs_adaptation,
           discipline: {
             id: row.discipline_id,
             name: row.discipline_name
           },
-          // ✅ ADICIONAR PEA SE EXISTIR
+          needs_adaptation: row.needs_adaptation,
           pea: row.pea_id ? {
             id: row.pea_id,
             status: row.pea_status,
             teacher_id: row.pea_teacher_id
-          } : undefined
+          } : null
         });
       }
     }
@@ -96,8 +85,8 @@ export const usePEIs = (paeeId?: string) => {
   const { data: peis = [], isLoading: loading } = useQuery({
     queryKey: ['peis', paeeId],
     queryFn: () => fetchPEIsData(paeeId),
-    staleTime: 2 * 60 * 1000, // Cache por 2 minutos
-    gcTime: 10 * 60 * 1000, // Mantém na memória por 10 minutos
+    staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
     refetchOnMount: false,
   });
@@ -173,7 +162,6 @@ export const usePEIs = (paeeId?: string) => {
       console.log('[Delete PEI] ✅', result.message, result.deleted);
     },
     onSuccess: () => {
-      // Invalidar TODAS as queries relacionadas
       queryClient.invalidateQueries({ queryKey: ['peis'] });
       queryClient.invalidateQueries({ queryKey: ['peas'] });
       queryClient.invalidateQueries({ queryKey: ['rais'] });

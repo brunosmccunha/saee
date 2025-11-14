@@ -4,23 +4,30 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { PEA } from '@/types/peaTypes';
 
-// ✅ FASE 2: Usar função SQL otimizada com todas as relações e filtros no backend
+// ✅ FASE 3: Usar campos qualificados da nova função
 const fetchPEAsData = async (): Promise<PEA[]> => {
   const { data, error } = await supabase.rpc('get_peas_with_relations');
 
   if (error) throw error;
   if (!data || data.length === 0) return [];
 
-  // Transformar dados para o formato esperado
+  // Transformar dados usando os campos qualificados
   return data.map((pea: any) => ({
-    ...pea,
+    id: pea.pea_id,
+    teacher_id: pea.teacher_id,
+    status: pea.pea_status,
+    created_at: pea.pea_created_at,
+    updated_at: pea.pea_updated_at,
+    periodicidade_avaliacao: pea.periodicidade_avaliacao,
+    prazo_conclusao: pea.prazo_conclusao,
+    dias_aviso_antecipado: pea.dias_aviso_antecipado,
     teacher: pea.teacher_id ? {
       id: pea.teacher_id,
       name: pea.teacher_name,
       email: pea.teacher_email
     } : null,
     pei_discipline: {
-      id: pea.pei_discipline_id,
+      id: pea.discipline_id,
       discipline: pea.discipline_id ? {
         id: pea.discipline_id,
         name: pea.discipline_name
