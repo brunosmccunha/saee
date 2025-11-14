@@ -360,11 +360,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       
       // Buscar dados do usuário se houver sessão
       if (session?.user) {
-        // ✅ NOVO: Se for USER_UPDATED, invalidar cache primeiro
+        // ✅ CORREÇÃO DO DEADLOCK: Se for USER_UPDATED, diferir fetchUserData
         if (event === 'USER_UPDATED') {
           const cacheKey = `user-cache-${session.user.id}`;
           sessionStorage.removeItem(cacheKey);
-          console.log('🔄 [onAuthStateChange] USER_UPDATED detectado - cache invalidado, forçando re-fetch');
+          console.log('🔄 [onAuthStateChange] USER_UPDATED detectado - diferindo fetchUserData');
+          
+          // Esperar 100ms para a transação do UPDATE terminar
+          setTimeout(() => {
+            console.log('🔄 [onAuthStateChange] Executando fetchUserData após timeout');
+            fetchUserData(session.user.id, session.user.email || '', 'onAuthStateChange');
+          }, 100);
+          
+          // NÃO chamar fetchUserData aqui - retornar early
+          logger.debug('✅ [onAuthStateChange] USER_UPDATED processado, fetchUserData diferido');
+          if (mounted) {
+            setLoading(false);
+          }
+          return;
         }
         
         await fetchUserData(session.user.id, session.user.email || '', 'onAuthStateChange');
