@@ -2,11 +2,27 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { PermissionType } from '@/types/permissionGroups';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 export const useUserPermissions = () => {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [timeoutLoading, setTimeoutLoading] = useState(false);
+
+  // ✅ CORREÇÃO: Prefetch permissões para ter cache pronto em hard refresh
+  useEffect(() => {
+    if (user?.email) {
+      queryClient.prefetchQuery({
+        queryKey: ['user-permissions', user.email],
+        queryFn: async () => {
+          const { data } = await supabase.rpc('get_user_permissions', {
+            _user_email: user.email
+          });
+          return (data || []).map((r: any) => r.permission as PermissionType);
+        }
+      });
+    }
+  }, [user?.email, queryClient]);
 
   const { data: permissions = [], isLoading: loading } = useQuery({
     queryKey: ['user-permissions', user?.email],
@@ -40,10 +56,12 @@ export const useUserPermissions = () => {
     enabled: !!user?.email,
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
-    refetchOnWindowFocus: true,
-    refetchOnMount: true,
-    retry: 1,
-    retryDelay: 500
+    // ✅ CORREÇÃO: Evitar requisições duplicadas em hard refresh
+    refetchOnWindowFocus: false,
+    refetchOnMount: false,
+    refetchOnReconnect: true,
+    retry: 3,
+    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 5000)
   });
 
   // Timeout de segurança: forçar loading=false após 5s
