@@ -1,9 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
-import { QueryClient } from '@tanstack/react-query';
-import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
-import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from "./context/AuthContext";
 import { UserGroupProvider } from "./context/UserGroupContext";
 import { ThemeProvider } from "./components/ThemeProvider";
@@ -57,19 +55,9 @@ const queryClient = new QueryClient({
   }
 });
 
-// ✅ FASE 4: Persister para cache sobreviver a hard refresh
-const persister = createSyncStoragePersister({
-  storage: window.sessionStorage,
-  key: 'REACT_QUERY_CACHE',
-  throttleTime: 1000, // Salvar a cada 1s
-});
-
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <PersistQueryClientProvider 
-      client={queryClient} 
-      persistOptions={{ persister }}
-    >
+    <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <ThemeProvider>
           <AuthProvider>
@@ -79,6 +67,6 @@ createRoot(document.getElementById("root")!).render(
           </AuthProvider>
         </ThemeProvider>
       </BrowserRouter>
-    </PersistQueryClientProvider>
+    </QueryClientProvider>
   </StrictMode>
 );
