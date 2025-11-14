@@ -26,12 +26,10 @@ export const useCurrentUserProfile = () => {
         return;
       }
 
-      // OTIMIZAÇÃO: Query seletiva com apenas campos essenciais
-      const { data, error } = await supabase
-        .from('users')
-        .select('id, email, force_password_change, name, type, identifier, birth_date, created_at, responsible_id')
-        .eq('id', user.id)
-        .single();
+      // OTIMIZAÇÃO: Usar função SECURITY DEFINER que bypassa RLS
+      const result = await supabase.rpc('get_own_user_profile' as any).maybeSingle();
+      const data = result.data as { id: string; email: string; force_password_change: boolean } | null;
+      const error = result.error;
 
       if (!error && data) {
         // A função retorna apenas dados essenciais
