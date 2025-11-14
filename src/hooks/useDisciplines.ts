@@ -89,6 +89,12 @@ export const useDisciplines = () => {
 
       // Se for coordenador, usar RPC otimizada
       if (isCoordenador && userData?.id) {
+        console.log('📊 [useDisciplines] Coordenador detectado:', {
+          userId: userData.id,
+          userType: userData.type,
+          profiles: userProfiles?.map(up => up.profile?.name)
+        });
+
         const { data, error } = await supabase.rpc(
           'get_coordinator_disciplines',
           {
@@ -104,15 +110,17 @@ export const useDisciplines = () => {
         
         if (error) throw error;
         
-        if (data && data.length > 0) {
+        // ✅ FALLBACK: Se coordenador sem cursos atribuídos, mostrar todas as disciplinas
+        if (!data || data.length === 0) {
+          console.warn('⚠️ [useDisciplines] Coordenador sem cursos atribuídos - mostrando todas as disciplinas');
+          // Continuar para a query normal (não fazer return aqui)
+        } else {
+          console.log('✅ [useDisciplines] RPC retornou', data.length, 'disciplinas');
           setDisciplines(data);
           setTotalCount(data[0].total_count);
-        } else {
-          setDisciplines([]);
-          setTotalCount(0);
+          setLoading(false);
+          return; // ← Só retornar se houver dados
         }
-        setLoading(false);
-        return;
       }
       // Se for docente (mas não coordenador), filtrar apenas suas disciplinas
       else if (userData?.type === 'Docente') {
