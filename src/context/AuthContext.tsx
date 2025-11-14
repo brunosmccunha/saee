@@ -192,19 +192,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // ✅ LIMPAR PRIMEIRO, antes de qualquer coisa
     cleanupLocalStorage();
     
-    // ✅ CORREÇÃO: Apenas invalidar cache em hard refresh, mas NÃO fazer logout
+    // ✅ DETECTAR HARD REFRESH IMEDIATAMENTE
     const isHardRefresh = 
       (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming)?.type === 'reload';
     
     if (isHardRefresh) {
-      console.info('🔄 [AuthContext] Hard refresh detectado - invalidando cache');
+      console.info('🔄 [AuthContext] Hard refresh detectado - LOGOUT FORÇADO');
       
-      // ✅ Limpar cache para forçar refetch de dados
-      queryClient.clear();
+      // ✅ LIMPAR ESTADO IMEDIATAMENTE (síncrono)
+      setUser(null);
+      setSession(null);
+      setUserId(null);
+      setForcePasswordChange(false);
+      setLoading(false);
+      
+      // ✅ LIMPAR STORAGE COMPLETAMENTE (síncrono)
+      localStorage.clear(); // Remove TUDO incluindo sessão Supabase
       sessionStorage.clear();
       
-      // ✅ NÃO fazer logout - deixar Supabase restaurar a sessão naturalmente
-      console.info('🔐 [AuthContext] Sessão será restaurada do localStorage');
+      // ✅ LIMPAR REACT QUERY (síncrono)
+      queryClient.clear();
+      
+      // ✅ LOGOUT NO SUPABASE (async mas não esperamos)
+      supabase.auth.signOut({ scope: 'local' }).catch(console.warn);
+      
+      // ✅ REDIRECIONAR IMEDIATAMENTE (síncrono)
+      window.location.href = '/login';
+      
+      // ✅ PARAR EXECUÇÃO DO USEEFFECT - impede configuração de onAuthStateChange
+      return () => {};
     }
     
     let mounted = true;
