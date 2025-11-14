@@ -20,16 +20,22 @@ export async function checkPasswordLeak(password: string): Promise<{
     const prefix = hashUpper.substring(0, 5);
     const suffix = hashUpper.substring(5);
     
-    // 3. Consultar API HIBP (apenas com os 5 primeiros caracteres)
+    // 3. Consultar API HIBP com timeout de 5 segundos
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
+    
     const response = await fetch(
       `https://api.pwnedpasswords.com/range/${prefix}`,
       {
         method: 'GET',
         headers: {
           'Add-Padding': 'true' // Proteção adicional de privacidade
-        }
+        },
+        signal: controller.signal
       }
     );
+    
+    clearTimeout(timeoutId);
     
     if (!response.ok) {
       // Se API falhar, não bloquear (fail-open)

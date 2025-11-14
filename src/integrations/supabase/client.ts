@@ -1,4 +1,3 @@
-// Cliente Supabase com timeout HTTP de 10 segundos
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 
@@ -12,16 +11,5 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: true
-  },
-  global: {
-    fetch: (url, options = {}) => {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 10000); // 10s timeout
-      
-      return fetch(url, {
-        ...options,
-        signal: controller.signal
-      }).finally(() => clearTimeout(timeoutId));
-    }
   }
 });
