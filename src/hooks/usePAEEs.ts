@@ -58,7 +58,7 @@ const fetchPAEEsData = async (): Promise<PAEE[]> => {
       created_at,
       updated_at,
       created_by,
-      student:users!paees_student_id_fkey(id, name)
+      student:users!paees_student_id_fkey(id, name, identifier)
     `)
     .order('created_at', { ascending: false });
   
@@ -89,14 +89,17 @@ const fetchPAEEsData = async (): Promise<PAEE[]> => {
   }
 
   // FASE 4: Enriquecer dados
-  const enrichedData = (paeesData || []).map(paee => ({
-    ...paee,
-    student: {
-      id: paee.student_id,
-      name: (paee.student as any)?.name || '-',
-      identifier: bondsMap[paee.student_id] || '-'
-    }
-  }));
+  const enrichedData = (paeesData || []).map(paee => {
+    const student = paee.student as any;
+    return {
+      ...paee,
+      student: {
+        id: paee.student_id,
+        name: student?.name || '-',
+        identifier: student?.identifier || bondsMap[paee.student_id] || '-'
+      }
+    };
+  });
 
   return enrichedData;
 };
