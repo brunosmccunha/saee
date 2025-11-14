@@ -26,22 +26,38 @@ const fetchPAEEData = async (paeeId?: string) => {
   });
 
   // Buscar PAEE sem foreign key join
+  console.log('[PAEEPEIs] 🔍 Buscando PAEE:', paeeId);
   const { data: paeeRecord, error: paeeError } = await supabase
     .from('paees')
     .select('*')
     .eq('id', paeeId)
     .single();
 
-  if (paeeError) throw paeeError;
+  if (paeeError) {
+    console.error('[PAEEPEIs] ❌ Erro ao buscar PAEE:', paeeError);
+    throw paeeError;
+  }
+  
+  console.log('[PAEEPEIs] ✅ PAEE encontrado:', paeeRecord);
 
   // Buscar student data separadamente
+  console.log('[PAEEPEIs] 🔍 Buscando dados do student:', paeeRecord?.student_id);
   let studentData = null;
   if (paeeRecord?.student_id) {
-    const { data: student } = await supabase
+    const { data: student, error: studentError } = await supabase
       .from('users')
       .select('id, name, identifier')
       .eq('id', paeeRecord.student_id)
       .maybeSingle();
+    
+    if (studentError) {
+      console.error('[PAEEPEIs] ❌ Erro ao buscar student:', studentError);
+    } else if (!student) {
+      console.warn('[PAEEPEIs] ⚠️ Student não encontrado com ID:', paeeRecord.student_id);
+    } else {
+      console.log('[PAEEPEIs] ✅ Student encontrado:', student);
+    }
+    
     studentData = student;
   }
 
@@ -65,16 +81,32 @@ const fetchPAEEData = async (paeeId?: string) => {
 
   // Buscar courses e coordenadores separadamente
   const courseIds = [...new Set(peisBasicData.map(p => p.course_id).filter(Boolean))];
-  const { data: coursesData } = await supabase
+  console.log('[PAEEPEIs] 🔍 Buscando courses:', courseIds.length);
+  
+  const { data: coursesData, error: coursesError } = await supabase
     .from('courses')
     .select('id, name, coordenador_id')
     .in('id', courseIds);
 
+  if (coursesError) {
+    console.error('[PAEEPEIs] ❌ Erro ao buscar courses:', coursesError);
+  } else {
+    console.log('[PAEEPEIs] ✅ Courses encontrados:', coursesData?.length || 0);
+  }
+
   const coordenadorIds = [...new Set((coursesData || []).map(c => c.coordenador_id).filter(Boolean))];
-  const { data: coordenadoresData } = await supabase
+  console.log('[PAEEPEIs] 🔍 Buscando coordenadores:', coordenadorIds.length);
+  
+  const { data: coordenadoresData, error: coordError } = await supabase
     .from('users')
     .select('id, name')
     .in('id', coordenadorIds);
+
+  if (coordError) {
+    console.error('[PAEEPEIs] ❌ Erro ao buscar coordenadores:', coordError);
+  } else {
+    console.log('[PAEEPEIs] ✅ Coordenadores encontrados:', coordenadoresData?.length || 0);
+  }
 
   // Criar maps
   const coordenadoresMap = new Map((coordenadoresData || []).map(c => [c.id, c]));
