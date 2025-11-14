@@ -26,14 +26,20 @@ export const useCurrentUserProfile = () => {
         return;
       }
 
-      const { data, error } = await supabase
-        .from('users')
-        .select('*')
-        .eq('email', user.email)
+      // Usar função SECURITY DEFINER para performance
+      const { data: profileBasic, error } = await supabase
+        .rpc('get_own_user_profile')
         .maybeSingle();
 
-      if (!error && data) {
-        setProfileData(data);
+      if (!error && profileBasic) {
+        // Buscar dados completos apenas se necessário (campos extras além de id, email, force_password_change)
+        const { data: fullData } = await supabase
+          .from('users')
+          .select('*')
+          .eq('id', profileBasic.id)
+          .maybeSingle();
+        
+        setProfileData(fullData || profileBasic as any);
       }
       setLoading(false);
     };
