@@ -2018,21 +2018,24 @@ export type Database = {
       get_bond_usage_info: { Args: { p_bond_id: string }; Returns: Json }
       get_coordinator_disciplines: {
         Args: {
-          p_active_only?: boolean
           p_coordinator_id: string
           p_page?: number
           p_page_size?: number
           p_search?: string
           p_sort_by?: string
           p_sort_order?: string
+          p_status?: string
         }
         Returns: {
           active: boolean
+          course_names: string
           created_at: string
           description: string
           group_id: string
           id: string
           name: string
+          student_count: number
+          teacher_count: number
           total_count: number
           updated_at: string
         }[]
