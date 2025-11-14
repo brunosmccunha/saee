@@ -12,33 +12,21 @@ import "./index.css";
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      // FASE 3: Cache muito mais longo para sobreviver a hard refresh
-      staleTime: 30 * 60 * 1000, // 30 minutos
-      gcTime: 60 * 60 * 1000, // 1 hora
+      // Cache conservador
+      staleTime: 5 * 60 * 1000, // 5 minutos
+      gcTime: 10 * 60 * 1000, // 10 minutos
       
-      // FASE 6: Retry inteligente - apenas para erros 5xx e timeout
+      // Retry simples - apenas para erros de rede
       retry: (failureCount, error: any) => {
-        // Não retry em erros de autenticação (401, 403)
+        // Não retry em erros de autenticação
         if (error?.status === 401 || error?.status === 403) {
-          console.warn('❌ Erro de auth - não fazer retry');
           return false;
         }
         
-        // Não retry em erros 4xx (exceto 429 - rate limit)
-        if (error?.status >= 400 && error?.status < 500 && error?.status !== 429) {
-          console.warn('❌ Erro do cliente - não fazer retry');
-          return false;
-        }
-        
-        // Retry apenas 3 vezes para 5xx e timeout
-        return failureCount < 3;
+        // Retry apenas 2 vezes
+        return failureCount < 2;
       },
-      retryDelay: (attemptIndex) => {
-        // Backoff exponencial: 1s, 2s, 4s
-        const delay = Math.min(1000 * 2 ** attemptIndex, 4000);
-        console.log(`⏱️ Retry #${attemptIndex + 1} em ${delay}ms`);
-        return delay;
-      },
+      retryDelay: 1000, // 1 segundo fixo
       
       // Servir dados stale enquanto revalida em background
       refetchOnMount: false,
