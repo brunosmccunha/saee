@@ -465,6 +465,47 @@ export type Database = {
           },
         ]
       }
+      paee_access_log: {
+        Row: {
+          access_type: string
+          accessed_at: string
+          accessed_by: string
+          accessed_by_email: string | null
+          id: string
+          ip_address: unknown
+          paee_id: string
+          user_agent: string | null
+        }
+        Insert: {
+          access_type: string
+          accessed_at?: string
+          accessed_by: string
+          accessed_by_email?: string | null
+          id?: string
+          ip_address?: unknown
+          paee_id: string
+          user_agent?: string | null
+        }
+        Update: {
+          access_type?: string
+          accessed_at?: string
+          accessed_by?: string
+          accessed_by_email?: string | null
+          id?: string
+          ip_address?: unknown
+          paee_id?: string
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "paee_access_log_paee_id_fkey"
+            columns: ["paee_id"]
+            isOneToOne: false
+            referencedRelation: "paees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       paee_authorization_history: {
         Row: {
           authorization_date: string
@@ -730,6 +771,7 @@ export type Database = {
           handled_by: string | null
           id: string
           notes: string | null
+          request_ip: unknown
           requested_at: string | null
           status: string | null
           user_identifier: string
@@ -739,6 +781,7 @@ export type Database = {
           handled_by?: string | null
           id?: string
           notes?: string | null
+          request_ip?: unknown
           requested_at?: string | null
           status?: string | null
           user_identifier: string
@@ -748,6 +791,7 @@ export type Database = {
           handled_by?: string | null
           id?: string
           notes?: string | null
+          request_ip?: unknown
           requested_at?: string | null
           status?: string | null
           user_identifier?: string
@@ -2430,7 +2474,7 @@ export type Database = {
         Returns: boolean
       }
       user_can_view_paee: {
-        Args: { p_paee_id: string; p_user_id: string }
+        Args: { _paee_id: string; _user_id: string }
         Returns: boolean
       }
       user_can_view_paee_by_teaching: {
