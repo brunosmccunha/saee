@@ -47,7 +47,7 @@ export const useDeadlineAlerts = () => {
     userId: user?.id
   });
 
-  // Query otimizada usando materialized view via RPC
+  // Query usando materialized view (sem RPC, acesso direto)
   const { data: enrichedAlerts = [], isLoading: loading } = useQuery({
     queryKey: ['deadline-alerts-enriched', user?.email],
     queryFn: async () => {
@@ -59,9 +59,13 @@ export const useDeadlineAlerts = () => {
       }
 
       try {
-        const { data, error } = await supabase.rpc('get_deadline_alerts_enriched');
+        // ✅ NOVO: Usar materialized view diretamente (sem RPC)
+        const { data, error } = await supabase
+          .from('deadline_alerts_enriched')
+          .select('*')
+          .order('dias_ate_vencimento', { ascending: true });
 
-        console.log('🔍 DEBUG Alertas RPC:', {
+        console.log('🔍 DEBUG Alertas View:', {
           total: data?.length || 0,
           userEmail: user.email,
           error: error?.message,
@@ -71,7 +75,6 @@ export const useDeadlineAlerts = () => {
 
         if (error) throw error;
 
-        // A RLS do banco já filtra os alertas corretamente
         // Filtrar alertas órfãos (sem dados de estudante)
         const validAlerts = (data || []).filter((alert: any) => {
           if (!alert.estudante_nome) {
@@ -98,7 +101,7 @@ export const useDeadlineAlerts = () => {
           } : undefined
         }));
       } catch (error: any) {
-        console.warn('Erro ao carregar alertas (fallback):', error);
+        console.warn('Erro ao carregar alertas:', error);
         toast({
           variant: 'destructive',
           title: 'Erro ao carregar alertas',
