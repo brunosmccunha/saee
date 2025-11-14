@@ -188,6 +188,9 @@ is_system_admin(user_email TEXT) → BOOLEAN
 
 -- Obtém email do usuário atual
 get_current_user_email() → TEXT
+
+-- Obtém ID do usuário atual
+get_current_user_id() → UUID
 ```
 
 ### 2. Verificação de Grupo
@@ -227,6 +230,24 @@ user_can_view_paee(user_id UUID, paee_id UUID) → BOOLEAN
 
 -- Verifica se pode ver disciplina
 can_view_discipline(user_id UUID, discipline_id UUID) → BOOLEAN
+```
+
+### 5. Funções de Busca com Permissão
+
+```sql
+-- Busca disciplinas para coordenador
+get_coordinator_disciplines(
+  p_coordinator_id UUID,
+  p_search TEXT,
+  p_status TEXT,
+  p_page INT,
+  p_page_size INT,
+  p_sort_by TEXT,
+  p_sort_order TEXT
+) → TABLE (...)
+
+-- Busca deadline alerts respeitando hierarquia
+get_user_deadline_alerts() → TABLE (...)
 ```
 
 ---
