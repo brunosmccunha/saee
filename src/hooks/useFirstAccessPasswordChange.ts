@@ -51,13 +51,22 @@ export const useFirstAccessPasswordChange = () => {
 
       // Resetar flag force_password_change
       console.log('💾 [useFirstAccessPasswordChange] Atualizando flag no banco...');
+      
+      // Buscar ID do usuário autenticado para respeitar RLS policy
+      const { data: { user: authUser } } = await supabase.auth.getUser();
+      
+      if (!authUser) {
+        console.error('❌ [useFirstAccessPasswordChange] Usuário não autenticado');
+        throw new Error('Usuário não autenticado');
+      }
+
       const { error: flagError } = await supabase
         .from('users')
         .update({ 
           force_password_change: false,
           last_password_reset: new Date().toISOString()
         })
-        .eq('email', userEmail);
+        .eq('id', authUser.id);  // Usar ID ao invés de email para respeitar RLS
       
       if (flagError) {
         console.error('❌ [useFirstAccessPasswordChange] Erro ao atualizar flag:', flagError);
