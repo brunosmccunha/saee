@@ -36,20 +36,7 @@ export const useFirstAccessPasswordChange = () => {
         );
       }
 
-      // Atualizar senha diretamente (usuário já autenticado)
-      console.log('🔄 [useFirstAccessPasswordChange] Atualizando senha...');
-      const { error: updateError } = await supabase.auth.updateUser({
-        password: newPassword
-      });
-
-      if (updateError) {
-        console.error('❌ [useFirstAccessPasswordChange] Erro ao atualizar senha:', updateError);
-        throw new Error(`Erro ao alterar a senha: ${updateError.message}`);
-      }
-
-      console.log('✅ [useFirstAccessPasswordChange] Senha atualizada');
-
-      // Resetar flag force_password_change
+      // 1️⃣ PRIMEIRO: Atualizar flag no banco (ANTES de updateUser para evitar deadlock)
       console.log('💾 [useFirstAccessPasswordChange] Atualizando flag no banco...');
       
       // Buscar ID do usuário autenticado para respeitar RLS policy
@@ -74,6 +61,19 @@ export const useFirstAccessPasswordChange = () => {
       }
 
       console.log('✅ [useFirstAccessPasswordChange] Flag atualizada com sucesso');
+
+      // 2️⃣ DEPOIS: Atualizar senha (agora flag já está atualizada no DB)
+      console.log('🔄 [useFirstAccessPasswordChange] Atualizando senha...');
+      const { error: updateError } = await supabase.auth.updateUser({
+        password: newPassword
+      });
+
+      if (updateError) {
+        console.error('❌ [useFirstAccessPasswordChange] Erro ao atualizar senha:', updateError);
+        throw new Error(`Erro ao alterar a senha: ${updateError.message}`);
+      }
+
+      console.log('✅ [useFirstAccessPasswordChange] Senha atualizada');
 
       toast({
         title: "Senha alterada com sucesso!",
