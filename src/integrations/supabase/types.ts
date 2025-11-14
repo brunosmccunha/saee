@@ -2095,30 +2095,57 @@ export type Database = {
           turno: string
         }[]
       }
-      get_peas_with_relations: {
-        Args: { p_paee_id?: string }
-        Returns: {
-          created_at: string
-          dias_aviso_antecipado: number
-          discipline_id: string
-          discipline_name: string
-          pea_id: string
-          pei_discipline_id: string
-          pei_id: string
-          periodicidade_avaliacao: string
-          prazo_conclusao: string
-          school_semester: string
-          school_year: number
-          status: string
-          student_id: string
-          student_identifier: string
-          student_name: string
-          teacher_email: string
-          teacher_id: string
-          teacher_name: string
-          updated_at: string
-        }[]
-      }
+      get_peas_with_relations:
+        | {
+            Args: { p_paee_id?: string }
+            Returns: {
+              created_at: string
+              dias_aviso_antecipado: number
+              discipline_id: string
+              discipline_name: string
+              pea_id: string
+              pei_discipline_id: string
+              pei_id: string
+              periodicidade_avaliacao: string
+              prazo_conclusao: string
+              school_semester: string
+              school_year: number
+              status: string
+              student_id: string
+              student_identifier: string
+              student_name: string
+              teacher_email: string
+              teacher_id: string
+              teacher_name: string
+              updated_at: string
+            }[]
+          }
+        | {
+            Args: never
+            Returns: {
+              course_id: string
+              course_name: string
+              dias_aviso_antecipado: number
+              discipline_id: string
+              discipline_name: string
+              paee_id: string
+              pea_created_at: string
+              pea_id: string
+              pea_status: string
+              pea_updated_at: string
+              pei_id: string
+              periodicidade_avaliacao: string
+              prazo_conclusao: string
+              school_semester: string
+              school_year: number
+              student_id: string
+              student_identifier: string
+              student_name: string
+              teacher_email: string
+              teacher_id: string
+              teacher_name: string
+            }[]
+          }
       get_peis_with_relations: {
         Args: { p_paee_id?: string }
         Returns: {
@@ -2131,14 +2158,22 @@ export type Database = {
           course_period_id: string
           created_at: string
           dias_aviso_antecipado: number
+          discipline_id: string
+          discipline_name: string
           id: string
+          needs_adaptation: boolean
           paee_id: string
+          pea_id: string
+          pea_status: string
+          pea_teacher_id: string
+          pei_discipline_id: string
           period_number: number
           period_type: string
           periodicidade_avaliacao: string
           proxima_avaliacao_em: string
           school_semester: string
           school_year: number
+          status: string
           student_id: string
           student_identifier: string
           student_name: string
@@ -2267,31 +2302,6 @@ export type Database = {
       }
       get_rais_with_relations:
         | {
-            Args: never
-            Returns: {
-              created_at: string
-              dias_aviso_antecipado: number
-              discipline_id: string
-              discipline_name: string
-              pea_id: string
-              pei_discipline_id: string
-              pei_id: string
-              periodicidade_avaliacao: string
-              prazo_conclusao: string
-              rai_id: string
-              school_semester: string
-              school_year: number
-              status: string
-              student_id: string
-              student_identifier: string
-              student_name: string
-              teacher_email: string
-              teacher_id: string
-              teacher_name: string
-              updated_at: string
-            }[]
-          }
-        | {
             Args: { p_paee_id?: string }
             Returns: {
               course_id: string
@@ -2320,6 +2330,33 @@ export type Database = {
               teacher_name: string
               turno: string
               updated_at: string
+            }[]
+          }
+        | {
+            Args: never
+            Returns: {
+              course_id: string
+              course_name: string
+              dias_aviso_antecipado: number
+              discipline_id: string
+              discipline_name: string
+              paee_id: string
+              pea_id: string
+              pei_id: string
+              periodicidade_avaliacao: string
+              prazo_conclusao: string
+              rai_created_at: string
+              rai_id: string
+              rai_status: string
+              rai_updated_at: string
+              school_semester: string
+              school_year: number
+              student_id: string
+              student_identifier: string
+              student_name: string
+              teacher_email: string
+              teacher_id: string
+              teacher_name: string
             }[]
           }
       get_user_active_bond: { Args: { user_email: string }; Returns: string }
@@ -2404,6 +2441,7 @@ export type Database = {
         Args: { p_email: string; p_temp_password: string; p_user_id: string }
         Returns: Json
       }
+      refresh_deadline_alerts: { Args: never; Returns: undefined }
       refresh_rai_full_data: { Args: never; Returns: undefined }
       refresh_recent_activity_summary: { Args: never; Returns: undefined }
       search_users_by_name: {
