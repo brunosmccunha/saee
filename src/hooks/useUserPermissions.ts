@@ -9,20 +9,7 @@ export const useUserPermissions = () => {
   const queryClient = useQueryClient();
   const [timeoutLoading, setTimeoutLoading] = useState(false);
 
-  // ✅ CORREÇÃO: Prefetch permissões para ter cache pronto em hard refresh
-  useEffect(() => {
-    if (user?.email) {
-      queryClient.prefetchQuery({
-        queryKey: ['user-permissions', user.email],
-        queryFn: async () => {
-          const { data } = await supabase.rpc('get_user_permissions', {
-            _user_email: user.email
-          });
-          return (data || []).map((r: any) => r.permission as PermissionType);
-        }
-      });
-    }
-  }, [user?.email, queryClient]);
+  // ✅ FASE 2: Removido prefetch - React Query já gerencia cache automaticamente
 
   const { data: permissions = [], isLoading: loading } = useQuery({
     queryKey: ['user-permissions', user?.email],
