@@ -48,12 +48,18 @@ const fetchPAEEsData = async (): Promise<PAEE[]> => {
   }
 
   // FASE 2: Buscar PAEEs sem foreign key joins
+  console.log('[usePAEEs] 🔍 Buscando PAEEs...');
   const { data: paeesData, error } = await supabase
     .from('paees')
     .select('id, group_id, student_id, status, created_at, updated_at, created_by')
     .order('created_at', { ascending: false });
 
-  if (error) throw error;
+  if (error) {
+    console.error('[usePAEEs] ❌ Erro ao buscar PAEEs:', error);
+    throw error;
+  }
+  
+  console.log('[usePAEEs] ✅ PAEEs encontrados:', paeesData?.length || 0);
   if (!paeesData || paeesData.length === 0) return [];
 
   // Aplicar filtro de responsible client-side se necessário
@@ -64,16 +70,22 @@ const fetchPAEEsData = async (): Promise<PAEE[]> => {
 
   // FASE 3: Buscar students separadamente
   const studentIds = filteredPaees.map(p => p.student_id).filter(Boolean);
+  console.log('[usePAEEs] 🔍 Student IDs para buscar:', studentIds.length);
   let studentsMap = new Map();
   
   if (studentIds.length > 0) {
-    const { data: studentsData } = await supabase
+    const { data: studentsData, error: studentsError } = await supabase
       .from('users')
       .select('id, name, identifier')
       .in('id', studentIds);
     
-    if (studentsData) {
-      studentsData.forEach(s => studentsMap.set(s.id, s));
+    if (studentsError) {
+      console.error('[usePAEEs] ❌ Erro ao buscar students:', studentsError);
+    } else {
+      console.log('[usePAEEs] ✅ Students encontrados:', studentsData?.length || 0);
+      if (studentsData) {
+        studentsData.forEach(s => studentsMap.set(s.id, s));
+      }
     }
   }
 
@@ -81,21 +93,32 @@ const fetchPAEEsData = async (): Promise<PAEE[]> => {
   let bondsMap: Record<string, string> = {};
 
   if (studentIds.length > 0) {
-    const { data: bondsData } = await supabase
+    const { data: bondsData, error: bondsError } = await supabase
       .from('user_bonds')
       .select('user_id, identifier')
       .in('user_id', studentIds)
       .eq('type', 'Estudante')
       .eq('active', true);
     
-    bondsData?.forEach(bond => {
-      bondsMap[bond.user_id] = bond.identifier;
-    });
+    if (bondsError) {
+      console.error('[usePAEEs] ❌ Erro ao buscar user_bonds:', bondsError);
+    } else {
+      console.log('[usePAEEs] ✅ Bonds encontrados:', bondsData?.length || 0);
+      bondsData?.forEach(bond => {
+        bondsMap[bond.user_id] = bond.identifier;
+      });
+    }
   }
 
   // FASE 5: Enriquecer dados
   const enrichedData = filteredPaees.map(paee => {
     const student = studentsMap.get(paee.student_id);
+    const hasStudentData = !!student;
+    
+    if (!hasStudentData) {
+      console.warn('[usePAEEs] ⚠️ Student não encontrado para PAEE:', paee.id, 'student_id:', paee.student_id);
+    }
+    
     return {
       ...paee,
       student: {
@@ -106,6 +129,7 @@ const fetchPAEEsData = async (): Promise<PAEE[]> => {
     };
   });
 
+  console.log('[usePAEEs] ✅ Dados enriquecidos:', enrichedData.length);
   return enrichedData;
 };
 
