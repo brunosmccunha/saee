@@ -197,27 +197,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming)?.type === 'reload';
     
     if (isHardRefresh) {
-      console.info('🔄 [AuthContext] Hard refresh detectado - fazendo logout automático');
+      console.info('🔄 [AuthContext] Hard refresh detectado - fazendo logout IMEDIATO');
       
-      // Fazer logout imediatamente
-      supabase.auth.signOut().then(() => {
-        // Limpar todo o estado
-        setUser(null);
-        setSession(null);
-        setUserId(null);
-        setForcePasswordChange(false);
-        setLoading(false);
-        
-        // Limpar cache do React Query
-        queryClient.clear();
-        
-        // Limpar sessionStorage
-        sessionStorage.clear();
-        
-        console.log('✅ [AuthContext] Logout automático concluído - redirecionando para /login');
+      // ✅ LIMPAR ESTADO IMEDIATAMENTE (síncrono)
+      setUser(null);
+      setSession(null);
+      setUserId(null);
+      setForcePasswordChange(false);
+      setLoading(false);
+      
+      // ✅ LIMPAR STORAGE IMEDIATAMENTE (síncrono)
+      localStorage.removeItem('saee-auth-session');
+      sessionStorage.clear();
+      
+      // ✅ LIMPAR CACHE IMEDIATAMENTE (síncrono)
+      queryClient.clear();
+      
+      // ✅ FAZER LOGOUT NO SUPABASE (async, mas não esperamos)
+      supabase.auth.signOut().catch(err => {
+        console.warn('⚠️ [AuthContext] Erro no logout (ignorado):', err);
       });
       
-      // Não continuar com o restante da inicialização
+      // ✅ REDIRECIONAR IMEDIATAMENTE
+      window.location.href = '/login';
+      
+      // ✅ PARAR EXECUÇÃO DO USEEFFECT
       return;
     }
     
