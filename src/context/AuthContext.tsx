@@ -5,9 +5,11 @@ import { useToast } from '@/hooks/use-toast';
 import { UserBond } from '@/types/userBonds';
 import { useUserBonds } from '@/hooks/useUserBonds';
 import { useIdleTimeout } from '@/hooks/useIdleTimeout';
+import { usePerformanceMonitor } from '@/hooks/usePerformanceMonitor';
 import { cleanupOrphanNotifications } from '@/utils/cleanupOrphanNotifications';
 import { SessionLock } from '@/utils/sessionLock';
 import { logger } from '@/lib/logger';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -41,6 +43,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [showIdleWarning, setShowIdleWarning] = useState(false);
   const [isIdleLogout, setIsIdleLogout] = useState(false);
   const { toast } = useToast();
+  const queryClient = useQueryClient(); // ✅ Para invalidar cache em hard refresh
+
+  // ✅ Monitorar performance do sistema
+  usePerformanceMonitor();
 
   // Hook de vínculos - será inicializado quando houver userId
   const { bonds } = useUserBonds(userId);
@@ -186,6 +192,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // ✅ LIMPAR PRIMEIRO, antes de qualquer coisa
     cleanupLocalStorage();
     
+    // ✅ CORREÇÃO HARD REFRESH: Detectar e invalidar cache do React Query
+    const isHardRefresh = 
+      (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming)?.type === 'reload';
+    
+    if (isHardRefresh) {
+      console.warn('🔄 [AuthContext] Hard refresh detectado - invalidando cache do React Query');
+      queryClient.invalidateQueries(); // Forçar revalidação de todas as queries
+      sessionStorage.clear(); // Limpar cache de sessão
+    }
+    
     let mounted = true;
     let safetyTimeout: NodeJS.Timeout | null = null;
     
@@ -232,9 +248,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
       
-      // Safety timeout
+      // ✅ CORREÇÃO: Safety timeout aumentado de 5s para 15s
       safetyTimeout = setTimeout(() => {
-        console.warn(`⚠️ [${source}] fetchUserData demorou mais de 5s - forçando loading=false!`, {
+        console.warn(`⚠️ [${source}] fetchUserData demorou mais de 15s - forçando loading=false!`, {
           userId,
           email,
           duration: Date.now() - startTime
@@ -244,7 +260,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setLoading(false); // ✅ CRÍTICO: Destravar aplicação
           logger.error(`⏱️ [${source}] Query abortada por timeout - usuário pode tentar novamente`);
         }
-      }, 5000);
+      }, 15000); // Aumentado de 5000 para 15000
       
       try {
         const queryStart = Date.now();
