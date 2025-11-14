@@ -47,7 +47,7 @@ export const useDeadlineAlerts = () => {
     userId: user?.id
   });
 
-  // Query usando materialized view (sem RPC, acesso direto)
+  // Query usando RPC com permissões hierárquicas
   const { data: enrichedAlerts = [], isLoading: loading } = useQuery({
     queryKey: ['deadline-alerts-enriched', user?.email],
     queryFn: async () => {
@@ -59,13 +59,11 @@ export const useDeadlineAlerts = () => {
       }
 
       try {
-        // ✅ Usar VIEW com controle de acesso
+        // ✅ Usar RPC com controle de acesso hierárquico
         const { data, error } = await supabase
-          .from('deadline_alerts_view')
-          .select('*')
-          .order('dias_ate_vencimento', { ascending: true });
+          .rpc('get_user_deadline_alerts');
 
-        console.log('🔍 DEBUG Alertas View:', {
+        console.log('🔍 DEBUG Alertas RPC:', {
           total: data?.length || 0,
           userEmail: user.email,
           error: error?.message,
