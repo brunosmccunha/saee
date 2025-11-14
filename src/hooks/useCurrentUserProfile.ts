@@ -26,20 +26,15 @@ export const useCurrentUserProfile = () => {
         return;
       }
 
-      // Usar função SECURITY DEFINER para performance
-      const { data: profileBasic, error } = await supabase
-        .rpc('get_own_user_profile')
-        .maybeSingle();
+      // OTIMIZAÇÃO: Usar função SECURITY DEFINER que bypassa RLS
+      // Retorna apenas id, email, force_password_change para performance máxima
+      const { data, error } = await supabase
+        .rpc('get_own_user_profile');
 
-      if (!error && profileBasic) {
-        // Buscar dados completos apenas se necessário (campos extras além de id, email, force_password_change)
-        const { data: fullData } = await supabase
-          .from('users')
-          .select('*')
-          .eq('id', profileBasic.id)
-          .maybeSingle();
-        
-        setProfileData(fullData || profileBasic as any);
+      if (!error && data) {
+        // A função retorna apenas dados essenciais
+        // Se precisar de todos os campos, fazer query adicional
+        setProfileData(data as any);
       }
       setLoading(false);
     };
