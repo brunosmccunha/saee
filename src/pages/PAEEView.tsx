@@ -12,6 +12,7 @@ import { CommentsSection } from '@/components/peis/modules/CommentsSection';
 import { Skeleton } from '@/components/ui/skeleton';
 import { RefusalDeclaration } from '@/components/peis/RefusalDeclaration';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { getStatusLabel, getStatusVariant } from '@/lib/statusUtils';
 
 const PAEEView: React.FC = () => {
   const { paee_id } = useParams();
@@ -224,12 +225,8 @@ const PAEEView: React.FC = () => {
                           {pei.turno} • {pei.school_semester}
                         </p>
                       </div>
-                      <Badge 
-                        className={pei.status === 'concluído' 
-                          ? 'bg-green-50 text-green-700 border-green-200 hover:bg-green-50 hover:text-green-700' 
-                          : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-50 hover:text-gray-700'}
-                      >
-                        {pei.status}
+                      <Badge variant={getStatusVariant(pei.status)}>
+                        {getStatusLabel(pei.status)}
                       </Badge>
                     </div>
                   </CardHeader>

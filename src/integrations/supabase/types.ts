@@ -2057,6 +2057,37 @@ export type Database = {
           turno: string
         }[]
       }
+      get_peas_with_relations: {
+        Args: { p_paee_id?: string }
+        Returns: {
+          course_id: string
+          course_name: string
+          created_at: string
+          dias_aviso_antecipado: number
+          discipline_id: string
+          discipline_name: string
+          id: string
+          paee_id: string
+          pei_discipline_id: string
+          pei_id: string
+          pei_status: string
+          period_number: number
+          period_type: string
+          periodicidade_avaliacao: string
+          prazo_conclusao: string
+          school_semester: string
+          school_year: number
+          status: string
+          student_id: string
+          student_identifier: string
+          student_name: string
+          teacher_email: string
+          teacher_id: string
+          teacher_name: string
+          turno: string
+          updated_at: string
+        }[]
+      }
       get_peis_with_relations: {
         Args: { p_paee_id?: string }
         Returns: {
@@ -2201,6 +2232,37 @@ export type Database = {
         Args: never
         Returns: {
           status: string
+        }[]
+      }
+      get_rais_with_relations: {
+        Args: { p_paee_id?: string }
+        Returns: {
+          course_id: string
+          course_name: string
+          created_at: string
+          dias_aviso_antecipado: number
+          discipline_id: string
+          discipline_name: string
+          id: string
+          paee_id: string
+          pea_id: string
+          pei_id: string
+          pei_status: string
+          period_number: number
+          period_type: string
+          periodicidade_avaliacao: string
+          prazo_conclusao: string
+          school_semester: string
+          school_year: number
+          status: string
+          student_id: string
+          student_identifier: string
+          student_name: string
+          teacher_email: string
+          teacher_id: string
+          teacher_name: string
+          turno: string
+          updated_at: string
         }[]
       }
       get_user_active_bond: { Args: { user_email: string }; Returns: string }
