@@ -13,6 +13,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { useIsMobile } from '@/hooks/use-mobile';
+import { getStatusLabel, getStatusColor } from '@/lib/statusUtils';
 
 interface PEICardProps {
   pei: any;
@@ -60,21 +61,6 @@ export function PEICard({ pei, rais = [], onViewModules, onEdit, onDelete, edita
     });
   }, [pei.disciplines]);
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "Ativo":
-      case "Finalizado":
-      case "Concluído":
-      case "concluído":
-        return "bg-green-50 text-green-700 border-green-200 hover:bg-green-50 hover:text-green-700";
-      case "Em elaboração":
-        return "bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-50 hover:text-gray-700";
-      case "Em revisão":
-        return "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-50 hover:text-blue-700";
-      default:
-        return "bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-50 hover:text-gray-700";
-    }
-  };
 
   const courseName = pei.course?.name || 'Curso não definido';
   const turno = pei.turno || '-';
@@ -101,7 +87,7 @@ export function PEICard({ pei, rais = [], onViewModules, onEdit, onDelete, edita
                 {semester}
               </Badge>
               <Badge className={getStatusColor(pei.status)}>
-                {pei.status}
+                {getStatusLabel(pei.status)}
               </Badge>
               {rais.length > 0 && rais.some(r => r.status !== 'Finalizado') && (
                 <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-200 text-xs">

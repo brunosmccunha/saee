@@ -25,6 +25,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { getStatusLabel, getStatusVariant } from '@/lib/statusUtils';
 
 export default function PAEEConsolidatedView() {
   const { paee_id } = useParams();
@@ -528,7 +529,7 @@ export default function PAEEConsolidatedView() {
                           {pei.course?.name || 'Curso não especificado'}
                         </CardTitle>
                         <Badge variant={getStatusVariant(pei.status)}>
-                          {pei.status}
+                          {getStatusLabel(pei.status)}
                         </Badge>
                       </div>
                     </CardHeader>
@@ -606,7 +607,7 @@ export default function PAEEConsolidatedView() {
                           {pea.pei_discipline?.discipline?.name || 'Disciplina não especificada'}
                         </CardTitle>
                         <Badge variant={getStatusVariant(pea.status)}>
-                          {pea.status}
+                          {getStatusLabel(pea.status)}
                         </Badge>
                       </div>
                     </CardHeader>
@@ -682,7 +683,7 @@ export default function PAEEConsolidatedView() {
                               {rai.pea?.pei_discipline?.discipline?.name || 'Disciplina não especificada'}
                             </CardTitle>
                             <Badge variant={getStatusVariant(rai.status)}>
-                              {rai.status}
+                              {getStatusLabel(rai.status)}
                             </Badge>
                           </div>
                         </CardHeader>

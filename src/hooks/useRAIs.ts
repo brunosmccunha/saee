@@ -52,9 +52,10 @@ export const useRAIs = () => {
   const { data: rais = [], isLoading: loading, error } = useQuery({
     queryKey: ['rais'],
     queryFn: fetchRAIsData,
-    staleTime: 5 * 60 * 1000, // Cache por 5 minutos
+    staleTime: 1 * 60 * 1000, // Reduzido para 1 minuto para forçar refetch
     gcTime: 30 * 60 * 1000, // Manter em cache por 30 minutos
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: true, // Refetch ao focar na janela
+    refetchOnMount: true, // CRÍTICO: Sempre refetch ao montar
   });
 
   // Mostrar toast de erro apenas quando o erro mudar

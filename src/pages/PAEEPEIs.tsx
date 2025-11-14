@@ -12,6 +12,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Skeleton } from '@/components/ui/skeleton';
 import { RoleBasedAccess } from '@/components/auth/RoleBasedAccess';
 import { logger } from '@/lib/logger';
+import { getStatusLabel, getStatusVariant } from '@/lib/statusUtils';
 
 const fetchPAEEData = async (paeeId?: string) => {
   if (!paeeId) throw new Error('PAEE ID não fornecido');
@@ -470,8 +471,8 @@ const PAEEPEIs: React.FC = () => {
                                   className="flex items-center justify-between gap-2 cursor-pointer"
                                 >
                                   <span className="truncate">{discipline.discipline?.name || 'Sem nome'}</span>
-                                  <Badge variant={pea.status === 'concluído' ? 'default' : 'secondary'} className="shrink-0 text-xs">
-                                    {pea.status}
+                                  <Badge variant={getStatusVariant(pea.status)} className="shrink-0 text-xs">
+                                    {getStatusLabel(pea.status)}
                                   </Badge>
                                 </DropdownMenuItem>
                               );
@@ -514,8 +515,8 @@ const PAEEPEIs: React.FC = () => {
                                   className="flex items-center justify-between gap-2 cursor-pointer"
                                 >
                                   <span className="truncate">{discipline.discipline?.name || 'Sem nome'}</span>
-                                  <Badge variant={rai.status === 'concluído' ? 'default' : 'secondary'} className="shrink-0 text-xs">
-                                    {rai.status}
+                                  <Badge variant={getStatusVariant(rai.status)} className="shrink-0 text-xs">
+                                    {getStatusLabel(rai.status)}
                                   </Badge>
                                 </DropdownMenuItem>
                               );
