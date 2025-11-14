@@ -25,110 +25,145 @@ export const usePAEECompleteData = (paeeId: string | undefined) => {
       if (!paeeId) return;
 
       try {
-        // Query 1: Buscar PAEE + Módulos + PEIs com disciplinas (tudo em uma query)
-        const { data: paeeData, error: paeeError } = await supabase
+        // Query 1: Buscar PAEE sem foreign key joins
+        const { data: paeeRecord, error: paeeError } = await supabase
           .from('paees')
-          .select(`
-            *,
-            student:users!paees_student_id_fkey(id, name, identifier, email, birth_date),
-            paee_modules(module_number, module_data, completed, updated_at),
-            peis(
-              *,
-              course:courses(id, name),
-              course_period:course_periods(id, period_number, period_type),
-              coordinator:users!peis_coordinator_id_fkey(id, name, email),
-              pei_disciplines(
-                id,
-                discipline:disciplines(id, name)
-              )
-            )
-          `)
+          .select('*, paee_modules(module_number, module_data, completed, updated_at)')
           .eq('id', paeeId)
           .single();
 
         if (paeeError) throw paeeError;
 
-        const peis = paeeData.peis || [];
-        
-        // Garantir que pega os IDs corretamente, independente da estrutura
-        const disciplineIds = peis.flatMap(pei => {
-          const disciplines = pei.pei_disciplines || [];
-          return disciplines.map(d => d.id).filter(Boolean); // Remove undefined/null
-        });
-
-        console.log('🔍 DEBUG PEIs:', {
-          peisCount: peis.length,
-          firstPEI: peis[0],
-          disciplineIds: disciplineIds
-        });
-
-        if (disciplineIds.length === 0) {
-          setData({
-            paee: paeeData,
-            peis: peis,
-            allPEAs: [],
-            allRAIs: [],
-            loading: false
-          });
-          return;
+        // Query 2: Buscar student separadamente
+        let studentData = null;
+        if (paeeRecord?.student_id) {
+          const { data: student } = await supabase
+            .from('users')
+            .select('id, name, identifier, email, birth_date')
+            .eq('id', paeeRecord.student_id)
+            .maybeSingle();
+          studentData = student;
         }
 
-        // Query 2: Buscar PEAs
-        const { data: peasData } = await supabase
-          .from('peas')
-          .select(`
-            *,
-            teacher:users!peas_teacher_id_fkey(id, name, email),
-            pei_discipline:pei_disciplines(
-              id,
-              discipline:disciplines(id, name),
-              pei:peis(id, course:courses(name))
-            )
-          `)
-          .in('pei_discipline_id', disciplineIds);
+        // Enriquecer PAEE
+        const paeeData = {
+          ...paeeRecord,
+          student: studentData
+        };
 
-        console.log('🔍 DEBUG PEAs:', {
-          peasCount: peasData?.length || 0,
-          firstPEA: peasData?.[0]
-        });
+        // Query 3: Buscar PEIs com suas relações
+        const { data: peisBasic } = await supabase
+          .from('peis')
+          .select('*, pei_disciplines(id, discipline_id)')
+          .eq('paee_id', paeeId);
 
-        // Query 3: Buscar RAIs de forma otimizada usando pea_id
+        const peis = peisBasic || [];
+
+        // Query 4: Buscar courses, course_periods, coordinators em paralelo
+        const courseIds = [...new Set(peis.map(p => p.course_id).filter(Boolean))];
+        const coursePeriodIds = [...new Set(peis.map(p => p.course_period_id).filter(Boolean))];
+        const coordinatorIds = [...new Set(peis.map(p => p.coordinator_id).filter(Boolean))];
+
+        const [coursesRes, coursePeriodsRes, coordinatorsRes] = await Promise.all([
+          courseIds.length > 0 
+            ? supabase.from('courses').select('id, name').in('id', courseIds)
+            : Promise.resolve({ data: [] }),
+          coursePeriodIds.length > 0
+            ? supabase.from('course_periods').select('id, period_number, period_type').in('id', coursePeriodIds)
+            : Promise.resolve({ data: [] }),
+          coordinatorIds.length > 0
+            ? supabase.from('users').select('id, name, email').in('id', coordinatorIds)
+            : Promise.resolve({ data: [] })
+        ]);
+
+        // Maps para lookup
+        const coursesMap = new Map((coursesRes.data || []).map(c => [c.id, c]));
+        const coursePeriodsMap = new Map((coursePeriodsRes.data || []).map(cp => [cp.id, cp]));
+        const coordinatorsMap = new Map((coordinatorsRes.data || []).map(coord => [coord.id, coord]));
+
+        // Enriquecer PEIs
+        const enrichedPeis = peis.map(pei => ({
+          ...pei,
+          course: coursesMap.get(pei.course_id) || null,
+          course_period: coursePeriodsMap.get(pei.course_period_id) || null,
+          coordinator: coordinatorsMap.get(pei.coordinator_id) || null
+        }));
+        // Query 5: Buscar disciplines para os pei_disciplines
+        const disciplineIds = [...new Set(
+          enrichedPeis.flatMap(p => 
+            (p.pei_disciplines || []).map((pd: any) => pd.discipline_id)
+          ).filter(Boolean)
+        )];
+
+        const { data: disciplinesData } = await supabase
+          .from('disciplines')
+          .select('id, name')
+          .in('id', disciplineIds);
+
+        const disciplinesMap = new Map((disciplinesData || []).map(d => [d.id, d]));
+
+        // Enriquecer pei_disciplines com discipline data
+        const fullyEnrichedPeis = enrichedPeis.map(pei => ({
+          ...pei,
+          pei_disciplines: (pei.pei_disciplines || []).map((pd: any) => ({
+            id: pd.id,
+            discipline: disciplinesMap.get(pd.discipline_id) || null
+          }))
+        }));
+
+        const peiDisciplineIds = fullyEnrichedPeis.flatMap(p => 
+          (p.pei_disciplines || []).map((pd: any) => pd.id)
+        ).filter(Boolean);
+
+        // Query 6: Buscar PEAs sem foreign key joins
+        let peasData: any[] = [];
+        if (peiDisciplineIds.length > 0) {
+          const { data: peasBasic } = await supabase
+            .from('peas')
+            .select('id, teacher_id, pei_discipline_id')
+            .in('pei_discipline_id', peiDisciplineIds);
+
+          if (peasBasic && peasBasic.length > 0) {
+            // Buscar teachers separadamente
+            const teacherIds = [...new Set(peasBasic.map(p => p.teacher_id).filter(Boolean))];
+            const { data: teachersData } = await supabase
+              .from('users')
+              .select('id, name, email')
+              .in('id', teacherIds);
+
+            const teachersMap = new Map((teachersData || []).map(t => [t.id, t]));
+
+            // Enriquecer PEAs
+            peasData = peasBasic.map(pea => ({
+              ...pea,
+              teacher: teachersMap.get(pea.teacher_id) || null,
+              pei_discipline: {
+                id: pea.pei_discipline_id,
+                discipline: null, // será enriquecido depois se necessário
+                pei: null
+              }
+            }));
+          }
+        }
+
+        // Query 7: Buscar RAIs para os PEAs
         let raisData = [];
         if (peasData && peasData.length > 0) {
           const peaIds = peasData.map(p => p.id);
-          
-          console.log('🔍 DEBUG: Buscando RAIs para PEAs:', peaIds);
-          
+
           const { data, error } = await supabase
             .from('rais')
-            .select(`
-              *,
-              pea:peas(
-                id,
-                teacher:users!peas_teacher_id_fkey(name, email),
-                pei_discipline:pei_disciplines(
-                  discipline:disciplines(name),
-                  pei:peis(course:courses(name))
-                )
-              )
-            `)
+            .select('*')
             .in('pea_id', peaIds);
           
-          if (error) {
-            console.error('❌ Erro ao buscar RAIs:', error);
-          } else {
-            raisData = data || [];
-            console.log('✅ RAIs encontrados:', {
-              count: raisData.length,
-              raiIds: raisData.map(r => r.id),
-              firstRAI: raisData[0]
-            });
+          if (!error && data) {
+            raisData = data;
           }
         }
 
         setData({
           paee: paeeData,
-          peis: peis,
+          peis: fullyEnrichedPeis,
           allPEAs: peasData || [],
           allRAIs: raisData,
           loading: false

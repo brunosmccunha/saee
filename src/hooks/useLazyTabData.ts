@@ -30,17 +30,42 @@ export const useLazyTabData = () => {
     setData(prev => ({ ...prev, loadingTab: 'peis' }));
     
     try {
-      const { data: peisData, error } = await supabase
+      const { data: peisBasic, error } = await supabase
         .from('peis')
-        .select(`
-          id, status, school_year, school_semester, turno,
-          course:courses(id, name),
-          course_period:course_periods(id, period_number, period_type),
-          coordinator:users!peis_coordinator_id_fkey(id, name, email)
-        `)
+        .select('id, status, school_year, school_semester, turno, course_id, course_period_id, coordinator_id')
         .eq('paee_id', paeeId);
       
       if (error) throw error;
+
+      // Buscar courses, course_periods, coordinators em paralelo
+      const courseIds = [...new Set((peisBasic || []).map(p => p.course_id).filter(Boolean))];
+      const coursePeriodIds = [...new Set((peisBasic || []).map(p => p.course_period_id).filter(Boolean))];
+      const coordinatorIds = [...new Set((peisBasic || []).map(p => p.coordinator_id).filter(Boolean))];
+
+      const [coursesRes, coursePeriodsRes, coordinatorsRes] = await Promise.all([
+        courseIds.length > 0 
+          ? supabase.from('courses').select('id, name').in('id', courseIds)
+          : Promise.resolve({ data: [] }),
+        coursePeriodIds.length > 0
+          ? supabase.from('course_periods').select('id, period_number, period_type').in('id', coursePeriodIds)
+          : Promise.resolve({ data: [] }),
+        coordinatorIds.length > 0
+          ? supabase.from('users').select('id, name, email').in('id', coordinatorIds)
+          : Promise.resolve({ data: [] })
+      ]);
+
+      // Maps
+      const coursesMap = new Map((coursesRes.data || []).map(c => [c.id, c]));
+      const coursePeriodsMap = new Map((coursePeriodsRes.data || []).map(cp => [cp.id, cp]));
+      const coordinatorsMap = new Map((coordinatorsRes.data || []).map(coord => [coord.id, coord]));
+
+      // Enriquecer PEIs
+      const peisData = (peisBasic || []).map(pei => ({
+        ...pei,
+        course: coursesMap.get(pei.course_id) || null,
+        course_period: coursePeriodsMap.get(pei.course_period_id) || null,
+        coordinator: coordinatorsMap.get(pei.coordinator_id) || null
+      }));
       
       console.log(`✅ ${peisData?.length || 0} PEIs carregados`);
       setData(prev => ({ ...prev, peis: peisData || [], loadingTab: null }));
@@ -83,21 +108,29 @@ export const useLazyTabData = () => {
         return [];
       }
       
-      // 2. Buscar PEAs com query otimizada
-      const { data: peasData, error } = await supabase
+      // 2. Buscar PEAs sem foreign key joins
+      const { data: peasBasic, error } = await supabase
         .from('peas')
-        .select(`
-          id, status,
-          teacher:users!peas_teacher_id_fkey(id, name, email),
-          pei_discipline:pei_disciplines(
-            id,
-            discipline:disciplines(id, name),
-            pei:peis(id, course:courses(name))
-          )
-        `)
+        .select('id, status, pei_discipline_id, teacher_id')
         .in('pei_discipline_id', disciplineIds);
       
       if (error) throw error;
+
+      // Buscar teachers separadamente
+      const teacherIds = [...new Set((peasBasic || []).map(p => p.teacher_id).filter(Boolean))];
+      const { data: teachersData } = await supabase
+        .from('users')
+        .select('id, name, email')
+        .in('id', teacherIds);
+
+      const teachersMap = new Map((teachersData || []).map(t => [t.id, t]));
+
+      // Enriquecer PEAs com teacher data
+      const peasData = (peasBasic || []).map(pea => ({
+        ...pea,
+        teacher: teachersMap.get(pea.teacher_id) || null,
+        pei_discipline: { id: pea.pei_discipline_id }
+      }));
       
       console.log(`✅ ${peasData?.length || 0} PEAs carregados`);
       setData(prev => ({ ...prev, peas: peasData || [], loadingTab: null }));
