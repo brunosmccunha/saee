@@ -2384,6 +2384,7 @@ export type Database = {
         Returns: string[]
       }
       get_user_id_by_email: { Args: { user_email: string }; Returns: string }
+      get_user_id_from_auth: { Args: never; Returns: string }
       get_user_minor_students: {
         Args: { responsible_user_id: string }
         Returns: {
