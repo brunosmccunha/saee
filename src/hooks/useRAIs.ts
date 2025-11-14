@@ -1,161 +1,76 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { RAI } from '@/types/raiTypes';
 
-export const useRAIs = () => {
-  const [rais, setRais] = useState<RAI[]>([]);
-  const [loading, setLoading] = useState(true);
-  const { toast } = useToast();
-  
-  const fetchRAIs = useCallback(async () => {
-    try {
-      setLoading(true);
+// ✅ FASE 2: Usar função SQL otimizada com todas as relações e filtros no backend
+const fetchRAIsData = async (): Promise<RAI[]> => {
+  const { data, error } = await supabase.rpc('get_rais_with_relations');
 
-      // ✅ FASE 3: Remover toda filtragem manual - RLS do Supabase já faz isso
+  if (error) throw error;
+  if (!data || data.length === 0) return [];
 
-      // 1. Buscar RAIs base
-      const { data: raisData, error: raisError } = await supabase
-        .from('rais')
-        .select('*')
-        .order('created_at', { ascending: false });
-      
-      if (raisError) throw raisError;
-      if (!raisData || raisData.length === 0) {
-        setRais([]);
-        return;
-      }
-
-      // 2. Buscar PEAs relacionados
-      const peaIds = raisData.map(r => r.pea_id).filter(Boolean);
-      const { data: peasData } = await supabase
-        .from('peas')
-        .select('id, teacher_id, pei_discipline_id')
-        .in('id', peaIds);
-
-      // 3. Buscar PEI Disciplines
-      const peiDisciplineIds = peasData?.map(p => p.pei_discipline_id).filter(Boolean) || [];
-      const { data: peiDisciplinesData } = await supabase
-        .from('pei_disciplines')
-        .select('id, pei_id, discipline_id')
-        .in('id', peiDisciplineIds);
-
-      // 4. Buscar PEIs
-      const peiIds = peiDisciplinesData?.map(pd => pd.pei_id).filter(Boolean) || [];
-      const { data: peisData } = await supabase
-        .from('peis')
-        .select('id, paee_id, course_period_id')
-        .in('id', peiIds);
-
-      // 5. Buscar PAEEs
-      const paeeIds = peisData?.map(p => p.paee_id).filter(Boolean) || [];
-      const { data: paeesData } = await supabase
-        .from('paees')
-        .select('id, student_id')
-        .in('id', paeeIds);
-
-      // 6. Buscar Course Periods
-      const coursePeriodIds = peisData?.map(p => p.course_period_id).filter(Boolean) || [];
-      const { data: coursePeriodsData } = await supabase
-        .from('course_periods')
-        .select('id, period_number, period_type, course_id')
-        .in('id', coursePeriodIds);
-
-      // 7. Buscar Courses
-      const courseIds = coursePeriodsData?.map(cp => cp.course_id).filter(Boolean) || [];
-      const { data: coursesData } = await supabase
-        .from('courses')
-        .select('id, name')
-        .in('id', courseIds);
-
-      // 8. Buscar Disciplines
-      const disciplineIds = peiDisciplinesData?.map(pd => pd.discipline_id).filter(Boolean) || [];
-      const { data: disciplinesData } = await supabase
-        .from('disciplines')
-        .select('id, name')
-        .in('id', disciplineIds);
-
-      // 9. Buscar Users (students e teachers)
-      const studentIds = paeesData?.map(pa => pa.student_id).filter(Boolean) || [];
-      const teacherIds = peasData?.map(p => p.teacher_id).filter(Boolean) || [];
-      const allUserIds = [...new Set([...studentIds, ...teacherIds])];
-      
-      const { data: usersData } = await supabase
-        .from('users')
-        .select('id, name, email, identifier')
-        .in('id', allUserIds);
-
-      // Criar Maps para lookup rápido
-      const peasMap = new Map(peasData?.map(p => [p.id, p]) || []);
-      const peiDisciplinesMap = new Map(peiDisciplinesData?.map(pd => [pd.id, pd]) || []);
-      const peisMap = new Map(peisData?.map(p => [p.id, p]) || []);
-      const paeesMap = new Map(paeesData?.map(pa => [pa.id, pa]) || []);
-      const coursePeriodsMap = new Map(coursePeriodsData?.map(cp => [cp.id, cp]) || []);
-      const coursesMap = new Map(coursesData?.map(c => [c.id, c]) || []);
-      const disciplinesMap = new Map(disciplinesData?.map(d => [d.id, d]) || []);
-      const usersMap = new Map(usersData?.map(u => [u.id, u]) || []);
-
-      // Montar dados enriquecidos
-      let enrichedRais = raisData.map(rai => {
-        const pea = peasMap.get(rai.pea_id);
-        if (!pea) return rai;
-
-        const peiDiscipline = peiDisciplinesMap.get(pea.pei_discipline_id);
-        if (!peiDiscipline) return { ...rai, pea };
-
-        const pei = peisMap.get(peiDiscipline.pei_id);
-        if (!pei) return { ...rai, pea: { ...pea, pei_discipline: peiDiscipline } };
-
-        const paee = paeesMap.get(pei.paee_id);
-        const coursePeriod = pei.course_period_id ? coursePeriodsMap.get(pei.course_period_id) : null;
-        const course = coursePeriod?.course_id ? coursesMap.get(coursePeriod.course_id) : null;
-        const discipline = disciplinesMap.get(peiDiscipline.discipline_id);
-        const teacher = usersMap.get(pea.teacher_id);
-        const student = paee?.student_id ? usersMap.get(paee.student_id) : null;
-
-        return {
-          ...rai,
-          pea: {
-            id: pea.id,
-            teacher: teacher ? { id: teacher.id, name: teacher.name, email: teacher.email } : null,
-            pei_discipline: {
-              id: peiDiscipline.id,
-              discipline: discipline ? { id: discipline.id, name: discipline.name } : null,
-              pei: {
-                id: pei.id,
-                paee: paee ? {
-                  student_id: paee.student_id,
-                  student: student ? { 
-                    id: student.id, 
-                    name: student.name, 
-                    identifier: student.identifier 
-                  } : null
-                } : null,
-                course_period: coursePeriod ? {
-                  period_number: coursePeriod.period_number,
-                  period_type: coursePeriod.period_type,
-                  course: course ? { name: course.name } : null
-                } : null
-              }
-            }
+  // Transformar dados para o formato esperado
+  return data.map((rai: any) => ({
+    ...rai,
+    pea: rai.pea_id ? {
+      id: rai.pea_id,
+      teacher: rai.teacher_id ? {
+        id: rai.teacher_id,
+        name: rai.teacher_name,
+        email: rai.teacher_email
+      } : null,
+      pei_discipline: {
+        id: rai.pei_discipline_id,
+        discipline: rai.discipline_id ? {
+          id: rai.discipline_id,
+          name: rai.discipline_name
+        } : null,
+        pei: rai.pei_id ? {
+          id: rai.pei_id,
+          school_year: rai.school_year,
+          school_semester: rai.school_semester,
+          paee: {
+            student_id: rai.student_id,
+            student: rai.student_id ? {
+              id: rai.student_id,
+              name: rai.student_name,
+              identifier: rai.student_identifier
+            } : null
           }
-        };
-      });
+        } : null
+      }
+    } : null
+  })) as any;
+};
 
-      // ✅ FASE 3: Não filtrar manualmente - RLS do Supabase já faz isso
-      setRais(enrichedRais as any);
-    } catch (error: any) {
-      console.error('❌ [useRAIs] Erro:', error);
+export const useRAIs = () => {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const { data: rais = [], isLoading: loading, error } = useQuery({
+    queryKey: ['rais'],
+    queryFn: fetchRAIsData,
+    staleTime: 5 * 60 * 1000, // Cache por 5 minutos
+    gcTime: 30 * 60 * 1000, // Manter em cache por 30 minutos
+    refetchOnWindowFocus: false,
+  });
+
+  // Mostrar toast de erro apenas quando o erro mudar
+  useEffect(() => {
+    if (error) {
       toast({
         variant: "destructive",
         title: "Erro ao carregar RAIs",
-        description: error.message
+        description: (error as Error).message
       });
-      setRais([]);
-    } finally {
-      setLoading(false);
     }
-  }, [toast]);
+  }, [error, toast]);
+
+  const fetchRAIs = () => {
+    queryClient.invalidateQueries({ queryKey: ['rais'] });
+  };
 
   const createRAI = useCallback(async (peaId: string) => {
     try {
@@ -192,7 +107,7 @@ export const useRAIs = () => {
         description: "Agora você pode preencher o RAI."
       });
       
-      fetchRAIs();
+      queryClient.invalidateQueries({ queryKey: ['rais'] });
       return data;
     } catch (error: any) {
       toast({
@@ -202,11 +117,7 @@ export const useRAIs = () => {
       });
       return null;
     }
-  }, [fetchRAIs, toast]);
-  
-  useEffect(() => {
-    fetchRAIs();
-  }, [fetchRAIs]);
+  }, [queryClient, toast]);
   
   return {
     rais,
