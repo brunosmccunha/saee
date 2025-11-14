@@ -299,23 +299,40 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
       setLoading(true);
 
       // Fetch PAEE data
-      const { data: paee, error: paeeError } = await supabase
+      const { data: paeeRecord, error: paeeError } = await supabase
         .from("paees")
-        .select(`
-          *,
-          student:users!paees_student_id_fkey(id, name, email, birth_date, identifier)
-        `)
+        .select("*")
         .eq("id", paeeId)
         .single();
 
       if (paeeError) throw paeeError;
-      setPaeeData(paee);
-      console.log('[PAEEDetails] Student data:', paee.student);
-      console.log('[PAEEDetails] Identifier:', paee.student?.identifier);
+      
+      // Create enriched PAEE object
+      const enrichedPaee: any = { ...paeeRecord };
+      
+      // Fetch student data separately to avoid RLS issues with joins
+      if (paeeRecord?.student_id) {
+        const { data: studentData, error: studentError } = await supabase
+          .from("users")
+          .select("id, name, email, birth_date, identifier")
+          .eq("id", paeeRecord.student_id)
+          .maybeSingle();
+        
+        if (!studentError && studentData) {
+          enrichedPaee.student = studentData;
+        } else {
+          console.warn('[PAEEDetails] Não foi possível carregar dados do estudante:', studentError);
+          enrichedPaee.student = null;
+        }
+      }
+      
+      setPaeeData(enrichedPaee);
+      console.log('[PAEEDetails] Student data:', enrichedPaee.student);
+      console.log('[PAEEDetails] Identifier:', enrichedPaee.student?.identifier);
 
       // Fetch student bonds
-      if (paee?.student_id) {
-        fetchStudentBonds(paee.student_id);
+      if (enrichedPaee?.student_id) {
+        fetchStudentBonds(enrichedPaee.student_id);
       }
 
       // Fetch modules
@@ -1664,6 +1681,24 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
     );
   }
 
+  // Verificar se os dados do estudante foram carregados
+  if (!paeeData.student) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="sm:max-w-6xl">
+          <DialogHeader>
+            <DialogTitle>Erro ao carregar dados do estudante</DialogTitle>
+          </DialogHeader>
+          <div className="p-6">
+            <p className="text-muted-foreground">
+              Não foi possível carregar os dados do estudante. Você pode não ter permissão para visualizar estas informações.
+            </p>
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
   const moduleTitles = {
     1: "Informações educacionais atuais",
     2: "Dados pessoais do estudante",
@@ -1713,16 +1748,16 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
             <div className="grid grid-cols-2 gap-6">
               <div>
                 <h3 className="font-semibold text-lg mb-2">
-                  {paeeData.student.name}
-                  {paeeData.student.identifier && (
+                  {paeeData.student?.name || 'Nome não disponível'}
+                  {paeeData.student?.identifier && (
                     <span className="text-sm text-muted-foreground ml-2">
                       (Matrícula: {paeeData.student.identifier})
                     </span>
                   )}
                 </h3>
                 <div className="space-y-2 text-sm">
-                  <p><span className="text-muted-foreground">E-mail:</span> {paeeData.student.email}</p>
-                  <p><span className="text-muted-foreground">Data de Nascimento:</span> {formatDate(paeeData.student.birth_date)}</p>
+                  <p><span className="text-muted-foreground">E-mail:</span> {paeeData.student?.email || 'Não disponível'}</p>
+                  <p><span className="text-muted-foreground">Data de Nascimento:</span> {paeeData.student?.birth_date ? formatDate(paeeData.student.birth_date) : 'Não disponível'}</p>
                 </div>
               </div>
               <div className="space-y-2 text-sm">
