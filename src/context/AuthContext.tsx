@@ -654,72 +654,47 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signOut = async () => {
-    logger.debug('🚪 [AuthContext.signOut] Iniciando logout', {
-      timestamp: new Date().toISOString()
-    });
+    console.log('🚪 [AuthContext.signOut] Iniciando logout');
+    const logoutStart = Date.now();
     
     try {
-      // ✅ PARTE 3: Logout completo com limpeza de TODAS as chaves
+      // Timeout de 3s para signOut do Supabase
+      console.log('⏰ [signOut] Tentando supabase.auth.signOut com timeout de 3s...');
+      await Promise.race([
+        supabase.auth.signOut({ scope: 'global' }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout de 3s no signOut')), 3000))
+      ]);
+      console.log(`✅ [signOut] supabase.auth.signOut concluído em ${Date.now() - logoutStart}ms`);
+    } catch (error) {
+      console.error(`❌ [signOut] Erro ou timeout no supabase.auth.signOut após ${Date.now() - logoutStart}ms:`, error);
+    } finally {
+      // SEMPRE executar limpeza e redirect, mesmo com erro
+      console.log('🧹 [signOut] Iniciando limpeza de sessão local...');
       
-      // 1. Fazer signOut GLOBAL do Supabase
-      logger.debug('🔐 [signOut] Executando signOut global...');
-      await supabase.auth.signOut({ scope: 'global' });
-      
-      // 2. Limpar TODAS as chaves do localStorage relacionadas ao Supabase (preservar apenas tema)
-      logger.debug('🧹 [signOut] Limpando TODO o localStorage do Supabase...');
+      SessionLock.unlock();
       const theme = localStorage.getItem('theme');
       
-      // Iterar sobre TODAS as chaves e remover as do Supabase
-      const keysToRemove: string[] = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && (key.startsWith('sb-') || key.startsWith('saee-'))) {
-          keysToRemove.push(key);
+      // Limpar localStorage
+      Object.keys(localStorage).forEach(key => {
+        if (key.startsWith('sb-') || key.startsWith('saee-')) {
+          localStorage.removeItem(key);
         }
-      }
-      
-      console.log(`🧹 [signOut] Removendo ${keysToRemove.length} chaves:`, keysToRemove);
-      keysToRemove.forEach(key => localStorage.removeItem(key));
+      });
       
       // Restaurar tema
-      if (theme) localStorage.setItem('theme', theme);
+      if (theme) {
+        localStorage.setItem('theme', theme);
+      }
       
-      // 3. Desbloquear a sessão
-      SessionLock.unlock();
-      
-      // 4. Limpar estados locais
+      // Limpar estados
       setSession(null);
       setUser(null);
       setUserId(null);
       setForcePasswordChange(false);
       
-      logger.debug('✅ [AuthContext.signOut] Logout concluído - redirecionando...');
+      console.log(`✅ [signOut] Limpeza concluída em ${Date.now() - logoutStart}ms. Redirecionando para /login...`);
       
-      toast({
-        title: "Logout realizado",
-        description: "Você foi desconectado com sucesso.",
-      });
-      
-      // 5. Forçar reload da página para garantir reset completo
-      window.location.href = '/login';
-      
-    } catch (error) {
-      logger.error('❌ [AuthContext.signOut] Erro no logout:', error);
-      // Mesmo com erro, forçar limpeza completa
-      SessionLock.unlock();
-      const theme = localStorage.getItem('theme');
-      
-      // Limpar TUDO mesmo com erro
-      const keysToRemove: string[] = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && (key.startsWith('sb-') || key.startsWith('saee-'))) {
-          keysToRemove.push(key);
-        }
-      }
-      keysToRemove.forEach(key => localStorage.removeItem(key));
-      
-      if (theme) localStorage.setItem('theme', theme);
+      // SEMPRE redirecionar
       window.location.href = '/login';
     }
   };

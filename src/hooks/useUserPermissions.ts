@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { PermissionType } from '@/types/permissionGroups';
@@ -5,31 +6,58 @@ import { useQuery } from '@tanstack/react-query';
 
 export const useUserPermissions = () => {
   const { user } = useAuth();
+  const [timeoutLoading, setTimeoutLoading] = useState(false);
 
   const { data: permissions = [], isLoading: loading } = useQuery({
     queryKey: ['user-permissions', user?.email],
     queryFn: async () => {
-      if (!user?.email) return [];
-
-      const { data, error } = await supabase.rpc('get_user_permissions', {
-        _user_email: user.email
-      });
-
-      if (error) {
-        console.error('❌ Erro ao buscar permissões:', error);
+      const startTime = Date.now();
+      console.log('🔐 [useUserPermissions] Iniciando busca de permissões para:', user?.email);
+      
+      if (!user?.email) {
+        console.log('⚠️ [useUserPermissions] Sem email de usuário');
         return [];
       }
 
-      const perms = (data || []).map((r: any) => r.permission as PermissionType);
-      console.log('🔐 Permissões carregadas para', user.email, ':', perms);
-      return perms;
+      try {
+        const { data, error } = await supabase.rpc('get_user_permissions', {
+          _user_email: user.email
+        });
+
+        if (error) {
+          console.error(`❌ [useUserPermissions] Erro após ${Date.now() - startTime}ms:`, error);
+          return [];
+        }
+
+        const perms = (data || []).map((r: any) => r.permission as PermissionType);
+        console.log(`✅ [useUserPermissions] Permissões carregadas em ${Date.now() - startTime}ms para ${user.email}:`, perms);
+        return perms;
+      } catch (error) {
+        console.error(`❌ [useUserPermissions] Exceção após ${Date.now() - startTime}ms:`, error);
+        return [];
+      }
     },
     enabled: !!user?.email,
-    staleTime: 5 * 60 * 1000, // 5 minutos (reduzido)
-    gcTime: 10 * 60 * 1000, // 10 minutos (reduzido)
-    refetchOnWindowFocus: true, // Ativar refetch ao focar janela
-    refetchOnMount: true // Ativar refetch ao montar componente
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: true,
+    refetchOnMount: true,
+    retry: 1,
+    retryDelay: 500
   });
+
+  // Timeout de segurança: forçar loading=false após 5s
+  useEffect(() => {
+    if (loading) {
+      const timer = setTimeout(() => {
+        console.warn('⏱️ [useUserPermissions] TIMEOUT 5s - forçando loading=false');
+        setTimeoutLoading(true);
+      }, 5000);
+      return () => clearTimeout(timer);
+    } else {
+      setTimeoutLoading(false);
+    }
+  }, [loading]);
 
   const hasPermission = (permission: PermissionType): boolean => {
     return permissions.includes(permission);
@@ -41,7 +69,7 @@ export const useUserPermissions = () => {
 
   return {
     permissions,
-    loading,
+    loading: loading && !timeoutLoading, // Forçar false após 5s
     hasPermission,
     hasAnyPermission
   };
