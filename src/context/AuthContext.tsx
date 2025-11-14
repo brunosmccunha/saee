@@ -192,17 +192,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // ✅ LIMPAR PRIMEIRO, antes de qualquer coisa
     cleanupLocalStorage();
     
-    // ✅ FASE 1: Detectar hard refresh mas NÃO invalidar agressivamente
+    // ✅ SOLUÇÃO SIMPLES: Hard refresh = Logout automático
     const isHardRefresh = 
       (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming)?.type === 'reload';
     
     if (isHardRefresh) {
-      console.info('🔄 [AuthContext] Hard refresh detectado - usando cache persistente com revalidação em background');
-      // Apenas marcar auth como stale (revalida mas mantém dados antigos)
-      queryClient.invalidateQueries({ 
-        queryKey: ['auth-session'],
-        refetchType: 'none' // Não refetch imediato, apenas marca como stale
+      console.info('🔄 [AuthContext] Hard refresh detectado - fazendo logout automático');
+      
+      // Fazer logout imediatamente
+      supabase.auth.signOut().then(() => {
+        // Limpar todo o estado
+        setUser(null);
+        setSession(null);
+        setUserId(null);
+        setForcePasswordChange(false);
+        setLoading(false);
+        
+        // Limpar cache do React Query
+        queryClient.clear();
+        
+        // Limpar sessionStorage
+        sessionStorage.clear();
+        
+        console.log('✅ [AuthContext] Logout automático concluído - redirecionando para /login');
       });
+      
+      // Não continuar com o restante da inicialização
+      return;
     }
     
     let mounted = true;
