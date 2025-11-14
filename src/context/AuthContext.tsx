@@ -192,14 +192,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // ✅ LIMPAR PRIMEIRO, antes de qualquer coisa
     cleanupLocalStorage();
     
-    // ✅ CORREÇÃO HARD REFRESH: Detectar e invalidar cache do React Query
+    // ✅ FASE 1: Detectar hard refresh mas NÃO invalidar agressivamente
     const isHardRefresh = 
       (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming)?.type === 'reload';
     
     if (isHardRefresh) {
-      console.warn('🔄 [AuthContext] Hard refresh detectado - invalidando cache do React Query');
-      queryClient.invalidateQueries(); // Forçar revalidação de todas as queries
-      sessionStorage.clear(); // Limpar cache de sessão
+      console.info('🔄 [AuthContext] Hard refresh detectado - usando cache persistente com revalidação em background');
+      // Apenas marcar auth como stale (revalida mas mantém dados antigos)
+      queryClient.invalidateQueries({ 
+        queryKey: ['auth-session'],
+        refetchType: 'none' // Não refetch imediato, apenas marca como stale
+      });
     }
     
     let mounted = true;
