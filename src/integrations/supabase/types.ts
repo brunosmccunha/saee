@@ -1887,6 +1887,7 @@ export type Database = {
       get_bond_usage_info: { Args: { p_bond_id: string }; Returns: Json }
       get_current_user_email: { Args: never; Returns: string }
       get_current_user_id: { Args: never; Returns: string }
+      get_dashboard_stats: { Args: never; Returns: Json }
       get_deadline_alerts_enriched: {
         Args: never
         Returns: {
@@ -1943,6 +1944,17 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      get_desynchronized_users: {
+        Args: never
+        Returns: {
+          created_at: string
+          email: string
+          identifier: string
+          name: string
+          type: string
+          user_id: string
+        }[]
+      }
       get_discipline_teachers: {
         Args: { p_discipline_id: string }
         Returns: {
@@ -1953,6 +1965,15 @@ export type Database = {
           user_id: string
           user_identifier: string
           user_name: string
+        }[]
+      }
+      get_own_user_profile: {
+        Args: never
+        Returns: {
+          email: string
+          force_password_change: boolean
+          id: string
+          name: string
         }[]
       }
       get_pea_editing_data: {
@@ -2179,6 +2200,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_admin_by_any_method: { Args: { p_user_id: string }; Returns: boolean }
       is_administracao_geral_admin: {
         Args: { user_email: string }
         Returns: boolean
@@ -2205,6 +2227,10 @@ export type Database = {
       period_has_disciplines: {
         Args: { period_uuid: string }
         Returns: boolean
+      }
+      recover_deleted_auth_user: {
+        Args: { p_email: string; p_temp_password: string; p_user_id: string }
+        Returns: Json
       }
       refresh_rai_full_data: { Args: never; Returns: undefined }
       search_users_by_name: {
@@ -2282,10 +2308,12 @@ export type Database = {
         Args: { p_paee_id: string; p_user_email: string }
         Returns: boolean
       }
-      user_can_view_paee_module: {
-        Args: { p_paee_id: string; p_user_email: string }
-        Returns: boolean
-      }
+      user_can_view_paee_module:
+        | {
+            Args: { p_paee_id: string; p_user_email: string }
+            Returns: boolean
+          }
+        | { Args: { p_paee_id: string; p_user_id: string }; Returns: boolean }
       user_can_view_pea_module: {
         Args: { _pea_id: string; _user_email: string }
         Returns: boolean
@@ -2298,15 +2326,18 @@ export type Database = {
         Args: { p_pei_discipline_id: string; p_user_email: string }
         Returns: boolean
       }
-      user_can_view_pei_module: {
-        Args: { _pei_id: string; _user_email: string }
-        Returns: boolean
-      }
+      user_can_view_pei_module:
+        | { Args: { p_pei_id: string; p_user_id: string }; Returns: boolean }
+        | { Args: { _pei_id: string; _user_email: string }; Returns: boolean }
       user_can_view_rai_module: {
         Args: { _rai_id: string; _user_email: string }
         Returns: boolean
       }
       user_has_dependencies: { Args: { user_uuid: string }; Returns: Json }
+      user_has_permission: {
+        Args: { p_permission: string; p_user_id: string }
+        Returns: boolean
+      }
       user_has_profile_in_group: {
         Args: { _group_id: string; _profile_name: string; _user_email: string }
         Returns: boolean
