@@ -2060,18 +2060,22 @@ export type Database = {
         Args: { p_paee_id?: string }
         Returns: {
           bond_id: string
+          coordinator_email: string
           coordinator_id: string
+          coordinator_name: string
           course_id: string
           course_name: string
           course_period_id: string
           created_at: string
-          created_by: string
-          disciplines: Json
+          dias_aviso_antecipado: number
+          id: string
           paee_id: string
-          pei_id: string
+          period_number: number
+          period_type: string
+          periodicidade_avaliacao: string
+          proxima_avaliacao_em: string
           school_semester: string
           school_year: number
-          status: string
           student_id: string
           student_identifier: string
           student_name: string

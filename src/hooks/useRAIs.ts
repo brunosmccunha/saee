@@ -12,7 +12,7 @@ export const useRAIs = () => {
     try {
       setLoading(true);
 
-      // 0. Buscar tipo de usuário e filtro necessário
+      // 0. Buscar tipo de usuário e verificar se é admin de grupo
       const { data: { user } } = await supabase.auth.getUser();
       let studentFilter: string[] | null = null;
       
@@ -23,49 +23,60 @@ export const useRAIs = () => {
           .eq('email', user.email)
           .single();
 
-      if (currentUser?.type === 'Responsável') {
-        const { data: minors } = await supabase
-          .from('users')
-          .select('id')
-          .eq('responsible_id', currentUser.id);
-        
-        studentFilter = minors?.map(m => m.id) || [];
-        
-        if (studentFilter.length === 0) {
-          setRais([]);
-          setLoading(false);
-          return;
-        }
-      }
-      
-      // Filtro para coordenadores
-      if (currentUser?.type === 'Docente') {
-        // Buscar cursos que o usuário coordena
-        const { data: coordinatedCourses } = await supabase
-          .from('courses')
-          .select('id')
-          .eq('coordenador_id', currentUser.id);
-        
-        if (coordinatedCourses && coordinatedCourses.length > 0) {
-          const courseIds = coordinatedCourses.map(c => c.id);
+        // ✨ FASE 2: Verificar se é admin de grupo
+        const { data: userProfiles } = await supabase
+          .from('user_profiles')
+          .select('profile_id, profiles(name, group_id)')
+          .eq('user_id', currentUser?.id || '');
+
+        const isGroupAdmin = userProfiles?.some(up => 
+          up.profiles?.name === 'Administradores' || 
+          up.profiles?.name === 'CLAI'
+        );
+
+        // Admin de grupo não precisa de filtro - vê todos do grupo via RLS
+        if (isGroupAdmin) {
+          studentFilter = null;
+        } else if (currentUser?.type === 'Responsável') {
+          const { data: minors } = await supabase
+            .from('users')
+            .select('id')
+            .eq('responsible_id', currentUser.id);
           
-          // Buscar student_ids via peis.course_id (direto)
-          const { data: courseStudents } = await supabase
-            .from('peis')
-            .select('paee:paees(student_id)')
-            .in('course_id', courseIds);
-          
-          studentFilter = courseStudents
-            ?.map(cs => cs.paee?.student_id)
-            .filter(Boolean) as string[] || [];
+          studentFilter = minors?.map(m => m.id) || [];
           
           if (studentFilter.length === 0) {
             setRais([]);
             setLoading(false);
             return;
           }
+        } else if (currentUser?.type === 'Docente') {
+          // Filtro para coordenadores (não admins)
+          const { data: coordinatedCourses } = await supabase
+            .from('courses')
+            .select('id')
+            .eq('coordenador_id', currentUser.id);
+          
+          if (coordinatedCourses && coordinatedCourses.length > 0) {
+            const courseIds = coordinatedCourses.map(c => c.id);
+            
+            // Buscar student_ids via peis.course_id (direto)
+            const { data: courseStudents } = await supabase
+              .from('peis')
+              .select('paee:paees(student_id)')
+              .in('course_id', courseIds);
+            
+            studentFilter = courseStudents
+              ?.map(cs => cs.paee?.student_id)
+              .filter(Boolean) as string[] || [];
+            
+            if (studentFilter.length === 0) {
+              setRais([]);
+              setLoading(false);
+              return;
+            }
+          }
         }
-      }
       }
 
       // 1. Buscar RAIs base

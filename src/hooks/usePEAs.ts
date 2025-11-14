@@ -5,7 +5,7 @@ import { useToast } from '@/hooks/use-toast';
 import { PEA } from '@/types/peaTypes';
 
 const fetchPEAsData = async (): Promise<PEA[]> => {
-  // Buscar tipo de usuário e filtrar
+  // Buscar tipo de usuário e verificar se é admin de grupo
   const { data: { user } } = await supabase.auth.getUser();
   let studentFilter: string[] | null = null;
   
@@ -16,7 +16,21 @@ const fetchPEAsData = async (): Promise<PEA[]> => {
       .eq('email', user.email)
       .single();
 
-    if (currentUser?.type === 'Responsável') {
+    // ✨ FASE 2: Verificar se é admin de grupo
+    const { data: userProfiles } = await supabase
+      .from('user_profiles')
+      .select('profile_id, profiles(name, group_id)')
+      .eq('user_id', currentUser?.id || '');
+
+    const isGroupAdmin = userProfiles?.some(up => 
+      up.profiles?.name === 'Administradores' || 
+      up.profiles?.name === 'CLAI'
+    );
+
+    // Admin de grupo não precisa de filtro - vê todos do grupo via RLS
+    if (isGroupAdmin) {
+      studentFilter = null;
+    } else if (currentUser?.type === 'Responsável') {
       const { data: minors } = await supabase
         .from('users')
         .select('id')
@@ -27,11 +41,8 @@ const fetchPEAsData = async (): Promise<PEA[]> => {
       if (studentFilter.length === 0) {
         return [];
       }
-    }
-    
-    // Filtro para coordenadores
-    if (currentUser?.type === 'Docente') {
-      // Buscar cursos que o usuário coordena
+    } else if (currentUser?.type === 'Docente') {
+      // Filtro para coordenadores (não admins)
       const { data: coordinatedCourses } = await supabase
         .from('courses')
         .select('id')

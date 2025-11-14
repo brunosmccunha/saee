@@ -48,3 +48,47 @@ export const useCurrentUserProfile = () => {
 
   return { profileData, loading };
 };
+
+// Fase 3: Hook helper para verificar se é admin de grupo
+export const useIsGroupAdmin = () => {
+  const [isGroupAdmin, setIsGroupAdmin] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const checkGroupAdmin = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        setLoading(false);
+        return;
+      }
+
+      const { data: currentUser } = await supabase
+        .from('users')
+        .select('id')
+        .eq('email', user.email)
+        .single();
+
+      if (!currentUser) {
+        setLoading(false);
+        return;
+      }
+
+      const { data: profiles } = await supabase
+        .from('user_profiles')
+        .select('profile_id, profiles(name)')
+        .eq('user_id', currentUser.id);
+
+      const isAdmin = profiles?.some(up => 
+        up.profiles?.name === 'Administradores' || 
+        up.profiles?.name === 'CLAI'
+      );
+
+      setIsGroupAdmin(isAdmin || false);
+      setLoading(false);
+    };
+
+    checkGroupAdmin();
+  }, []);
+
+  return { isGroupAdmin, loading };
+};
