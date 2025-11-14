@@ -1899,10 +1899,9 @@ export type Database = {
             Returns: boolean
           }
       can_manage_user: { Args: { target_user_id: string }; Returns: boolean }
-      can_user_view_pei: {
-        Args: { pei_id: string; user_email: string }
-        Returns: boolean
-      }
+      can_user_view_pei:
+        | { Args: { pei_id: string; user_email: string }; Returns: boolean }
+        | { Args: { pei_id: string; user_email: string }; Returns: boolean }
       can_view_pea: {
         Args: { p_pea_id: string; p_user_id: string }
         Returns: boolean
@@ -1916,6 +1915,10 @@ export type Database = {
         Returns: boolean
       }
       check_is_group_admin: { Args: never; Returns: boolean }
+      check_password_recovery_rate_limit: {
+        Args: { p_ip: unknown }
+        Returns: boolean
+      }
       check_password_strength: { Args: { password: string }; Returns: boolean }
       course_has_dependencies: {
         Args: { course_uuid: string }
@@ -1930,13 +1933,21 @@ export type Database = {
         Args: { _role: Database["public"]["Enums"]["app_role"] }
         Returns: boolean
       }
-      current_user_has_role_in_group: {
-        Args: {
-          _group_id: string
-          _role: Database["public"]["Enums"]["app_role"]
-        }
-        Returns: boolean
-      }
+      current_user_has_role_in_group:
+        | {
+            Args: {
+              _group_id: string
+              _role: Database["public"]["Enums"]["app_role"]
+            }
+            Returns: boolean
+          }
+        | {
+            Args: {
+              _group_id: string
+              _role: Database["public"]["Enums"]["app_role"]
+            }
+            Returns: boolean
+          }
       delete_paee:
         | { Args: { paee_id_param: string }; Returns: Json }
         | {
@@ -2543,6 +2554,10 @@ export type Database = {
         | { Args: { _pei_id: string; _user_email: string }; Returns: boolean }
       user_can_view_rai_module: {
         Args: { _rai_id: string; _user_email: string }
+        Returns: boolean
+      }
+      user_can_view_sensitive_data: {
+        Args: { target_user_id: string }
         Returns: boolean
       }
       user_has_dependencies: { Args: { user_uuid: string }; Returns: Json }
