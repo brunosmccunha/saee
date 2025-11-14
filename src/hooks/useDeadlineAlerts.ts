@@ -108,10 +108,10 @@ export const useDeadlineAlerts = () => {
       }
     },
     enabled: !!user?.email,
-    staleTime: 5 * 60 * 1000, // 5 minutos - cache moderado
+    staleTime: 1 * 60 * 1000, // Reduzido para 1 minuto para forçar refetch
     gcTime: 10 * 60 * 1000, // 10 minutos
-    refetchOnWindowFocus: false,
-    refetchOnMount: false
+    refetchOnWindowFocus: true, // CRÍTICO: Refetch ao focar na janela
+    refetchOnMount: true // CRÍTICO: Sempre refetch ao montar
   });
 
   // Calcular contadores
