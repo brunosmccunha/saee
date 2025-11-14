@@ -234,26 +234,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       
       // Safety timeout
       safetyTimeout = setTimeout(() => {
-        console.warn(`⚠️ [${source}] fetchUserData demorou mais de 15s!`, {
+        console.warn(`⚠️ [${source}] fetchUserData demorou mais de 5s - forçando loading=false!`, {
           userId,
           email,
           duration: Date.now() - startTime
         });
         
         if (mounted) {
-          logger.warn(`⏱️ [${source}] Safety timeout disparado - usando dados parciais`);
+          setLoading(false); // ✅ CRÍTICO: Destravar aplicação
+          logger.error(`⏱️ [${source}] Query abortada por timeout - usuário pode tentar novamente`);
         }
-      }, 15000);
+      }, 5000);
       
       try {
         const queryStart = Date.now();
         
-        // ✅ OTIMIZAÇÃO: Query direta com filtro auth.uid() que Postgres otimiza
-        const { data, error } = await supabase
-          .from('users')
-          .select('id, email, force_password_change')
-          .eq('id', userId)
-          .single();
+        // ✅ OTIMIZAÇÃO: Usar função SECURITY DEFINER para bypass de RLS (<100ms)
+        const result = await supabase.rpc('get_own_user_profile' as any).maybeSingle();
+        const data = result.data as { id: string; email: string; force_password_change: boolean } | null;
+        const error = result.error;
+
         
         // Limpar timeout se query completou
         if (safetyTimeout) clearTimeout(safetyTimeout);
