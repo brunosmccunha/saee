@@ -146,8 +146,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       
       console.log(`🧹 [AuthContext.cleanupLocalStorage] Verificando ${supabaseKeys.length} chaves do Supabase...`);
       
-      // Verificar se há sessão válida
-      const sessionKey = 'sb-iecczpuwbxwhysgwwngd-auth-token';
+      // Verificar se há sessão válida (usar a mesma chave do cliente Supabase)
+      const sessionKey = 'saee-auth-session';
       const sessionData = localStorage.getItem(sessionKey);
       
       if (sessionData) {
