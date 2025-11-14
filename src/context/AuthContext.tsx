@@ -248,11 +248,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       try {
         const queryStart = Date.now();
         
-        // ✅ OTIMIZAÇÃO: Usar .maybeSingle() ao invés de .single()
+        // ✅ OTIMIZAÇÃO: Usar função SECURITY DEFINER para bypass de RLS
         const { data, error } = await supabase
-          .from('users')
-          .select('id, email, force_password_change')
-          .eq('id', userId)
+          .rpc('get_own_user_profile')
           .maybeSingle();
         
         // Limpar timeout se query completou
