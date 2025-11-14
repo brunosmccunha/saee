@@ -35,14 +35,29 @@ export const usePAEECompleteData = (paeeId: string | undefined) => {
         if (paeeError) throw paeeError;
 
         // Query 2: Buscar student separadamente
+        console.log('[PAEE Complete Data] 🔍 Buscando student:', paeeRecord.student_id);
         let studentData = null;
         if (paeeRecord?.student_id) {
-          const { data: student } = await supabase
+          const { data: student, error: studentError } = await supabase
             .from('users')
             .select('id, name, identifier, email, birth_date')
             .eq('id', paeeRecord.student_id)
             .maybeSingle();
-          studentData = student;
+            
+          if (studentError) {
+            console.error('[PAEE Complete Data] ❌ Erro ao buscar student:', studentError);
+            console.error('[PAEE Complete Data] Detalhes:', {
+              message: studentError.message,
+              details: studentError.details,
+              hint: studentError.hint,
+              code: studentError.code
+            });
+          } else if (student) {
+            console.log('[PAEE Complete Data] ✅ Student encontrado:', student);
+            studentData = student;
+          } else {
+            console.warn('[PAEE Complete Data] ⚠️ Student não encontrado');
+          }
         }
 
         // Enriquecer PAEE

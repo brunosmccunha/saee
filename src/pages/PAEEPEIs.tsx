@@ -52,6 +52,12 @@ const fetchPAEEData = async (paeeId?: string) => {
     
     if (studentError) {
       console.error('[PAEEPEIs] ❌ Erro ao buscar student:', studentError);
+      console.error('[PAEEPEIs] Detalhes do erro:', {
+        message: studentError.message,
+        details: studentError.details,
+        hint: studentError.hint,
+        code: studentError.code
+      });
     } else if (!student) {
       console.warn('[PAEEPEIs] ⚠️ Student não encontrado com ID:', paeeRecord.student_id);
     } else {
