@@ -87,34 +87,32 @@ export const useDisciplines = () => {
         query = query.eq('active', false);
       }
 
-      // Se for coordenador, mostrar disciplinas dos cursos que coordena
+      // Se for coordenador, usar RPC otimizada
       if (isCoordenador && userData?.id) {
-        const { data: courses } = await supabase
-          .from('courses')
-          .select('id')
-          .eq('coordenador_id', userData.id);
-        
-        const courseIds = courses?.map(c => c.id) || [];
-        
-        if (courseIds.length > 0) {
-          // Buscar disciplinas dos cursos
-          const { data: courseDisciplines } = await supabase
-            .from('course_disciplines')
-            .select('discipline_id, course_period:course_periods!inner(course_id)')
-            .in('course_period.course_id', courseIds);
-          
-          const disciplineIds = [...new Set(courseDisciplines?.map(cd => cd.discipline_id) || [])];
-          
-          if (disciplineIds.length > 0) {
-            query = query.in('id', disciplineIds);
-          } else {
-            // Coordenador sem disciplinas no curso
-            setDisciplines([]);
-            setTotalCount(0);
-            setLoading(false);
-            return;
+        const { data, error } = await supabase.rpc(
+          'get_coordinator_disciplines',
+          {
+            p_coordinator_id: userData.id,
+            p_search: search || null,
+            p_active_only: status === 'active' ? true : status === 'inactive' ? false : null,
+            p_page_size: pageSize,
+            p_page: page,
+            p_sort_by: sortBy,
+            p_sort_order: sortOrder
           }
+        );
+        
+        if (error) throw error;
+        
+        if (data && data.length > 0) {
+          setDisciplines(data);
+          setTotalCount(data[0].total_count);
+        } else {
+          setDisciplines([]);
+          setTotalCount(0);
         }
+        setLoading(false);
+        return;
       }
       // Se for docente (mas não coordenador), filtrar apenas suas disciplinas
       else if (userData?.type === 'Docente') {
