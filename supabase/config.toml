@@ -23,3 +23,12 @@ verify_jwt = true
 
 [functions.create-user]
 verify_jwt = true
+
+[functions.generate-activation-code]
+verify_jwt = true
+
+[functions.activate-account]
+verify_jwt = false
+
+[functions.batch-generate-codes]
+verify_jwt = true

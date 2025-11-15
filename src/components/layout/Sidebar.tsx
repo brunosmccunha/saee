@@ -36,6 +36,7 @@ const navItems = [
   { href: '/peis', label: 'PAEE/PEI', icon: FileText },
   { href: '/usuarios', label: 'Usuários', icon: Users },
   { href: '/grupos-permissao', label: 'Grupos de Permissão', icon: ShieldCheck },
+  { href: '/gerenciar-codigos-ativacao', label: 'Códigos de Ativação', icon: RefreshCw, adminOnly: true },
   { href: '/cursos', label: 'Cursos', icon: BookOpen },
   { href: '/disciplinas', label: 'Disciplinas', icon: Clipboard },
   { href: '/relatorios', label: 'Relatórios', icon: FileText },

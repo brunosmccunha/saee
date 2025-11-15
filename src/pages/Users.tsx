@@ -13,6 +13,7 @@ import { LinkResponsibleDialog } from '@/components/users/LinkResponsibleDialog'
 import { ResetUserPasswordDialog } from '@/components/users/ResetUserPasswordDialog';
 import { RecoverUsersDialog } from '@/components/users/RecoverUsersDialog';
 import { OrphanUsersAlert } from '@/components/users/OrphanUsersAlert';
+import GenerateActivationCodeDialog from '@/components/users/GenerateActivationCodeDialog';
 import { useUsers, User, UsersSorting } from '@/hooks/useUsers';
 import MainLayout from '@/components/layout/MainLayout';
 import { useToast } from '@/hooks/use-toast';
@@ -38,6 +39,7 @@ const Users: React.FC = () => {
   const [showLinkDialog, setShowLinkDialog] = useState(false);
   const [showResetPasswordDialog, setShowResetPasswordDialog] = useState(false);
   const [showRecoverDialog, setShowRecoverDialog] = useState(false);
+  const [showGenerateCodeDialog, setShowGenerateCodeDialog] = useState(false);
   const [desynchronizedCount, setDesynchronizedCount] = useState(0);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -207,6 +209,11 @@ const Users: React.FC = () => {
     setPagination({ ...pagination, page: 1 }); // Reset to first page when filters change
   };
 
+  const handleGenerateCode = (user: User) => {
+    setSelectedUser(user);
+    setShowGenerateCodeDialog(true);
+  };
+
   return (
     <MainLayout>
       <div className="space-y-4 sm:space-y-6 py-6">
@@ -234,6 +241,7 @@ const Users: React.FC = () => {
             onEdit={handleEditUser}
             onView={handleViewUser}
             onResetPassword={handleResetPassword}
+            onGenerateCode={handleGenerateCode}
             onDelete={handleDeleteUser}
             onSort={handleSort}
           />
@@ -295,6 +303,16 @@ const Users: React.FC = () => {
             loadDesynchronizedCount();
           }}
         />
+
+        {selectedUser && (
+          <GenerateActivationCodeDialog
+            open={showGenerateCodeDialog}
+            onOpenChange={setShowGenerateCodeDialog}
+            userId={selectedUser.id}
+            userEmail={selectedUser.email}
+            userName={selectedUser.name}
+          />
+        )}
       </div>
     </MainLayout>
   );

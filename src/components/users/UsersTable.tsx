@@ -30,6 +30,7 @@ interface UsersTableProps {
   onEdit?: (user: User) => void;
   onView?: (user: User) => void;
   onResetPassword?: (user: User) => void;
+  onGenerateCode?: (user: User) => void;
   onSort: (column: UsersSorting['sortBy']) => void;
 }
 
@@ -41,6 +42,7 @@ export const UsersTable: React.FC<UsersTableProps> = ({
   onEdit,
   onView,
   onResetPassword,
+  onGenerateCode,
   onSort
 }) => {
   const isMobile = useIsMobile();
@@ -204,6 +206,12 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                         <KeyRound className="mr-2 h-4 w-4" />
                         Redefinir Senha
                       </DropdownMenuItem>
+                      {onGenerateCode && (
+                        <DropdownMenuItem onClick={() => onGenerateCode(user)}>
+                          <KeyRound className="mr-2 h-4 w-4" />
+                          Gerar Código de Ativação
+                        </DropdownMenuItem>
+                      )}
                       <DropdownMenuItem 
                         onClick={() => onDelete(user.id)}
                         className="text-red-600"
