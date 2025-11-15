@@ -9,7 +9,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Download, Copy, Loader2, ArrowUpDown, Search } from 'lucide-react';
@@ -41,8 +41,7 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
   onOpenChange,
   onSuccess
 }) => {
-  const [step, setStep] = useState<'select' | 'configure' | 'result'>('select');
-  const [selectionMode, setSelectionMode] = useState<'all' | 'type' | 'manual'>('all');
+  const [step, setStep] = useState<'select' | 'result'>('select');
   const [typeFilter, setTypeFilter] = useState('');
   const [expiresInDays, setExpiresInDays] = useState(7);
   const [users, setUsers] = useState<User[]>([]);
@@ -109,15 +108,6 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
 
       setUsers(data || []);
       setTotalCount(count || 0);
-
-      // Atualizar seleção conforme modo
-      if (selectionMode === 'all') {
-        // No modo 'all', precisamos buscar todos os IDs que atendem aos filtros
-        await fetchAllUserIds();
-      } else if (selectionMode === 'type') {
-        // No modo 'type', buscar todos os IDs do tipo selecionado
-        await fetchAllUserIds();
-      }
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -129,8 +119,9 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
     }
   };
 
-  // Buscar todos os IDs de usuários que atendem aos critérios (para seleção em massa)
-  const fetchAllUserIds = async () => {
+  // Selecionar todos os usuários que atendem aos filtros atuais
+  const handleSelectAllFiltered = async () => {
+    setLoadingUsers(true);
     try {
       let query = supabase
         .from('users_pending_activation')
@@ -148,20 +139,23 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
 
       if (error) throw error;
 
-      setSelectedUsers((data || []).map(u => u.id));
+      const ids = (data || []).map(u => u.id);
+      setSelectedUsers(ids);
+      
+      toast({
+        title: "Usuários selecionados",
+        description: `${ids.length} usuários foram selecionados`,
+      });
     } catch (error: any) {
-      console.error('Erro ao buscar IDs:', error);
+      toast({
+        variant: "destructive",
+        title: "Erro ao selecionar usuários",
+        description: error.message,
+      });
+    } finally {
+      setLoadingUsers(false);
     }
   };
-
-  // Atualizar seleção quando mudar modo
-  useEffect(() => {
-    if (selectionMode === 'manual') {
-      setSelectedUsers([]);
-    } else {
-      fetchAllUserIds();
-    }
-  }, [selectionMode]);
 
   const handleToggleUser = (userId: string) => {
     setSelectedUsers(prev => 
@@ -220,7 +214,6 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
 
   const handleClose = () => {
     setStep('select');
-    setSelectionMode('all');
     setTypeFilter('');
     setExpiresInDays(7);
     setSelectedUsers([]);
@@ -241,12 +234,21 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
     }
   };
 
-  const handleSelectAll = () => {
-    if (selectedUsers.length === users.length) {
-      setSelectedUsers([]);
+  const handleSelectCurrentPage = () => {
+    const currentPageIds = users.map(u => u.id);
+    const allCurrentSelected = currentPageIds.every(id => selectedUsers.includes(id));
+    
+    if (allCurrentSelected) {
+      // Desselecionar todos da página atual
+      setSelectedUsers(prev => prev.filter(id => !currentPageIds.includes(id)));
     } else {
-      setSelectedUsers(users.map(u => u.id));
+      // Selecionar todos da página atual
+      setSelectedUsers(prev => [...new Set([...prev, ...currentPageIds])]);
     }
+  };
+
+  const handleDeselectAll = () => {
+    setSelectedUsers([]);
   };
 
   return (
@@ -256,52 +258,27 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
           <DialogTitle>Gerar Códigos de Ativação em Lote</DialogTitle>
           <DialogDescription>
             {step === 'select' && 'Selecione os usuários que receberão códigos de ativação'}
-            {step === 'configure' && 'Configure as opções de geração'}
             {step === 'result' && 'Códigos gerados com sucesso'}
           </DialogDescription>
         </DialogHeader>
 
         {step === 'select' && (
           <div className="space-y-4">
+            {/* Header com contadores */}
             <div className="flex items-center justify-between">
-              <div className="space-y-1">
-                <Label>Modo de Seleção</Label>
-                <div className="flex items-center gap-2">
-                  <Badge variant="secondary" className="text-xs">
-                    {totalCount} usuários sem conta ativa
+              <div className="flex gap-2">
+                <Badge variant="secondary">
+                  {totalCount} usuários pendentes
+                </Badge>
+                {selectedUsers.length > 0 && (
+                  <Badge variant="default">
+                    {selectedUsers.length} selecionados
                   </Badge>
-                  {selectedUsers.length > 0 && (
-                    <Badge variant="default" className="text-xs">
-                      {selectedUsers.length} selecionados
-                    </Badge>
-                  )}
-                </div>
+                )}
               </div>
             </div>
 
-            <div className="space-y-3">
-              <RadioGroup value={selectionMode} onValueChange={(v: any) => setSelectionMode(v)}>
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="all" id="all" />
-                  <Label htmlFor="all" className="font-normal cursor-pointer">
-                    Todos os usuários (aplicar filtros abaixo)
-                  </Label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="type" id="type" />
-                  <Label htmlFor="type" className="font-normal cursor-pointer">
-                    Filtrar por tipo de usuário
-                  </Label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="manual" id="manual" />
-                  <Label htmlFor="manual" className="font-normal cursor-pointer">
-                    Selecionar manualmente
-                  </Label>
-                </div>
-              </RadioGroup>
-            </div>
-
+            {/* Filtros sempre visíveis */}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Buscar</Label>
@@ -316,35 +293,53 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
                 </div>
               </div>
 
-              {(selectionMode === 'type' || selectionMode === 'all') && (
-                <div className="space-y-2">
-                  <Label>Tipo de Usuário</Label>
-                  <div className="flex gap-2">
-                    <Select value={typeFilter || undefined} onValueChange={setTypeFilter}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Todos os tipos" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="estudante">Estudante</SelectItem>
-                        <SelectItem value="docente">Docente</SelectItem>
-                        <SelectItem value="coordenador">Coordenador</SelectItem>
-                        <SelectItem value="responsavel">Responsável</SelectItem>
-                        <SelectItem value="admin">Administrador</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    {typeFilter && (
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        onClick={() => setTypeFilter('')}
-                        title="Limpar filtro"
-                      >
-                        ×
-                      </Button>
-                    )}
-                  </div>
+              <div className="space-y-2">
+                <Label>Tipo de Usuário</Label>
+                <div className="flex gap-2">
+                  <Select value={typeFilter || undefined} onValueChange={setTypeFilter}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Todos os tipos" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="estudante">Estudante</SelectItem>
+                      <SelectItem value="docente">Docente</SelectItem>
+                      <SelectItem value="coordenador">Coordenador</SelectItem>
+                      <SelectItem value="responsavel">Responsável</SelectItem>
+                      <SelectItem value="admin">Administrador</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {typeFilter && (
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={() => setTypeFilter('')}
+                      title="Limpar filtro"
+                    >
+                      ×
+                    </Button>
+                  )}
                 </div>
-              )}
+              </div>
+            </div>
+
+            {/* Botões de seleção */}
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleSelectAllFiltered}
+                disabled={loadingUsers || totalCount === 0}
+              >
+                Selecionar Todos ({totalCount})
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleDeselectAll}
+                disabled={selectedUsers.length === 0}
+              >
+                Limpar Seleção
+              </Button>
             </div>
 
             {/* Tabela de usuários */}
@@ -364,14 +359,12 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        {selectionMode === 'manual' && (
-                          <TableHead className="w-12">
-                            <Checkbox
-                              checked={selectedUsers.length === users.length && users.length > 0}
-                              onCheckedChange={handleSelectAll}
-                            />
-                          </TableHead>
-                        )}
+                        <TableHead className="w-12">
+                          <Checkbox
+                            checked={users.length > 0 && users.every(u => selectedUsers.includes(u.id))}
+                            onCheckedChange={handleSelectCurrentPage}
+                          />
+                        </TableHead>
                         <TableHead 
                           className="cursor-pointer hover:bg-muted/50" 
                           onClick={() => handleSort('name')}
@@ -410,18 +403,16 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
                     <TableBody>
                       {users.map((user) => (
                         <TableRow key={user.id}>
-                          {selectionMode === 'manual' && (
-                            <TableCell>
-                              <Checkbox
-                                checked={selectedUsers.includes(user.id)}
-                                onCheckedChange={() => handleToggleUser(user.id)}
-                              />
-                            </TableCell>
-                          )}
+                          <TableCell>
+                            <Checkbox
+                              checked={selectedUsers.includes(user.id)}
+                              onCheckedChange={() => handleToggleUser(user.id)}
+                            />
+                          </TableCell>
                           <TableCell className="font-medium">{user.name}</TableCell>
                           <TableCell>{user.email}</TableCell>
                           <TableCell>
-                            <Badge variant="secondary">{user.type}</Badge>
+                            <Badge variant="outline">{user.type}</Badge>
                           </TableCell>
                         </TableRow>
                       ))}
@@ -462,7 +453,7 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
                 disabled={selectedUsers.length === 0 || loading}
               >
                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Gerar {selectedUsers.length} Código{selectedUsers.length !== 1 && 's'}
+                Gerar {selectedUsers.length > 0 ? `${selectedUsers.length} ` : ''}Código{selectedUsers.length !== 1 && 's'}
               </Button>
             </div>
           </div>
