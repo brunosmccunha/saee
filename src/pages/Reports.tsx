@@ -302,7 +302,7 @@ const Reports: React.FC = () => {
         data = {
           id: row.rai_id,
           status: row.rai_status,
-          prazo_conclusao: row.prazo_conclusao,
+          prazo_conclusao: row.rai_prazo_conclusao,
           created_at: row.rai_created_at,
           pea: {
               id: row.pea_id,
