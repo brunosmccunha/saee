@@ -44,7 +44,7 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
   const [step, setStep] = useState<'select' | 'configure' | 'result'>('select');
   const [selectionMode, setSelectionMode] = useState<'all' | 'type' | 'manual'>('all');
   const [typeFilter, setTypeFilter] = useState('');
-  const [expiresInDays, setExpiresInDays] = useState(30);
+  const [expiresInDays, setExpiresInDays] = useState(7);
   const [users, setUsers] = useState<User[]>([]);
   const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
@@ -82,7 +82,7 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
     setLoadingUsers(true);
     try {
       let query = supabase
-        .from('users_without_auth')
+        .from('users_pending_activation')
         .select('*', { count: 'exact' });
 
       // Aplicar filtro de busca
@@ -133,7 +133,7 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
   const fetchAllUserIds = async () => {
     try {
       let query = supabase
-        .from('users_without_auth')
+        .from('users_pending_activation')
         .select('id');
 
       if (searchQuery.trim()) {
@@ -222,7 +222,7 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
     setStep('select');
     setSelectionMode('all');
     setTypeFilter('');
-    setExpiresInDays(30);
+    setExpiresInDays(7);
     setSelectedUsers([]);
     setResult(null);
     setSearchQuery('');
@@ -347,17 +347,98 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
               )}
             </div>
 
-            {(selectionMode === 'manual' || selectionMode === 'type') && (
-              <div className="space-y-2">
-                <Label>Dias para expiração</Label>
-                <Input
-                  type="number"
-                  min="1"
-                  max="365"
-                  value={expiresInDays}
-                  onChange={(e) => setExpiresInDays(Number(e.target.value))}
-                />
+            {/* Tabela de usuários */}
+            {loadingUsers ? (
+              <div className="flex justify-center items-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin" />
+                <span className="ml-2">Carregando usuários...</span>
               </div>
+            ) : users.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground border rounded-md">
+                <p className="mb-2">Nenhum usuário encontrado</p>
+                <p className="text-sm">Todos os usuários já fizeram o primeiro acesso ou não há usuários cadastrados.</p>
+              </div>
+            ) : (
+              <>
+                <ScrollArea className="h-[400px] border rounded-md">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        {selectionMode === 'manual' && (
+                          <TableHead className="w-12">
+                            <Checkbox
+                              checked={selectedUsers.length === users.length && users.length > 0}
+                              onCheckedChange={handleSelectAll}
+                            />
+                          </TableHead>
+                        )}
+                        <TableHead 
+                          className="cursor-pointer hover:bg-muted/50" 
+                          onClick={() => handleSort('name')}
+                        >
+                          <div className="flex items-center gap-1">
+                            Nome
+                            {sortBy === 'name' && (
+                              <ArrowUpDown className="h-4 w-4" />
+                            )}
+                          </div>
+                        </TableHead>
+                        <TableHead 
+                          className="cursor-pointer hover:bg-muted/50" 
+                          onClick={() => handleSort('email')}
+                        >
+                          <div className="flex items-center gap-1">
+                            Email
+                            {sortBy === 'email' && (
+                              <ArrowUpDown className="h-4 w-4" />
+                            )}
+                          </div>
+                        </TableHead>
+                        <TableHead 
+                          className="cursor-pointer hover:bg-muted/50" 
+                          onClick={() => handleSort('type')}
+                        >
+                          <div className="flex items-center gap-1">
+                            Tipo
+                            {sortBy === 'type' && (
+                              <ArrowUpDown className="h-4 w-4" />
+                            )}
+                          </div>
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {users.map((user) => (
+                        <TableRow key={user.id}>
+                          {selectionMode === 'manual' && (
+                            <TableCell>
+                              <Checkbox
+                                checked={selectedUsers.includes(user.id)}
+                                onCheckedChange={() => handleToggleUser(user.id)}
+                              />
+                            </TableCell>
+                          )}
+                          <TableCell className="font-medium">{user.name}</TableCell>
+                          <TableCell>{user.email}</TableCell>
+                          <TableCell>
+                            <Badge variant="secondary">{user.type}</Badge>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </ScrollArea>
+
+                {/* Paginação */}
+                <UsersPagination
+                  currentPage={pagination.page}
+                  totalPages={Math.ceil(totalCount / pagination.pageSize)}
+                  totalCount={totalCount}
+                  pageSize={pagination.pageSize}
+                  onPageChange={(page) => setPagination(prev => ({ ...prev, page }))}
+                  onPageSizeChange={(pageSize) => setPagination({ page: 1, pageSize })}
+                />
+              </>
             )}
 
             <div className="space-y-2">
@@ -368,7 +449,7 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
                 min={1}
                 max={365}
                 value={expiresInDays}
-                onChange={(e) => setExpiresInDays(parseInt(e.target.value) || 30)}
+                onChange={(e) => setExpiresInDays(parseInt(e.target.value) || 7)}
               />
             </div>
 
