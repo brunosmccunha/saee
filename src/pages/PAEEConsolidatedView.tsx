@@ -41,11 +41,20 @@ export default function PAEEConsolidatedView() {
   
   // Handler para expansão de módulos - DEFINIR ANTES DO useEffect
   const handleModuleExpand = async (moduleNumber: number) => {
-    if (!paee_id || expandedModules[moduleNumber]) return;
+    // ✅ CORREÇÃO 1: Não retornar early se já está expandido E não tem dados
+    const existingData = expandedModules[moduleNumber] || moduleCache[`${paee_id}-${moduleNumber}`];
+    if (!paee_id || (existingData && existingData !== null)) return;
     
     console.log(`🔄 [handleModuleExpand] Carregando módulo ${moduleNumber}...`);
     const data = await loadModule(paee_id, moduleNumber);
-    setExpandedModules(prev => ({ ...prev, [moduleNumber]: data }));
+    
+    // ✅ CORREÇÃO 2: Apenas salvar se data não for null
+    if (data) {
+      console.log(`✅ [handleModuleExpand] Módulo ${moduleNumber} carregado com sucesso:`, data);
+      setExpandedModules(prev => ({ ...prev, [moduleNumber]: data }));
+    } else {
+      console.warn(`⚠️ [handleModuleExpand] Módulo ${moduleNumber} não encontrado no banco`);
+    }
   };
   
   // Carregar dados quando trocar de aba
@@ -67,12 +76,19 @@ export default function PAEEConsolidatedView() {
     });
     
     if (activeTab === 'paee') {
-      // ✅ Pré-carregar todos os 6 módulos PAEE automaticamente
+      // ✅ Pré-carregar todos os 6 módulos PAEE automaticamente E aguardar
       console.log('🔄 [PAEEConsolidatedView] Pré-carregando módulos PAEE...');
-      [1, 2, 3, 4, 5, 6].forEach(moduleNumber => {
-        if (!expandedModules[moduleNumber] && !moduleCache[`${paee_id}-${moduleNumber}`]) {
-          handleModuleExpand(moduleNumber);
-        }
+      
+      // ✅ AGUARDAR todos os módulos carregarem
+      Promise.all(
+        [1, 2, 3, 4, 5, 6].map(async (moduleNumber) => {
+          const existingData = expandedModules[moduleNumber] || moduleCache[`${paee_id}-${moduleNumber}`];
+          if (!existingData || existingData === null) {
+            await handleModuleExpand(moduleNumber);
+          }
+        })
+      ).then(() => {
+        console.log('✅ [PAEEConsolidatedView] Todos os módulos PAEE carregados');
       });
     } else if (activeTab === 'peis' && !peis) {
       console.log('🔄 [PAEEConsolidatedView] Iniciando carregamento de PEIs...');
@@ -241,7 +257,7 @@ export default function PAEEConsolidatedView() {
                         <div><strong>E-mail:</strong> {paee.student?.email}</div>
                         <div><strong>Data de Nascimento:</strong> {paee.student?.birth_date}</div>
                         
-                        {getModuleData(1)?.module_data && (
+                        {getModuleData(1)?.module_data ? (
                           <>
                             <div><strong>Ano de Ingresso:</strong> {renderFieldValue(getModuleData(1).module_data.ano_ingresso)}</div>
                             <div><strong>Escolaridade Atual:</strong> {renderFieldValue(getModuleData(1).module_data.escolaridade_atual)}</div>
@@ -251,6 +267,8 @@ export default function PAEEConsolidatedView() {
                               <div><strong>Outro Motivo:</strong> {getModuleData(1).module_data.motivo_outro}</div>
                             )}
                           </>
+                        ) : (
+                          <div className="text-muted-foreground p-4">Nenhum dado adicional registrado para este módulo.</div>
                         )}
                       </div>
                     )}

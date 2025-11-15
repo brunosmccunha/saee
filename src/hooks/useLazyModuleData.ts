@@ -33,7 +33,13 @@ export const useLazyModuleData = () => {
       
       if (error) throw error;
       
-      console.log(`✅ Módulo ${moduleNumber} carregado`);
+      // ✅ DIAGNÓSTICO: Log detalhado do que foi carregado
+      console.log(`✅ Módulo ${moduleNumber} carregado:`, {
+        hasData: !!data,
+        hasModuleData: !!data?.module_data,
+        moduleDataKeys: data?.module_data ? Object.keys(data.module_data) : [],
+        completed: data?.completed
+      });
       
       // Armazenar no cache
       setModuleCache(prev => ({ ...prev, [cacheKey]: data }));
