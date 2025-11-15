@@ -6,12 +6,18 @@ import { fetchCoursesData, createCourseData, updateCourseData, deleteCourseData,
 
 export type { Course } from '@/types/courseTypes';
 
-export const useCourses = () => {
+interface UseCoursesOptions {
+  enabled?: boolean;
+}
+
+export const useCourses = (options: UseCoursesOptions = { enabled: true }) => {
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
 
   const fetchCourses = async () => {
+    if (!options.enabled) return;
+    
     setLoading(true);
     try {
       const { courses, error } = await fetchCoursesData();
@@ -339,8 +345,10 @@ export const useCourses = () => {
   };
 
   useEffect(() => {
-    fetchCourses();
-  }, []);
+    if (options.enabled) {
+      fetchCourses();
+    }
+  }, [options.enabled]);
 
   return {
     courses,
