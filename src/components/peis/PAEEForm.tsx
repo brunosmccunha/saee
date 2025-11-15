@@ -84,38 +84,72 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
       
-      // Buscar grupo do usuário (exceto Administração Geral)
-      const { data: userProfiles } = await supabase
+      // LIMPAR cache antigo de grupos
+      localStorage.removeItem('paee-selected-group');
+      
+      // Buscar ID real do usuário na tabela users
+      const { data: userData } = await supabase
+        .from('users')
+        .select('id')
+        .eq('email', user.email)
+        .single();
+      
+      if (!userData) {
+        console.error('[PAEE Form] ❌ Usuário não encontrado na tabela users');
+        return;
+      }
+      
+      // Buscar perfis com JOINs explícitos
+      const { data: userProfiles, error } = await supabase
         .from('user_profiles')
         .select(`
-          profile:profiles!inner(
+          profile_id,
+          profiles!inner (
             id,
             name,
             group_id,
-            group:groups!inner(id, name)
+            groups!inner (
+              id,
+              name
+            )
           )
         `)
-        .eq('user_id', (await supabase.from('users').select('id').eq('email', user.email).single()).data?.id);
+        .eq('user_id', userData.id);
       
-      // Verificar se tem perfil Administradores ou CLAI
+      console.log('[PAEE Form] 🔍 Perfis encontrados:', userProfiles);
+      
+      if (error) {
+        console.error('[PAEE Form] ❌ Erro ao buscar perfis:', error);
+        return;
+      }
+      
+      // Encontrar perfil CLAI ou Administradores (exceto Admin Geral)
       const relevantProfile = userProfiles?.find(up => {
-        const profile = (up.profile as any);
-        // Verificar se é Administração Geral
-        if (profile.group?.name === 'Administração Geral') {
+        const profile = up.profiles as any;
+        const group = profile?.groups as any;
+        
+        if (group?.name === 'Administração Geral') {
           setIsAdminGeral(true);
-          return false; // Não auto-selecionar
+          return false;
         }
-        return (profile.name === 'Administradores' || profile.name === 'CLAI');
+        
+        return profile?.name === 'CLAI' || profile?.name === 'Administradores';
       });
       
       if (relevantProfile) {
-        const groupId = (relevantProfile.profile as any).group_id;
-        const gName = (relevantProfile.profile as any).group?.name;
-        setSelectedGroup(groupId);
-        setGroupName(gName);
+        const profile = (relevantProfile as any).profiles;
+        const group = profile?.groups;
+        
+        console.log('[PAEE Form] ✅ Grupo auto-selecionado:', {
+          id: group?.id,
+          name: group?.name,
+          profile: profile?.name
+        });
+        setSelectedGroup(group?.id);
+        setGroupName(group?.name);
       }
     } catch (error) {
-      console.error('Erro ao auto-selecionar grupo:', error);
+      console.error('[PAEE Form] ❌ Erro fatal:', error);
     }
   };
 
@@ -297,6 +331,73 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
       }
 
       console.log('[PAEE Create] ✅ Nenhum PAEE existente encontrado');
+      
+      // VALIDAR que o group_id existe e está correto
+      const { data: groupExists } = await supabase
+        .from('groups')
+        .select('id, name')
+        .eq('id', selectedGroup)
+        .single();
+
+      if (!groupExists) {
+        console.error('[PAEE Create] ❌ Group ID inválido:', selectedGroup);
+        toast({
+          variant: "destructive",
+          title: "Erro de configuração",
+          description: "Grupo selecionado inválido. Recarregue a página e tente novamente.",
+        });
+        setIsSubmitting(false);
+        return;
+      }
+
+      console.log('[PAEE Create] ✅ Grupo validado:', groupExists.name);
+      
+      // Obter sessão atual
+      const { data: { session } } = await supabase.auth.getSession();
+      console.log('[PAEE Create] 🔑 Auth UID:', session?.user?.id);
+      console.log('[PAEE Create] 📧 Auth Email:', session?.user?.email);
+      console.log('[PAEE Create] 🏢 Group ID:', selectedGroup);
+      console.log('[PAEE Create] 🏢 Group Name:', groupExists.name);
+      console.log('[PAEE Create] 👤 Student ID:', selectedStudent);
+      console.log('[PAEE Create] 👨‍💼 Created By:', userData.id);
+      
+      // Verificar se auth.uid() corresponde ao userData.id
+      if (session?.user?.id !== userData.id) {
+        console.error('[PAEE Create] ⚠️ MISMATCH! auth.uid() != users.id');
+        toast({
+          variant: "destructive",
+          title: "Erro de autenticação",
+          description: "Sessão desincronizada. Faça logout e login novamente.",
+        });
+        setIsSubmitting(false);
+        return;
+      }
+      
+      // Forçar refresh da sessão antes do INSERT
+      const { error: refreshError } = await supabase.auth.refreshSession();
+      if (refreshError) {
+        console.error('[PAEE Create] ❌ Erro ao renovar sessão:', refreshError);
+      }
+      
+      // DEBUG: Testar permissões antes de inserir
+      const { data: permissionsDebug } = await supabase
+        .rpc('debug_paee_permissions', { _group_id: selectedGroup });
+      
+      console.log('[PAEE Create] 🔐 Permissões detectadas:', permissionsDebug);
+      
+      if (permissionsDebug && typeof permissionsDebug === 'object' && 'can_insert' in permissionsDebug) {
+        if (!permissionsDebug.can_insert) {
+          console.error('[PAEE Create] ❌ Usuário sem permissão para inserir PAEE');
+          toast({
+            variant: "destructive",
+            title: "Sem permissão",
+            description: "Você não tem permissão para criar PAEE neste grupo. Entre em contato com o administrador.",
+          });
+          setIsSubmitting(false);
+          return;
+        }
+      }
+
       console.log('[PAEE Create] 📝 Tentando inserir PAEE...');
 
       // Criar o PAEE
