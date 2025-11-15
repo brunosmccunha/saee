@@ -39,6 +39,15 @@ export default function PAEEConsolidatedView() {
   const { loadModule, moduleCache, loadingModules } = useLazyModuleData();
   const { peis, peas, rais, raiModules, loadingTab, loadPEIs, loadPEAs, loadRAIs } = useLazyTabData();
   
+  // Handler para expansão de módulos - DEFINIR ANTES DO useEffect
+  const handleModuleExpand = async (moduleNumber: number) => {
+    if (!paee_id || expandedModules[moduleNumber]) return;
+    
+    console.log(`🔄 [handleModuleExpand] Carregando módulo ${moduleNumber}...`);
+    const data = await loadModule(paee_id, moduleNumber);
+    setExpandedModules(prev => ({ ...prev, [moduleNumber]: data }));
+  };
+  
   // Carregar dados quando trocar de aba
   useEffect(() => {
     if (!paee_id) {
@@ -77,15 +86,7 @@ export default function PAEEConsolidatedView() {
     } else {
       console.log('ℹ️ [PAEEConsolidatedView] Dados já carregados para esta aba');
     }
-  }, [activeTab, paee_id]);
-  
-  // Handler para expansão de módulos
-  const handleModuleExpand = async (moduleNumber: number) => {
-    if (!paee_id || expandedModules[moduleNumber]) return;
-    
-    const data = await loadModule(paee_id, moduleNumber);
-    setExpandedModules(prev => ({ ...prev, [moduleNumber]: data }));
-  };
+  }, [activeTab, paee_id, handleModuleExpand]);
 
   if (loading) {
     console.log('⏳ [PAEEConsolidatedView] Aguardando carregamento inicial...');
