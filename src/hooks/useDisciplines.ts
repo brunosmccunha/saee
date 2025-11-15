@@ -38,7 +38,7 @@ export const useDisciplines = () => {
   const { toast } = useToast();
   const { user } = useAuth();
 
-  // Fetch all disciplines
+  // Fetch all disciplines - OTIMIZADO com RPC única
   const fetchDisciplines = async (params?: {
     page?: number;
     pageSize?: number;
@@ -58,116 +58,21 @@ export const useDisciplines = () => {
         sortOrder = 'asc'
       } = params || {};
 
-      // ✅ FALLBACK SEGURO: Se falhar ao buscar userData, continuar com query genérica
-      const { data: userData, error: userError } = await supabase
-        .from('users')
-        .select('id, type')
-        .eq('email', user?.email)
-        .single();
-
-      if (userError) {
-        console.warn('⚠️ [useDisciplines] Erro ao buscar userData - continuando com query genérica:', userError);
-        // ✅ NÃO retornar early - continuar com query básica
-      }
-
-      // ✅ Buscar perfis APENAS se userData existir
-      const { data: userProfilesData } = userData?.id
-        ? await supabase
-            .from('user_profiles')
-            .select('profile:profiles(name, group_id)')
-            .eq('user_id', userData.id)
-        : { data: null };
-
-      const userType = userData?.type;
-      const isCoordenador = userProfilesData?.some(
-        (up: any) => up.profile?.name === 'Coordenadores de Cursos'
-      );
-
-      let query = supabase
-        .from('disciplines')
-        .select('id, name, description, group_id, active, created_at, updated_at', { count: 'exact' });
-
-      // Filtros
-      if (search) {
-        query = query.ilike('name', `%${search}%`);
-      }
-
-      if (status === 'active') {
-        query = query.eq('active', true);
-      } else if (status === 'inactive') {
-        query = query.eq('active', false);
-      }
-
-      // Se for coordenador, usar RPC otimizada
-      if (isCoordenador && userData?.id) {
-        console.log('📊 [useDisciplines] Coordenador detectado:', {
-          userId: userData.id,
-          userType: userType,
-          profiles: userProfilesData?.map((up: any) => up.profile?.name)
-        });
-
-        const { data, error } = await supabase.rpc(
-          'get_coordinator_disciplines',
-          {
-            p_coordinator_id: userData.id,
-            p_search: search || null,
-            p_status: status === 'all' ? null : status,
-            p_page_size: pageSize,
-            p_page: page,
-            p_sort_by: sortBy,
-            p_sort_order: sortOrder
-          }
-        );
-        
-        if (error) throw error;
-        
-        // ✅ FALLBACK: Se coordenador sem cursos atribuídos, mostrar todas as disciplinas
-        if (!data || data.length === 0) {
-          console.warn('⚠️ [useDisciplines] Coordenador sem cursos atribuídos - mostrando todas as disciplinas');
-          // Continuar para a query normal (não fazer return aqui)
-        } else {
-          console.log('✅ [useDisciplines] RPC retornou', data.length, 'disciplinas');
-          setDisciplines(data);
-          setTotalCount(data[0].total_count);
-          setLoading(false);
-          return; // ← Só retornar se houver dados
-        }
-      }
-      // Se for docente (mas não coordenador), filtrar apenas suas disciplinas
-      else if (userData?.type === 'Docente') {
-        const { data: userDisciplines } = await supabase
-          .from('user_disciplines')
-          .select('discipline_id')
-          .eq('user_id', userData.id)
-          .eq('active', true);
-
-        if (userDisciplines && userDisciplines.length > 0) {
-          const disciplineIds = userDisciplines.map(ud => ud.discipline_id);
-          query = query.in('id', disciplineIds);
-        } else {
-          // Docente sem disciplinas atribuídas
-          setDisciplines([]);
-          setTotalCount(0);
-          setLoading(false);
-          return;
-        }
-      }
-
-      // Ordenação
-      const ascending = sortOrder === 'asc';
-      query = query.order(sortBy, { ascending });
-
-      // Paginação
-      const from = (page - 1) * pageSize;
-      const to = from + pageSize - 1;
-      query = query.range(from, to);
-
-      const { data, error, count } = await query;
+      // ✅ UMA ÚNICA CHAMADA AO BANCO com RPC otimizada
+      const { data, error } = await supabase.rpc('get_user_disciplines_optimized', {
+        p_user_email: user?.email || '',
+        p_search: search || null,
+        p_status: status === 'all' ? null : status,
+        p_page_size: pageSize,
+        p_page: page,
+        p_sort_by: sortBy,
+        p_sort_order: sortOrder
+      });
 
       if (error) throw error;
-      
+
       setDisciplines(data || []);
-      setTotalCount(count || 0);
+      setTotalCount(data?.[0]?.total_count || 0);
     } catch (error: any) {
       toast({
         variant: "destructive",
