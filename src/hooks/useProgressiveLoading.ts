@@ -33,8 +33,11 @@ export const useProgressiveLoading = () => {
         setMessage("Buscando informações no servidor...");
       } else if (elapsed < 15) {
         setMessage("Isso está demorando um pouco mais que o normal...");
-      } else {
+      } else if (elapsed < 60) {
         setMessage("Quase lá... aguarde mais um instante...");
+      } else {
+        // Timeout após 60 segundos
+        setMessage("⚠️ Carregamento está demorando muito. Tente recarregar a página.");
       }
     }, 100);
 
