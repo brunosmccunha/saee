@@ -90,35 +90,18 @@ Deno.serve(async (req) => {
       if (createError.message?.includes('already been registered') || createError.code === 'email_exists') {
         console.log('Usuário já existe no auth.users, atualizando senha...');
         
-        // Buscar o usuário existente pelo email
-        const { data: { users }, error: listError } = await supabase.auth.admin.listUsers();
-        
-        if (listError) {
-          console.error('Erro ao listar usuários:', listError);
-          return new Response(
-            JSON.stringify({ error: 'Erro ao verificar usuário existente' }),
-            { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-          );
-        }
-        
-        const existingAuthUser = users?.find(u => u.email?.toLowerCase() === email.toLowerCase());
-        
-        if (!existingAuthUser) {
-          console.error('Usuário não encontrado na listagem');
-          return new Response(
-            JSON.stringify({ error: 'Erro ao localizar usuário' }),
-            { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-          );
-        }
+        // Usar o user_id da validação (que vem da tabela users)
+        // O validationResult já contém o user_id correto
+        const authUserId = validationResult.user_id;
+        console.log('Atualizando senha para user_id:', authUserId);
         
         // Atualizar a senha do usuário existente
         const { error: updatePasswordError } = await supabase.auth.admin.updateUserById(
-          existingAuthUser.id,
+          authUserId,
           { 
             password,
             email_confirm: true,
             user_metadata: {
-              ...existingAuthUser.user_metadata,
               activated_via_code: true,
               activation_code: code,
               reactivated_at: new Date().toISOString(),
@@ -134,12 +117,10 @@ Deno.serve(async (req) => {
           );
         }
         
-        console.log('Senha atualizada com sucesso, continuando fluxo normal...');
+        console.log('Senha atualizada com sucesso para user_id:', authUserId);
         
-        // Continuar com o fluxo normal usando o usuário existente
-        // (marcar código como usado, atualizar tabela users, etc.)
-        // Criar objeto compatível com newAuthUser para reutilizar código
-        newAuthUser = { user: existingAuthUser };
+        // Criar objeto compatível para continuar o fluxo
+        newAuthUser = { user: { id: authUserId, email } };
       } else {
         // Outro tipo de erro na criação
         return new Response(
