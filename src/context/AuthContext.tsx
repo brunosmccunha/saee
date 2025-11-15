@@ -40,6 +40,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
   const [forcePasswordChange, setForcePasswordChange] = useState(false);
+  const [error, setError] = useState<Error | null>(null); // ✅ Estado de erro
   const [showIdleWarning, setShowIdleWarning] = useState(false);
   const [isIdleLogout, setIsIdleLogout] = useState(false);
   const { toast } = useToast();
@@ -189,39 +190,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
-    // ✅ LIMPAR PRIMEIRO, antes de qualquer coisa
+    // ✅ LIMPAR sessões expiradas antes de qualquer coisa
     cleanupLocalStorage();
-    
-    // ✅ DETECTAR HARD REFRESH IMEDIATAMENTE
-    const isHardRefresh = 
-      (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming)?.type === 'reload';
-    
-    if (isHardRefresh) {
-      console.info('🔄 [Auth] Hard refresh detectado - LOGOUT FORÇADO', {
-        hasSession: !!session,
-        timestamp: new Date().toISOString()
-      });
-      
-      // ✅ LIMPAR ESTADO IMEDIATAMENTE (síncrono)
-      setUser(null);
-      setSession(null);
-      setUserId(null);
-      setForcePasswordChange(false);
-      setLoading(false);
-      
-      // ✅ LIMPAR STORAGE COMPLETAMENTE (síncrono)
-      localStorage.clear(); // Remove TUDO incluindo sessão Supabase
-      sessionStorage.clear();
-      
-      // ✅ LOGOUT NO SUPABASE (async mas não esperamos)
-      supabase.auth.signOut({ scope: 'local' }).catch(console.warn);
-      
-      // ✅ REDIRECIONAR IMEDIATAMENTE (síncrono)
-      window.location.href = '/login';
-      
-      // ✅ PARAR EXECUÇÃO DO USEEFFECT - impede configuração de onAuthStateChange
-      return () => {};
-    }
     
     let mounted = true;
     let safetyTimeout: NodeJS.Timeout | null = null;
@@ -271,15 +241,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       
       // ✅ CORREÇÃO: Safety timeout aumentado para 30s devido a lentidão do DB
       safetyTimeout = setTimeout(() => {
-        console.warn(`⚠️ [${source}] fetchUserData demorou mais de 30s - forçando loading=false!`, {
+        console.error(`❌ [${source}] fetchUserData demorou mais de 30s - TIMEOUT!`, {
           userId,
           email,
           duration: Date.now() - startTime
         });
         
         if (mounted) {
-          setLoading(false); // ✅ CRÍTICO: Destravar aplicação
-          logger.error(`⏱️ [${source}] Query abortada por timeout - usuário pode tentar novamente`);
+          // ✅ CRÍTICO: Setar erro explícito e forçar logout
+          const timeoutError = new Error('Timeout ao carregar dados do usuário. Tente fazer login novamente.');
+          setError(timeoutError);
+          setLoading(false);
+          setUser(null);
+          setSession(null);
+          setUserId(null);
+          
+          toast({
+            variant: "destructive",
+            title: "Erro ao carregar",
+            description: "O sistema demorou muito para responder. Por favor, faça login novamente."
+          });
+          
+          // Forçar logout e redirecionar
+          supabase.auth.signOut({ scope: 'local' }).then(() => {
+            window.location.href = '/login';
+          });
+          
+          logger.error(`⏱️ [${source}] Query abortada por timeout - forçando logout`);
         }
       }, 30000); // Aumentado de 15000 para 30000 devido a lentidão do Supabase
       
