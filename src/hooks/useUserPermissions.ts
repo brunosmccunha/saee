@@ -23,9 +23,17 @@ export const useUserPermissions = () => {
       }
 
       try {
-        const { data, error } = await supabase.rpc('get_user_permissions', {
+        // ✅ TIMEOUT: Permissões são críticas, então timeout de 8s
+        const queryPromise = supabase.rpc('get_user_permissions', {
           _user_email: user.email
         });
+        
+        const timeoutPromise = new Promise((_, reject) => 
+          setTimeout(() => reject(new Error('Query timeout após 8s - servidor Supabase lento')), 8000)
+        );
+
+        console.log('⏱️ [useUserPermissions] Executando query com timeout de 8s...');
+        const { data, error } = await Promise.race([queryPromise, timeoutPromise]) as any;
 
         if (error) {
           console.error(`❌ [useUserPermissions] Erro após ${Date.now() - startTime}ms:`, error);
