@@ -171,6 +171,32 @@ export default function PAEEConsolidatedView() {
     }
   };
 
+  // Funções de formatação de dados
+  const formatArrayField = (arr: any[], defaultText = "Nenhum") => {
+    if (!arr || !Array.isArray(arr) || arr.length === 0) return defaultText;
+    return arr.filter(Boolean).join(", ");
+  };
+
+  const formatYesNo = (value: string) => {
+    if (!value) return "Não informado";
+    const map: Record<string, string> = { 
+      sim: "Sim", 
+      nao: "Não", 
+      não: "Não", 
+      as_vezes: "Às vezes",
+      parcialmente: "Parcialmente",
+      totalmente: "Totalmente",
+      nao_tem: "Não tem"
+    };
+    return map[value.toLowerCase()] || value;
+  };
+
+  const formatText = (text: string, maxLength = 200) => {
+    if (!text) return "Não informado";
+    if (text.length <= maxLength) return text;
+    return text.substring(0, maxLength) + "...";
+  };
+
   const renderFieldValue = (value: any): React.ReactNode => {
     if (value === null || value === undefined || value === '') return <span className="text-muted-foreground">Não informado</span>;
     if (typeof value === 'boolean') return value ? 'Sim' : 'Não';
@@ -313,7 +339,7 @@ export default function PAEEConsolidatedView() {
                       
                       return (
                         <div className="space-y-6 pt-4">
-                          {/* Informações Pessoais Básicas */}
+                          {/* Seção 1: Informações Pessoais Básicas */}
                           <div>
                             <h4 className="font-semibold mb-3">Informações Pessoais</h4>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -327,22 +353,29 @@ export default function PAEEConsolidatedView() {
                               </div>
                               <div>
                                 <p className="text-sm font-medium text-muted-foreground mb-1">Gênero</p>
-                                <p className="text-base">{renderFieldValue(moduleData.genero === 'outro' ? moduleData.genero_outro : moduleData.genero)}</p>
+                                <p className="text-base">{renderFieldValue(moduleData.genero)}</p>
+                                {moduleData.genero_outro && (
+                                  <p className="text-sm text-muted-foreground mt-1">Outro: {moduleData.genero_outro}</p>
+                                )}
                               </div>
                               <div>
                                 <p className="text-sm font-medium text-muted-foreground mb-1">Telefone de Contato</p>
                                 <p className="text-base">{renderFieldValue(moduleData.telefone_contato)}</p>
                               </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Email</p>
+                                <p className="text-base">{renderFieldValue(moduleData.email)}</p>
+                              </div>
                             </div>
                           </div>
 
-                          {/* Situação Familiar e Social */}
+                          {/* Seção 2: Situação Familiar e Social */}
                           <div>
                             <h4 className="font-semibold mb-3">Situação Familiar e Social</h4>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                               <div>
-                                <p className="text-sm font-medium text-muted-foreground mb-1">Possui Filhos</p>
-                                <p className="text-base">{renderFieldValue(moduleData.possui_filhos)}</p>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Possui Filhos?</p>
+                                <p className="text-base">{formatYesNo(moduleData.possui_filhos)}</p>
                               </div>
                               {moduleData.possui_filhos === 'sim' && (
                                 <div>
@@ -350,32 +383,257 @@ export default function PAEEConsolidatedView() {
                                   <p className="text-base">{renderFieldValue(moduleData.quantidade_filhos)}</p>
                                 </div>
                               )}
+                              <div className="md:col-span-2">
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Benefícios Sociais</p>
+                                <p className="text-base">{formatArrayField(moduleData.beneficiario_programa_social, "Nenhum benefício")}</p>
+                                {moduleData.beneficiario_outro && (
+                                  <p className="text-sm text-muted-foreground mt-1">Outro: {moduleData.beneficiario_outro}</p>
+                                )}
+                              </div>
                               <div>
-                                <p className="text-sm font-medium text-muted-foreground mb-1">Trabalha</p>
-                                <p className="text-base">{renderFieldValue(moduleData.trabalha)}</p>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Trabalha?</p>
+                                <p className="text-base">{formatYesNo(moduleData.trabalha)}</p>
+                              </div>
+                              {moduleData.trabalha === 'sim' && (
+                                <>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Horário de Trabalho</p>
+                                    <p className="text-base">{renderFieldValue(moduleData.horario_trabalho)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Jornada de Trabalho</p>
+                                    <p className="text-base">{renderFieldValue(moduleData.jornada_trabalho)}</p>
+                                  </div>
+                                  <div className="md:col-span-2">
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Dias de Trabalho</p>
+                                    <p className="text-base">{formatArrayField(moduleData.dias_trabalho, "Não especificado")}</p>
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Seção 3: Mapa de Interesses e Autoconhecimento */}
+                          <div>
+                            <h4 className="font-semibold mb-3">Mapa de Interesses e Autoconhecimento</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Eu sou...</p>
+                                <p className="text-base">{formatText(moduleData.eu_sou)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Me sinto melhor quando...</p>
+                                <p className="text-base">{formatText(moduleData.me_sinto_melhor_quando)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Me preocupa atualmente...</p>
+                                <p className="text-base">{formatText(moduleData.me_preocupa_atualmente)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Perco a calma quando...</p>
+                                <p className="text-base">{formatText(moduleData.perco_calma_quando)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Fico feliz quando...</p>
+                                <p className="text-base">{formatText(moduleData.fico_feliz_quando)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Tenho medo de...</p>
+                                <p className="text-base">{formatText(moduleData.tenho_medo_de)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Sinto orgulho quando...</p>
+                                <p className="text-base">{formatText(moduleData.sinto_orgulho_quando)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Três palavras que me definem</p>
+                                <p className="text-base">{formatText(moduleData.tres_palavras)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Gostaria de aprender...</p>
+                                <p className="text-base">{formatText(moduleData.gostaria_aprender)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Às vezes fico preocupado com...</p>
+                                <p className="text-base">{formatText(moduleData.as_vezes_preocupado)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Gostaria de ser...</p>
+                                <p className="text-base">{formatText(moduleData.gostaria_de_ser)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Fora da escola gosto de...</p>
+                                <p className="text-base">{formatText(moduleData.fora_escola_gosto)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Faço melhor...</p>
+                                <p className="text-base">{formatText(moduleData.faco_melhor)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Me divirto quando...</p>
+                                <p className="text-base">{formatText(moduleData.me_divirto_quando)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Penso muito em...</p>
+                                <p className="text-base">{formatText(moduleData.penso_muito_em)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Aprendo melhor quando...</p>
+                                <p className="text-base">{formatText(moduleData.aprendo_melhor_quando)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Não gosto de...</p>
+                                <p className="text-base">{formatText(moduleData.nao_gosto_de)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Me sinto desafiado quando...</p>
+                                <p className="text-base">{formatText(moduleData.me_sinto_desafiado)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Objetivos na escola</p>
+                                <p className="text-base">{formatText(moduleData.objetivos_escola)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Meu sonho</p>
+                                <p className="text-base">{formatText(moduleData.meu_sonho)}</p>
+                              </div>
+                              <div className="md:col-span-2">
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Objetivo Profissional</p>
+                                <p className="text-base">{formatText(moduleData.objetivo_profissional)}</p>
                               </div>
                             </div>
                           </div>
 
-                          {/* Autonomia - AVDs */}
+                          {/* Seção 4: Comportamento e Relacionamento */}
                           <div>
-                            <h4 className="font-semibold mb-3">Independência nas Atividades de Vida Diária</h4>
+                            <h4 className="font-semibold mb-3">Comportamento e Relacionamento</h4>
+                            <div className="space-y-4">
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Comportamento em Casa</p>
+                                <p className="text-base">{formatArrayField(moduleData.comportamento_casa, "Não especificado")}</p>
+                                {moduleData.comportamento_casa_outro && (
+                                  <p className="text-sm text-muted-foreground mt-1">Outro: {moduleData.comportamento_casa_outro}</p>
+                                )}
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Comportamento com Responsáveis</p>
+                                <p className="text-base">{formatArrayField(moduleData.comportamento_responsaveis, "Não especificado")}</p>
+                                {moduleData.comportamento_responsaveis_outro && (
+                                  <p className="text-sm text-muted-foreground mt-1">Outro: {moduleData.comportamento_responsaveis_outro}</p>
+                                )}
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Comportamento com Irmãos</p>
+                                <p className="text-base">{formatArrayField(moduleData.comportamento_irmaos, "Não especificado")}</p>
+                                {moduleData.comportamento_irmaos_outro && (
+                                  <p className="text-sm text-muted-foreground mt-1">Outro: {moduleData.comportamento_irmaos_outro}</p>
+                                )}
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Comportamento com Outras Pessoas</p>
+                                <p className="text-base">{formatArrayField(moduleData.comportamento_outras_pessoas, "Não especificado")}</p>
+                                {moduleData.comportamento_outras_pessoas_outro && (
+                                  <p className="text-sm text-muted-foreground mt-1">Outro: {moduleData.comportamento_outras_pessoas_outro}</p>
+                                )}
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Comportamento na Escola</p>
+                                <p className="text-base">{formatArrayField(moduleData.comportamento_escola, "Não especificado")}</p>
+                                {moduleData.comportamento_escola_outro && (
+                                  <p className="text-sm text-muted-foreground mt-1">Outro: {moduleData.comportamento_escola_outro}</p>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Seção 5: Lazer e Qualidade de Sono */}
+                          <div>
+                            <h4 className="font-semibold mb-3">Lazer e Qualidade de Sono</h4>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                               <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Preferência de Lazer</p>
+                                <p className="text-base">{formatYesNo(moduleData.preferencia_lazer)}</p>
+                              </div>
+                              {moduleData.preferencia_lazer === 'sim' && (
+                                <div>
+                                  <p className="text-sm font-medium text-muted-foreground mb-1">Qual lazer prefere?</p>
+                                  <p className="text-base">{formatText(moduleData.qual_lazer)}</p>
+                                </div>
+                              )}
+                              <div className="md:col-span-2">
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Qualidade do Sono</p>
+                                <p className="text-base">{renderFieldValue(moduleData.qualidade_sono)}</p>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Seção 6: Independência nas AVDs (16 campos) */}
+                          <div>
+                            <h4 className="font-semibold mb-3">Independência nas Atividades de Vida Diária</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                              <div>
                                 <p className="text-sm font-medium text-muted-foreground mb-1">Alimentar-se</p>
-                                <p className="text-base">{renderFieldValue(moduleData.alimentar_se)}</p>
+                                <p className="text-base">{formatYesNo(moduleData.alimentar_se)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Dormir</p>
+                                <p className="text-base">{formatYesNo(moduleData.dormir)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Acordar</p>
+                                <p className="text-base">{formatYesNo(moduleData.acordar)}</p>
                               </div>
                               <div>
                                 <p className="text-sm font-medium text-muted-foreground mb-1">Locomover-se em Casa</p>
-                                <p className="text-base">{renderFieldValue(moduleData.locomover_casa)}</p>
+                                <p className="text-base">{formatYesNo(moduleData.locomover_casa)}</p>
                               </div>
                               <div>
                                 <p className="text-sm font-medium text-muted-foreground mb-1">Utilizar Banheiro</p>
-                                <p className="text-base">{renderFieldValue(moduleData.utilizar_banheiro)}</p>
+                                <p className="text-base">{formatYesNo(moduleData.utilizar_banheiro)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Escovar Dentes</p>
+                                <p className="text-base">{formatYesNo(moduleData.escovar_dentes)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Tomar Banho</p>
+                                <p className="text-base">{formatYesNo(moduleData.tomar_banho)}</p>
                               </div>
                               <div>
                                 <p className="text-sm font-medium text-muted-foreground mb-1">Vestir-se</p>
-                                <p className="text-base">{renderFieldValue(moduleData.vestir_se)}</p>
+                                <p className="text-base">{formatYesNo(moduleData.vestir_se)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Estudar</p>
+                                <p className="text-base">{formatYesNo(moduleData.estudar)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Organizar/Limpar Lar</p>
+                                <p className="text-base">{formatYesNo(moduleData.organizar_limpar_lar)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Organizar Material Escolar</p>
+                                <p className="text-base">{formatYesNo(moduleData.organizar_material_escolar)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Sair de Casa Sozinho</p>
+                                <p className="text-base">{formatYesNo(moduleData.sair_casa_sozinho)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Ir à Casa de Parentes</p>
+                                <p className="text-base">{formatYesNo(moduleData.ir_casa_parentes)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Ir a Passeios</p>
+                                <p className="text-base">{formatYesNo(moduleData.ir_passeios)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Ir à Escola</p>
+                                <p className="text-base">{formatYesNo(moduleData.ir_escola)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Interagir com Pares</p>
+                                <p className="text-base">{formatYesNo(moduleData.interagir_pares)}</p>
                               </div>
                             </div>
                           </div>
