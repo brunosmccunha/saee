@@ -26,6 +26,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useIsMobile } from '@/hooks/use-mobile';
 import MainLayout from '@/components/layout/MainLayout';
+import { LoadingWithProgress } from '@/components/ui/loading-with-progress';
 
 export default function PEIConsolidatedView() {
   const { pei_id } = useParams<{ pei_id: string }>();
@@ -124,14 +125,7 @@ export default function PEIConsolidatedView() {
   ];
 
   if (loading) {
-    return (
-      <MainLayout>
-        <div className="container mx-auto p-4 md:p-6 space-y-6">
-          <Skeleton className="h-32 w-full" />
-          <Skeleton className="h-96 w-full" />
-        </div>
-      </MainLayout>
-    );
+    return <LoadingWithProgress message="Carregando PEI" />;
   }
 
   if (!peiInfo) {

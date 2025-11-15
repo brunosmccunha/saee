@@ -12,6 +12,7 @@ import { ptBR } from 'date-fns/locale';
 import { useNavigate } from 'react-router-dom';
 import MainLayout from '@/components/layout/MainLayout';
 import { BatchGenerateCodesDialog } from '@/components/users/BatchGenerateCodesDialog';
+import { LoadingWithProgress } from '@/components/ui/loading-with-progress';
 
 interface ActivationCode {
   id: string;
@@ -147,6 +148,10 @@ const ManageActivationCodes: React.FC = () => {
     used: codes.filter(c => c.used_at).length,
     expired: codes.filter(c => !c.used_at && new Date(c.expires_at) <= new Date()).length,
   };
+
+  if (loading) {
+    return <LoadingWithProgress message="Carregando códigos de ativação" />;
+  }
 
   return (
     <MainLayout>

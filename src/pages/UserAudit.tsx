@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Loader2, AlertTriangle, CheckCircle, Users, RefreshCw } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import MainLayout from '@/components/layout/MainLayout';
+import { LoadingWithProgress } from '@/components/ui/loading-with-progress';
 
 interface SyncResult {
   total_users: number;
@@ -109,6 +110,10 @@ export default function UserAudit() {
       description: 'As senhas temporárias foram copiadas para a área de transferência'
     });
   };
+
+  if (loading) {
+    return <LoadingWithProgress message="Carregando dados de auditoria" />;
+  }
 
   return (
     <MainLayout>
