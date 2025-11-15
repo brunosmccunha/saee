@@ -126,47 +126,27 @@ const ActivateAccount: React.FC = () => {
     setLoading(true);
 
     try {
-      // Criar usuário no auth.users com a senha escolhida
-      const { data: newAuthUser, error: createError } = await supabase.auth.admin.createUser({
-        email,
-        password,
-        email_confirm: true,
-        user_metadata: {
-          activated_via_code: true,
-          activation_code: code,
-          activated_at: new Date().toISOString(),
-        },
+      // Chamar Edge Function para ativar conta
+      const { data, error: functionError } = await supabase.functions.invoke('activate-account', {
+        body: { 
+          code: code.trim(),
+          email: email,
+          password: password 
+        }
       });
 
-      if (createError) {
-        console.error('Erro ao criar usuário no auth:', createError);
-        setError('Erro ao criar conta. Tente novamente.');
+      if (functionError) {
+        console.error('Erro ao chamar função de ativação:', functionError);
+        setError('Erro ao ativar conta. Tente novamente.');
         return;
       }
 
-      // Atualizar tabela users
-      const { error: updateUserError } = await supabase
-        .from('users')
-        .update({
-          force_password_change: false,
-          last_password_reset: new Date().toISOString(),
-        })
-        .eq('id', userId);
-
-      if (updateUserError) {
-        console.error('Erro ao atualizar usuário:', updateUserError);
+      if (!data || data.error) {
+        setError(data?.error || 'Erro ao ativar conta');
+        return;
       }
 
-      // Marcar código como usado
-      const { error: markUsedError } = await supabase
-        .from('activation_codes')
-        .update({ used_at: new Date().toISOString() })
-        .eq('code', code);
-
-      if (markUsedError) {
-        console.error('Erro ao marcar código como usado:', markUsedError);
-      }
-
+      // Sucesso!
       setSuccess(true);
       toast.success('Conta ativada com sucesso!');
       
