@@ -116,23 +116,72 @@ export const useLazyTabData = () => {
       
       if (error) throw error;
 
-      // Buscar teachers separadamente
+      // 3. Buscar dados relacionados em paralelo
       const teacherIds = [...new Set((peasBasic || []).map(p => p.teacher_id).filter(Boolean))];
-      const { data: teachersData } = await supabase
-        .from('users')
-        .select('id, name, email')
-        .in('id', teacherIds);
-
-      const teachersMap = new Map((teachersData || []).map(t => [t.id, t]));
-
-      // Enriquecer PEAs com teacher data
-      const peasData = (peasBasic || []).map(pea => ({
-        ...pea,
-        teacher: teachersMap.get(pea.teacher_id) || null,
-        pei_discipline: { id: pea.pei_discipline_id }
-      }));
       
-      console.log(`✅ ${peasData?.length || 0} PEAs carregados`);
+      const [
+        { data: teachersData },
+        { data: peiDisciplinesData },
+        { data: disciplinesData },
+        { data: peisData },
+        { data: coursesData }
+      ] = await Promise.all([
+        // Teachers
+        teacherIds.length > 0
+          ? supabase.from('users').select('id, name, email').in('id', teacherIds)
+          : Promise.resolve({ data: [] }),
+        
+        // PEI Disciplines (para pegar pei_id e discipline_id)
+        disciplineIds.length > 0
+          ? supabase.from('pei_disciplines').select('id, pei_id, discipline_id').in('id', disciplineIds)
+          : Promise.resolve({ data: [] }),
+        
+        // Disciplines (para pegar nomes)
+        supabase.from('disciplines').select('id, name'),
+        
+        // PEIs (para pegar course_id)
+        supabase.from('peis').select('id, course_id').eq('paee_id', paeeId),
+        
+        // Courses (para pegar nomes)
+        supabase.from('courses').select('id, name')
+      ]);
+
+      // Criar maps
+      const teachersMap = new Map((teachersData || []).map(t => [t.id, t]));
+      const peiDisciplinesMap = new Map((peiDisciplinesData || []).map(pd => [pd.id, pd]));
+      const disciplinesMap = new Map((disciplinesData || []).map(d => [d.id, d]));
+      const peisMap = new Map((peisData || []).map(p => [p.id, p]));
+      const coursesMap = new Map((coursesData || []).map(c => [c.id, c]));
+
+      // ✅ Enriquecer PEAs com estrutura completa
+      const peasData = (peasBasic || []).map(pea => {
+        const peiDiscipline = peiDisciplinesMap.get(pea.pei_discipline_id);
+        const discipline = peiDiscipline ? disciplinesMap.get(peiDiscipline.discipline_id) : null;
+        const pei = peiDiscipline ? peisMap.get(peiDiscipline.pei_id) : null;
+        const course = pei ? coursesMap.get(pei.course_id) : null;
+        
+        return {
+          ...pea,
+          teacher: teachersMap.get(pea.teacher_id) || null,
+          pei_discipline: {
+            id: pea.pei_discipline_id,
+            discipline: discipline || null,
+            pei: pei ? {
+              id: pei.id,
+              course: course || null
+            } : null
+          }
+        };
+      });
+      
+      console.log(`✅ ${peasData?.length || 0} PEAs carregados com estrutura completa`);
+      console.log('📊 [loadPEAs] Estrutura dos PEAs:', {
+        count: peasData.length,
+        sample: peasData[0],
+        hasDiscipline: !!peasData[0]?.pei_discipline?.discipline,
+        hasCourse: !!peasData[0]?.pei_discipline?.pei?.course
+      });
+      
       setData(prev => ({ ...prev, peas: peasData || [], loadingTab: null }));
       return peasData || [];
     } catch (error: any) {

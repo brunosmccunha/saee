@@ -57,7 +57,15 @@ export default function PAEEConsolidatedView() {
       }
     });
     
-    if (activeTab === 'peis' && !peis) {
+    if (activeTab === 'paee') {
+      // ✅ Pré-carregar todos os 6 módulos PAEE automaticamente
+      console.log('🔄 [PAEEConsolidatedView] Pré-carregando módulos PAEE...');
+      [1, 2, 3, 4, 5, 6].forEach(moduleNumber => {
+        if (!expandedModules[moduleNumber] && !moduleCache[`${paee_id}-${moduleNumber}`]) {
+          handleModuleExpand(moduleNumber);
+        }
+      });
+    } else if (activeTab === 'peis' && !peis) {
       console.log('🔄 [PAEEConsolidatedView] Iniciando carregamento de PEIs...');
       loadPEIs(paee_id);
     } else if (activeTab === 'peas' && !peas) {
