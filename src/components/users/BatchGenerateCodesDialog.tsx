@@ -195,14 +195,26 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
       return;
     }
 
-    setErrorMessage(null); // Limpar erro anterior
-    const response = await generateBatchCodes(selectedUsers, expiresInDays);
-    if (response) {
-      setResult(response);
+    setErrorMessage(null);
+    
+    try {
+      const result = await generateBatchCodes(selectedUsers, expiresInDays);
+      
+      if (!result) {
+        setErrorMessage('Falha ao gerar códigos. Verifique os logs no console para mais detalhes.');
+        return;
+      }
+      
+      // Se houve erros parciais, mostrar aviso
+      if (result.errors > 0) {
+        console.warn('⚠️ Alguns códigos falharam:', result.errors);
+      }
+      
+      setResult(result);
       setStep('result');
-      // NÃO chamar onSuccess aqui - será chamado no handleClose
-    } else {
-      setErrorMessage('Falha ao gerar códigos. Verifique os logs do console para mais detalhes.');
+    } catch (error) {
+      console.error('❌ Erro ao gerar códigos:', error);
+      setErrorMessage(error instanceof Error ? error.message : 'Erro desconhecido ao gerar códigos');
     }
   };
 
@@ -236,9 +248,9 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
   };
 
   const handleClose = () => {
-    // Se há resultado, significa que gerou códigos com sucesso
-    if (result && step === 'result') {
-      onSuccess?.(); // Chamar aqui, quando usuário fechar após ver resultado
+    // Chamar onSuccess apenas se houve resultado válido
+    if (result && result.generated > 0) {
+      onSuccess?.();
     }
     
     setStep('select');
@@ -292,6 +304,27 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
             {step === 'result' && 'Códigos gerados com sucesso'}
           </DialogDescription>
         </DialogHeader>
+
+        {errorMessage && (
+          <div className="bg-destructive/10 text-destructive px-4 py-3 rounded-lg border border-destructive/20">
+            <p className="text-sm font-medium">❌ {errorMessage}</p>
+            <button 
+              onClick={() => {
+                console.log('🐛 DEBUG - Estado do Dialog:', {
+                  step,
+                  selectedUsers,
+                  expiresInDays,
+                  result,
+                  errorMessage,
+                  loading
+                });
+              }}
+              className="text-xs underline mt-2"
+            >
+              🐛 Debug (ver logs no console)
+            </button>
+          </div>
+        )}
 
         {step === 'select' && (
           <div className="space-y-4">
