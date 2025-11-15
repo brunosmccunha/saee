@@ -2867,7 +2867,9 @@ export type Database = {
         Args: { p_pea_id: string; p_user_id: string }
         Returns: boolean
       }
-      is_system_admin: { Args: { user_email: string }; Returns: boolean }
+      is_system_admin:
+        | { Args: { user_email: string }; Returns: boolean }
+        | { Args: { _user_id: string }; Returns: boolean }
       log_performance: {
         Args: { p_duration_ms: number; p_metadata?: Json; p_operation: string }
         Returns: undefined
