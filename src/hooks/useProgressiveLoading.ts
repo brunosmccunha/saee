@@ -1,8 +1,13 @@
 import { useState, useEffect } from 'react';
 
-export const useProgressiveLoading = () => {
+interface UseProgressiveLoadingProps {
+  onTimeout?: () => void;
+}
+
+export const useProgressiveLoading = ({ onTimeout }: UseProgressiveLoadingProps = {}) => {
   const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState("Carregando dados...");
+  const [timedOut, setTimedOut] = useState(false);
 
   useEffect(() => {
     const startTime = Date.now();
@@ -37,7 +42,12 @@ export const useProgressiveLoading = () => {
         setMessage("Quase lá... aguarde mais um instante...");
       } else {
         // Timeout após 60 segundos
-        setMessage("⚠️ Carregamento está demorando muito. Tente recarregar a página.");
+        if (!timedOut) {
+          console.error('⏱️ [useProgressiveLoading] TIMEOUT após 60s');
+          setTimedOut(true);
+          setMessage("⚠️ O sistema travou. Use o botão de emergência abaixo para sair.");
+          onTimeout?.();
+        }
       }
     }, 100);
 
