@@ -86,26 +86,67 @@ Deno.serve(async (req) => {
     if (createError) {
       console.error('Erro ao criar usuário no auth:', createError);
       
-      // Se o usuário já existe, marcar código como usado de qualquer forma
+      // Se o usuário já existe, atualizar a senha dele e continuar o fluxo normal
       if (createError.message?.includes('already been registered') || createError.code === 'email_exists') {
-        // Marcar código como usado para evitar tentativas repetidas
-        await supabase
-          .from('activation_codes')
-          .update({ used_at: new Date().toISOString() })
-          .eq('code', code);
-          
+        console.log('Usuário já existe no auth.users, atualizando senha...');
+        
+        // Buscar o usuário existente pelo email
+        const { data: { users }, error: listError } = await supabase.auth.admin.listUsers();
+        
+        if (listError) {
+          console.error('Erro ao listar usuários:', listError);
+          return new Response(
+            JSON.stringify({ error: 'Erro ao verificar usuário existente' }),
+            { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+        
+        const existingAuthUser = users?.find(u => u.email?.toLowerCase() === email.toLowerCase());
+        
+        if (!existingAuthUser) {
+          console.error('Usuário não encontrado na listagem');
+          return new Response(
+            JSON.stringify({ error: 'Erro ao localizar usuário' }),
+            { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+        
+        // Atualizar a senha do usuário existente
+        const { error: updatePasswordError } = await supabase.auth.admin.updateUserById(
+          existingAuthUser.id,
+          { 
+            password,
+            email_confirm: true,
+            user_metadata: {
+              ...existingAuthUser.user_metadata,
+              activated_via_code: true,
+              activation_code: code,
+              reactivated_at: new Date().toISOString(),
+            }
+          }
+        );
+        
+        if (updatePasswordError) {
+          console.error('Erro ao atualizar senha do usuário:', updatePasswordError);
+          return new Response(
+            JSON.stringify({ error: 'Erro ao atualizar senha', details: updatePasswordError.message }),
+            { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+        
+        console.log('Senha atualizada com sucesso, continuando fluxo normal...');
+        
+        // Continuar com o fluxo normal usando o usuário existente
+        // (marcar código como usado, atualizar tabela users, etc.)
+        // Criar objeto compatível com newAuthUser para reutilizar código
+        newAuthUser = { user: existingAuthUser };
+      } else {
+        // Outro tipo de erro na criação
         return new Response(
-          JSON.stringify({ 
-            error: 'Esta conta já foi ativada anteriormente. Você pode fazer login normalmente com seu email e senha.' 
-          }),
-          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          JSON.stringify({ error: 'Erro ao criar conta de autenticação', details: createError.message }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
-      
-      return new Response(
-        JSON.stringify({ error: 'Erro ao criar conta de autenticação', details: createError.message }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
     }
 
     // CRÍTICO: Marcar código como usado IMEDIATAMENTE após criar usuário
