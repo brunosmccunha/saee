@@ -13,6 +13,7 @@ import { LinkResponsibleDialog } from '@/components/users/LinkResponsibleDialog'
 import { ResetUserPasswordDialog } from '@/components/users/ResetUserPasswordDialog';
 import { RecoverUsersDialog } from '@/components/users/RecoverUsersDialog';
 import { OrphanUsersAlert } from '@/components/users/OrphanUsersAlert';
+import { PendingActivationCodesCard } from '@/components/users/PendingActivationCodesCard';
 import GenerateActivationCodeDialog from '@/components/users/GenerateActivationCodeDialog';
 import { useUsers, User, UsersSorting } from '@/hooks/useUsers';
 import MainLayout from '@/components/layout/MainLayout';
@@ -225,6 +226,8 @@ const Users: React.FC = () => {
         />
 
         <OrphanUsersAlert />
+        
+        <PendingActivationCodesCard />
         
         <Card className="p-4 sm:p-6">
           <UsersFilters 
