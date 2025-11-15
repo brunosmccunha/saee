@@ -33,6 +33,7 @@ export default function PAEEConsolidatedView() {
   const isMobile = useIsMobile();
   const [activeTab, setActiveTab] = useState('paee');
   const [paeeModulesLoading, setPaeeModulesLoading] = useState(false);
+  const [paeeModulesData, setPaeeModulesData] = useState<Record<number, any>>({});
   
   // Novos hooks lazy
   const { paee, loading, counts } = useLazyPAEEData(paee_id);
@@ -59,17 +60,37 @@ export default function PAEEConsolidatedView() {
     });
     
     if (activeTab === 'paee') {
-      // ✅ Carregar todos os 6 módulos PAEE diretamente no cache
+      // ✅ Carregar todos os 6 módulos PAEE e salvar no estado local
       console.log('🔄 [PAEEConsolidatedView] Pré-carregando módulos PAEE...');
       setPaeeModulesLoading(true);
       
       Promise.all(
-        [1, 2, 3, 4, 5, 6].map(moduleNumber => loadModule(paee_id, moduleNumber))
-      ).then(() => {
-        console.log('✅ [PAEEConsolidatedView] Todos os módulos PAEE carregados');
+        [1, 2, 3, 4, 5, 6].map(async (moduleNumber) => {
+          const data = await loadModule(paee_id, moduleNumber);
+          return { moduleNumber, data };
+        })
+      ).then((results) => {
+        // Criar objeto com os dados de todos os módulos
+        const modulesData: Record<number, any> = {};
+        results.forEach(({ moduleNumber, data }) => {
+          if (data) {
+            modulesData[moduleNumber] = data;
+          }
+        });
+        
+        console.log('✅ [PAEEConsolidatedView] Módulos PAEE carregados no estado local:', {
+          modulosCarregados: Object.keys(modulesData).length,
+          modulos: modulesData
+        });
+        setPaeeModulesData(modulesData);
         setPaeeModulesLoading(false);
       });
-    } else if (activeTab === 'peis' && !peis) {
+    } else {
+      // Limpar estado local quando não está na aba PAEE
+      setPaeeModulesData({});
+    }
+    
+    if (activeTab === 'peis' && !peis) {
       console.log('🔄 [PAEEConsolidatedView] Iniciando carregamento de PEIs...');
       loadPEIs(paee_id);
     } else if (activeTab === 'peas' && !peas) {
@@ -122,12 +143,22 @@ export default function PAEEConsolidatedView() {
 
   // ✅ SIMPLIFICADO: Usar apenas moduleCache
   const getModuleData = (moduleNumber: number) => {
-    const data = moduleCache[`${paee_id}-${moduleNumber}`];
+    // Prioridade 1: Estado local (mais confiável)
+    const fromLocal = paeeModulesData[moduleNumber];
+    // Prioridade 2: Cache (fallback)
+    const fromCache = moduleCache[`${paee_id}-${moduleNumber}`];
+    
+    const data = fromLocal || fromCache;
+    
     console.log(`📊 [getModuleData] Módulo ${moduleNumber}:`, {
+      source: fromLocal ? 'estado-local' : (fromCache ? 'cache' : 'nenhum'),
+      hasLocal: !!fromLocal,
+      hasCache: !!fromCache,
       hasData: !!data,
       dataKeys: data ? Object.keys(data) : [],
       moduleDataKeys: data?.module_data ? Object.keys(data.module_data) : []
     });
+    
     return data;
   };
 
