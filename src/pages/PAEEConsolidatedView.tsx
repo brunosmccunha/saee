@@ -197,6 +197,22 @@ export default function PAEEConsolidatedView() {
     return text.substring(0, maxLength) + "...";
   };
 
+  const formatCPF = (cpf: string) => {
+    if (!cpf) return "Não informado";
+    const cleaned = cpf.replace(/\D/g, '');
+    if (cleaned.length !== 11) return cpf;
+    return cleaned.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+  };
+
+  const formatDate = (date: string) => {
+    if (!date) return "Não informado";
+    try {
+      return format(new Date(date), "dd/MM/yyyy", { locale: ptBR });
+    } catch (error) {
+      return date;
+    }
+  };
+
   const renderFieldValue = (value: any): React.ReactNode => {
     if (value === null || value === undefined || value === '') return <span className="text-muted-foreground">Não informado</span>;
     if (typeof value === 'boolean') return value ? 'Sim' : 'Não';
@@ -214,7 +230,7 @@ export default function PAEEConsolidatedView() {
     return String(value);
   };
 
-  const formatDate = (dateString: string | null | undefined): string => {
+  const formatDateFull = (dateString: string | null | undefined): string => {
     if (!dateString) return 'Não informado';
     try {
       return format(new Date(dateString), "dd 'de' MMMM 'de' yyyy", { locale: ptBR });
@@ -658,85 +674,538 @@ export default function PAEEConsolidatedView() {
                       
                       return (
                         <div className="space-y-6 pt-4">
-                          {/* Responsáveis */}
-                          {moduleData.responsaveis && moduleData.responsaveis.length > 0 && (
-                            <div>
-                              <h4 className="font-semibold mb-3">Responsáveis</h4>
-                              {moduleData.responsaveis.map((resp: any, idx: number) => (
-                                <div key={idx} className="p-4 bg-muted/50 rounded-lg mb-3">
-                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                    <div>
-                                      <p className="text-sm font-medium text-muted-foreground">Nome</p>
-                                      <p className="text-base">{renderFieldValue(resp.nome)}</p>
+                          <Accordion type="multiple" className="w-full border rounded-md">
+                            {/* Responsáveis */}
+                            {moduleData.responsaveis && moduleData.responsaveis.length > 0 && (
+                              <AccordionItem value="responsaveis">
+                                <AccordionTrigger className="px-4">Responsáveis</AccordionTrigger>
+                                <AccordionContent className="px-4">
+                                  {moduleData.responsaveis.map((resp: any, idx: number) => (
+                                    <div key={idx} className="p-4 bg-muted/50 rounded-lg mb-3">
+                                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                        <div>
+                                          <p className="text-sm font-medium text-muted-foreground">Nome</p>
+                                          <p className="text-base">{renderFieldValue(resp.nome)}</p>
+                                        </div>
+                                        <div>
+                                          <p className="text-sm font-medium text-muted-foreground">Grau de Parentesco</p>
+                                          <p className="text-base">{renderFieldValue(resp.grau_parentesco)}</p>
+                                        </div>
+                                        <div>
+                                          <p className="text-sm font-medium text-muted-foreground">Telefone</p>
+                                          <p className="text-base">{renderFieldValue(resp.telefone)}</p>
+                                        </div>
+                                      </div>
                                     </div>
+                                  ))}
+                                </AccordionContent>
+                              </AccordionItem>
+                            )}
+
+                            {/* Informações sobre Irmãos */}
+                            <AccordionItem value="irmaos">
+                              <AccordionTrigger className="px-4">Informações sobre Irmãos</AccordionTrigger>
+                              <AccordionContent className="px-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Possui Irmãos</p>
+                                    <p className="text-base">{formatYesNo(moduleData.possui_irmaos)}</p>
+                                  </div>
+                                  {moduleData.possui_irmaos === 'sim' && (
+                                    <>
+                                      <div>
+                                        <p className="text-sm font-medium text-muted-foreground mb-1">Quantidade de Irmãos</p>
+                                        <p className="text-base">{renderFieldValue(moduleData.quantidade_irmaos)}</p>
+                                      </div>
+                                      <div>
+                                        <p className="text-sm font-medium text-muted-foreground mb-1">Irmãos Mais Velhos</p>
+                                        <p className="text-base">{renderFieldValue(moduleData.irmaos_mais_velhos)}</p>
+                                      </div>
+                                      <div>
+                                        <p className="text-sm font-medium text-muted-foreground mb-1">Irmãos Mais Novos</p>
+                                        <p className="text-base">{renderFieldValue(moduleData.irmaos_mais_novos)}</p>
+                                      </div>
+                                      <div className="md:col-span-2">
+                                        <p className="text-sm font-medium text-muted-foreground mb-1">Nome do Irmão com Maior Afinidade</p>
+                                        <p className="text-base">{renderFieldValue(moduleData.irmao_afinidade_nome)}</p>
+                                      </div>
+                                      <div>
+                                        <p className="text-sm font-medium text-muted-foreground mb-1">Data de Nascimento do Irmão</p>
+                                        <p className="text-base">{formatDate(moduleData.irmao_afinidade_data_nascimento)}</p>
+                                      </div>
+                                      <div>
+                                        <p className="text-sm font-medium text-muted-foreground mb-1">Gênero do Irmão</p>
+                                        <p className="text-base">{renderFieldValue(moduleData.irmao_afinidade_genero)}</p>
+                                        {moduleData.irmao_afinidade_genero_outro && (
+                                          <p className="text-sm text-muted-foreground mt-1">Outro: {moduleData.irmao_afinidade_genero_outro}</p>
+                                        )}
+                                      </div>
+                                      <div>
+                                        <p className="text-sm font-medium text-muted-foreground mb-1">Relacionamento entre Irmãos</p>
+                                        <p className="text-base">{formatText(moduleData.relacionamento_irmaos)}</p>
+                                      </div>
+                                    </>
+                                  )}
+                                </div>
+                              </AccordionContent>
+                            </AccordionItem>
+
+                            {/* Membros que Convivem */}
+                            <AccordionItem value="membros">
+                              <AccordionTrigger className="px-4">Membros que Convivem</AccordionTrigger>
+                              <AccordionContent className="px-4">
+                                <div className="flex flex-wrap gap-2">
+                                  {formatArrayField(moduleData.membros_convivem, "Não informado").split(", ").map((membro: string, idx: number) => (
+                                    <Badge key={idx} variant="secondary">{membro}</Badge>
+                                  ))}
+                                </div>
+                              </AccordionContent>
+                            </AccordionItem>
+
+                            {/* Dinâmica Familiar e Psicológica */}
+                            <AccordionItem value="dinamica">
+                              <AccordionTrigger className="px-4">Dinâmica Familiar e Psicológica</AccordionTrigger>
+                              <AccordionContent className="px-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Identificação Familiar Positiva</p>
+                                    <p className="text-base">{formatYesNo(moduleData.identificacao_familiar)}</p>
+                                  </div>
+                                  {moduleData.identificacao_familiar === 'sim' && (
                                     <div>
-                                      <p className="text-sm font-medium text-muted-foreground">Grau de Parentesco</p>
-                                      <p className="text-base">{renderFieldValue(resp.grau_parentesco)}</p>
+                                      <p className="text-sm font-medium text-muted-foreground mb-1">Quem?</p>
+                                      <p className="text-base">{renderFieldValue(moduleData.identificacao_quem)}</p>
                                     </div>
+                                  )}
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Relação Negativa</p>
+                                    <p className="text-base">{formatYesNo(moduleData.relacao_negativa)}</p>
+                                  </div>
+                                  {moduleData.relacao_negativa === 'sim' && (
                                     <div>
-                                      <p className="text-sm font-medium text-muted-foreground">Telefone</p>
-                                      <p className="text-base">{renderFieldValue(resp.telefone)}</p>
+                                      <p className="text-sm font-medium text-muted-foreground mb-1">Com Quem?</p>
+                                      <p className="text-base">{renderFieldValue(moduleData.relacao_negativa_quem)}</p>
                                     </div>
+                                  )}
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Convivência com os Pais</p>
+                                    <p className="text-base">{renderFieldValue(moduleData.convivencia_pais)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Acompanhamento Psicológico</p>
+                                    <p className="text-base">{formatYesNo(moduleData.acompanhamento_psicologico)}</p>
+                                  </div>
+                                  {moduleData.acompanhamento_psicologico === 'sim' && (
+                                    <>
+                                      <div>
+                                        <p className="text-sm font-medium text-muted-foreground mb-1">Grau de Parentesco</p>
+                                        <p className="text-base">{renderFieldValue(moduleData.acompanhamento_grau_parentesco)}</p>
+                                      </div>
+                                      <div>
+                                        <p className="text-sm font-medium text-muted-foreground mb-1">Acompanhamento Concluído</p>
+                                        <p className="text-base">{formatYesNo(moduleData.acompanhamento_concluido)}</p>
+                                      </div>
+                                    </>
+                                  )}
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Outras Deficiências na Família</p>
+                                    <p className="text-base">{formatYesNo(moduleData.outras_deficiencias)}</p>
+                                  </div>
+                                  {moduleData.outras_deficiencias === 'sim' && (
+                                    <>
+                                      <div>
+                                        <p className="text-sm font-medium text-muted-foreground mb-1">Qual Deficiência?</p>
+                                        <p className="text-base">{renderFieldValue(moduleData.outras_deficiencias_qual)}</p>
+                                      </div>
+                                      <div>
+                                        <p className="text-sm font-medium text-muted-foreground mb-1">Grau de Parentesco</p>
+                                        <p className="text-base">{renderFieldValue(moduleData.outras_deficiencias_grau_parentesco)}</p>
+                                      </div>
+                                    </>
+                                  )}
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Falecimento Recente na Família</p>
+                                    <p className="text-base">{formatYesNo(moduleData.falecimento_recente)}</p>
+                                  </div>
+                                  {moduleData.falecimento_recente === 'sim' && (
+                                    <>
+                                      <div>
+                                        <p className="text-sm font-medium text-muted-foreground mb-1">Causa do Falecimento</p>
+                                        <p className="text-base">{renderFieldValue(moduleData.falecimento_causa)}</p>
+                                      </div>
+                                      <div>
+                                        <p className="text-sm font-medium text-muted-foreground mb-1">Grau de Parentesco</p>
+                                        <p className="text-base">{renderFieldValue(moduleData.falecimento_grau_parentesco)}</p>
+                                      </div>
+                                    </>
+                                  )}
+                                </div>
+                              </AccordionContent>
+                            </AccordionItem>
+
+                            {/* Expectativas e Desenvolvimento */}
+                            <AccordionItem value="expectativas">
+                              <AccordionTrigger className="px-4">Expectativas e Desenvolvimento</AccordionTrigger>
+                              <AccordionContent className="px-4">
+                                <div className="space-y-4">
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Expectativas de Realizações</p>
+                                    <p className="text-base whitespace-pre-wrap">{formatText(moduleData.expectativa_realizacoes, 300)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Postura Diante dos Desafios</p>
+                                    <p className="text-base whitespace-pre-wrap">{formatText(moduleData.postura_desafios, 300)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Atenção à Autonomia</p>
+                                    <p className="text-base whitespace-pre-wrap">{formatText(moduleData.atencao_autonomia, 300)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Expectativas de Desenvolvimento</p>
+                                    <p className="text-base whitespace-pre-wrap">{formatText(moduleData.expectativas_desenvolvimento, 300)}</p>
                                   </div>
                                 </div>
-                              ))}
-                            </div>
-                          )}
+                              </AccordionContent>
+                            </AccordionItem>
 
-                          {/* Diagnóstico e Deficiências */}
-                          <div>
-                            <h4 className="font-semibold mb-3">Diagnóstico e Deficiências</h4>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                              <div>
-                                <p className="text-sm font-medium text-muted-foreground mb-1">Diagnóstico de Deficiência/TEA</p>
-                                <p className="text-base">{renderFieldValue(moduleData.diagnostico_deficiencia_tea)}</p>
-                              </div>
-                              {moduleData.tipo_deficiencia && moduleData.tipo_deficiencia.length > 0 && (
-                                <div>
-                                  <p className="text-sm font-medium text-muted-foreground mb-1">Tipo de Deficiência</p>
-                                  <p className="text-base">{moduleData.tipo_deficiencia.join(', ')}</p>
+                            {/* Recursos em Casa */}
+                            <AccordionItem value="recursos">
+                              <AccordionTrigger className="px-4">Recursos em Casa</AccordionTrigger>
+                              <AccordionContent className="px-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Renda Familiar</p>
+                                    <p className="text-base">{renderFieldValue(moduleData.renda_familiar)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Acesso a Livros</p>
+                                    <p className="text-base">{formatYesNo(moduleData.acesso_livros)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Acesso à Internet</p>
+                                    <p className="text-base">{formatYesNo(moduleData.acesso_internet)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Acesso à Televisão</p>
+                                    <p className="text-base">{formatYesNo(moduleData.acesso_televisao)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Outras Fontes de Informação</p>
+                                    <p className="text-base">{formatYesNo(moduleData.acesso_outras_fontes)}</p>
+                                  </div>
+                                  {moduleData.acesso_outras_fontes === 'sim' && (
+                                    <div>
+                                      <p className="text-sm font-medium text-muted-foreground mb-1">Quais?</p>
+                                      <p className="text-base">{renderFieldValue(moduleData.acesso_outras_qual)}</p>
+                                    </div>
+                                  )}
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Saneamento Básico</p>
+                                    <p className="text-base">{formatYesNo(moduleData.saneamento_basico)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Banheiro</p>
+                                    <p className="text-base">{renderFieldValue(moduleData.banheiro)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Quantidade de Computadores</p>
+                                    <p className="text-base">{renderFieldValue(moduleData.computadores)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Quantidade de Celulares</p>
+                                    <p className="text-base">{renderFieldValue(moduleData.celulares)}</p>
+                                  </div>
                                 </div>
-                              )}
-                            </div>
-                          </div>
+                              </AccordionContent>
+                            </AccordionItem>
 
-                          {/* Medicamentos e Cuidados */}
-                          <div>
-                            <h4 className="font-semibold mb-3">Medicamentos e Cuidados</h4>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                              <div>
-                                <p className="text-sm font-medium text-muted-foreground mb-1">Usa Medicamento</p>
-                                <p className="text-base">{renderFieldValue(moduleData.usa_medicamento)}</p>
-                              </div>
-                              {moduleData.usa_medicamento === 'sim' && (
-                                <div className="md:col-span-2">
-                                  <p className="text-sm font-medium text-muted-foreground mb-1">Quais Medicamentos</p>
-                                  <p className="text-base">{renderFieldValue(moduleData.medicamentos_quais)}</p>
+                            {/* Desenvolvimento e Cuidados Diários */}
+                            <AccordionItem value="cuidados">
+                              <AccordionTrigger className="px-4">Desenvolvimento e Cuidados Diários</AccordionTrigger>
+                              <AccordionContent className="px-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Alteração no Desenvolvimento</p>
+                                    <p className="text-base">{formatYesNo(moduleData.alteracao_desenvolvimento)}</p>
+                                  </div>
+                                  {moduleData.alteracao_desenvolvimento === 'sim' && (
+                                    <>
+                                      <div>
+                                        <p className="text-sm font-medium text-muted-foreground mb-1">Com Que Idade?</p>
+                                        <p className="text-base">{renderFieldValue(moduleData.alteracao_idade)}</p>
+                                      </div>
+                                      <div className="md:col-span-2">
+                                        <p className="text-sm font-medium text-muted-foreground mb-1">Qual Alteração?</p>
+                                        <p className="text-base">{formatText(moduleData.alteracao_qual)}</p>
+                                      </div>
+                                    </>
+                                  )}
+                                  <div className="md:col-span-2">
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Acompanhamento do Desenvolvimento</p>
+                                    <p className="text-base">{formatText(moduleData.acompanhamento_desenvolvimento)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Responsável pela Higiene</p>
+                                    <p className="text-base">{renderFieldValue(moduleData.responsavel_higiene)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Responsável pela Alimentação</p>
+                                    <p className="text-base">{renderFieldValue(moduleData.responsavel_alimentacao)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Responsável pela Saúde</p>
+                                    <p className="text-base">{renderFieldValue(moduleData.responsavel_saude)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Responsável pelos Estudos</p>
+                                    <p className="text-base">{renderFieldValue(moduleData.responsavel_estudos)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Responsável pela Locomoção</p>
+                                    <p className="text-base">{renderFieldValue(moduleData.responsavel_locomocao)}</p>
+                                  </div>
                                 </div>
-                              )}
-                              <div>
-                                <p className="text-sm font-medium text-muted-foreground mb-1">Possui Alergias</p>
-                                <p className="text-base">{renderFieldValue(moduleData.alergias)}</p>
-                              </div>
-                            </div>
-                          </div>
+                              </AccordionContent>
+                            </AccordionItem>
 
-                          {/* Acompanhamentos Terapêuticos */}
-                          <div>
-                            <h4 className="font-semibold mb-3">Acompanhamentos Terapêuticos</h4>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                              <div>
-                                <p className="text-sm font-medium text-muted-foreground mb-1">Faz Acompanhamento</p>
-                                <p className="text-base">{renderFieldValue(moduleData.faz_acompanhamento)}</p>
-                              </div>
-                              {moduleData.faz_acompanhamento === 'sim' && (
-                                <div>
-                                  <p className="text-sm font-medium text-muted-foreground mb-1">Quais Acompanhamentos</p>
-                                  <p className="text-base">{renderFieldValue(moduleData.acompanhamento_quais)}</p>
+                            {/* Diagnóstico Expandido */}
+                            <AccordionItem value="diagnostico">
+                              <AccordionTrigger className="px-4">Diagnóstico e Saúde</AccordionTrigger>
+                              <AccordionContent className="px-4">
+                                <div className="space-y-4">
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-2">Diagnóstico de Deficiência/TEA</p>
+                                    <p className="text-base">{renderFieldValue(moduleData.diagnostico_deficiencia_tea)}</p>
+                                  </div>
+                                  {moduleData.tipo_deficiencia && moduleData.tipo_deficiencia.length > 0 && (
+                                    <div>
+                                      <p className="text-sm font-medium text-muted-foreground mb-2">Tipo de Deficiência</p>
+                                      <div className="flex flex-wrap gap-2">
+                                        {moduleData.tipo_deficiencia.map((tipo: string, idx: number) => (
+                                          <Badge key={idx} variant="secondary">{tipo}</Badge>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  )}
+                                  {moduleData.profissional_atestou && moduleData.profissional_atestou.length > 0 && (
+                                    <div>
+                                      <p className="text-sm font-medium text-muted-foreground mb-2">Profissional que Atestou</p>
+                                      <div className="flex flex-wrap gap-2">
+                                        {moduleData.profissional_atestou.map((prof: string, idx: number) => (
+                                          <Badge key={idx} variant="outline">{prof}</Badge>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  )}
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Outra Hipótese Diagnóstica</p>
+                                    <p className="text-base">{formatYesNo(moduleData.outra_hipotese_diagnostica)}</p>
+                                  </div>
+                                  {moduleData.outra_hipotese_diagnostica === 'sim' && (
+                                    <div>
+                                      <p className="text-sm font-medium text-muted-foreground mb-1">Qual?</p>
+                                      <p className="text-base">{formatText(moduleData.outra_hipotese_qual)}</p>
+                                    </div>
+                                  )}
                                 </div>
-                              )}
-                            </div>
-                          </div>
+                              </AccordionContent>
+                            </AccordionItem>
+
+                            {/* Medicamentos Detalhados */}
+                            <AccordionItem value="medicamentos">
+                              <AccordionTrigger className="px-4">Medicamentos</AccordionTrigger>
+                              <AccordionContent className="px-4">
+                                <div className="space-y-4">
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Usa Medicamento</p>
+                                    <p className="text-base">{formatYesNo(moduleData.usa_medicamento)}</p>
+                                  </div>
+                                  {moduleData.usa_medicamento === 'sim' && (
+                                    <>
+                                      <div>
+                                        <p className="text-sm font-medium text-muted-foreground mb-1">Quais Medicamentos?</p>
+                                        <p className="text-base">{formatText(moduleData.medicamentos_quais)}</p>
+                                      </div>
+                                      <div>
+                                        <p className="text-sm font-medium text-muted-foreground mb-1">Necessidade de Medicamento (Observação)</p>
+                                        <p className="text-base">{formatText(moduleData.necessidade_medicamento_observacao)}</p>
+                                      </div>
+                                      <div>
+                                        <p className="text-sm font-medium text-muted-foreground mb-1">Efeitos na Conduta</p>
+                                        <p className="text-base">{formatText(moduleData.medicamento_efeitos_conduta)}</p>
+                                      </div>
+                                      <div>
+                                        <p className="text-sm font-medium text-muted-foreground mb-1">Efeitos na Concentração</p>
+                                        <p className="text-base">{formatText(moduleData.medicamento_efeitos_concentracao)}</p>
+                                      </div>
+                                    </>
+                                  )}
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Cuidados Especiais na Instituição</p>
+                                    <p className="text-base">{formatYesNo(moduleData.cuidados_instituicao)}</p>
+                                  </div>
+                                  {moduleData.cuidados_instituicao === 'sim' && (
+                                    <div>
+                                      <p className="text-sm font-medium text-muted-foreground mb-1">Quais Cuidados?</p>
+                                      <p className="text-base">{formatText(moduleData.cuidados_quais)}</p>
+                                    </div>
+                                  )}
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Possui Alergias</p>
+                                    <p className="text-base">{formatYesNo(moduleData.alergias)}</p>
+                                  </div>
+                                  {moduleData.alergias === 'sim' && (
+                                    <div>
+                                      <p className="text-sm font-medium text-muted-foreground mb-1">Quais Alergias?</p>
+                                      <p className="text-base">{formatText(moduleData.alergias_quais)}</p>
+                                    </div>
+                                  )}
+                                </div>
+                              </AccordionContent>
+                            </AccordionItem>
+
+                            {/* Acompanhamentos Terapêuticos */}
+                            <AccordionItem value="acompanhamentos">
+                              <AccordionTrigger className="px-4">Acompanhamentos Terapêuticos</AccordionTrigger>
+                              <AccordionContent className="px-4">
+                                <div className="space-y-4">
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Faz Acompanhamento</p>
+                                    <p className="text-base">{formatYesNo(moduleData.faz_acompanhamento)}</p>
+                                  </div>
+                                  {moduleData.faz_acompanhamento === 'sim' && (
+                                    <>
+                                      <div>
+                                        <p className="text-sm font-medium text-muted-foreground mb-1">Quais Acompanhamentos?</p>
+                                        <p className="text-base">{formatText(moduleData.acompanhamento_quais)}</p>
+                                      </div>
+                                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div>
+                                          <p className="text-sm font-medium text-muted-foreground mb-1">Profissional</p>
+                                          <p className="text-base">{renderFieldValue(moduleData.acompanhamento_profissional)}</p>
+                                        </div>
+                                        <div>
+                                          <p className="text-sm font-medium text-muted-foreground mb-1">Especificidade</p>
+                                          <p className="text-base">{renderFieldValue(moduleData.acompanhamento_especificidade)}</p>
+                                        </div>
+                                        <div>
+                                          <p className="text-sm font-medium text-muted-foreground mb-1">Local</p>
+                                          <p className="text-base">{renderFieldValue(moduleData.acompanhamento_local)}</p>
+                                        </div>
+                                        <div>
+                                          <p className="text-sm font-medium text-muted-foreground mb-1">Contato</p>
+                                          <p className="text-base">{renderFieldValue(moduleData.acompanhamento_contato)}</p>
+                                        </div>
+                                        <div>
+                                          <p className="text-sm font-medium text-muted-foreground mb-1">Data de Início</p>
+                                          <p className="text-base">{formatDate(moduleData.acompanhamento_inicio)}</p>
+                                        </div>
+                                        <div>
+                                          <p className="text-sm font-medium text-muted-foreground mb-1">Data de Término</p>
+                                          <p className="text-base">{formatDate(moduleData.acompanhamento_termino)}</p>
+                                        </div>
+                                      </div>
+                                    </>
+                                  )}
+                                </div>
+                              </AccordionContent>
+                            </AccordionItem>
+
+                            {/* Participação e Envolvimento Familiar */}
+                            <AccordionItem value="participacao">
+                              <AccordionTrigger className="px-4">Participação e Envolvimento Familiar</AccordionTrigger>
+                              <AccordionContent className="px-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Nível de Participação</p>
+                                    <p className="text-base">{renderFieldValue(moduleData.nivel_participacao)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Envolvimento em Projetos</p>
+                                    <p className="text-base">{formatYesNo(moduleData.envolvimento_projetos)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Participa de Reuniões</p>
+                                    <p className="text-base">{formatYesNo(moduleData.participa_reunioes)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Participa de Comemorações</p>
+                                    <p className="text-base">{formatYesNo(moduleData.participa_comemorações)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Faz Visitas</p>
+                                    <p className="text-base">{formatYesNo(moduleData.faz_visitas)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Consciência dos Direitos</p>
+                                    <p className="text-base">{formatYesNo(moduleData.consciencia_direitos)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Exige Garantia dos Direitos</p>
+                                    <p className="text-base">{formatYesNo(moduleData.exige_garantia)}</p>
+                                  </div>
+                                </div>
+                              </AccordionContent>
+                            </AccordionItem>
+
+                            {/* Interesses e Atividades */}
+                            <AccordionItem value="interesses">
+                              <AccordionTrigger className="px-4">Interesses e Atividades</AccordionTrigger>
+                              <AccordionContent className="px-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Interesse Artístico</p>
+                                    <p className="text-base">{formatYesNo(moduleData.interesse_artistico)}</p>
+                                  </div>
+                                  {moduleData.interesse_artistico === 'sim' && (
+                                    <div>
+                                      <p className="text-sm font-medium text-muted-foreground mb-1">Qual?</p>
+                                      <p className="text-base">{renderFieldValue(moduleData.interesse_artistico_qual)}</p>
+                                    </div>
+                                  )}
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Sai Sozinho</p>
+                                    <p className="text-base">{formatYesNo(moduleData.sair_sozinho)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Pratica Atividade Física</p>
+                                    <p className="text-base">{formatYesNo(moduleData.atividade_fisica)}</p>
+                                  </div>
+                                  {moduleData.atividade_fisica === 'sim' && (
+                                    <div>
+                                      <p className="text-sm font-medium text-muted-foreground mb-1">Qual?</p>
+                                      <p className="text-base">{renderFieldValue(moduleData.atividade_fisica_qual)}</p>
+                                    </div>
+                                  )}
+                                  <div className="md:col-span-2">
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Maior Desejo</p>
+                                    <p className="text-base">{formatText(moduleData.maior_desejo)}</p>
+                                  </div>
+                                </div>
+                              </AccordionContent>
+                            </AccordionItem>
+
+                            {/* Objetivos Educacionais e Recursos */}
+                            <AccordionItem value="objetivos">
+                              <AccordionTrigger className="px-4">Objetivos Educacionais e Recursos</AccordionTrigger>
+                              <AccordionContent className="px-4">
+                                <div className="space-y-4">
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Objetivos Educacionais</p>
+                                    <p className="text-base whitespace-pre-wrap">{formatText(moduleData.objetivos_educacionais, 300)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Dificuldades e Facilidades</p>
+                                    <p className="text-base whitespace-pre-wrap">{formatText(moduleData.dificuldades_facilidades, 300)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Recursos de Apoio</p>
+                                    <p className="text-base whitespace-pre-wrap">{formatText(moduleData.recursos_apoio, 300)}</p>
+                                  </div>
+                                </div>
+                              </AccordionContent>
+                            </AccordionItem>
+                          </Accordion>
                         </div>
                       );
                     })()}
@@ -758,59 +1227,219 @@ export default function PAEEConsolidatedView() {
                       
                       return (
                         <div className="space-y-6 pt-4">
-                          {/* Creche e Pré-escola */}
+                          {/* Creche */}
                           <div>
-                            <h4 className="font-semibold mb-3">Creche e Pré-escola</h4>
+                            <h4 className="font-semibold mb-3">Creche</h4>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                               <div>
                                 <p className="text-sm font-medium text-muted-foreground mb-1">Frequentou Creche</p>
-                                <p className="text-base">{renderFieldValue(moduleData.frequentou_creche)}</p>
+                                <p className="text-base">{formatYesNo(moduleData.frequentou_creche)}</p>
                               </div>
+                              {moduleData.frequentou_creche === 'sim' && (
+                                <>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Instituição</p>
+                                    <p className="text-base">{renderFieldValue(moduleData.creche_instituicao)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Período Início</p>
+                                    <p className="text-base">{formatDate(moduleData.creche_periodo_inicio)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Período Fim</p>
+                                    <p className="text-base">{formatDate(moduleData.creche_periodo_fim)}</p>
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Pré-escola */}
+                          <div>
+                            <h4 className="font-semibold mb-3">Pré-escola</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                               <div>
                                 <p className="text-sm font-medium text-muted-foreground mb-1">Frequentou Pré-escola</p>
-                                <p className="text-base">{renderFieldValue(moduleData.frequentou_preescola)}</p>
+                                <p className="text-base">{formatYesNo(moduleData.frequentou_preescola)}</p>
                               </div>
+                              {moduleData.frequentou_preescola === 'sim' && (
+                                <>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Instituição</p>
+                                    <p className="text-base">{renderFieldValue(moduleData.preescola_instituicao)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Período Início</p>
+                                    <p className="text-base">{formatDate(moduleData.preescola_periodo_inicio)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Período Fim</p>
+                                    <p className="text-base">{formatDate(moduleData.preescola_periodo_fim)}</p>
+                                  </div>
+                                </>
+                              )}
                             </div>
                           </div>
 
                           {/* Alfabetização */}
                           <div>
                             <h4 className="font-semibold mb-3">Alfabetização</h4>
-                            <div>
-                              <p className="text-sm font-medium text-muted-foreground mb-1">Onde foi Alfabetizado</p>
-                              <p className="text-base">{renderFieldValue(moduleData.alfabetizado_onde)}</p>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Está Alfabetizado</p>
+                                <p className="text-base">{formatYesNo(moduleData.alfabetizado)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Onde foi Alfabetizado</p>
+                                <p className="text-base">{renderFieldValue(moduleData.alfabetizado_onde)}</p>
+                              </div>
                             </div>
                           </div>
 
-                          {/* Escolas Anteriores */}
+                          {/* Trajetória Escolar Detalhada */}
                           <div>
-                            <h4 className="font-semibold mb-3">Escolas Anteriores</h4>
+                            <h4 className="font-semibold mb-3">Trajetória Escolar</h4>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                               <div>
                                 <p className="text-sm font-medium text-muted-foreground mb-1">Quantas Escolas</p>
                                 <p className="text-base">{renderFieldValue(moduleData.quantas_escolas)}</p>
                               </div>
                               <div>
-                                <p className="text-sm font-medium text-muted-foreground mb-1">Última Escola</p>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Escolas Frequentadas</p>
+                                <p className="text-base">{formatText(moduleData.escolas_frequentadas)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Anos Estudados</p>
+                                <p className="text-base">{renderFieldValue(moduleData.anos_estudados)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Mudanças de Escola</p>
+                                <p className="text-base">{formatText(moduleData.mudancas_escola)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Última Escola - Nome</p>
                                 <p className="text-base">{renderFieldValue(moduleData.ultima_escola_nome)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Última Escola - Localização</p>
+                                <p className="text-base">{renderFieldValue(moduleData.ultima_escola_localizacao)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Última Escola - Turma</p>
+                                <p className="text-base">{renderFieldValue(moduleData.ultima_escola_turma)}</p>
                               </div>
                             </div>
                           </div>
 
-                          {/* Reprovações e AEE */}
+                          {/* Reprovações e Retenções */}
                           <div>
-                            <h4 className="font-semibold mb-3">Reprovações e AEE</h4>
+                            <h4 className="font-semibold mb-3">Reprovações e Retenções</h4>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                               <div>
                                 <p className="text-sm font-medium text-muted-foreground mb-1">Já Reprovou</p>
-                                <p className="text-base">{renderFieldValue(moduleData.ja_reprovou)}</p>
+                                <p className="text-base">{formatYesNo(moduleData.ja_reprovou)}</p>
                               </div>
-                              <div>
-                                <p className="text-sm font-medium text-muted-foreground mb-1">Recebeu AEE</p>
-                                <p className="text-base">{renderFieldValue(moduleData.recebeu_aee)}</p>
-                              </div>
+                              {moduleData.ja_reprovou === 'sim' && (
+                                <>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Série em que Reprovou</p>
+                                    <p className="text-base">{renderFieldValue(moduleData.ja_reprovou_serie)}</p>
+                                  </div>
+                                  <div className="md:col-span-2">
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Motivo da Reprovação</p>
+                                    <p className="text-base">{formatText(moduleData.motivo_reprovacao)}</p>
+                                  </div>
+                                </>
+                              )}
                             </div>
                           </div>
+
+                          {/* AEE Detalhado */}
+                          <div>
+                            <h4 className="font-semibold mb-3">Atendimento Educacional Especializado (AEE)</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Recebeu AEE</p>
+                                <p className="text-base">{formatYesNo(moduleData.recebeu_aee)}</p>
+                              </div>
+                              {moduleData.recebeu_aee === 'sim' && (
+                                <>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Local do AEE</p>
+                                    <p className="text-base">{renderFieldValue(moduleData.recebeu_aee_local)}</p>
+                                  </div>
+                                  <div className="md:col-span-2">
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Observações sobre o AEE</p>
+                                    <p className="text-base">{formatText(moduleData.recebeu_aee_observacao)}</p>
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Sala de Recursos Multifuncionais */}
+                          <div>
+                            <h4 className="font-semibold mb-3">Sala de Recursos Multifuncionais (SRM)</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Frequenta SRM</p>
+                                <p className="text-base">{formatYesNo(moduleData.frequenta_srm)}</p>
+                              </div>
+                              {moduleData.frequenta_srm === 'sim' && (
+                                <>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Frequência</p>
+                                    <p className="text-base">{renderFieldValue(moduleData.srm_frequencia)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Local</p>
+                                    <p className="text-base">{renderFieldValue(moduleData.srm_local)}</p>
+                                  </div>
+                                  <div className="md:col-span-2">
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Observações SRM</p>
+                                    <p className="text-base">{formatText(moduleData.srm_observacoes)}</p>
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Acompanhamento em Casa */}
+                          <div>
+                            <h4 className="font-semibold mb-3">Acompanhamento em Casa</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Estuda em Casa</p>
+                                <p className="text-base">{formatYesNo(moduleData.estuda_casa)}</p>
+                              </div>
+                              {moduleData.estuda_casa === 'sim' && (
+                                <>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Quem Ajuda</p>
+                                    <p className="text-base">{renderFieldValue(moduleData.quem_ajuda)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Tempo de Estudo</p>
+                                    <p className="text-base">{renderFieldValue(moduleData.tempo_estudo)}</p>
+                                  </div>
+                                  <div className="md:col-span-2">
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Recursos Utilizados em Casa</p>
+                                    <p className="text-base">{formatText(moduleData.recursos_casa)}</p>
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Observações da Família */}
+                          {moduleData.observacoes_familia && (
+                            <div>
+                              <h4 className="font-semibold mb-3">Observações da Família</h4>
+                              <div className="p-4 bg-muted/50 rounded-lg">
+                                <p className="text-base whitespace-pre-wrap">{formatText(moduleData.observacoes_familia, 400)}</p>
+                              </div>
+                            </div>
+                          )}
                         </div>
                       );
                     })()}
@@ -838,30 +1467,61 @@ export default function PAEEConsolidatedView() {
                             <div className="space-y-3">
                               <div>
                                 <p className="text-sm font-medium text-muted-foreground mb-1">Histórico Escolar</p>
-                                <p className="text-base whitespace-pre-wrap">{renderFieldValue(moduleData.historico_escolar)}</p>
+                                <p className="text-base whitespace-pre-wrap">{formatText(moduleData.historico_escolar, 300)}</p>
                               </div>
                               <div>
                                 <p className="text-sm font-medium text-muted-foreground mb-1">Disciplinas com Dificuldade</p>
-                                <p className="text-base">{renderFieldValue(moduleData.disciplinas_dificuldade)}</p>
+                                <p className="text-base">{formatText(moduleData.disciplinas_dificuldade)}</p>
                               </div>
                               <div>
                                 <p className="text-sm font-medium text-muted-foreground mb-1">Disciplinas com Bom Desempenho</p>
-                                <p className="text-base">{renderFieldValue(moduleData.disciplinas_desempenho)}</p>
+                                <p className="text-base">{formatText(moduleData.disciplinas_desempenho)}</p>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Desenvolvimento e Avanços */}
+                          <div>
+                            <h4 className="font-semibold mb-3">Desenvolvimento e Avanços</h4>
+                            <div className="space-y-3">
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Registrou Desenvolvimento</p>
+                                <p className="text-base whitespace-pre-wrap">{formatText(moduleData.registrou_desenvolvimento, 300)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Dificuldades e Facilidades (Professores)</p>
+                                <p className="text-base whitespace-pre-wrap">{formatText(moduleData.dificuldades_facilidades_professores, 300)}</p>
                               </div>
                             </div>
                           </div>
 
                           {/* Recursos de Acessibilidade */}
-                          {moduleData.recursos_acessibilidade && moduleData.recursos_acessibilidade.length > 0 && (
-                            <div>
-                              <h4 className="font-semibold mb-3">Recursos de Acessibilidade</h4>
-                              <div className="flex flex-wrap gap-2">
-                                {moduleData.recursos_acessibilidade.map((recurso: string, idx: number) => (
-                                  <Badge key={idx} variant="secondary">{recurso}</Badge>
-                                ))}
-                              </div>
-                            </div>
-                          )}
+                          <div>
+                            <h4 className="font-semibold mb-3">Recursos de Acessibilidade</h4>
+                            {moduleData.recursos_acessibilidade && moduleData.recursos_acessibilidade.length > 0 ? (
+                              <>
+                                <div className="flex flex-wrap gap-2 mb-3">
+                                  {moduleData.recursos_acessibilidade.map((recurso: string, idx: number) => (
+                                    <Badge key={idx} variant="secondary">{recurso}</Badge>
+                                  ))}
+                                </div>
+                                {moduleData.recurso_outro && (
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Outro Recurso</p>
+                                    <p className="text-base">{renderFieldValue(moduleData.recurso_outro)}</p>
+                                  </div>
+                                )}
+                                {moduleData.tecnologia_assistiva_especificar && (
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Tecnologia Assistiva Especificar</p>
+                                    <p className="text-base">{formatText(moduleData.tecnologia_assistiva_especificar)}</p>
+                                  </div>
+                                )}
+                              </>
+                            ) : (
+                              <p className="text-muted-foreground">Nenhum recurso informado</p>
+                            )}
+                          </div>
 
                           {/* Tecnologia Assistiva */}
                           <div>
@@ -869,38 +1529,169 @@ export default function PAEEConsolidatedView() {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                               <div>
                                 <p className="text-sm font-medium text-muted-foreground mb-1">Escola Dispunha de TA</p>
-                                <p className="text-base">{renderFieldValue(moduleData.escola_dispunha_ta)}</p>
+                                <p className="text-base">{formatYesNo(moduleData.escola_dispunha_ta)}</p>
                               </div>
                               <div>
                                 <p className="text-sm font-medium text-muted-foreground mb-1">Teve Apoio de TA</p>
-                                <p className="text-base">{renderFieldValue(moduleData.teve_apoio_ta)}</p>
+                                <p className="text-base">{formatYesNo(moduleData.teve_apoio_ta)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Recurso Não Adaptado</p>
+                                <p className="text-base">{formatYesNo(moduleData.recurso_nao_adaptado)}</p>
+                              </div>
+                              {moduleData.recurso_nao_adaptado === 'sim' && (
+                                <div>
+                                  <p className="text-sm font-medium text-muted-foreground mb-1">Qual Recurso?</p>
+                                  <p className="text-base">{renderFieldValue(moduleData.recurso_nao_adaptado_qual)}</p>
+                                </div>
+                              )}
+                              <div className="md:col-span-2">
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Tecnologias Assistivas Relevantes</p>
+                                <p className="text-base">{formatText(moduleData.ta_relevantes)}</p>
                               </div>
                             </div>
                           </div>
 
-                          {/* Comunicação */}
-                          {moduleData.forma_comunicacao && moduleData.forma_comunicacao.length > 0 && (
-                            <div>
-                              <h4 className="font-semibold mb-3">Formas de Comunicação</h4>
-                              <div className="flex flex-wrap gap-2">
-                                {moduleData.forma_comunicacao.map((forma: string, idx: number) => (
-                                  <Badge key={idx} variant="outline">{forma}</Badge>
-                                ))}
+                          {/* Atividades em Sala */}
+                          <div>
+                            <h4 className="font-semibold mb-3">Atividades em Sala</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Mesmas Atividades que os Colegas</p>
+                                <p className="text-base">{formatYesNo(moduleData.mesmas_atividades)}</p>
+                              </div>
+                              {moduleData.mesmas_atividades === 'nao' && (
+                                <div>
+                                  <p className="text-sm font-medium text-muted-foreground mb-1">Motivo</p>
+                                  <p className="text-base">{formatText(moduleData.motivo_diferente)}</p>
+                                </div>
+                              )}
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Onde Realizava</p>
+                                <p className="text-base">{renderFieldValue(moduleData.onde_realizava)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Atividades Adaptadas</p>
+                                <p className="text-base">{formatYesNo(moduleData.atividades_adaptadas)}</p>
                               </div>
                             </div>
-                          )}
+                          </div>
 
-                          {/* Avaliações */}
+                          {/* Comportamento e Interesses */}
                           <div>
-                            <h4 className="font-semibold mb-3">Adaptações em Avaliações</h4>
+                            <h4 className="font-semibold mb-3">Comportamento e Interesses</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Demonstrava Interesse</p>
+                                <p className="text-base">{formatYesNo(moduleData.demonstrava_interesse)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Bom Relacionamento</p>
+                                <p className="text-base">{formatYesNo(moduleData.bom_relacionamento)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Participava de Eventos</p>
+                                <p className="text-base">{formatYesNo(moduleData.participava_eventos)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Compartilhava Espaços</p>
+                                <p className="text-base">{formatYesNo(moduleData.compartilhava_espacos)}</p>
+                              </div>
+                              <div className="md:col-span-2">
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Interesses e Comportamento</p>
+                                <p className="text-base">{formatText(moduleData.interesses_comportamento)}</p>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Comunicação Detalhada */}
+                          <div>
+                            <h4 className="font-semibold mb-3">Comunicação</h4>
+                            {moduleData.forma_comunicacao && moduleData.forma_comunicacao.length > 0 && (
+                              <div className="mb-4">
+                                <p className="text-sm font-medium text-muted-foreground mb-2">Formas de Comunicação</p>
+                                <div className="flex flex-wrap gap-2">
+                                  {moduleData.forma_comunicacao.map((forma: string, idx: number) => (
+                                    <Badge key={idx} variant="secondary">{forma}</Badge>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Linguagem Receptiva</p>
+                                <p className="text-base">{formatText(moduleData.linguagem_receptiva)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Linguagem Expressiva</p>
+                                <p className="text-base">{formatText(moduleData.linguagem_expressiva)}</p>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Adaptações em Avaliações */}
+                          <div>
+                            <h4 className="font-semibold mb-3">Avaliações</h4>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                               <div>
                                 <p className="text-sm font-medium text-muted-foreground mb-1">Precisava de Prova Adaptada</p>
-                                <p className="text-base">{renderFieldValue(moduleData.precisava_prova_adaptada)}</p>
+                                <p className="text-base">{formatYesNo(moduleData.precisava_prova_adaptada)}</p>
                               </div>
                               <div>
-                                <p className="text-sm font-medium text-muted-foreground mb-1">Adaptações Feitas</p>
-                                <p className="text-base">{renderFieldValue(moduleData.adaptacoes_feitas)}</p>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Adaptações Foram Feitas</p>
+                                <p className="text-base">{formatYesNo(moduleData.adaptacoes_feitas)}</p>
+                              </div>
+                              {moduleData.adaptacoes_feitas === 'sim' && (
+                                <div className="md:col-span-2">
+                                  <p className="text-sm font-medium text-muted-foreground mb-1">Quais Adaptações?</p>
+                                  <p className="text-base">{formatText(moduleData.adaptacoes_feitas_quais)}</p>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Relatórios e Envolvimento Familiar */}
+                          <div>
+                            <h4 className="font-semibold mb-3">Relatórios e Família</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Há Relatórios Anteriores</p>
+                                <p className="text-base">{formatYesNo(moduleData.ha_relatorios_anteriores)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Envolvimento da Família</p>
+                                <p className="text-base">{formatText(moduleData.envolvimento_familia)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Informação Relevante</p>
+                                <p className="text-base">{formatYesNo(moduleData.informacao_relevante)}</p>
+                              </div>
+                              {moduleData.informacao_relevante === 'sim' && (
+                                <div>
+                                  <p className="text-sm font-medium text-muted-foreground mb-1">Qual?</p>
+                                  <p className="text-base">{formatText(moduleData.informacao_relevante_qual)}</p>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Observações Pedagógicas */}
+                          <div>
+                            <h4 className="font-semibold mb-3">Observações Pedagógicas</h4>
+                            <div className="space-y-3">
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Observações Pedagógicas</p>
+                                <p className="text-base whitespace-pre-wrap">{formatText(moduleData.observacoes_pedagogicas, 300)}</p>
+                              </div>
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                  <p className="text-sm font-medium text-muted-foreground mb-1">Data de Preenchimento</p>
+                                  <p className="text-base">{formatDate(moduleData.data_preenchimento)}</p>
+                                </div>
+                                <div>
+                                  <p className="text-sm font-medium text-muted-foreground mb-1">Responsável pelo Preenchimento</p>
+                                  <p className="text-base">{renderFieldValue(moduleData.responsavel_preenchimento)}</p>
+                                </div>
                               </div>
                             </div>
                           </div>
@@ -925,6 +1716,21 @@ export default function PAEEConsolidatedView() {
                       
                       return (
                         <div className="space-y-6 pt-4">
+                          {/* Dados da Solicitação */}
+                          <div>
+                            <h4 className="font-semibold mb-3">Dados da Solicitação</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Estudante</p>
+                                <p className="text-base">{paee?.student?.name || "Não informado"}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Data de Criação</p>
+                                <p className="text-base">{formatDate(paee?.created_at)}</p>
+                              </div>
+                            </div>
+                          </div>
+
                           {/* Status da Autorização */}
                           <div>
                             <h4 className="font-semibold mb-3">Status da Autorização</h4>
@@ -944,23 +1750,39 @@ export default function PAEEConsolidatedView() {
                             </div>
                           </div>
 
-                          {/* Dados do Autorizador (se autorizado) */}
-                          {paee?.authorization_status === 'autorizado' && moduleData.nome_autorizador && (
+                          {/* Dados da Autorização (Dados internos do módulo 6) */}
+                          {(moduleData.nome_autorizador || moduleData.cpf_autorizador) && (
                             <div>
                               <h4 className="font-semibold mb-3">Dados do Autorizador</h4>
                               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div>
-                                  <p className="text-sm font-medium text-muted-foreground mb-1">Nome</p>
-                                  <p className="text-base">{renderFieldValue(moduleData.nome_autorizador)}</p>
-                                </div>
-                                <div>
-                                  <p className="text-sm font-medium text-muted-foreground mb-1">CPF</p>
-                                  <p className="text-base">{renderFieldValue(moduleData.cpf_autorizador)}</p>
-                                </div>
-                                {moduleData.data_autorizacao && (
+                                {moduleData.nome_autorizador && (
                                   <div>
-                                    <p className="text-sm font-medium text-muted-foreground mb-1">Data de Autorização</p>
-                                    <p className="text-base">{formatDate(moduleData.data_autorizacao)}</p>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Nome</p>
+                                    <p className="text-base">{renderFieldValue(moduleData.nome_autorizador)}</p>
+                                  </div>
+                                )}
+                                {moduleData.cpf_autorizador && (
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">CPF</p>
+                                    <p className="text-base">{formatCPF(moduleData.cpf_autorizador)}</p>
+                                  </div>
+                                )}
+                                {moduleData.data_resposta && (
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Data da Resposta</p>
+                                    <p className="text-base">{formatDate(moduleData.data_resposta)}</p>
+                                  </div>
+                                )}
+                                {moduleData.assinatura_autorizador && (
+                                  <div className="md:col-span-2">
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Assinatura</p>
+                                    <div className="mt-2 border rounded-lg p-4 bg-background">
+                                      <img 
+                                        src={moduleData.assinatura_autorizador} 
+                                        alt="Assinatura" 
+                                        className="max-h-32 mx-auto"
+                                      />
+                                    </div>
                                   </div>
                                 )}
                               </div>
@@ -972,7 +1794,30 @@ export default function PAEEConsolidatedView() {
                             <div>
                               <h4 className="font-semibold mb-3">Observações</h4>
                               <div className="p-4 bg-muted/50 rounded-lg">
-                                <p className="text-base whitespace-pre-wrap">{moduleData.observacoes}</p>
+                                <p className="text-base whitespace-pre-wrap">{formatText(moduleData.observacoes, 400)}</p>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Declaração de Recusa (se aplicável) */}
+                          {paee?.authorization_status === 'nao_autorizado' && paee?.refusal_declaration_data && (
+                            <div>
+                              <h4 className="font-semibold mb-3">Declaração de Recusa</h4>
+                              <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
+                                <div className="space-y-3">
+                                  {(paee.refusal_declaration_data as any).motivo_recusa && (
+                                    <div>
+                                      <p className="text-sm font-medium text-muted-foreground mb-1">Motivo da Recusa</p>
+                                      <p className="text-base">{formatText((paee.refusal_declaration_data as any).motivo_recusa, 300)}</p>
+                                    </div>
+                                  )}
+                                  {(paee.refusal_declaration_data as any).data_recusa && (
+                                    <div>
+                                      <p className="text-sm font-medium text-muted-foreground mb-1">Data da Recusa</p>
+                                      <p className="text-base">{formatDate((paee.refusal_declaration_data as any).data_recusa)}</p>
+                                    </div>
+                                  )}
+                                </div>
                               </div>
                             </div>
                           )}
