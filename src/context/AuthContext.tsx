@@ -197,7 +197,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming)?.type === 'reload';
     
     if (isHardRefresh) {
-      console.info('🔄 [AuthContext] Hard refresh detectado - LOGOUT FORÇADO');
+      console.info('🔄 [Auth] Hard refresh detectado - LOGOUT FORÇADO', {
+        hasSession: !!session,
+        timestamp: new Date().toISOString()
+      });
       
       // ✅ LIMPAR ESTADO IMEDIATAMENTE (síncrono)
       setUser(null);

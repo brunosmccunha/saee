@@ -83,26 +83,19 @@ export const useCourses = () => {
 
   const toggleCourseStatus = async (id: string, active: boolean) => {
     try {
-      // ✅ OTIMIZAÇÃO: Update otimista do estado local
-      setCourses(prev => prev.map(c => c.id === id ? {...c, active} : c));
-      
-      // Atualizar APENAS o campo active no backend
       const { error } = await supabase
         .from('courses')
         .update({ active })
         .eq('id', id);
 
-      if (error) {
-        // Reverter otimização em caso de erro
-        setCourses(prev => prev.map(c => c.id === id ? {...c, active: !active} : c));
-        throw error;
-      }
+      if (error) throw error;
       
       toast({
         title: active ? "Curso ativado" : "Curso desativado",
         description: `Curso ${active ? 'ativado' : 'desativado'} com sucesso`,
       });
       
+      await fetchCourses(); // ✅ Refetch após update
       return true;
     } catch (error: any) {
       toast({
