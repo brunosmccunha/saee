@@ -40,7 +40,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
   const [forcePasswordChange, setForcePasswordChange] = useState(false);
-  const [error, setError] = useState<Error | null>(null); // ✅ Estado de erro
   const [showIdleWarning, setShowIdleWarning] = useState(false);
   const [isIdleLogout, setIsIdleLogout] = useState(false);
   const { toast } = useToast();
@@ -239,37 +238,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
       
-      // ✅ CORREÇÃO: Safety timeout aumentado para 30s devido a lentidão do DB
-      safetyTimeout = setTimeout(() => {
-        console.error(`❌ [${source}] fetchUserData demorou mais de 30s - TIMEOUT!`, {
-          userId,
-          email,
-          duration: Date.now() - startTime
-        });
-        
-        if (mounted) {
-          // ✅ CRÍTICO: Setar erro explícito e forçar logout
-          const timeoutError = new Error('Timeout ao carregar dados do usuário. Tente fazer login novamente.');
-          setError(timeoutError);
-          setLoading(false);
-          setUser(null);
-          setSession(null);
-          setUserId(null);
-          
-          toast({
-            variant: "destructive",
-            title: "Erro ao carregar",
-            description: "O sistema demorou muito para responder. Por favor, faça login novamente."
-          });
-          
-          // Forçar logout e redirecionar
-          supabase.auth.signOut({ scope: 'local' }).then(() => {
-            window.location.href = '/login';
-          });
-          
-          logger.error(`⏱️ [${source}] Query abortada por timeout - forçando logout`);
-        }
-      }, 30000); // Aumentado de 15000 para 30000 devido a lentidão do Supabase
       
       try {
         const queryStart = Date.now();
