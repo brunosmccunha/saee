@@ -71,8 +71,9 @@ export const useDisciplines = () => {
 
       if (error) throw error;
 
+      // ✅ FIX: Usar cast para any para evitar erro de tipo com total_count
       setDisciplines(data || []);
-      setTotalCount(data?.[0]?.total_count || 0);
+      setTotalCount((data as any)?.[0]?.total_count ?? 0);
     } catch (error: any) {
       toast({
         variant: "destructive",
