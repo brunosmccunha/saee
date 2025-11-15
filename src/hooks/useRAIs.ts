@@ -29,7 +29,7 @@ const fetchRAIsData = async (): Promise<RAI[]> => {
         email: rai.teacher_email
       } : null,
       pei_discipline: {
-        id: rai.discipline_id,
+        id: rai.pei_discipline_id,
         discipline: rai.discipline_id ? {
           id: rai.discipline_id,
           name: rai.discipline_name
