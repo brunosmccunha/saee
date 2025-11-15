@@ -142,32 +142,20 @@ const ActivateAccount: React.FC = () => {
         }
       });
 
-      // Mesmo com functionError, verificar se é caso de conta já ativada
-      if (functionError && data?.already_activated) {
-        toast.info('Esta conta já foi ativada!', {
-          description: 'Redirecionando para login...'
-        });
-        setTimeout(() => {
-          navigate('/login');
-        }, 2000);
-        return;
-      }
-
+      // Se houver erro HTTP, acessar o corpo da resposta
       if (functionError) {
         console.error('Erro ao chamar função de ativação:', functionError);
-        setError('Erro ao ativar conta. Tente novamente.');
-        setLoading(false);
-        return;
-      }
-
-      if (!data || data.error) {
-        const errorMessage = data?.error || 'Erro ao ativar conta';
         
-        // Se a conta já foi ativada (flag ou mensagem), redirecionar para login
-        if (data?.already_activated || 
-            errorMessage.includes('já foi ativada') || 
-            errorMessage.includes('já foi utilizado') ||
-            errorMessage.includes('já foi usado')) {
+        // Tentar acessar o corpo do erro (quando status é 400, 500, etc.)
+        let errorData = null;
+        try {
+          errorData = await functionError.context?.json();
+        } catch (e) {
+          // Se não conseguir parsear JSON, usar mensagem genérica
+        }
+        
+        // Verificar se é caso de conta já ativada
+        if (errorData?.already_activated) {
           toast.info('Esta conta já foi ativada!', {
             description: 'Redirecionando para login...'
           });
@@ -177,6 +165,15 @@ const ActivateAccount: React.FC = () => {
           return;
         }
         
+        // Outro tipo de erro
+        setError(errorData?.error || 'Erro ao ativar conta. Tente novamente.');
+        setLoading(false);
+        return;
+      }
+
+      // Verificar resposta de sucesso
+      if (!data || data.error) {
+        const errorMessage = data?.error || 'Erro ao ativar conta';
         setError(errorMessage);
         setLoading(false);
         return;
