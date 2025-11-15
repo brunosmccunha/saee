@@ -60,6 +60,11 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
   const { toast } = useToast();
   const { generateBatchCodes, loading } = useBatchGenerateCodes();
 
+  // Limpar seleções quando o filtro de tipo mudar
+  useEffect(() => {
+    setSelectedUsers([]);
+  }, [typeFilter]);
+
   // Debounce search input to search query
   useEffect(() => {
     const timeoutId = setTimeout(() => {
@@ -311,11 +316,15 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
 
               <div className="space-y-2">
                 <Label>Tipo de Usuário</Label>
-                <Select value={typeFilter || undefined} onValueChange={setTypeFilter}>
+                <Select 
+                  value={typeFilter || "__ALL__"} 
+                  onValueChange={(value) => setTypeFilter(value === "__ALL__" ? '' : value)}
+                >
                   <SelectTrigger>
                     <SelectValue placeholder="Todos os tipos" />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="__ALL__">Todos os tipos</SelectItem>
                     <SelectItem value="Estudante">Estudante</SelectItem>
                     <SelectItem value="Docente">Docente</SelectItem>
                     <SelectItem value="Responsável">Responsável</SelectItem>
@@ -353,15 +362,6 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
                 >
                   Limpar Seleção
                 </Button>
-                {typeFilter && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setTypeFilter('')}
-                  >
-                    Limpar Filtro de Tipo
-                  </Button>
-                )}
               </div>
             </div>
 
