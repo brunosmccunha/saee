@@ -101,11 +101,7 @@ export default function PEAConsolidatedView() {
     fetchPEAInfo();
   }, [pea_id, toast]);
 
-  // Buscar RAI associado ao PEA
-  if (loading) {
-    return <LoadingWithProgress message="Carregando PEA" />;
-  }
-
+  // Buscar RAI associado ao PEA (MOVIDO PARA ANTES DO RETURN)
   useEffect(() => {
     const fetchRAI = async () => {
       if (!pea_id) return;
@@ -123,6 +119,10 @@ export default function PEAConsolidatedView() {
     
     fetchRAI();
   }, [pea_id]);
+
+  if (loading) {
+    return <LoadingWithProgress message="Carregando PEA" />;
+  }
 
   const moduleData = module?.module_data || {};
 
