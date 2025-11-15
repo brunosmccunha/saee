@@ -18,6 +18,7 @@ import { useToast } from '@/hooks/use-toast';
 import { usePAEEs } from '@/hooks/usePAEEs';
 import { usePEIs } from '@/hooks/usePEIs';
 import { usePEAs } from '@/hooks/usePEAs';
+import { useRAIs } from '@/hooks/useRAIs';
 import { supabase } from '@/integrations/supabase/client';
 import { exportPAEEToPDF, exportPEIToPDF, exportPEAToPDF, exportRAIToPDF } from '@/utils/pdfExport';
 import { StatisticsOverview } from '@/components/reports/StatisticsOverview';
@@ -36,8 +37,6 @@ const Reports: React.FC = () => {
   const [selectedId, setSelectedId] = useState<string>('');
   const [documentData, setDocumentData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
-  const [raisData, setRaisData] = useState<any[]>([]);
-  const [loadingRais, setLoadingRais] = useState(false);
   const [userType, setUserType] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState(false);
   const { toast } = useToast();
@@ -45,6 +44,7 @@ const Reports: React.FC = () => {
   const { paees } = usePAEEs();
   const { peis } = usePEIs();
   const { peas } = usePEAs();
+  const { rais } = useRAIs();
 
   // Buscar tipo do usuário
   useEffect(() => {
@@ -56,7 +56,7 @@ const Reports: React.FC = () => {
         .from('users')
         .select('type')
         .eq('email', user.email)
-        .single();
+        .maybeSingle();
       
       setUserType(data?.type || null);
     };
@@ -68,69 +68,6 @@ const Reports: React.FC = () => {
     setSelectedId('');
     setDocumentData(null);
   }, [reportType]);
-
-  useEffect(() => {
-    if (reportType === 'rais' && raisData.length === 0 && !loadingRais) {
-      loadRais();
-    }
-  }, [reportType]);
-
-  const loadRais = async () => {
-    if (raisData.length > 0) {
-      console.log('📦 RAIs já carregados no Reports');
-      return;
-    }
-    
-    console.log('🔄 Carregando RAIs para Reports via RPC otimizada...');
-    setLoadingRais(true);
-    
-    try {
-      // Usar RPC otimizada - bypassa RLS e evita timeouts
-      const { data, error } = await supabase.rpc('get_all_rais_for_export');
-      
-      if (error) throw error;
-      
-      // Mapear para formato esperado pelo componente
-      const mappedData = data?.map((row: any) => ({
-        id: row.rai_id,
-        status: row.rai_status,
-        pea: {
-          id: row.pea_id,
-          pei_discipline: {
-            discipline: { name: row.discipline_name },
-            pei: {
-              paee: {
-                id: row.student_id,
-                student_id: row.student_id,
-                student: {
-                  id: row.student_id,
-                  name: row.student_name,
-                  identifier: row.student_identifier
-                }
-              }
-            }
-          }
-        }
-      })) || [];
-      
-      console.log(`✅ ${mappedData.length} RAIs carregados para Reports`);
-      setRaisData(mappedData);
-    } catch (error: any) {
-      console.error('❌ Erro ao carregar RAIs:', error);
-      toast({
-        variant: "destructive",
-        title: "Erro ao carregar RAIs",
-        description: error.message
-      });
-      setRaisData([]);
-    } finally {
-      setLoadingRais(false);
-    }
-  };
-
-  if (loadingRais) {
-    return <LoadingWithProgress message="Carregando relatórios" />;
-  }
 
   const fetchDocumentData = async () => {
     if (!selectedId) return;
@@ -429,7 +366,7 @@ const Reports: React.FC = () => {
       case 'peas':
         return peas;
       case 'rais':
-        return raisData;
+        return rais;
       default:
         return [];
     }
