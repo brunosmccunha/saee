@@ -12,12 +12,15 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Download, Copy, Loader2 } from 'lucide-react';
+import { Download, Copy, Loader2, ArrowUpDown, Search } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useBatchGenerateCodes, BatchGenerateResponse } from '@/hooks/useBatchGenerateCodes';
 import { supabase } from '@/integrations/supabase/client';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { UsersPagination } from './UsersPagination';
+import { debounce } from '@/lib/debounce';
+import { Badge } from '@/components/ui/badge';
 
 interface User {
   id: string;
@@ -47,31 +50,73 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [result, setResult] = useState<BatchGenerateResponse | null>(null);
   
+  // Estados para paginação, busca e ordenação
+  const [pagination, setPagination] = useState({ page: 1, pageSize: 25 });
+  const [totalCount, setTotalCount] = useState(0);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<'name' | 'email' | 'type'>('name');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  
   const { toast } = useToast();
   const { generateBatchCodes, loading } = useBatchGenerateCodes();
 
-  // Buscar usuários sem conta ativa
+  // Buscar usuários quando o dialog abrir ou filtros mudarem
   useEffect(() => {
     if (open) {
       fetchUsers();
     }
-  }, [open]);
+  }, [open, pagination.page, pagination.pageSize, sortBy, sortOrder]);
+
+  // Debounce para busca
+  useEffect(() => {
+    if (open) {
+      const timeoutId = setTimeout(() => {
+        setPagination(prev => ({ ...prev, page: 1 }));
+        fetchUsers();
+      }, 300);
+      return () => clearTimeout(timeoutId);
+    }
+  }, [searchQuery, typeFilter]);
 
   const fetchUsers = async () => {
     setLoadingUsers(true);
     try {
-      const { data, error } = await supabase
-        .from('users')
-        .select('id, name, email, identifier, type')
-        .eq('force_password_change', true)
-        .order('name');
+      let query = supabase
+        .from('users_without_auth')
+        .select('*', { count: 'exact' });
+
+      // Aplicar filtro de busca
+      if (searchQuery.trim()) {
+        query = query.or(`name.ilike.%${searchQuery}%,email.ilike.%${searchQuery}%,identifier.ilike.%${searchQuery}%`);
+      }
+
+      // Aplicar filtro de tipo
+      if (typeFilter) {
+        query = query.eq('type', typeFilter);
+      }
+
+      // Aplicar ordenação
+      query = query.order(sortBy, { ascending: sortOrder === 'asc' });
+
+      // Aplicar paginação
+      const from = (pagination.page - 1) * pagination.pageSize;
+      const to = from + pagination.pageSize - 1;
+      query = query.range(from, to);
+
+      const { data, error, count } = await query;
 
       if (error) throw error;
+
       setUsers(data || []);
-      
-      // Selecionar todos por padrão
+      setTotalCount(count || 0);
+
+      // Atualizar seleção conforme modo
       if (selectionMode === 'all') {
-        setSelectedUsers((data || []).map(u => u.id));
+        // No modo 'all', precisamos buscar todos os IDs que atendem aos filtros
+        await fetchAllUserIds();
+      } else if (selectionMode === 'type') {
+        // No modo 'type', buscar todos os IDs do tipo selecionado
+        await fetchAllUserIds();
       }
     } catch (error: any) {
       toast({
@@ -84,16 +129,39 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
     }
   };
 
-  // Atualizar seleção quando mudar modo ou filtro
-  useEffect(() => {
-    if (selectionMode === 'all') {
-      setSelectedUsers(users.map(u => u.id));
-    } else if (selectionMode === 'type' && typeFilter) {
-      setSelectedUsers(users.filter(u => u.type === typeFilter).map(u => u.id));
-    } else if (selectionMode === 'manual') {
-      setSelectedUsers([]);
+  // Buscar todos os IDs de usuários que atendem aos critérios (para seleção em massa)
+  const fetchAllUserIds = async () => {
+    try {
+      let query = supabase
+        .from('users_without_auth')
+        .select('id');
+
+      if (searchQuery.trim()) {
+        query = query.or(`name.ilike.%${searchQuery}%,email.ilike.%${searchQuery}%,identifier.ilike.%${searchQuery}%`);
+      }
+
+      if (typeFilter) {
+        query = query.eq('type', typeFilter);
+      }
+
+      const { data, error } = await query;
+
+      if (error) throw error;
+
+      setSelectedUsers((data || []).map(u => u.id));
+    } catch (error: any) {
+      console.error('Erro ao buscar IDs:', error);
     }
-  }, [selectionMode, typeFilter, users]);
+  };
+
+  // Atualizar seleção quando mudar modo
+  useEffect(() => {
+    if (selectionMode === 'manual') {
+      setSelectedUsers([]);
+    } else {
+      fetchAllUserIds();
+    }
+  }, [selectionMode]);
 
   const handleToggleUser = (userId: string) => {
     setSelectedUsers(prev => 
@@ -157,15 +225,29 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
     setExpiresInDays(30);
     setSelectedUsers([]);
     setResult(null);
+    setSearchQuery('');
+    setPagination({ page: 1, pageSize: 25 });
+    setSortBy('name');
+    setSortOrder('asc');
     onOpenChange(false);
   };
 
-  const filteredUsers = users.filter(u => {
-    if (selectionMode === 'type' && typeFilter) {
-      return u.type === typeFilter;
+  const handleSort = (column: 'name' | 'email' | 'type') => {
+    if (sortBy === column) {
+      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortBy(column);
+      setSortOrder('asc');
     }
-    return true;
-  });
+  };
+
+  const handleSelectAll = () => {
+    if (selectedUsers.length === users.length) {
+      setSelectedUsers([]);
+    } else {
+      setSelectedUsers(users.map(u => u.id));
+    }
+  };
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -181,13 +263,28 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
 
         {step === 'select' && (
           <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="space-y-1">
+                <Label>Modo de Seleção</Label>
+                <div className="flex items-center gap-2">
+                  <Badge variant="secondary" className="text-xs">
+                    {totalCount} usuários sem conta ativa
+                  </Badge>
+                  {selectedUsers.length > 0 && (
+                    <Badge variant="default" className="text-xs">
+                      {selectedUsers.length} selecionados
+                    </Badge>
+                  )}
+                </div>
+              </div>
+            </div>
+
             <div className="space-y-3">
-              <Label>Modo de Seleção</Label>
               <RadioGroup value={selectionMode} onValueChange={(v: any) => setSelectionMode(v)}>
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="all" id="all" />
                   <Label htmlFor="all" className="font-normal cursor-pointer">
-                    Todos os usuários sem conta ativa ({users.length})
+                    Todos os usuários (aplicar filtros abaixo)
                   </Label>
                 </div>
                 <div className="flex items-center space-x-2">
@@ -205,23 +302,39 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
               </RadioGroup>
             </div>
 
-            {selectionMode === 'type' && (
+            <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Tipo de Usuário</Label>
-                <Select value={typeFilter} onValueChange={setTypeFilter}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecione o tipo" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="estudante">Estudante</SelectItem>
-                    <SelectItem value="docente">Docente</SelectItem>
-                    <SelectItem value="coordenador">Coordenador</SelectItem>
-                    <SelectItem value="responsavel">Responsável</SelectItem>
-                    <SelectItem value="admin">Administrador</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Label>Buscar</Label>
+                <div className="relative">
+                  <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Nome, email ou matrícula..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-8"
+                  />
+                </div>
               </div>
-            )}
+
+              {(selectionMode === 'type' || selectionMode === 'all') && (
+                <div className="space-y-2">
+                  <Label>Tipo de Usuário</Label>
+                  <Select value={typeFilter} onValueChange={setTypeFilter}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Todos os tipos" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="">Todos os tipos</SelectItem>
+                      <SelectItem value="estudante">Estudante</SelectItem>
+                      <SelectItem value="docente">Docente</SelectItem>
+                      <SelectItem value="coordenador">Coordenador</SelectItem>
+                      <SelectItem value="responsavel">Responsável</SelectItem>
+                      <SelectItem value="admin">Administrador</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+            </div>
 
             {(selectionMode === 'manual' || selectionMode === 'type') && (
               <div className="space-y-2">
