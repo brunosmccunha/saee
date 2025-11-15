@@ -2,7 +2,7 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Users, RefreshCw, AlertTriangle } from 'lucide-react';
+import { Plus, Users, RefreshCw, AlertTriangle, KeyRound } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Link } from 'react-router-dom';
 import { useIsSystemAdmin } from '@/hooks/useIsSystemAdmin';
@@ -12,13 +12,15 @@ interface UsersHeaderProps {
   onManageLinksClick?: () => void;
   onRecoverClick?: () => void;
   desynchronizedCount?: number;
+  onManageCodesClick?: () => void;
 }
 
 export const UsersHeader: React.FC<UsersHeaderProps> = ({ 
   onAddClick, 
   onManageLinksClick, 
   onRecoverClick,
-  desynchronizedCount = 0 
+  desynchronizedCount = 0,
+  onManageCodesClick
 }) => {
   const isMobile = useIsMobile();
   const { isAdmin, loading } = useIsSystemAdmin();
@@ -45,16 +47,28 @@ export const UsersHeader: React.FC<UsersHeaderProps> = ({
           </Button>
         )}
         {!loading && isAdmin && (
-          <Link to="/user-id-sync">
-            <Button 
-              variant="outline"
-              className={isMobile ? 'w-full text-sm' : ''}
-              size={isMobile ? 'sm' : 'default'}
-            >
-              <RefreshCw className={`mr-2 ${isMobile ? 'h-3 w-3' : 'h-4 w-4'}`} />
-              Sincronização de IDs
-            </Button>
-          </Link>
+          <>
+            <Link to="/gerenciar-codigos-ativacao">
+              <Button 
+                variant="outline"
+                className={isMobile ? 'w-full text-sm' : ''}
+                size={isMobile ? 'sm' : 'default'}
+              >
+                <KeyRound className={`mr-2 ${isMobile ? 'h-3 w-3' : 'h-4 w-4'}`} />
+                Códigos de Ativação
+              </Button>
+            </Link>
+            <Link to="/user-id-sync">
+              <Button 
+                variant="outline"
+                className={isMobile ? 'w-full text-sm' : ''}
+                size={isMobile ? 'sm' : 'default'}
+              >
+                <RefreshCw className={`mr-2 ${isMobile ? 'h-3 w-3' : 'h-4 w-4'}`} />
+                Sincronização de IDs
+              </Button>
+            </Link>
+          </>
         )}
         {onManageLinksClick && (
           <Button 

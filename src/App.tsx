@@ -37,6 +37,8 @@ import PEAConsolidatedView from "./pages/PEAConsolidatedView";
 import RAIConsolidatedView from "./pages/RAIConsolidatedView";
 import PAEEView from "./pages/PAEEView";
 import PAEEConsolidatedView from "./pages/PAEEConsolidatedView";
+import ActivateAccount from "./pages/ActivateAccount";
+import ManageActivationCodes from "./pages/ManageActivationCodes";
 
 
 // Componente interno para detectar mudanças de rota
@@ -57,6 +59,7 @@ const AppContent = () => {
       <Route path="/login" element={<Login />} />
       <Route path="/recuperar-senha" element={<PasswordRecovery />} />
       <Route path="/redefinir-senha" element={<ResetPassword />} />
+      <Route path="/ativar-conta" element={<ActivateAccount />} />
       
       {/* Rota de primeiro acesso (protegida) */}
       <Route 
@@ -101,6 +104,7 @@ const AppContent = () => {
       <Route path="/usuarios" element={<ProtectedRoute><Users /></ProtectedRoute>} />
       <Route path="/user-audit" element={<ProtectedRoute><UserAudit /></ProtectedRoute>} />
       <Route path="/user-id-sync" element={<ProtectedRoute><UserIDSync /></ProtectedRoute>} />
+      <Route path="/gerenciar-codigos-ativacao" element={<ProtectedRoute><ManageActivationCodes /></ProtectedRoute>} />
       <Route path="/grupos-permissao" element={<ProtectedRoute><PermissionGroups /></ProtectedRoute>} />
       <Route path="/cursos" element={<ProtectedRoute><Courses /></ProtectedRoute>} />
       <Route path="/disciplinas" element={<ProtectedRoute><Disciplines /></ProtectedRoute>} />
