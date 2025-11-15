@@ -2454,6 +2454,15 @@ export type Database = {
           user_name: string
         }[]
       }
+      get_own_user_profile: {
+        Args: never
+        Returns: {
+          email: string
+          force_password_change: boolean
+          id: string
+          name: string
+        }[]
+      }
       get_pea_editing_data: {
         Args: { p_pea_id: string }
         Returns: {
@@ -2980,6 +2989,10 @@ export type Database = {
         Args: { _group_id: string; _profile_name: string; _user_email: string }
         Returns: boolean
       }
+      user_is_coordinator_in_group: {
+        Args: { _group_id: string; _user_email: string }
+        Returns: boolean
+      }
       user_is_course_coordinator:
         | {
             Args: { p_course_id: string; p_user_email: string }
@@ -2991,10 +3004,9 @@ export type Database = {
         Returns: boolean
       }
       user_is_global_admin: { Args: { _user_id: string }; Returns: boolean }
-      user_is_group_admin: {
-        Args: { _group_id: string; _user_id: string }
-        Returns: boolean
-      }
+      user_is_group_admin:
+        | { Args: { _group_id: string; _user_email: string }; Returns: boolean }
+        | { Args: { _group_id: string; _user_id: string }; Returns: boolean }
       user_is_paee_student: {
         Args: { _paee_id: string; _user_email: string }
         Returns: boolean
