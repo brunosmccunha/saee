@@ -2454,15 +2454,6 @@ export type Database = {
           user_name: string
         }[]
       }
-      get_own_user_profile: {
-        Args: never
-        Returns: {
-          email: string
-          force_password_change: boolean
-          id: string
-          name: string
-        }[]
-      }
       get_pea_editing_data: {
         Args: { p_pea_id: string }
         Returns: {
