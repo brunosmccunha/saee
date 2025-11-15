@@ -2776,7 +2776,7 @@ export type Database = {
           estudante_identifier: string
           estudante_nome: string
           id: string
-          periodo: string
+          periodo: number
           prazo_vencimento: string
           registro_id: string
           responsavel_id: string
