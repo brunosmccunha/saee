@@ -46,6 +46,17 @@ Deno.serve(async (req) => {
     const validationResult = validation[0];
 
     if (!validationResult.is_valid) {
+      // Se código já foi utilizado, significa que a conta já foi ativada
+      if (validationResult.error_message?.includes('já foi utilizado')) {
+        return new Response(
+          JSON.stringify({ 
+            error: 'Esta conta já foi ativada anteriormente. Você pode fazer login normalmente com seu email e senha.',
+            already_activated: true 
+          }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      
       return new Response(
         JSON.stringify({ error: validationResult.error_message }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
