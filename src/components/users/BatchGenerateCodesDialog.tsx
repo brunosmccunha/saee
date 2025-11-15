@@ -338,67 +338,14 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
 
             {(selectionMode === 'manual' || selectionMode === 'type') && (
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label>Usuários ({selectedUsers.length} selecionados)</Label>
-                  {selectionMode === 'manual' && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        if (selectedUsers.length === filteredUsers.length) {
-                          setSelectedUsers([]);
-                        } else {
-                          setSelectedUsers(filteredUsers.map(u => u.id));
-                        }
-                      }}
-                    >
-                      {selectedUsers.length === filteredUsers.length ? 'Desmarcar todos' : 'Selecionar todos'}
-                    </Button>
-                  )}
-                </div>
-                <ScrollArea className="h-[300px] border rounded-md">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        {selectionMode === 'manual' && <TableHead className="w-12"></TableHead>}
-                        <TableHead>Nome</TableHead>
-                        <TableHead>Email</TableHead>
-                        <TableHead>Tipo</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {loadingUsers ? (
-                        <TableRow>
-                          <TableCell colSpan={4} className="text-center py-8">
-                            <Loader2 className="h-6 w-6 animate-spin mx-auto" />
-                          </TableCell>
-                        </TableRow>
-                      ) : filteredUsers.length === 0 ? (
-                        <TableRow>
-                          <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
-                            Nenhum usuário encontrado
-                          </TableCell>
-                        </TableRow>
-                      ) : (
-                        filteredUsers.map(user => (
-                          <TableRow key={user.id}>
-                            {selectionMode === 'manual' && (
-                              <TableCell>
-                                <Checkbox
-                                  checked={selectedUsers.includes(user.id)}
-                                  onCheckedChange={() => handleToggleUser(user.id)}
-                                />
-                              </TableCell>
-                            )}
-                            <TableCell className="font-medium">{user.name}</TableCell>
-                            <TableCell>{user.email}</TableCell>
-                            <TableCell className="capitalize">{user.type}</TableCell>
-                          </TableRow>
-                        ))
-                      )}
-                    </TableBody>
-                  </Table>
-                </ScrollArea>
+                <Label>Dias para expiração</Label>
+                <Input
+                  type="number"
+                  min="1"
+                  max="365"
+                  value={expiresInDays}
+                  onChange={(e) => setExpiresInDays(Number(e.target.value))}
+                />
               </div>
             )}
 
