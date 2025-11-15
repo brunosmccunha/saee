@@ -91,6 +91,27 @@ export const useUsers = () => {
     }
   };
 
+  // Get users without active auth accounts (for batch code generation)
+  const getUsersWithoutAuth = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('users')
+        .select('id, name, email, identifier, type')
+        .eq('force_password_change', true)
+        .order('name');
+
+      if (error) throw error;
+      return data || [];
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao carregar usuários",
+        description: error.message,
+      });
+      return [];
+    }
+  };
+
   // Create a new user using edge function (correct method)
   const createUser = async (userData: { 
     name: string; 
@@ -439,6 +460,7 @@ export const useUsers = () => {
     totalPages,
     loading,
     fetchUsers,
+    getUsersWithoutAuth,
     createUser,
     updateUser,
     deleteUser,
