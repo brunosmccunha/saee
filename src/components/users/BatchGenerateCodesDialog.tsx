@@ -296,30 +296,18 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
 
               <div className="space-y-2">
                 <Label>Tipo de Usuário</Label>
-                <div className="flex gap-2">
-                  <Select value={typeFilter || undefined} onValueChange={setTypeFilter}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Todos os tipos" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="estudante">Estudante</SelectItem>
-                      <SelectItem value="docente">Docente</SelectItem>
-                      <SelectItem value="coordenador">Coordenador</SelectItem>
-                      <SelectItem value="responsavel">Responsável</SelectItem>
-                      <SelectItem value="admin">Administrador</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {typeFilter && (
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      onClick={() => setTypeFilter('')}
-                      title="Limpar filtro"
-                    >
-                      ×
-                    </Button>
-                  )}
-                </div>
+                <Select value={typeFilter} onValueChange={setTypeFilter}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Todos os tipos" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">Todos os tipos</SelectItem>
+                    <SelectItem value="Estudante">Estudante</SelectItem>
+                    <SelectItem value="Docente">Docente</SelectItem>
+                    <SelectItem value="Responsável">Responsável</SelectItem>
+                    <SelectItem value="Técnico Administrativo em Educação">Técnico Administrativo</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
