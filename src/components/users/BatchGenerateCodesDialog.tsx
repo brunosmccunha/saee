@@ -311,12 +311,11 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
 
               <div className="space-y-2">
                 <Label>Tipo de Usuário</Label>
-                <Select value={typeFilter} onValueChange={setTypeFilter}>
+                <Select value={typeFilter || undefined} onValueChange={setTypeFilter}>
                   <SelectTrigger>
                     <SelectValue placeholder="Todos os tipos" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Todos os tipos</SelectItem>
                     <SelectItem value="Estudante">Estudante</SelectItem>
                     <SelectItem value="Docente">Docente</SelectItem>
                     <SelectItem value="Responsável">Responsável</SelectItem>
@@ -354,6 +353,15 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
                 >
                   Limpar Seleção
                 </Button>
+                {typeFilter && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setTypeFilter('')}
+                  >
+                    Limpar Filtro de Tipo
+                  </Button>
+                )}
               </div>
             </div>
 
