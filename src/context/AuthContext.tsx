@@ -213,12 +213,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       localStorage.clear(); // Remove TUDO incluindo sessão Supabase
       sessionStorage.clear();
       
-      // ✅ LIMPAR REACT QUERY + MARCAR HARD REFRESH (síncrono)
-      sessionStorage.setItem('force-fresh-queries', Date.now().toString());
-      queryClient.clear();
-      queryClient.invalidateQueries();
-      console.log('🔄 [Auth] Cache do React Query invalidado - hard refresh');
-      
       // ✅ LOGOUT NO SUPABASE (async mas não esperamos)
       supabase.auth.signOut({ scope: 'local' }).catch(console.warn);
       

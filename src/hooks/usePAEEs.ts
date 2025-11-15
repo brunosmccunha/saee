@@ -47,20 +47,13 @@ const fetchPAEEsData = async (): Promise<PAEE[]> => {
     }
   }
 
-  // FASE 2: Buscar PAEEs sem foreign key joins com timeout
+  // FASE 2: Buscar PAEEs sem foreign key joins
   console.log('[usePAEEs] 🔍 Buscando PAEEs...');
   
-  const queryPromise = supabase
+  const { data: paeesData, error } = await supabase
     .from('paees')
     .select('id, group_id, student_id, status, created_at, updated_at, created_by')
     .order('created_at', { ascending: false });
-  
-  const timeoutPromise = new Promise((_, reject) => 
-    setTimeout(() => reject(new Error('Query timeout após 10s - servidor Supabase lento')), 10000)
-  );
-
-  console.log('⏱️ [usePAEEs] Executando query com timeout de 10s...');
-  const { data: paeesData, error } = await Promise.race([queryPromise, timeoutPromise]) as any;
 
   if (error) {
     console.error('[usePAEEs] ❌ Erro ao buscar PAEEs:', error);

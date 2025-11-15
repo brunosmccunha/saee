@@ -29,7 +29,7 @@ class ErrorBoundary extends Component<
             {this.state.error?.message || 'Ocorreu um erro inesperado'}
           </p>
           <div className="flex gap-2">
-            <Button onClick={() => window.location.reload()}>
+            <Button onClick={() => window.location.href = window.location.href}>
               Recarregar Página
             </Button>
             <Button variant="outline" onClick={() => window.location.href = '/dashboard'}>
