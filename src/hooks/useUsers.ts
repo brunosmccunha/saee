@@ -73,14 +73,7 @@ export const useUsers = () => {
       // Apply pagination
       query = query.range(startIndex, endIndex);
 
-      // ✅ TIMEOUT: Adicionar timeout de 10s para evitar espera infinita
-      const queryPromise = query;
-      const timeoutPromise = new Promise((_, reject) => 
-        setTimeout(() => reject(new Error('Query timeout após 10s - servidor Supabase lento')), 10000)
-      );
-
-      console.log('⏱️ [useUsers] Executando query com timeout de 10s...');
-      const { data, error, count } = await Promise.race([queryPromise, timeoutPromise]) as any;
+      const { data, error, count } = await query;
 
       if (error) throw error;
       
