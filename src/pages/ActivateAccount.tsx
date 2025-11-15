@@ -138,11 +138,24 @@ const ActivateAccount: React.FC = () => {
       if (functionError) {
         console.error('Erro ao chamar função de ativação:', functionError);
         setError('Erro ao ativar conta. Tente novamente.');
+        setLoading(false);
         return;
       }
 
       if (!data || data.error) {
-        setError(data?.error || 'Erro ao ativar conta');
+        const errorMessage = data?.error || 'Erro ao ativar conta';
+        
+        // Se a conta já foi ativada, redirecionar para login
+        if (errorMessage.includes('já foi ativada')) {
+          toast.info('Esta conta já foi ativada! Redirecionando para login...');
+          setTimeout(() => {
+            navigate('/login');
+          }, 2000);
+          return;
+        }
+        
+        setError(errorMessage);
+        setLoading(false);
         return;
       }
 
@@ -158,7 +171,6 @@ const ActivateAccount: React.FC = () => {
     } catch (err: any) {
       console.error('Erro ao ativar conta:', err);
       setError('Erro ao ativar conta. Tente novamente.');
-    } finally {
       setLoading(false);
     }
   };
