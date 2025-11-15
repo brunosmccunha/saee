@@ -2336,6 +2336,7 @@ export type Database = {
             }
             Returns: boolean
           }
+      debug_paee_permissions: { Args: { _group_id: string }; Returns: Json }
       delete_paee:
         | { Args: { paee_id_param: string }; Returns: Json }
         | {
