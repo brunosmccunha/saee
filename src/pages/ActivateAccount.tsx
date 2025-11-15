@@ -145,9 +145,13 @@ const ActivateAccount: React.FC = () => {
       if (!data || data.error) {
         const errorMessage = data?.error || 'Erro ao ativar conta';
         
-        // Se a conta já foi ativada, redirecionar para login
-        if (errorMessage.includes('já foi ativada')) {
-          toast.info('Esta conta já foi ativada! Redirecionando para login...');
+        // Se a conta já foi ativada OU código já foi usado, redirecionar para login
+        if (errorMessage.includes('já foi ativada') || 
+            errorMessage.includes('já foi utilizado') ||
+            errorMessage.includes('já foi usado')) {
+          toast.info('Esta conta já foi ativada! Redirecionando para login...', {
+            description: 'Você pode fazer login normalmente com seu email e senha.'
+          });
           setTimeout(() => {
             navigate('/login');
           }, 2000);
