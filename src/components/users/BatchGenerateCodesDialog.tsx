@@ -319,19 +319,30 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
               {(selectionMode === 'type' || selectionMode === 'all') && (
                 <div className="space-y-2">
                   <Label>Tipo de Usuário</Label>
-                  <Select value={typeFilter} onValueChange={setTypeFilter}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Todos os tipos" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="">Todos os tipos</SelectItem>
-                      <SelectItem value="estudante">Estudante</SelectItem>
-                      <SelectItem value="docente">Docente</SelectItem>
-                      <SelectItem value="coordenador">Coordenador</SelectItem>
-                      <SelectItem value="responsavel">Responsável</SelectItem>
-                      <SelectItem value="admin">Administrador</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <div className="flex gap-2">
+                    <Select value={typeFilter || undefined} onValueChange={setTypeFilter}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Todos os tipos" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="estudante">Estudante</SelectItem>
+                        <SelectItem value="docente">Docente</SelectItem>
+                        <SelectItem value="coordenador">Coordenador</SelectItem>
+                        <SelectItem value="responsavel">Responsável</SelectItem>
+                        <SelectItem value="admin">Administrador</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {typeFilter && (
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() => setTypeFilter('')}
+                        title="Limpar filtro"
+                      >
+                        ×
+                      </Button>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
