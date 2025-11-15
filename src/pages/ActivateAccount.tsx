@@ -77,17 +77,6 @@ const ActivateAccount: React.FC = () => {
         return;
       }
 
-      // Verificar se usuário já existe no auth.users
-      const { data: existingAuthUser } = await supabase.auth.admin.listUsers();
-      const userExists = existingAuthUser?.users?.some(
-        (u: any) => u.email?.toLowerCase() === validationResult.user_email.toLowerCase()
-      );
-
-      if (userExists) {
-        setError('✅ Esta conta já foi ativada! Você pode fazer login normalmente com seu email e senha.');
-        return;
-      }
-
       // Buscar informações do usuário
       const { data: userData } = await supabase
         .from('users')
