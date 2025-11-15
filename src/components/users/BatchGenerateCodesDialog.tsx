@@ -143,7 +143,9 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
       
       toast({
         title: "Usuários selecionados",
-        description: `${ids.length} usuários foram selecionados`,
+        description: typeFilter 
+          ? `${ids.length} ${typeFilter}${ids.length !== 1 ? 's' : ''} selecionado${ids.length !== 1 ? 's' : ''}`
+          : `${ids.length} usuários foram selecionados`,
       });
     } catch (error: any) {
       toast({
@@ -154,6 +156,19 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
     } finally {
       setLoadingUsers(false);
     }
+  };
+
+  const getSelectButtonText = () => {
+    if (typeFilter && searchQuery) {
+      return `Selecionar Todos os ${typeFilter} Filtrados (${totalCount})`;
+    }
+    if (typeFilter) {
+      return `Selecionar Todos os ${typeFilter} (${totalCount})`;
+    }
+    if (searchQuery) {
+      return `Selecionar Todos os Filtrados (${totalCount})`;
+    }
+    return `Selecionar Todos (${totalCount})`;
   };
 
   const handleToggleUser = (userId: string) => {
@@ -312,23 +327,34 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
             </div>
 
             {/* Botões de seleção */}
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleSelectAllFiltered}
-                disabled={loadingUsers || totalCount === 0}
-              >
-                Selecionar Todos ({totalCount})
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleDeselectAll}
-                disabled={selectedUsers.length === 0}
-              >
-                Limpar Seleção
-              </Button>
+            <div className="flex justify-between items-center">
+              <div className="text-sm text-muted-foreground">
+                {selectedUsers.length} de {totalCount} usuários selecionados
+              </div>
+              <div className="flex gap-2 items-center flex-wrap">
+                {(typeFilter || searchQuery) && (
+                  <Badge variant="secondary">
+                    Filtros ativos
+                  </Badge>
+                )}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleSelectAllFiltered}
+                  disabled={loadingUsers || totalCount === 0}
+                  className={typeFilter || searchQuery ? 'border-primary' : ''}
+                >
+                  {getSelectButtonText()}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleDeselectAll}
+                  disabled={selectedUsers.length === 0}
+                >
+                  Limpar Seleção
+                </Button>
+              </div>
             </div>
 
             {/* Tabela de usuários */}
