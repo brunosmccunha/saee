@@ -373,47 +373,116 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
         return;
       }
       
-      // Forçar refresh da sessão antes do INSERT
-      const { error: refreshError } = await supabase.auth.refreshSession();
+      // ========================================
+      // ETAPA 1: Verificar Session Ready
+      // ========================================
+      const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
       if (refreshError) {
         console.error('[PAEE Create] ❌ Erro ao renovar sessão:', refreshError);
+        toast({
+          variant: "destructive",
+          title: "Erro de sessão",
+          description: "Não foi possível renovar a sessão. Faça logout e login novamente.",
+        });
+        setIsSubmitting(false);
+        return;
       }
+
+      // Verificar se access_token foi recebido
+      const newSession = refreshData?.session;
+      if (!newSession?.access_token) {
+        console.error('[PAEE Create] ❌ Session refresh não retornou access_token');
+        toast({
+          variant: "destructive",
+          title: "Erro de autenticação",
+          description: "Sessão inválida após refresh. Faça logout e login novamente.",
+        });
+        setIsSubmitting(false);
+        return;
+      }
+
+      console.log('[PAEE Create] ✅ Session renovada. Token:', newSession.access_token.substring(0, 20) + '...');
       
-      // DEBUG: Testar permissões antes de inserir
-      const { data: permissionsDebug } = await supabase
-        .rpc('debug_paee_permissions', { _group_id: selectedGroup });
-      
-      console.log('[PAEE Create] 🔐 Permissões detectadas:', permissionsDebug);
-      
-      if (permissionsDebug && typeof permissionsDebug === 'object' && 'can_insert' in permissionsDebug) {
-        if (!permissionsDebug.can_insert) {
-          console.error('[PAEE Create] ❌ Usuário sem permissão para inserir PAEE');
-          toast({
-            variant: "destructive",
-            title: "Sem permissão",
-            description: "Você não tem permissão para criar PAEE neste grupo. Entre em contato com o administrador.",
-          });
-          setIsSubmitting(false);
-          return;
+      // Aguardar 500ms para garantir propagação do JWT no servidor
+      await new Promise(resolve => setTimeout(resolve, 500));
+
+      // ========================================
+      // ETAPA 2: Diagnóstico de Permissões
+      // ========================================
+      const { data: diagnostic } = await supabase
+        .rpc('test_paee_insert_permission', {
+          _user_id: userData.id,
+          _group_id: selectedGroup
+        })
+        .single();
+
+      console.log('[PAEE Create] 🔬 Diagnóstico de permissões:', diagnostic);
+
+      if (!diagnostic?.can_insert_final) {
+        console.error('[PAEE Create] ❌ Diagnóstico indica sem permissão:');
+        console.error('  - auth.uid() presente:', diagnostic?.auth_uid_in_context);
+        console.error('  - É admin sistema:', diagnostic?.is_system_admin_result);
+        console.error('  - Tem perfil no grupo:', diagnostic?.has_profile_in_group);
+        
+        toast({
+          variant: "destructive",
+          title: "Sem permissão",
+          description: "Você não tem permissão para criar PAEE neste grupo. Verifique seu perfil de acesso.",
+        });
+        setIsSubmitting(false);
+        return;
+      }
+
+      console.log('[PAEE Create] ✅ Diagnóstico OK - pode inserir');
+
+      // ========================================
+      // ETAPA 3: Tentar INSERT com Retry Logic
+      // ========================================
+      const attemptInsert = async (attemptNumber: number) => {
+        console.log(`[PAEE Create] 📝 Tentativa ${attemptNumber} de inserir PAEE...`);
+
+        const { data: paeeData, error: paeeError } = await supabase
+          .from('paees')
+          .insert({
+            student_id: selectedStudent,
+            group_id: selectedGroup,
+            status: 'Em elaboração',
+            authorization_status: 'draft',
+            requires_reauthorization: false,
+            created_by: userData.id
+          })
+          .select()
+          .single();
+
+        return { paeeData, paeeError };
+      };
+
+      // Primeira tentativa
+      let { paeeData, paeeError } = await attemptInsert(1);
+
+      // Se falhar com RLS violation (42501), fazer retry
+      if (paeeError && paeeError.code === '42501') {
+        console.warn('[PAEE Create] ⚠️ RLS violation na 1ª tentativa. Aguardando 1s e tentando novamente...');
+        
+        // Aguardar 1 segundo
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
+        // Renovar sessão novamente
+        const { data: retryRefresh } = await supabase.auth.refreshSession();
+        if (retryRefresh?.session?.access_token) {
+          console.log('[PAEE Create] ✅ Sessão renovada para retry');
+          
+          // Aguardar mais 500ms
+          await new Promise(resolve => setTimeout(resolve, 500));
+          
+          // Segunda tentativa
+          const retryResult = await attemptInsert(2);
+          paeeData = retryResult.paeeData;
+          paeeError = retryResult.paeeError;
         }
       }
 
-      console.log('[PAEE Create] 📝 Tentando inserir PAEE...');
-
-      // Criar o PAEE
-      const { data: paeeData, error: paeeError } = await supabase
-        .from('paees')
-        .insert({
-          student_id: selectedStudent,
-          group_id: selectedGroup,
-          status: 'Em elaboração',
-          authorization_status: 'draft',
-          requires_reauthorization: false,
-          created_by: userData.id
-        })
-        .select()
-        .single();
-
+      // Verificar resultado final
       if (paeeError) {
         console.error('[PAEE Create] ❌ ERRO AO INSERIR PAEE:');
         console.error('[PAEE Create] 📋 Mensagem:', paeeError.message);

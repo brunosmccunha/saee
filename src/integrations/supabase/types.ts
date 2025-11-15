@@ -2901,6 +2901,15 @@ export type Database = {
       }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
+      test_paee_insert_permission: {
+        Args: { _group_id: string; _user_id: string }
+        Returns: {
+          auth_uid_in_context: boolean
+          can_insert_final: boolean
+          has_profile_in_group: boolean
+          is_system_admin_result: boolean
+        }[]
+      }
       unaccent: { Args: { "": string }; Returns: string }
       update_peas_modules_bulk: {
         Args: { p_discipline_ids: string[]; p_module_number: number }
