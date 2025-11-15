@@ -9,7 +9,14 @@ export const getStatusLabel = (status: string): string => {
     'em_elaboracao': 'Em elaboração',
     'pendente': 'Pendente',
     'aprovado': 'Aprovado',
-    'rejeitado': 'Rejeitado'
+    'rejeitado': 'Rejeitado',
+    // Status de autorização PAEE (inglês)
+    'authorized': 'Autorizado',
+    'not_authorized': 'Não Autorizado',
+    'pending': 'Pendente',
+    // Variações em português
+    'autorizado': 'Autorizado',
+    'nao_autorizado': 'Não Autorizado'
   };
   
   return statusMap[status.toLowerCase()] || status;
@@ -18,15 +25,15 @@ export const getStatusLabel = (status: string): string => {
 export const getStatusVariant = (status: string): 'default' | 'secondary' | 'destructive' | 'outline' => {
   const normalized = status.toLowerCase();
   
-  if (normalized === 'concluido' || normalized === 'aprovado') {
+  if (normalized === 'concluido' || normalized === 'aprovado' || normalized === 'authorized' || normalized === 'autorizado') {
     return 'default';
   }
   
-  if (normalized === 'active' || normalized === 'em_elaboracao' || normalized === 'pendente') {
+  if (normalized === 'active' || normalized === 'em_elaboracao' || normalized === 'pendente' || normalized === 'pending') {
     return 'secondary';
   }
   
-  if (normalized === 'rejeitado') {
+  if (normalized === 'rejeitado' || normalized === 'not_authorized' || normalized === 'nao_autorizado') {
     return 'destructive';
   }
   
