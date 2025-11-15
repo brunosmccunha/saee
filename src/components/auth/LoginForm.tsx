@@ -198,10 +198,21 @@ const LoginForm = () => {
             </Button>
           </form>
         </CardContent>
-        <CardFooter className="flex justify-center">
-          <p className="text-sm text-muted-foreground">
-            Não tem uma conta? Fale com o administrador do sistema.
-          </p>
+        <CardFooter className="flex flex-col space-y-2">
+          <Button
+            variant="link"
+            className="px-0"
+            onClick={() => navigate('/recuperar-senha')}
+          >
+            Esqueceu sua senha?
+          </Button>
+          <Button
+            variant="link"
+            className="px-0"
+            onClick={() => navigate('/ativar-conta')}
+          >
+            Tenho um código de ativação
+          </Button>
         </CardFooter>
       </Card>
 
