@@ -210,13 +210,13 @@ export const BulkAddDisciplinesToCourseDialog: React.FC<Props> = ({
           continue;
         }
 
-        // 1. Criar disciplina
+        // 1. Criar disciplina (SEMPRE usar o group_id do curso, não do usuário)
         const { data: newDiscipline, error: createError } = await supabase
           .from('disciplines')
           .insert({
             name: disc.name,
             description: disc.description || null,
-            group_id: groupId,
+            group_id: courses.find(c => c.id === selectedCourse)?.group_id || null,
             active: true
           })
           .select()
