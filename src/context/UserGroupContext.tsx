@@ -20,7 +20,11 @@ export const UserGroupProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   useEffect(() => {
     const fetchUserGroup = async () => {
+      const startTime = Date.now();
+      console.log('🔄 [UserGroupContext] Iniciando fetch...', { email: user?.email });
+      
       if (!user?.email) {
+        console.log('⚠️ [UserGroupContext] Sem email de usuário');
         setUserGroupId(null);
         setIsAdmin(false);
         setIsGlobalAdmin(false);
@@ -31,37 +35,31 @@ export const UserGroupProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       try {
         setLoading(true);
 
-        // Buscar o grupo do usuário
-        const { data: userData, error: userError } = await supabase
+        // ✅ OTIMIZAÇÃO: 1 única query consolidada em vez de 3 sequenciais
+        console.log('📡 [UserGroupContext] Executando query consolidada...');
+        const { data, error } = await supabase
           .from('users')
-          .select('id')
-          .eq('email', user.email)
-          .single();
-
-        if (userError || !userData) {
-          console.error('Erro ao buscar usuário:', userError);
-          setUserGroupId(null);
-          setIsAdmin(false);
-          setIsGlobalAdmin(false);
-          setLoading(false);
-          return;
-        }
-
-        // ✅ FASE 2: Simplificar - usar apenas a primeira user_profile
-        const { data: profileData, error: profileError } = await supabase
-          .from('user_profiles')
           .select(`
-            profile:profiles!user_profiles_profile_id_fkey(
-              name,
-              group_id
+            id,
+            user_profiles!inner(
+              profile:profiles!inner(
+                name,
+                group_id,
+                group:groups!inner(
+                  name
+                )
+              )
             )
           `)
-          .eq('user_id', userData.id)
+          .eq('email', user.email)
           .limit(1)
           .maybeSingle();
 
-        if (profileError || !profileData || !profileData.profile) {
-          console.log('Usuário sem grupo associado');
+        const queryTime = Date.now() - startTime;
+        console.log(`⏱️ [UserGroupContext] Query executada em ${queryTime}ms`);
+
+        if (error || !data) {
+          console.error('❌ [UserGroupContext] Erro na query:', error);
           setUserGroupId(null);
           setIsAdmin(false);
           setIsGlobalAdmin(false);
@@ -69,41 +67,44 @@ export const UserGroupProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           return;
         }
 
-        const profile = profileData.profile;
-
-        const isAdminProfile = profile.name === 'Administradores';
-        
-        // Fetch group info to determine if it's the global admin group
-        const { data: groupData, error: groupError } = await supabase
-          .from('groups')
-          .select('name')
-          .eq('id', profile.group_id)
-          .maybeSingle();
-
-        if (groupError) {
-          console.error('❌ [UserGroupContext] Erro ao buscar grupo:', groupError);
+        // Extrair dados da query consolidada
+        const userProfiles = data.user_profiles as any[];
+        if (!userProfiles || userProfiles.length === 0 || !userProfiles[0]?.profile) {
+          console.log('⚠️ [UserGroupContext] Usuário sem grupo associado');
+          setUserGroupId(null);
+          setIsAdmin(false);
+          setIsGlobalAdmin(false);
+          setLoading(false);
+          return;
         }
 
-        const isSystemAdmin = isAdminProfile && 
-          (groupData?.name === 'Administrador Global' || groupData?.name === 'Administração Geral');
+        const profile = userProfiles[0].profile;
+        const group = profile.group;
 
-        console.log('🔍 [UserGroupContext] Debug:', {
+        const isAdminProfile = profile.name === 'Administradores';
+        const isSystemAdmin = isAdminProfile && 
+          (group?.name === 'Administrador Global' || group?.name === 'Administração Geral');
+
+        console.log('✅ [UserGroupContext] Dados carregados:', {
           userEmail: user.email,
           userGroupId: profile.group_id,
-          groupName: groupData?.name,
+          groupName: group?.name,
           isAdmin: isAdminProfile,
-          isGlobalAdmin: isSystemAdmin
+          isGlobalAdmin: isSystemAdmin,
+          totalTime: `${Date.now() - startTime}ms`
         });
 
         setUserGroupId(profile.group_id);
-        setIsAdmin(isAdminProfile); // Admin of any group
-        setIsGlobalAdmin(isSystemAdmin); // Only admin of global group
+        setIsAdmin(isAdminProfile);
+        setIsGlobalAdmin(isSystemAdmin);
       } catch (error) {
-        console.error('Erro ao carregar grupo do usuário:', error);
+        console.error('❌ [UserGroupContext] Exceção:', error);
         setUserGroupId(null);
         setIsAdmin(false);
         setIsGlobalAdmin(false);
       } finally {
+        const finalTime = Date.now() - startTime;
+        console.log(`🏁 [UserGroupContext] Finalizado em ${finalTime}ms`);
         setLoading(false);
       }
     };

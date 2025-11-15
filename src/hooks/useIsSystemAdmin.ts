@@ -27,7 +27,10 @@ export const useIsSystemAdmin = () => {
     console.log('🔐 [useIsSystemAdmin] Iniciando verificação de admin...');
     
     try {
+      console.log('📡 [useIsSystemAdmin] Buscando usuário autenticado...');
       const { data: { user } } = await supabase.auth.getUser();
+      console.log(`⏱️ [useIsSystemAdmin] getUser() em ${Date.now() - startTime}ms`);
+      
       if (!user?.email) {
         console.log('⚠️ [useIsSystemAdmin] Sem email de usuário');
         setIsAdmin(false);
@@ -35,23 +38,29 @@ export const useIsSystemAdmin = () => {
         return;
       }
 
-      console.log(`🔍 [useIsSystemAdmin] Verificando admin para: ${user.email}`);
+      console.log(`📡 [useIsSystemAdmin] Executando RPC is_system_admin para: ${user.email}`);
+      const rpcStart = Date.now();
       
       const { data, error } = await supabase.rpc('is_system_admin', {
         user_email: user.email
       });
 
+      const rpcTime = Date.now() - rpcStart;
+
       if (error) {
-        console.error(`❌ [useIsSystemAdmin] Erro após ${Date.now() - startTime}ms:`, error);
+        console.error(`❌ [useIsSystemAdmin] Erro RPC após ${rpcTime}ms:`, error);
         throw error;
       }
       
-      console.log(`✅ [useIsSystemAdmin] Verificação concluída em ${Date.now() - startTime}ms. isAdmin:`, data);
+      console.log(`✅ [useIsSystemAdmin] RPC concluído em ${rpcTime}ms. isAdmin:`, data);
+      console.log(`🏁 [useIsSystemAdmin] Verificação total: ${Date.now() - startTime}ms`);
       setIsAdmin(data || false);
     } catch (error) {
       console.error(`❌ [useIsSystemAdmin] Exceção após ${Date.now() - startTime}ms:`, error);
       setIsAdmin(false);
     } finally {
+      const finalTime = Date.now() - startTime;
+      console.log(`🏁 [useIsSystemAdmin] Finalizando após ${finalTime}ms. loading=false`);
       setLoading(false);
     }
   };
