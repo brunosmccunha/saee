@@ -16,6 +16,8 @@ Deno.serve(async (req) => {
   }
 
   try {
+    console.log('[batch-generate-codes] Iniciando função');
+    
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseKey);
@@ -23,6 +25,7 @@ Deno.serve(async (req) => {
     // Verificar autenticação
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) {
+      console.error('[batch-generate-codes] Sem header de autorização');
       return new Response(
         JSON.stringify({ error: 'Não autorizado' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -33,16 +36,22 @@ Deno.serve(async (req) => {
     const { data: { user }, error: authError } = await supabase.auth.getUser(token);
 
     if (authError || !user) {
+      console.error('[batch-generate-codes] Erro de autenticação:', authError);
       return new Response(
         JSON.stringify({ error: 'Não autorizado' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
+    console.log('[batch-generate-codes] Usuário autenticado:', user.email);
+
     // Verificar se é admin
     const { data: isAdmin } = await supabase.rpc('is_system_admin', { user_email: user.email });
     
+    console.log('[batch-generate-codes] Verificação admin:', isAdmin);
+    
     if (!isAdmin) {
+      console.error('[batch-generate-codes] Usuário não é admin:', user.email);
       return new Response(
         JSON.stringify({ error: 'Apenas administradores podem gerar códigos em lote' }),
         { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -51,7 +60,13 @@ Deno.serve(async (req) => {
 
     const { userIds, expiresInDays = 30 } = await req.json() as BatchGenerateRequest;
 
+    console.log('[batch-generate-codes] Payload recebido:', { 
+      totalUserIds: userIds?.length, 
+      expiresInDays 
+    });
+
     if (!userIds || !Array.isArray(userIds) || userIds.length === 0) {
+      console.error('[batch-generate-codes] Lista de userIds inválida');
       return new Response(
         JSON.stringify({ error: 'Lista de userIds é obrigatória' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -65,11 +80,14 @@ Deno.serve(async (req) => {
       .in('id', userIds);
 
     if (usersError) {
+      console.error('[batch-generate-codes] Erro ao buscar usuários:', usersError);
       return new Response(
-        JSON.stringify({ error: 'Erro ao buscar usuários' }),
+        JSON.stringify({ error: 'Erro ao buscar usuários', details: usersError.message }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+
+    console.log('[batch-generate-codes] Usuários encontrados:', users?.length);
 
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + expiresInDays);
@@ -80,6 +98,8 @@ Deno.serve(async (req) => {
     // Gerar códigos para cada usuário
     for (const targetUser of users) {
       try {
+        console.log('[batch-generate-codes] Gerando código para:', targetUser.email);
+        
         // Gerar código único
         const { data: codeData } = await supabase.rpc('generate_unique_activation_code');
         const code = codeData;
@@ -95,10 +115,11 @@ Deno.serve(async (req) => {
           });
 
         if (insertError) {
+          console.error('[batch-generate-codes] Erro ao inserir código para', targetUser.email, ':', insertError);
           errors.push({
             userId: targetUser.id,
             email: targetUser.email,
-            error: 'Erro ao criar código',
+            error: `Erro ao criar código: ${insertError.message}`,
           });
           continue;
         }
@@ -113,6 +134,7 @@ Deno.serve(async (req) => {
         });
 
       } catch (error) {
+        console.error('[batch-generate-codes] Exceção ao processar', targetUser.email, ':', error);
         errors.push({
           userId: targetUser.id,
           email: targetUser.email,
@@ -120,6 +142,12 @@ Deno.serve(async (req) => {
         });
       }
     }
+
+    console.log('[batch-generate-codes] Resultado final:', { 
+      total: userIds.length, 
+      generated: results.length, 
+      errors: errors.length 
+    });
 
     // Registrar em audit_logs
     await supabase.from('audit_logs').insert({
@@ -157,7 +185,8 @@ Deno.serve(async (req) => {
     );
 
   } catch (error) {
-    console.error('Erro geral:', error);
+    console.error('[batch-generate-codes] Erro geral:', error);
+    console.error('[batch-generate-codes] Stack:', error.stack);
     return new Response(
       JSON.stringify({ error: 'Erro interno do servidor', details: error.message }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
