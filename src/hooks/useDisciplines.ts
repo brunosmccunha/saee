@@ -58,36 +58,31 @@ export const useDisciplines = () => {
         sortOrder = 'asc'
       } = params || {};
 
-      // ✅ OTIMIZAÇÃO: Queries paralelas
-      const [
-        { data: userData },
-        { data: userProfiles }
-      ] = await Promise.all([
-        supabase
-          .from('users')
-          .select('id, type')
-          .eq('email', user?.email)
-          .single(),
-        
-        // Buscar perfis do usuário (será usado depois de userData estar disponível)
-        user?.email
-          ? supabase
-              .from('users')
-              .select('id')
-              .eq('email', user.email)
-              .single()
-              .then(({ data }) => 
-                data?.id 
-                  ? supabase
-                      .from('user_profiles')
-                      .select('profile:profiles(name, group_id)')
-                      .eq('user_id', data.id)
-                  : { data: null }
-              )
-          : Promise.resolve({ data: null })
-      ]);
+      // ✅ CORREÇÃO: Buscar userData primeiro
+      const { data: userData, error: userError } = await supabase
+        .from('users')
+        .select('id, type')
+        .eq('email', user?.email)
+        .single();
 
-      const isCoordenador = userProfiles?.some(up => up.profile?.name === 'Coordenadores de Cursos');
+      if (userError) {
+        console.warn('⚠️ [useDisciplines] Erro ao buscar userData:', userError);
+        setLoading(false);
+        return;
+      }
+
+      // ✅ Buscar perfis APENAS se userData existir
+      const { data: userProfilesData } = userData?.id
+        ? await supabase
+            .from('user_profiles')
+            .select('profile:profiles(name, group_id)')
+            .eq('user_id', userData.id)
+        : { data: null };
+
+      const userType = userData?.type;
+      const isCoordenador = userProfilesData?.some(
+        (up: any) => up.profile?.name === 'Coordenadores de Cursos'
+      );
 
       let query = supabase
         .from('disciplines')
@@ -108,8 +103,8 @@ export const useDisciplines = () => {
       if (isCoordenador && userData?.id) {
         console.log('📊 [useDisciplines] Coordenador detectado:', {
           userId: userData.id,
-          userType: userData.type,
-          profiles: userProfiles?.map(up => up.profile?.name)
+          userType: userType,
+          profiles: userProfilesData?.map((up: any) => up.profile?.name)
         });
 
         const { data, error } = await supabase.rpc(
