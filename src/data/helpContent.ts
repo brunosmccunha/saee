@@ -837,55 +837,47 @@ export const helpTopics: HelpTopic[] = [
 export const glossary = [
   {
     term: 'Código de Ativação',
-    definition: 'Código alfanumérico único gerado pelo sistema que permite ao usuário ativar sua conta e definir sua própria senha. Mais seguro que senha temporária, pois o usuário mantém controle total sobre sua credencial. Tem prazo de validade configurável (padrão: 7 dias) e pode ser distribuído manualmente via CSV, WhatsApp, email ou impresso. Cada código só pode ser usado uma única vez.'
+    definition: 'Código gerado pelo sistema para que o usuário ative sua conta e defina sua própria senha. Válido por 7 dias e pode ser usado apenas uma vez.'
   },
   {
     term: 'CLAI',
-    definition: 'Centro de Línguas e Acessibilidade e Inclusão. Setor responsável pelo atendimento educacional especializado, criação de PAEEs, solicitação de autorizações e acompanhamento dos estudantes PAEE.'
+    definition: 'Coordenação Local de Acessibilidade e Inclusão. Setor responsável pelo atendimento educacional especializado e acompanhamento dos estudantes PAEE.'
   },
   {
     term: 'PAEE',
-    definition: 'Público-Alvo da Educação Especial. Estudante que necessita de atendimento educacional especializado. O cadastro PAEE é o ponto de partida para todo o sistema, contendo dados pessoais, histórico e necessidades específicas do estudante em 6 módulos obrigatórios.'
+    definition: 'Plano de Atendimento Educacional Especializado. Cadastro inicial do estudante que necessita de atendimento especializado, contendo dados pessoais e necessidades específicas.'
   },
   {
     term: 'PEA',
-    definition: 'Plano de Ensino-Aprendizagem. Plano específico criado pelo professor para cada disciplina do PEI. Contém adaptações, metodologias e estratégias de ensino personalizadas. Pode ter periodicidade própria (menor ou igual à do PEI) e gera RAIs automaticamente ao ser concluído.'
+    definition: 'Plano de Ensino Adaptado. Documento criado pelo professor para adaptar o ensino de uma disciplina às necessidades específicas do estudante PAEE.'
   },
   {
     term: 'PEI',
-    definition: 'Plano Educacional Individualizado. Documento que estabelece objetivos, estratégias pedagógicas e periodicidade de avaliação para o estudante PAEE. O PEI é composto por 5 módulos (Módulos 7-11) e define o prazo máximo para conclusão dos PEAs e RAIs através da periodicidade de avaliação.'
+    definition: 'Plano Educacional Individualizado. Documento que estabelece objetivos e estratégias pedagógicas para o estudante PAEE ao longo do período letivo.'
   },
   {
     term: 'RAI',
-    definition: 'Relatório de Avaliação Individual. Documento que registra o progresso, desenvolvimento e avaliação do estudante em cada disciplina. É criado AUTOMATICAMENTE quando um PEA é marcado como "Concluído" e herda a periodicidade do PEA. Serve para documentar a evolução do estudante ao longo do tempo.'
+    definition: 'Relatório de Acompanhamento Individualizado. Documento que registra o progresso e desenvolvimento do estudante em cada disciplina ao longo do tempo.'
   },
   {
     term: 'Sincronização de IDs',
-    definition: 'Processo avançado de administração que garante que os IDs da tabela "users" coincidam perfeitamente com os IDs da tabela "auth.users". Usado para resolver inconsistências críticas que impedem usuários de acessar o sistema. Funcionalidade sensível que deve ser usada com cautela, preferencialmente com modo "Dry Run" primeiro para simular as mudanças.'
+    definition: 'Ferramenta avançada para corrigir problemas de login de usuários. Deve ser usada apenas por administradores do sistema em situações críticas.'
   },
   {
     term: 'Usuários Órfãos',
-    definition: 'Usuários que existem na tabela "users" do banco de dados mas não possuem registro correspondente na tabela de autenticação "auth.users". Esses usuários não conseguem fazer login no sistema. Problema pode ser resolvido através da ferramenta de Sincronização de IDs ou gerando códigos de ativação para eles.'
-  },
-  {
-    term: 'RLS',
-    definition: 'Row Level Security (Segurança em Nível de Linha). Sistema de segurança do banco de dados que controla o acesso aos dados baseado no perfil do usuário, garantindo que cada pessoa veja apenas os dados que tem permissão para acessar.'
+    definition: 'Usuários cadastrados no sistema que não conseguem fazer login. Problema pode ser resolvido gerando códigos de ativação ou usando a ferramenta de sincronização.'
   },
   {
     term: 'Periodicidade de Avaliação',
-    definition: 'Intervalo de tempo definido para revisão e avaliação de documentos (PEI, PEA ou RAI). Pode ser mensal, bimestral, trimestral, semestral ou anual. Define quando o documento deve ser revisado/concluído. A periodicidade do PEI é sempre maior ou igual às periodicidades dos PEAs e RAIs.'
+    definition: 'Intervalo de tempo definido para revisão de documentos (PEI, PEA ou RAI). Pode ser mensal, bimestral, trimestral, semestral ou anual.'
   },
   {
     term: 'Demandas',
-    definition: 'Página do sistema que exibe alertas de prazos para PEIs, PEAs e RAIs. Documentos só aparecem em "Demandas" se tiverem periodicidade definida. Serve para acompanhamento e gestão de prazos pelo coordenador, professores e administradores.'
+    definition: 'Página do sistema que exibe alertas de prazos para PEIs, PEAs e RAIs, permitindo acompanhamento e gestão de documentos pendentes.'
   },
   {
     term: 'Visualização Consolidada',
-    definition: 'Funcionalidade que permite visualizar todos os documentos de um estudante (PAEE + PEI + PEAs + RAIs) em uma única interface integrada, com índice de navegação e opção de exportação em PDF completo.'
-  },
-  {
-    term: 'Trigger (Gatilho)',
-    definition: 'Função automática do banco de dados que é executada quando certos eventos ocorrem. Exemplos: criação automática de RAI ao concluir PEA, cálculo automático de prazos, geração de alertas de vencimento.'
+    definition: 'Visualização de todos os documentos de um estudante (PAEE, PEI, PEAs e RAIs) em uma única página, com opção de exportação em PDF.'
   },
   {
     term: 'Hierarquia de Periodicidade',
