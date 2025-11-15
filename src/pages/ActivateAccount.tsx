@@ -142,6 +142,17 @@ const ActivateAccount: React.FC = () => {
         }
       });
 
+      // Mesmo com functionError, verificar se é caso de conta já ativada
+      if (functionError && data?.already_activated) {
+        toast.info('Esta conta já foi ativada!', {
+          description: 'Redirecionando para login...'
+        });
+        setTimeout(() => {
+          navigate('/login');
+        }, 2000);
+        return;
+      }
+
       if (functionError) {
         console.error('Erro ao chamar função de ativação:', functionError);
         setError('Erro ao ativar conta. Tente novamente.');
