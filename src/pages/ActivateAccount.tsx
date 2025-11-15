@@ -66,7 +66,14 @@ const ActivateAccount: React.FC = () => {
         let errorMessage = validationResult.error_message;
         
         if (errorMessage.includes('já foi utilizado')) {
-          errorMessage = '❌ Este código já foi utilizado. Se você já ativou sua conta, faça login normalmente. Caso contrário, solicite um novo código ao administrador.';
+          // Código já usado = conta já foi ativada, redirecionar para login
+          toast.info('Esta conta já foi ativada anteriormente!', {
+            description: 'Redirecionando para a página de login...'
+          });
+          setTimeout(() => {
+            navigate('/login');
+          }, 2000);
+          return;
         } else if (errorMessage.includes('expirado')) {
           errorMessage = '⏰ Este código expirou. Solicite um novo código ao administrador.';
         } else if (errorMessage.includes('não encontrado')) {
