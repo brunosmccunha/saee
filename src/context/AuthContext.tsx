@@ -247,6 +247,40 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const data = result.data as { id: string; email: string; force_password_change: boolean } | null;
         const error = result.error;
 
+        // Se RPC falhar ou retornar vazio, tentar query direta como backup
+        if (error || !data) {
+          console.warn('⚠️ RPC falhou ou retornou vazio, tentando query direta...');
+          
+          const { data: directData, error: directError } = await supabase
+            .from('users')
+            .select('id, email, force_password_change')
+            .eq('id', userId)
+            .maybeSingle();
+            
+          if (!directError && directData) {
+            // Limpar timeout se query completou
+            if (safetyTimeout) clearTimeout(safetyTimeout);
+            
+            console.log(`✅ [${source}] Query direta bem-sucedida em ${Date.now() - queryStart}ms`);
+            
+            if (mounted) {
+              // Salvar no cache
+              sessionStorage.setItem(cacheKey, JSON.stringify({
+                id: directData.id,
+                email: directData.email,
+                force_password_change: directData.force_password_change,
+                timestamp: Date.now()
+              }));
+              
+              setUserId(directData.id);
+              setForcePasswordChange(directData.force_password_change || false);
+              setLoading(false);
+            }
+            
+            console.log(`⏱️ [${source}] ══════ fetchUserData FIM (query direta, ${Date.now() - startTime}ms) ══════`);
+            return true;
+          }
+        }
         
         // Limpar timeout se query completou
         if (safetyTimeout) clearTimeout(safetyTimeout);
@@ -281,6 +315,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             return false;
           } else {
             logger.warn(`⚠️ [${source}] Erro temporário ao buscar dados - mantendo sessão`);
+            if (mounted) setLoading(false);
             return false;
           }
         }
