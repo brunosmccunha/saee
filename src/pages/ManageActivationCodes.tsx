@@ -4,13 +4,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Download, Search, RefreshCw, AlertCircle, CheckCircle2, Clock, XCircle, ArrowLeft } from 'lucide-react';
+import { Download, Search, RefreshCw, AlertCircle, CheckCircle2, Clock, XCircle, ArrowLeft, Plus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useNavigate } from 'react-router-dom';
 import MainLayout from '@/components/layout/MainLayout';
+import { BatchGenerateCodesDialog } from '@/components/users/BatchGenerateCodesDialog';
 
 interface ActivationCode {
   id: string;
@@ -31,6 +32,7 @@ const ManageActivationCodes: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'used' | 'expired'>('all');
+  const [showBatchDialog, setShowBatchDialog] = useState(false);
   const navigate = useNavigate();
 
   const fetchCodes = async () => {
@@ -258,6 +260,15 @@ const ManageActivationCodes: React.FC = () => {
                 <RefreshCw className="w-4 h-4 mr-2" />
                 Atualizar
               </Button>
+              <Button 
+                variant="default" 
+                size="sm" 
+                onClick={() => setShowBatchDialog(true)}
+                className="bg-brasil-green hover:bg-brasil-green/90"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Gerar Códigos em Lote
+              </Button>
               <Button variant="outline" size="sm" onClick={exportToCSV} disabled={filteredCodes.length === 0}>
                 <Download className="w-4 h-4 mr-2" />
                 Exportar CSV
@@ -314,6 +325,12 @@ const ManageActivationCodes: React.FC = () => {
           )}
         </CardContent>
       </Card>
+
+      <BatchGenerateCodesDialog
+        open={showBatchDialog}
+        onOpenChange={setShowBatchDialog}
+        onSuccess={fetchCodes}
+      />
     </div>
     </MainLayout>
   );
