@@ -71,8 +71,8 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Criar usuário no auth.users com a senha escolhida
-    const { data: newAuthUser, error: createError } = await supabase.auth.admin.createUser({
+    // Criar usuário no auth.users com a senha escolhida (usar let para permitir reatribuição)
+    let { data: newAuthUser, error: createError } = await supabase.auth.admin.createUser({
       email,
       password,
       email_confirm: true,
