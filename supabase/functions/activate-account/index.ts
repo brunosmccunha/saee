@@ -60,17 +60,6 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Verificar se usuário já existe no auth.users
-    const { data: existingAuthUser } = await supabase.auth.admin.listUsers();
-    const userExists = existingAuthUser?.users?.some(u => u.email?.toLowerCase() === email.toLowerCase());
-
-    if (userExists) {
-      return new Response(
-        JSON.stringify({ error: 'Este email já possui uma conta ativada. Use a opção de login.' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
     // Criar usuário no auth.users com a senha escolhida
     const { data: newAuthUser, error: createError } = await supabase.auth.admin.createUser({
       email,
@@ -85,6 +74,17 @@ Deno.serve(async (req) => {
 
     if (createError) {
       console.error('Erro ao criar usuário no auth:', createError);
+      
+      // Se o usuário já existe, dar mensagem clara
+      if (createError.message?.includes('already been registered') || createError.code === 'email_exists') {
+        return new Response(
+          JSON.stringify({ 
+            error: 'Esta conta já foi ativada anteriormente. Você pode fazer login normalmente com seu email e senha.' 
+          }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      
       return new Response(
         JSON.stringify({ error: 'Erro ao criar conta de autenticação', details: createError.message }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
