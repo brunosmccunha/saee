@@ -26,6 +26,7 @@ import { PDFPreviewDialog } from '@/components/reports/PDFPreviewDialog';
 import { DisciplineRemovalHistory } from '@/components/peis/DisciplineRemovalHistory';
 import jsPDF from 'jspdf';
 import { useSearchParams } from 'react-router-dom';
+import { LoadingWithProgress } from '@/components/ui/loading-with-progress';
 
 const Reports: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -126,6 +127,10 @@ const Reports: React.FC = () => {
       setLoadingRais(false);
     }
   };
+
+  if (loadingRais) {
+    return <LoadingWithProgress message="Carregando relatórios" />;
+  }
 
   const fetchDocumentData = async () => {
     if (!selectedId) return;

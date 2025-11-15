@@ -18,6 +18,7 @@ import { ptBR } from 'date-fns/locale';
 import { CommentsSection } from '@/components/peis/modules/CommentsSection';
 import MainLayout from '@/components/layout/MainLayout';
 import { useAuth } from '@/context/AuthContext';
+import { LoadingWithProgress } from '@/components/ui/loading-with-progress';
 
 export default function PEAConsolidatedView() {
   const { pea_id } = useParams<{ pea_id: string }>();
@@ -101,6 +102,10 @@ export default function PEAConsolidatedView() {
   }, [pea_id, toast]);
 
   // Buscar RAI associado ao PEA
+  if (loading) {
+    return <LoadingWithProgress message="Carregando PEA" />;
+  }
+
   useEffect(() => {
     const fetchRAI = async () => {
       if (!pea_id) return;

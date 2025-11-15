@@ -26,6 +26,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { getStatusLabel, getStatusVariant } from '@/lib/statusUtils';
+import { LoadingWithProgress } from '@/components/ui/loading-with-progress';
 
 export default function PAEEConsolidatedView() {
   const { paee_id } = useParams();
@@ -106,14 +107,12 @@ export default function PAEEConsolidatedView() {
 
   if (loading) {
     console.log('⏳ [PAEEConsolidatedView] Aguardando carregamento inicial...');
-    return (
-      <div className="container mx-auto py-8 space-y-6">
-        <Skeleton className="h-[120px] w-full" />
-        <Skeleton className="h-[200px] w-full" />
-        <Skeleton className="h-[300px] w-full" />
-        <Skeleton className="h-[400px] w-full" />
-      </div>
-    );
+    return <LoadingWithProgress message="Carregando PAEE" />;
+  }
+  
+  // ✅ Loading específico da aba PAEE (módulos)
+  if (activeTab === 'paee' && paeeModulesLoading) {
+    return <LoadingWithProgress message="Carregando módulos PAEE" />;
   }
 
   if (!paee) {

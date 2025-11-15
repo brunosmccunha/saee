@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { RoleBasedAccess } from '@/components/auth/RoleBasedAccess';
 import { logger } from '@/lib/logger';
 import { getStatusLabel, getStatusVariant } from '@/lib/statusUtils';
+import { LoadingWithProgress } from '@/components/ui/loading-with-progress';
 
 const fetchPAEEData = async (paeeId?: string) => {
   if (!paeeId) throw new Error('PAEE ID não fornecido');
@@ -336,6 +337,10 @@ const PAEEPEIs: React.FC = () => {
       });
     }
   };
+
+  if (loading) {
+    return <LoadingWithProgress message="Carregando PEIs" />;
+  }
 
   return (
     <MainLayout>
