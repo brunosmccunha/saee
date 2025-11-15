@@ -4,11 +4,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Download, Search, RefreshCw, AlertCircle, CheckCircle2, Clock, XCircle } from 'lucide-react';
+import { Download, Search, RefreshCw, AlertCircle, CheckCircle2, Clock, XCircle, ArrowLeft } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { useNavigate } from 'react-router-dom';
+import MainLayout from '@/components/layout/MainLayout';
 
 interface ActivationCode {
   id: string;
@@ -29,6 +31,7 @@ const ManageActivationCodes: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'used' | 'expired'>('all');
+  const navigate = useNavigate();
 
   const fetchCodes = async () => {
     try {
@@ -144,13 +147,25 @@ const ManageActivationCodes: React.FC = () => {
   };
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Gerenciar Códigos de Ativação</h1>
-        <p className="text-muted-foreground mt-2">
-          Visualize e gerencie os códigos de ativação gerados para novos usuários
-        </p>
-      </div>
+    <MainLayout>
+      <div className="container mx-auto p-6 space-y-6">
+        <div className="space-y-4">
+          <Button
+            variant="ghost"
+            onClick={() => navigate('/usuarios')}
+            className="gap-2"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Voltar para Usuários
+          </Button>
+          
+          <div>
+            <h1 className="text-3xl font-bold">Gerenciar Códigos de Ativação</h1>
+            <p className="text-muted-foreground mt-2">
+              Visualize e gerencie os códigos de ativação gerados para novos usuários
+            </p>
+          </div>
+        </div>
 
       {/* Cards de estatísticas */}
       <div className="grid gap-4 md:grid-cols-4">
@@ -300,6 +315,7 @@ const ManageActivationCodes: React.FC = () => {
         </CardContent>
       </Card>
     </div>
+    </MainLayout>
   );
 };
 
