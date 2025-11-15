@@ -32,7 +32,6 @@ export default function PAEEConsolidatedView() {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const [activeTab, setActiveTab] = useState('paee');
-  const [expandedModules, setExpandedModules] = useState<Record<number, any>>({});
   const [paeeModulesLoading, setPaeeModulesLoading] = useState(false);
   
   // Novos hooks lazy
@@ -40,23 +39,6 @@ export default function PAEEConsolidatedView() {
   const { loadModule, moduleCache, loadingModules } = useLazyModuleData();
   const { peis, peas, rais, raiModules, loadingTab, loadPEIs, loadPEAs, loadRAIs } = useLazyTabData();
   
-  // Handler para expansão de módulos - DEFINIR ANTES DO useEffect
-  const handleModuleExpand = async (moduleNumber: number) => {
-    // ✅ CORREÇÃO 1: Não retornar early se já está expandido E não tem dados
-    const existingData = expandedModules[moduleNumber] || moduleCache[`${paee_id}-${moduleNumber}`];
-    if (!paee_id || (existingData && existingData !== null)) return;
-    
-    console.log(`🔄 [handleModuleExpand] Carregando módulo ${moduleNumber}...`);
-    const data = await loadModule(paee_id, moduleNumber);
-    
-    // ✅ CORREÇÃO 2: Apenas salvar se data não for null
-    if (data) {
-      console.log(`✅ [handleModuleExpand] Módulo ${moduleNumber} carregado com sucesso:`, data);
-      setExpandedModules(prev => ({ ...prev, [moduleNumber]: data }));
-    } else {
-      console.warn(`⚠️ [handleModuleExpand] Módulo ${moduleNumber} não encontrado no banco`);
-    }
-  };
   
   // Carregar dados quando trocar de aba
   useEffect(() => {
@@ -142,19 +124,15 @@ export default function PAEEConsolidatedView() {
     counts
   });
 
-  // Usar cache ou módulos expandidos
+  // ✅ SIMPLIFICADO: Usar apenas moduleCache
   const getModuleData = (moduleNumber: number) => {
-    const fromExpanded = expandedModules[moduleNumber];
-    const fromCache = moduleCache[`${paee_id}-${moduleNumber}`];
-    
+    const data = moduleCache[`${paee_id}-${moduleNumber}`];
     console.log(`📊 [getModuleData] Módulo ${moduleNumber}:`, {
-      hasExpanded: !!fromExpanded,
-      hasCache: !!fromCache,
-      expandedKeys: fromExpanded ? Object.keys(fromExpanded) : [],
-      cacheKeys: fromCache ? Object.keys(fromCache) : []
+      hasData: !!data,
+      dataKeys: data ? Object.keys(data) : [],
+      moduleDataKeys: data?.module_data ? Object.keys(data.module_data) : []
     });
-    
-    return fromCache || fromExpanded;
+    return data;
   };
 
   const getStatusVariant = (status: string) => {
@@ -257,7 +235,7 @@ export default function PAEEConsolidatedView() {
                 <Accordion type="single" collapsible className="w-full">
                 {/* Módulo 1 - Identificação */}
                 <AccordionItem value="module-1">
-                  <AccordionTrigger onClick={() => handleModuleExpand(1)} className="hover:no-underline">
+                  <AccordionTrigger className="hover:no-underline">
                     <div className="flex items-center gap-2">
                       <User className="h-5 w-5" />
                       <span>Módulo 1 - Identificação do Estudante</span>
@@ -295,7 +273,7 @@ export default function PAEEConsolidatedView() {
 
                 {/* Módulo 2 - Autorização */}
                 <AccordionItem value="module-2">
-                  <AccordionTrigger onClick={() => handleModuleExpand(2)} className="hover:no-underline">
+                  <AccordionTrigger className="hover:no-underline">
                     <div className="flex items-center gap-2">
                       <Heart className="h-5 w-5" />
                       <span>Módulo 2 - Autorização</span>
@@ -346,7 +324,7 @@ export default function PAEEConsolidatedView() {
 
                 {/* Módulo 3 - Dados Pessoais e Sociais */}
                 <AccordionItem value="module-3">
-                  <AccordionTrigger onClick={() => handleModuleExpand(3)} className="hover:no-underline">
+                  <AccordionTrigger className="hover:no-underline">
                     <div className="flex items-center gap-2">
                       <GraduationCap className="h-5 w-5" />
                       <span>Módulo 3 - Dados Pessoais e Sociais</span>
@@ -389,7 +367,7 @@ export default function PAEEConsolidatedView() {
 
                 {/* Módulo 4 - Perfil Sociocultural da Família */}
                 <AccordionItem value="module-4">
-                  <AccordionTrigger onClick={() => handleModuleExpand(4)} className="hover:no-underline">
+                  <AccordionTrigger className="hover:no-underline">
                     <div className="flex items-center gap-2">
                       <Accessibility className="h-5 w-5" />
                       <span>Módulo 4 - Perfil Sociocultural da Família</span>
@@ -460,7 +438,7 @@ export default function PAEEConsolidatedView() {
 
                 {/* Módulo 5 - Trajetória Escolar Anterior */}
                 <AccordionItem value="module-5">
-                  <AccordionTrigger onClick={() => handleModuleExpand(5)} className="hover:no-underline">
+                  <AccordionTrigger className="hover:no-underline">
                     <div className="flex items-center gap-2">
                       <TrendingUp className="h-5 w-5" />
                       <span>Módulo 5 - Trajetória Escolar Anterior</span>
@@ -493,7 +471,7 @@ export default function PAEEConsolidatedView() {
 
                 {/* Módulo 6 - Histórico Escolar na Última Instituição */}
                 <AccordionItem value="module-6">
-                  <AccordionTrigger onClick={() => handleModuleExpand(6)} className="hover:no-underline">
+                  <AccordionTrigger className="hover:no-underline">
                     <div className="flex items-center gap-2">
                       <Target className="h-5 w-5" />
                       <span>Módulo 6 - Histórico Escolar na Última Instituição</span>
