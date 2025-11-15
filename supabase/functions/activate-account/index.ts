@@ -75,8 +75,14 @@ Deno.serve(async (req) => {
     if (createError) {
       console.error('Erro ao criar usuário no auth:', createError);
       
-      // Se o usuário já existe, dar mensagem clara
+      // Se o usuário já existe, marcar código como usado de qualquer forma
       if (createError.message?.includes('already been registered') || createError.code === 'email_exists') {
+        // Marcar código como usado para evitar tentativas repetidas
+        await supabase
+          .from('activation_codes')
+          .update({ used_at: new Date().toISOString() })
+          .eq('code', code);
+          
         return new Response(
           JSON.stringify({ 
             error: 'Esta conta já foi ativada anteriormente. Você pode fazer login normalmente com seu email e senha.' 
@@ -91,6 +97,17 @@ Deno.serve(async (req) => {
       );
     }
 
+    // CRÍTICO: Marcar código como usado IMEDIATAMENTE após criar usuário
+    const { error: markUsedError } = await supabase
+      .from('activation_codes')
+      .update({ used_at: new Date().toISOString() })
+      .eq('code', code);
+
+    if (markUsedError) {
+      console.error('ERRO CRÍTICO ao marcar código como usado:', markUsedError);
+      // Não falhar aqui, pois usuário já foi criado
+    }
+
     // Atualizar tabela users: remover force_password_change e atualizar last_password_reset
     const { error: updateUserError } = await supabase
       .from('users')
@@ -102,16 +119,7 @@ Deno.serve(async (req) => {
 
     if (updateUserError) {
       console.error('Erro ao atualizar usuário:', updateUserError);
-    }
-
-    // Marcar código como usado
-    const { error: markUsedError } = await supabase
-      .from('activation_codes')
-      .update({ used_at: new Date().toISOString() })
-      .eq('code', code);
-
-    if (markUsedError) {
-      console.error('Erro ao marcar código como usado:', markUsedError);
+      // Não falhar aqui, pois usuário já foi criado
     }
 
     // Registrar em audit_logs
