@@ -14,6 +14,51 @@ export type Database = {
   }
   public: {
     Tables: {
+      activation_codes: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string
+          expires_at: string
+          id: string
+          used_at: string | null
+          user_id: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          created_by: string
+          expires_at?: string
+          id?: string
+          used_at?: string | null
+          user_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          id?: string
+          used_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activation_codes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activation_codes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_logs: {
         Row: {
           action: string
@@ -1957,6 +2002,7 @@ export type Database = {
         Returns: boolean
       }
       check_password_strength: { Args: { password: string }; Returns: boolean }
+      cleanup_expired_activation_codes: { Args: never; Returns: number }
       course_has_dependencies: {
         Args: { course_uuid: string }
         Returns: boolean
@@ -2001,6 +2047,7 @@ export type Database = {
         Returns: boolean
       }
       f_unaccent: { Args: { "": string }; Returns: string }
+      generate_unique_activation_code: { Args: never; Returns: string }
       get_all_rais_for_export: {
         Args: never
         Returns: {
@@ -2696,6 +2743,15 @@ export type Database = {
       validar_periodicidade_hierarquica: {
         Args: { periodicidade_filho: string; periodicidade_pai: string }
         Returns: boolean
+      }
+      validate_activation_code: {
+        Args: { p_code: string }
+        Returns: {
+          error_message: string
+          is_valid: boolean
+          user_email: string
+          user_id: string
+        }[]
       }
     }
     Enums: {
