@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { CheckCircle2, AlertCircle, Loader2, KeyRound, ArrowLeft } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { FunctionsHttpError } from '@supabase/supabase-js';
 import { toast } from 'sonner';
 import AppLogo from '@/components/AppLogo';
 
@@ -142,31 +143,39 @@ const ActivateAccount: React.FC = () => {
         }
       });
 
-      // Se houver erro HTTP, acessar o corpo da resposta
+      // Se houver erro HTTP (status não-2xx)
       if (functionError) {
         console.error('Erro ao chamar função de ativação:', functionError);
         
-        // Tentar acessar o corpo do erro (quando status é 400, 500, etc.)
-        let errorData = null;
-        try {
-          errorData = await functionError.context?.json();
-        } catch (e) {
-          // Se não conseguir parsear JSON, usar mensagem genérica
+        // Acessar o corpo da resposta de erro
+        if (functionError instanceof FunctionsHttpError) {
+          try {
+            const errorBody = await functionError.context.json();
+            console.log('Corpo do erro:', errorBody);
+            
+            // Verificar se é caso de conta já ativada
+            if (errorBody?.already_activated) {
+              toast.info('Esta conta já foi ativada!', {
+                description: 'Redirecionando para login...'
+              });
+              setTimeout(() => {
+                navigate('/login');
+              }, 2000);
+              setLoading(false);
+              return;
+            }
+            
+            // Outro tipo de erro com corpo válido
+            setError(errorBody?.error || 'Erro ao ativar conta. Tente novamente.');
+            setLoading(false);
+            return;
+          } catch (e) {
+            console.error('Erro ao parsear resposta:', e);
+          }
         }
         
-        // Verificar se é caso de conta já ativada
-        if (errorData?.already_activated) {
-          toast.info('Esta conta já foi ativada!', {
-            description: 'Redirecionando para login...'
-          });
-          setTimeout(() => {
-            navigate('/login');
-          }, 2000);
-          return;
-        }
-        
-        // Outro tipo de erro
-        setError(errorData?.error || 'Erro ao ativar conta. Tente novamente.');
+        // Se não conseguiu parsear, erro genérico
+        setError('Erro ao ativar conta. Tente novamente.');
         setLoading(false);
         return;
       }
