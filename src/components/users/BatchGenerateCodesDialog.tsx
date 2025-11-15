@@ -52,6 +52,7 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
   // Estados para paginação, busca e ordenação
   const [pagination, setPagination] = useState({ page: 1, pageSize: 25 });
   const [totalCount, setTotalCount] = useState(0);
+  const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'name' | 'email' | 'type'>('name');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
@@ -59,23 +60,21 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
   const { toast } = useToast();
   const { generateBatchCodes, loading } = useBatchGenerateCodes();
 
-  // Buscar usuários quando o dialog abrir ou filtros mudarem
+  // Debounce search input to search query
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      setSearchQuery(searchInput);
+      setPagination(prev => ({ ...prev, page: 1 }));
+    }, 300);
+    return () => clearTimeout(timeoutId);
+  }, [searchInput]);
+
+  // Fetch users when dialog opens or filters/pagination change
   useEffect(() => {
     if (open) {
       fetchUsers();
     }
-  }, [open, pagination.page, pagination.pageSize, sortBy, sortOrder]);
-
-  // Debounce para busca
-  useEffect(() => {
-    if (open) {
-      const timeoutId = setTimeout(() => {
-        setPagination(prev => ({ ...prev, page: 1 }));
-        fetchUsers();
-      }, 300);
-      return () => clearTimeout(timeoutId);
-    }
-  }, [searchQuery, typeFilter]);
+  }, [open, pagination.page, pagination.pageSize, sortBy, sortOrder, searchQuery, typeFilter]);
 
   const fetchUsers = async () => {
     setLoadingUsers(true);
@@ -218,8 +217,10 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
     setExpiresInDays(7);
     setSelectedUsers([]);
     setResult(null);
+    setSearchInput('');
     setSearchQuery('');
     setPagination({ page: 1, pageSize: 25 });
+    setTotalCount(0);
     setSortBy('name');
     setSortOrder('asc');
     onOpenChange(false);
@@ -282,15 +283,15 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Buscar</Label>
-                <div className="relative">
-                  <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Nome, email ou matrícula..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-8"
-                  />
-                </div>
+                  <div className="relative">
+                    <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      placeholder="Nome, email ou matrícula..."
+                      value={searchInput}
+                      onChange={(e) => setSearchInput(e.target.value)}
+                      className="pl-8"
+                    />
+                  </div>
               </div>
 
               <div className="space-y-2">
