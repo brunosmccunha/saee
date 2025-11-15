@@ -34,13 +34,16 @@ import { useToast } from '@/hooks/use-toast';
 import { UserPlus, Users, ListPlus } from 'lucide-react';
 
 const Courses: React.FC = () => {
-  // Usar hook otimizado para carregamento inicial rápido
+  // Estado para controlar quando carregar dados completos
+  const [needsFullData, setNeedsFullData] = useState(false);
+  
+  // Sempre carregar dados leves para listagem rápida
   const { 
     courses: coursesLight, 
     loading: loadingLight 
   } = useCoursesOptimized();
   
-  // Hook completo para operações CRUD
+  // Hook completo APENAS quando necessário (hierarquia/edição)
   const { 
     courses: coursesComplete, 
     loading: loadingComplete, 
@@ -51,11 +54,11 @@ const Courses: React.FC = () => {
     addPeriod,
     removePeriod,
     togglePeriodStatus,
-  } = useCourses();
+  } = useCourses({ enabled: needsFullData });
   
-  // Usar dados leves para listagem, dados completos quando necessário
-  const courses = coursesLight.length > 0 ? coursesLight : coursesComplete;
-  const loading = loadingLight;
+  // Usar dados completos se necessários e disponíveis, senão usar light
+  const courses = needsFullData && coursesComplete.length > 0 ? coursesComplete : coursesLight;
+  const loading = needsFullData ? loadingComplete : loadingLight;
   
   const { groups } = usePermissionGroups();
   const { userGroupId, isGlobalAdmin } = useUserGroup();
@@ -156,6 +159,7 @@ const Courses: React.FC = () => {
   };
 
   const loadCourseHierarchy = async (courseId: string) => {
+    setNeedsFullData(true); // Ativa carregamento completo para hierarquia
     setHierarchyLoading(true);
     try {
       // Uma única query - calcular stats localmente
@@ -202,6 +206,7 @@ const Courses: React.FC = () => {
   };
 
   const handleEditCourse = (course: Course) => {
+    setNeedsFullData(true); // Ativa carregamento completo para edição
     setSelectedCourse(course);
     setShowCourseForm(true);
   };
