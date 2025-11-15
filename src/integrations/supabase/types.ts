@@ -2618,7 +2618,41 @@ export type Database = {
           turno: string
         }[]
       }
-      get_rai_for_export: { Args: { p_rai_id: string }; Returns: Json }
+      get_rai_for_export: {
+        Args: { p_rai_id: string }
+        Returns: {
+          course_id: string
+          course_name: string
+          course_period_id: string
+          discipline_id: string
+          discipline_name: string
+          paee_id: string
+          pea_id: string
+          pea_prazo_conclusao: string
+          pea_status: string
+          pei_id: string
+          pei_status: string
+          period_number: number
+          period_type: string
+          rai_created_at: string
+          rai_dias_aviso_antecipado: number
+          rai_id: string
+          rai_modules: Json
+          rai_periodicidade_avaliacao: string
+          rai_prazo_conclusao: string
+          rai_status: string
+          rai_updated_at: string
+          school_semester: string
+          school_year: number
+          student_id: string
+          student_identifier: string
+          student_name: string
+          teacher_email: string
+          teacher_id: string
+          teacher_name: string
+          turno: string
+        }[]
+      }
       get_rai_full_data_by_id: {
         Args: { p_rai_id: string }
         Returns: {
