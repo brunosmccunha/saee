@@ -33,6 +33,7 @@ export default function PAEEConsolidatedView() {
   const isMobile = useIsMobile();
   const [activeTab, setActiveTab] = useState('paee');
   const [expandedModules, setExpandedModules] = useState<Record<number, any>>({});
+  const [paeeModulesLoading, setPaeeModulesLoading] = useState(false);
   
   // Novos hooks lazy
   const { paee, loading, counts } = useLazyPAEEData(paee_id);
@@ -143,7 +144,17 @@ export default function PAEEConsolidatedView() {
 
   // Usar cache ou módulos expandidos
   const getModuleData = (moduleNumber: number) => {
-    return expandedModules[moduleNumber] || moduleCache[`${paee_id}-${moduleNumber}`];
+    const fromExpanded = expandedModules[moduleNumber];
+    const fromCache = moduleCache[`${paee_id}-${moduleNumber}`];
+    
+    console.log(`📊 [getModuleData] Módulo ${moduleNumber}:`, {
+      hasExpanded: !!fromExpanded,
+      hasCache: !!fromCache,
+      expandedKeys: fromExpanded ? Object.keys(fromExpanded) : [],
+      cacheKeys: fromCache ? Object.keys(fromCache) : []
+    });
+    
+    return fromCache || fromExpanded;
   };
 
   const getStatusVariant = (status: string) => {
@@ -235,8 +246,15 @@ export default function PAEEConsolidatedView() {
 
           {/* Aba PAEE com Accordion */}
           <TabsContent value="paee">
-            <div className="space-y-6">
-              <Accordion type="single" collapsible className="w-full">
+            {paeeModulesLoading ? (
+              <div className="space-y-4">
+                <Skeleton className="h-16 w-full" />
+                <Skeleton className="h-96 w-full" />
+                <Skeleton className="h-96 w-full" />
+              </div>
+            ) : (
+              <div className="space-y-6">
+                <Accordion type="single" collapsible className="w-full">
                 {/* Módulo 1 - Identificação */}
                 <AccordionItem value="module-1">
                   <AccordionTrigger onClick={() => handleModuleExpand(1)} className="hover:no-underline">
@@ -535,6 +553,7 @@ export default function PAEEConsolidatedView() {
               {/* Comentários */}
               {paee_id && <CommentsSection type="paee" id={paee_id} />}
             </div>
+            )}
           </TabsContent>
 
           {/* Aba PEIs */}
