@@ -2266,6 +2266,10 @@ export type Database = {
       }
       can_create_pei_v2:
         | {
+            Args: { p_student_id: string; p_user_id: string }
+            Returns: boolean
+          }
+        | {
             Args: { _course_id: string; _paee_id: string; _user_email: string }
             Returns: boolean
           }
@@ -2387,7 +2391,9 @@ export type Database = {
       }
       get_current_user_email: { Args: never; Returns: string }
       get_current_user_id: { Args: never; Returns: string }
-      get_dashboard_stats: { Args: never; Returns: Json }
+      get_dashboard_stats:
+        | { Args: { p_user_id: string }; Returns: Json }
+        | { Args: never; Returns: Json }
       get_deadline_alerts_enriched: {
         Args: never
         Returns: {
@@ -2775,30 +2781,43 @@ export type Database = {
           turno: string
         }[]
       }
-      get_user_disciplines_optimized: {
-        Args: {
-          p_page?: number
-          p_page_size?: number
-          p_search?: string
-          p_sort_by?: string
-          p_sort_order?: string
-          p_status?: string
-          p_user_email: string
-        }
-        Returns: {
-          active: boolean
-          created_at: string
-          description: string
-          group_id: string
-          group_name: string
-          id: string
-          name: string
-          total_count: number
-          updated_at: string
-          user_role: string
-          user_turno: string
-        }[]
-      }
+      get_user_disciplines_optimized:
+        | {
+            Args: { p_group_id?: string; p_user_id: string }
+            Returns: {
+              active: boolean
+              created_at: string
+              description: string
+              group_id: string
+              id: string
+              name: string
+              updated_at: string
+            }[]
+          }
+        | {
+            Args: {
+              p_page?: number
+              p_page_size?: number
+              p_search?: string
+              p_sort_by?: string
+              p_sort_order?: string
+              p_status?: string
+              p_user_email: string
+            }
+            Returns: {
+              active: boolean
+              created_at: string
+              description: string
+              group_id: string
+              group_name: string
+              id: string
+              name: string
+              total_count: number
+              updated_at: string
+              user_role: string
+              user_turno: string
+            }[]
+          }
       get_user_group_id: { Args: { user_email: string }; Returns: string }
       get_user_group_ids: {
         Args: { _user_id: string }
@@ -2921,18 +2940,16 @@ export type Database = {
         Args: { _group_id: string; _user_id: string }
         Returns: boolean
       }
-      user_can_access_pea_fast: {
-        Args: { p_pea_id: string; p_user_email: string }
-        Returns: boolean
-      }
+      user_can_access_pea_fast:
+        | { Args: { p_pea_id: string; p_user_email: string }; Returns: boolean }
+        | { Args: { p_pea_id: string; p_user_id: string }; Returns: boolean }
       user_can_access_pei: {
         Args: { _pei_id: string; _user_email: string }
         Returns: boolean
       }
-      user_can_access_rai_fast: {
-        Args: { p_rai_id: string; p_user_email: string }
-        Returns: boolean
-      }
+      user_can_access_rai_fast:
+        | { Args: { p_rai_id: string; p_user_email: string }; Returns: boolean }
+        | { Args: { p_rai_id: string; p_user_id: string }; Returns: boolean }
       user_can_manage_user: {
         Args: { _manager_id: string; _target_user_id: string }
         Returns: boolean
@@ -2945,14 +2962,23 @@ export type Database = {
         Args: { _group_id: string; _user_id: string }
         Returns: boolean
       }
-      user_can_view_module_history: {
-        Args: {
-          p_module_id: string
-          p_module_type: string
-          p_user_email: string
-        }
-        Returns: boolean
-      }
+      user_can_view_module_history:
+        | {
+            Args: {
+              p_module_id: string
+              p_module_type: string
+              p_user_id: string
+            }
+            Returns: boolean
+          }
+        | {
+            Args: {
+              p_module_id: string
+              p_module_type: string
+              p_user_email: string
+            }
+            Returns: boolean
+          }
       user_can_view_paee: {
         Args: { _paee_id: string; _user_id: string }
         Returns: boolean
@@ -2966,11 +2992,10 @@ export type Database = {
             Args: { p_paee_id: string; p_user_email: string }
             Returns: boolean
           }
-        | { Args: { p_paee_id: string; p_user_id: string }; Returns: boolean }
-      user_can_view_pea_module: {
-        Args: { _pea_id: string; _user_email: string }
-        Returns: boolean
-      }
+        | { Args: { p_module_id: string; p_user_id: string }; Returns: boolean }
+      user_can_view_pea_module:
+        | { Args: { p_module_id: string; p_user_id: string }; Returns: boolean }
+        | { Args: { _pea_id: string; _user_email: string }; Returns: boolean }
       user_can_view_pei: {
         Args: { p_pei_id: string; p_user_id: string }
         Returns: boolean
@@ -2980,12 +3005,11 @@ export type Database = {
         Returns: boolean
       }
       user_can_view_pei_module:
-        | { Args: { p_pei_id: string; p_user_id: string }; Returns: boolean }
+        | { Args: { p_module_id: string; p_user_id: string }; Returns: boolean }
         | { Args: { _pei_id: string; _user_email: string }; Returns: boolean }
-      user_can_view_rai_module: {
-        Args: { _rai_id: string; _user_email: string }
-        Returns: boolean
-      }
+      user_can_view_rai_module:
+        | { Args: { p_module_id: string; p_user_id: string }; Returns: boolean }
+        | { Args: { _rai_id: string; _user_email: string }; Returns: boolean }
       user_can_view_sensitive_data: {
         Args: { target_user_id: string }
         Returns: boolean
