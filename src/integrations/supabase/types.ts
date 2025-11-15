@@ -2940,13 +2940,13 @@ export type Database = {
         Args: { _group_id: string; _user_id: string }
         Returns: boolean
       }
+      user_can_access_paee: { Args: { paee_uuid: string }; Returns: boolean }
       user_can_access_pea_fast:
         | { Args: { p_pea_id: string; p_user_email: string }; Returns: boolean }
         | { Args: { p_pea_id: string; p_user_id: string }; Returns: boolean }
-      user_can_access_pei: {
-        Args: { _pei_id: string; _user_email: string }
-        Returns: boolean
-      }
+      user_can_access_pei:
+        | { Args: { pei_uuid: string }; Returns: boolean }
+        | { Args: { _pei_id: string; _user_email: string }; Returns: boolean }
       user_can_access_rai_fast:
         | { Args: { p_rai_id: string; p_user_email: string }; Returns: boolean }
         | { Args: { p_rai_id: string; p_user_id: string }; Returns: boolean }
