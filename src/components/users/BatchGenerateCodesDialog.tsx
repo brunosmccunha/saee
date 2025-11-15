@@ -48,6 +48,7 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
   const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [result, setResult] = useState<BatchGenerateResponse | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   
   // Estados para paginação, busca e ordenação
   const [pagination, setPagination] = useState({ page: 1, pageSize: 25 });
@@ -194,11 +195,14 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
       return;
     }
 
+    setErrorMessage(null); // Limpar erro anterior
     const response = await generateBatchCodes(selectedUsers, expiresInDays);
     if (response) {
       setResult(response);
       setStep('result');
-      onSuccess?.();
+      // NÃO chamar onSuccess aqui - será chamado no handleClose
+    } else {
+      setErrorMessage('Falha ao gerar códigos. Verifique os logs do console para mais detalhes.');
     }
   };
 
@@ -232,11 +236,17 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
   };
 
   const handleClose = () => {
+    // Se há resultado, significa que gerou códigos com sucesso
+    if (result && step === 'result') {
+      onSuccess?.(); // Chamar aqui, quando usuário fechar após ver resultado
+    }
+    
     setStep('select');
     setTypeFilter('');
     setExpiresInDays(7);
     setSelectedUsers([]);
     setResult(null);
+    setErrorMessage(null);
     setSearchInput('');
     setSearchQuery('');
     setPagination({ page: 1, pageSize: 25 });
@@ -467,9 +477,35 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
               />
             </div>
 
+            {errorMessage && (
+              <div className="p-4 bg-destructive/10 text-destructive rounded-md text-sm">
+                {errorMessage}
+              </div>
+            )}
+
             <div className="flex justify-end gap-2 pt-4">
               <Button variant="outline" onClick={handleClose}>
                 Cancelar
+              </Button>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={() => {
+                  console.log('🔍 [BatchGenerateCodesDialog] Debug Info:', {
+                    selectedUsers,
+                    totalUsers: users.length,
+                    typeFilter,
+                    expiresInDays,
+                    searchQuery,
+                    currentPage: pagination.page,
+                    pageSize: pagination.pageSize,
+                    totalCount,
+                    sortBy,
+                    sortOrder
+                  });
+                }}
+              >
+                🐛 Debug
               </Button>
               <Button 
                 onClick={handleGenerate}

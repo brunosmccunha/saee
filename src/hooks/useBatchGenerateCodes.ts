@@ -30,11 +30,27 @@ export const useBatchGenerateCodes = () => {
   ): Promise<BatchGenerateResponse | null> => {
     setLoading(true);
     try {
+      console.log('🚀 [useBatchGenerateCodes] Chamando edge function com:', { 
+        totalUserIds: userIds.length, 
+        expiresInDays,
+        userIds: userIds.slice(0, 3) // Mostrar apenas os 3 primeiros IDs
+      });
+      
       const { data, error } = await supabase.functions.invoke('batch-generate-codes', {
         body: { userIds, expiresInDays }
       });
 
-      if (error) throw error;
+      console.log('📦 [useBatchGenerateCodes] Resposta:', { 
+        hasData: !!data, 
+        hasError: !!error,
+        data: data ? { total: data.total, generated: data.generated, errors: data.errors } : null,
+        error 
+      });
+
+      if (error) {
+        console.error('❌ [useBatchGenerateCodes] Erro na invocação:', error);
+        throw error;
+      }
 
       toast({
         title: "Códigos gerados com sucesso",
@@ -43,10 +59,16 @@ export const useBatchGenerateCodes = () => {
 
       return data;
     } catch (error: any) {
+      console.error('❌ [useBatchGenerateCodes] Exceção capturada:', {
+        message: error.message,
+        details: error.details,
+        stack: error.stack
+      });
+      
       toast({
         variant: "destructive",
         title: "Erro ao gerar códigos",
-        description: error.message,
+        description: error.message || "Erro desconhecido",
       });
       return null;
     } finally {
