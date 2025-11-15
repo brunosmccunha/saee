@@ -118,7 +118,8 @@ Deno.serve(async (req) => {
           console.error('[batch-generate-codes] Erro ao inserir código para', targetUser.email, ':', insertError);
           errors.push({
             userId: targetUser.id,
-            email: targetUser.email,
+            userEmail: targetUser.email,
+            userName: targetUser.name,
             error: `Erro ao criar código: ${insertError.message}`,
           });
           continue;
@@ -126,8 +127,8 @@ Deno.serve(async (req) => {
 
         results.push({
           userId: targetUser.id,
-          email: targetUser.email,
-          name: targetUser.name,
+          userEmail: targetUser.email,
+          userName: targetUser.name,
           identifier: targetUser.identifier,
           code,
           expiresAt: expiresAt.toISOString(),
@@ -137,7 +138,8 @@ Deno.serve(async (req) => {
         console.error('[batch-generate-codes] Exceção ao processar', targetUser.email, ':', error);
         errors.push({
           userId: targetUser.id,
-          email: targetUser.email,
+          userEmail: targetUser.email,
+          userName: targetUser.name,
           error: error.message,
         });
       }
@@ -167,7 +169,7 @@ Deno.serve(async (req) => {
     // Gerar CSV
     const csvHeader = 'Email,Nome,Identificador,Código,Expira em,Link de Ativação\n';
     const csvRows = results.map(r => 
-      `${r.email},"${r.name}",${r.identifier},${r.code},${new Date(r.expiresAt).toLocaleDateString('pt-BR')},"${req.headers.get('origin')}/ativar-conta?code=${r.code}"`
+      `${r.userEmail},"${r.userName}",${r.identifier},${r.code},${new Date(r.expiresAt).toLocaleDateString('pt-BR')},"${req.headers.get('origin')}/ativar-conta?code=${r.code}"`
     ).join('\n');
     const csvContent = csvHeader + csvRows;
 
