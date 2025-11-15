@@ -27,7 +27,7 @@ export const MENU_PERMISSIONS: Record<string, PermissionType> = {
   '/usuarios': 'menu_users',
   '/grupos-permissao': 'menu_groups',
   '/cursos': 'menu_courses',
-  '/disciplinas': 'view_course',
+  '/disciplinas': 'menu_courses',
   '/modulos-pei': 'menu_pei_modules',
   '/relatorios': 'menu_reports',
   '/demandas': 'menu_demands',
