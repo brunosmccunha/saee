@@ -2460,7 +2460,6 @@ export type Database = {
           email: string
           force_password_change: boolean
           id: string
-          name: string
         }[]
       }
       get_pea_editing_data: {
