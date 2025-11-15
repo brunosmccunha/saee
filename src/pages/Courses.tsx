@@ -8,6 +8,7 @@ import CourseForm from '@/components/courses/CourseForm';
 import DeleteCourseDialog from '@/components/courses/DeleteCourseDialog';
 import { CoursesPagination } from '@/components/courses/CoursesPagination';
 import { CourseHierarchyDialog } from '@/components/courses/CourseHierarchyDialog';
+import { useCoursesOptimized } from '@/hooks/useCoursesOptimized';
 import { useCourses, Course } from '@/hooks/useCourses';
 import { usePermissionGroups } from '@/hooks/usePermissionGroups';
 import { useUserGroup } from '@/context/UserGroupContext';
@@ -33,9 +34,16 @@ import { useToast } from '@/hooks/use-toast';
 import { UserPlus, Users, ListPlus } from 'lucide-react';
 
 const Courses: React.FC = () => {
+  // Usar hook otimizado para carregamento inicial rápido
   const { 
-    courses, 
-    loading, 
+    courses: coursesLight, 
+    loading: loadingLight 
+  } = useCoursesOptimized();
+  
+  // Hook completo para operações CRUD
+  const { 
+    courses: coursesComplete, 
+    loading: loadingComplete, 
     createCourse, 
     updateCourse, 
     toggleCourseStatus,
@@ -44,6 +52,10 @@ const Courses: React.FC = () => {
     removePeriod,
     togglePeriodStatus,
   } = useCourses();
+  
+  // Usar dados leves para listagem, dados completos quando necessário
+  const courses = coursesLight.length > 0 ? coursesLight : coursesComplete;
+  const loading = loadingLight;
   
   const { groups } = usePermissionGroups();
   const { userGroupId, isGlobalAdmin } = useUserGroup();

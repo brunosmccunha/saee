@@ -298,244 +298,429 @@ export default function PAEEConsolidatedView() {
                   </AccordionContent>
                 </AccordionItem>
 
-                {/* Módulo 2 - Autorização */}
+                {/* Módulo 2 - Informações Pessoais e Autonomia */}
                 <AccordionItem value="module-2">
                   <AccordionTrigger className="hover:no-underline">
                     <div className="flex items-center gap-2">
-                      <Heart className="h-5 w-5" />
-                      <span>Módulo 2 - Autorização</span>
+                      <User className="h-5 w-5" />
+                      <span>Módulo 2 - Informações Pessoais e Autonomia</span>
                     </div>
                   </AccordionTrigger>
                   <AccordionContent>
-                    {getModuleData(2)?.module_data ? (
-                      <div className="space-y-4 pt-4">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <div className="flex items-center gap-2">
-                            <p className="text-sm font-medium text-muted-foreground">Autoriza Avaliação:</p>
-                            {renderBooleanBadge(getModuleData(2)?.module_data?.autoriza_avaliacao)}
-                          </div>
+                    {(() => {
+                      const moduleData = getModuleData(2)?.module_data;
+                      if (!moduleData) return <p className="text-muted-foreground p-4">Módulo não preenchido</p>;
+                      
+                      return (
+                        <div className="space-y-6 pt-4">
+                          {/* Informações Pessoais Básicas */}
                           <div>
-                            <p className="text-sm font-medium text-muted-foreground mb-1">Data de Autorização</p>
-                            <p className="text-base">{formatDate(getModuleData(2)?.module_data?.data_autorizacao)}</p>
-                          </div>
-                        </div>
-                        <div>
-                          <p className="text-sm font-medium text-muted-foreground mb-1">Nome do Autorizador</p>
-                          <p className="text-base">{renderFieldValue(getModuleData(2)?.module_data?.nome_autorizador)}</p>
-                        </div>
-                        <div>
-                          <p className="text-sm font-medium text-muted-foreground mb-1">CPF do Autorizador</p>
-                          <p className="text-base">{renderFieldValue(getModuleData(2)?.module_data?.cpf_autorizador)}</p>
-                        </div>
-                        <div>
-                          <p className="text-sm font-medium text-muted-foreground mb-1">Grau de Parentesco</p>
-                          <p className="text-base">{renderFieldValue(getModuleData(2)?.module_data?.grau_parentesco)}</p>
-                        </div>
-                        {getModuleData(2)?.module_data?.notes && (
-                          <div>
-                            <p className="text-sm font-medium text-muted-foreground mb-2">Observações</p>
-                            <div className="prose prose-sm max-w-none p-3 bg-muted/50 rounded-lg">
-                              <p className="whitespace-pre-wrap">{getModuleData(2)?.module_data?.notes}</p>
+                            <h4 className="font-semibold mb-3">Informações Pessoais</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Nome Completo</p>
+                                <p className="text-base">{renderFieldValue(moduleData.nome_completo)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Data de Nascimento</p>
+                                <p className="text-base">{formatDate(moduleData.data_nascimento)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Gênero</p>
+                                <p className="text-base">{renderFieldValue(moduleData.genero === 'outro' ? moduleData.genero_outro : moduleData.genero)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Telefone de Contato</p>
+                                <p className="text-base">{renderFieldValue(moduleData.telefone_contato)}</p>
+                              </div>
                             </div>
                           </div>
-                        )}
-                      </div>
-                    ) : (
-                      <p className="text-muted-foreground p-4">Módulo não preenchido</p>
-                    )}
+
+                          {/* Situação Familiar e Social */}
+                          <div>
+                            <h4 className="font-semibold mb-3">Situação Familiar e Social</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Possui Filhos</p>
+                                <p className="text-base">{renderFieldValue(moduleData.possui_filhos)}</p>
+                              </div>
+                              {moduleData.possui_filhos === 'sim' && (
+                                <div>
+                                  <p className="text-sm font-medium text-muted-foreground mb-1">Quantidade de Filhos</p>
+                                  <p className="text-base">{renderFieldValue(moduleData.quantidade_filhos)}</p>
+                                </div>
+                              )}
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Trabalha</p>
+                                <p className="text-base">{renderFieldValue(moduleData.trabalha)}</p>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Autonomia - AVDs */}
+                          <div>
+                            <h4 className="font-semibold mb-3">Independência nas Atividades de Vida Diária</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Alimentar-se</p>
+                                <p className="text-base">{renderFieldValue(moduleData.alimentar_se)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Locomover-se em Casa</p>
+                                <p className="text-base">{renderFieldValue(moduleData.locomover_casa)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Utilizar Banheiro</p>
+                                <p className="text-base">{renderFieldValue(moduleData.utilizar_banheiro)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Vestir-se</p>
+                                <p className="text-base">{renderFieldValue(moduleData.vestir_se)}</p>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </AccordionContent>
                 </AccordionItem>
 
-                {/* Módulo 3 - Dados Pessoais e Sociais */}
+                {/* Módulo 3 - Responsáveis/Familiares e Saúde */}
                 <AccordionItem value="module-3">
                   <AccordionTrigger className="hover:no-underline">
                     <div className="flex items-center gap-2">
-                      <GraduationCap className="h-5 w-5" />
-                      <span>Módulo 3 - Dados Pessoais e Sociais</span>
+                      <Heart className="h-5 w-5" />
+                      <span>Módulo 3 - Responsáveis/Familiares e Saúde</span>
                     </div>
                   </AccordionTrigger>
                   <AccordionContent>
-                    {getModuleData(3)?.module_data ? (
-                      <div className="space-y-4 pt-4">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {(() => {
+                      const moduleData = getModuleData(3)?.module_data;
+                      if (!moduleData) return <p className="text-muted-foreground p-4">Módulo não preenchido</p>;
+                      
+                      return (
+                        <div className="space-y-6 pt-4">
+                          {/* Responsáveis */}
+                          {moduleData.responsaveis && moduleData.responsaveis.length > 0 && (
+                            <div>
+                              <h4 className="font-semibold mb-3">Responsáveis</h4>
+                              {moduleData.responsaveis.map((resp: any, idx: number) => (
+                                <div key={idx} className="p-4 bg-muted/50 rounded-lg mb-3">
+                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    <div>
+                                      <p className="text-sm font-medium text-muted-foreground">Nome</p>
+                                      <p className="text-base">{renderFieldValue(resp.nome)}</p>
+                                    </div>
+                                    <div>
+                                      <p className="text-sm font-medium text-muted-foreground">Grau de Parentesco</p>
+                                      <p className="text-base">{renderFieldValue(resp.grau_parentesco)}</p>
+                                    </div>
+                                    <div>
+                                      <p className="text-sm font-medium text-muted-foreground">Telefone</p>
+                                      <p className="text-base">{renderFieldValue(resp.telefone)}</p>
+                                    </div>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+
+                          {/* Diagnóstico e Deficiências */}
                           <div>
-                            <p className="text-sm font-medium text-muted-foreground mb-1">Nome Completo</p>
-                            <p className="text-base">{renderFieldValue(getModuleData(3)?.module_data?.nome_completo)}</p>
+                            <h4 className="font-semibold mb-3">Diagnóstico e Deficiências</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Diagnóstico de Deficiência/TEA</p>
+                                <p className="text-base">{renderFieldValue(moduleData.diagnostico_deficiencia_tea)}</p>
+                              </div>
+                              {moduleData.tipo_deficiencia && moduleData.tipo_deficiencia.length > 0 && (
+                                <div>
+                                  <p className="text-sm font-medium text-muted-foreground mb-1">Tipo de Deficiência</p>
+                                  <p className="text-base">{moduleData.tipo_deficiencia.join(', ')}</p>
+                                </div>
+                              )}
+                            </div>
                           </div>
+
+                          {/* Medicamentos e Cuidados */}
                           <div>
-                            <p className="text-sm font-medium text-muted-foreground mb-1">Data de Nascimento</p>
-                            <p className="text-base">{formatDate(getModuleData(3)?.module_data?.data_nascimento)}</p>
+                            <h4 className="font-semibold mb-3">Medicamentos e Cuidados</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Usa Medicamento</p>
+                                <p className="text-base">{renderFieldValue(moduleData.usa_medicamento)}</p>
+                              </div>
+                              {moduleData.usa_medicamento === 'sim' && (
+                                <div className="md:col-span-2">
+                                  <p className="text-sm font-medium text-muted-foreground mb-1">Quais Medicamentos</p>
+                                  <p className="text-base">{renderFieldValue(moduleData.medicamentos_quais)}</p>
+                                </div>
+                              )}
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Possui Alergias</p>
+                                <p className="text-base">{renderFieldValue(moduleData.alergias)}</p>
+                              </div>
+                            </div>
                           </div>
+
+                          {/* Acompanhamentos Terapêuticos */}
                           <div>
-                            <p className="text-sm font-medium text-muted-foreground mb-1">Gênero</p>
-                            <p className="text-base">{renderFieldValue(getModuleData(3)?.module_data?.genero)}</p>
-                          </div>
-                          <div>
-                            <p className="text-sm font-medium text-muted-foreground mb-1">Telefone</p>
-                            <p className="text-base">{renderFieldValue(getModuleData(3)?.module_data?.telefone_contato)}</p>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <p className="text-sm font-medium text-muted-foreground">Possui Filhos:</p>
-                            {renderBooleanBadge(getModuleData(3)?.module_data?.possui_filhos)}
+                            <h4 className="font-semibold mb-3">Acompanhamentos Terapêuticos</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Faz Acompanhamento</p>
+                                <p className="text-base">{renderFieldValue(moduleData.faz_acompanhamento)}</p>
+                              </div>
+                              {moduleData.faz_acompanhamento === 'sim' && (
+                                <div>
+                                  <p className="text-sm font-medium text-muted-foreground mb-1">Quais Acompanhamentos</p>
+                                  <p className="text-base">{renderFieldValue(moduleData.acompanhamento_quais)}</p>
+                                </div>
+                              )}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    ) : (
-                      <p className="text-muted-foreground p-4">Módulo não preenchido</p>
-                    )}
+                      );
+                    })()}
                   </AccordionContent>
                 </AccordionItem>
 
-                {/* Módulo 4 - Perfil Sociocultural da Família */}
+                {/* Módulo 4 - Trajetória Escolar */}
                 <AccordionItem value="module-4">
                   <AccordionTrigger className="hover:no-underline">
                     <div className="flex items-center gap-2">
-                      <Accessibility className="h-5 w-5" />
-                      <span>Módulo 4 - Perfil Sociocultural da Família</span>
+                      <GraduationCap className="h-5 w-5" />
+                      <span>Módulo 4 - Trajetória Escolar</span>
                     </div>
                   </AccordionTrigger>
                   <AccordionContent>
-                    {getModuleData(4)?.module_data ? (
-                      <div className="space-y-4 pt-4">
-                        {getModuleData(4)?.module_data?.responsaveis?.length > 0 && (
+                    {(() => {
+                      const moduleData = getModuleData(4)?.module_data;
+                      if (!moduleData) return <p className="text-muted-foreground p-4">Módulo não preenchido</p>;
+                      
+                      return (
+                        <div className="space-y-6 pt-4">
+                          {/* Creche e Pré-escola */}
                           <div>
-                            <p className="text-sm font-medium text-muted-foreground mb-3">Responsáveis</p>
-                            <div className="space-y-3">
-                              {getModuleData(4)?.module_data?.responsaveis.map((resp: any, idx: number) => (
-                                <Card key={idx} className="bg-muted/30">
-                                  <CardContent className="pt-4 space-y-2">
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
-                                      <p><strong>Nome:</strong> {resp.nome || 'Não informado'}</p>
-                                      <p><strong>CPF:</strong> {resp.cpf || 'Não informado'}</p>
-                                      <p><strong>Telefone:</strong> {resp.telefone || 'Não informado'}</p>
-                                      <p><strong>Profissão:</strong> {resp.profissao || 'Não informado'}</p>
-                                      <p><strong>Escolaridade:</strong> {resp.escolaridade || 'Não informado'}</p>
-                                    </div>
-                                  </CardContent>
-                                </Card>
-                              ))}
+                            <h4 className="font-semibold mb-3">Creche e Pré-escola</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Frequentou Creche</p>
+                                <p className="text-base">{renderFieldValue(moduleData.frequentou_creche)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Frequentou Pré-escola</p>
+                                <p className="text-base">{renderFieldValue(moduleData.frequentou_preescola)}</p>
+                              </div>
                             </div>
                           </div>
-                        )}
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+                          {/* Alfabetização */}
                           <div>
-                            <p className="text-sm font-medium text-muted-foreground mb-1">Com quem convive</p>
-                            <p className="text-base">{renderFieldValue(getModuleData(4)?.module_data?.membros_convivem)}</p>
+                            <h4 className="font-semibold mb-3">Alfabetização</h4>
+                            <div>
+                              <p className="text-sm font-medium text-muted-foreground mb-1">Onde foi Alfabetizado</p>
+                              <p className="text-base">{renderFieldValue(moduleData.alfabetizado_onde)}</p>
+                            </div>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <p className="text-sm font-medium text-muted-foreground">Possui irmãos:</p>
-                            {renderBooleanBadge(getModuleData(4)?.module_data?.possui_irmaos)}
-                          </div>
-                          {getModuleData(4)?.module_data?.possui_irmaos === 'Sim' && (
-                            <>
+
+                          {/* Escolas Anteriores */}
+                          <div>
+                            <h4 className="font-semibold mb-3">Escolas Anteriores</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                               <div>
-                                <p className="text-sm font-medium text-muted-foreground mb-1">Quantidade de irmãos</p>
-                                <p className="text-base">{renderFieldValue(getModuleData(4)?.module_data?.quantidade_irmaos)}</p>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Quantas Escolas</p>
+                                <p className="text-base">{renderFieldValue(moduleData.quantas_escolas)}</p>
                               </div>
                               <div>
-                                <p className="text-sm font-medium text-muted-foreground mb-1">Afinidade com irmãos</p>
-                                <p className="text-base">{renderFieldValue(getModuleData(4)?.module_data?.afinidade_irmaos)}</p>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Última Escola</p>
+                                <p className="text-base">{renderFieldValue(moduleData.ultima_escola_nome)}</p>
                               </div>
-                            </>
-                          )}
-                          <div>
-                            <p className="text-sm font-medium text-muted-foreground mb-1">Renda familiar</p>
-                            <p className="text-base">{renderFieldValue(getModuleData(4)?.module_data?.renda_familiar)}</p>
+                            </div>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <p className="text-sm font-medium text-muted-foreground">Usa medicamento:</p>
-                            {renderBooleanBadge(getModuleData(4)?.module_data?.usa_medicamento)}
+
+                          {/* Reprovações e AEE */}
+                          <div>
+                            <h4 className="font-semibold mb-3">Reprovações e AEE</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Já Reprovou</p>
+                                <p className="text-base">{renderFieldValue(moduleData.ja_reprovou)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Recebeu AEE</p>
+                                <p className="text-base">{renderFieldValue(moduleData.recebeu_aee)}</p>
+                              </div>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    ) : (
-                      <p className="text-muted-foreground p-4">Módulo não preenchido</p>
-                    )}
+                      );
+                    })()}
                   </AccordionContent>
                 </AccordionItem>
 
-                {/* Módulo 5 - Trajetória Escolar Anterior */}
+                {/* Módulo 5 - Desenvolvimento Escolar */}
                 <AccordionItem value="module-5">
                   <AccordionTrigger className="hover:no-underline">
                     <div className="flex items-center gap-2">
-                      <TrendingUp className="h-5 w-5" />
-                      <span>Módulo 5 - Trajetória Escolar Anterior</span>
+                      <BookOpen className="h-5 w-5" />
+                      <span>Módulo 5 - Desenvolvimento Escolar</span>
                     </div>
                   </AccordionTrigger>
                   <AccordionContent>
-                    {getModuleData(5)?.module_data ? (
-                      <div className="grid gap-4 p-4">
-                        <div><strong>Frequentou creche:</strong> {renderFieldValue(getModuleData(5)?.module_data?.frequentou_creche)}</div>
-                        <div><strong>Frequentou pré-escola:</strong> {renderFieldValue(getModuleData(5)?.module_data?.frequentou_preescola)}</div>
-                        <div><strong>Onde foi alfabetizado:</strong> {renderFieldValue(getModuleData(5)?.module_data?.alfabetizado_onde)}</div>
-                        <div><strong>Por quantas escolas passou:</strong> {renderFieldValue(getModuleData(5)?.module_data?.quantas_escolas)}</div>
-                        <div><strong>Última escola - Nome:</strong> {renderFieldValue(getModuleData(5)?.module_data?.ultima_escola_nome)}</div>
-                        <div><strong>Última escola - Endereço:</strong> {renderFieldValue(getModuleData(5)?.module_data?.ultima_escola_endereco)}</div>
-                        <div><strong>Usava SRM:</strong> {renderFieldValue(getModuleData(5)?.module_data?.usava_srm)}</div>
-                        <div><strong>Frequência SRM:</strong> {renderFieldValue(getModuleData(5)?.module_data?.srm_frequencia)}</div>
-                        <div><strong>Recebeu AEE:</strong> {renderFieldValue(getModuleData(5)?.module_data?.recebeu_aee)}</div>
-                        <div><strong>Acompanhamento escolar:</strong> {renderFieldValue(getModuleData(5)?.module_data?.acompanhamento_escolar)}</div>
-                        <div><strong>Professor em sala:</strong> {renderFieldValue(getModuleData(5)?.module_data?.professor_em_sala)}</div>
-                        <div><strong>Observações da família:</strong> {renderFieldValue(getModuleData(5)?.module_data?.observacoes_familia)}</div>
-                      </div>
-                    ) : (
-                      <p className="text-muted-foreground p-4">Módulo não preenchido</p>
-                    )}
+                    {(() => {
+                      const moduleData = getModuleData(5)?.module_data;
+                      if (!moduleData) return <p className="text-muted-foreground p-4">Módulo não preenchido</p>;
+                      
+                      return (
+                        <div className="space-y-6 pt-4">
+                          {/* Histórico e Desempenho */}
+                          <div>
+                            <h4 className="font-semibold mb-3">Histórico e Desempenho Escolar</h4>
+                            <div className="space-y-3">
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Histórico Escolar</p>
+                                <p className="text-base whitespace-pre-wrap">{renderFieldValue(moduleData.historico_escolar)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Disciplinas com Dificuldade</p>
+                                <p className="text-base">{renderFieldValue(moduleData.disciplinas_dificuldade)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Disciplinas com Bom Desempenho</p>
+                                <p className="text-base">{renderFieldValue(moduleData.disciplinas_desempenho)}</p>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Recursos de Acessibilidade */}
+                          {moduleData.recursos_acessibilidade && moduleData.recursos_acessibilidade.length > 0 && (
+                            <div>
+                              <h4 className="font-semibold mb-3">Recursos de Acessibilidade</h4>
+                              <div className="flex flex-wrap gap-2">
+                                {moduleData.recursos_acessibilidade.map((recurso: string, idx: number) => (
+                                  <Badge key={idx} variant="secondary">{recurso}</Badge>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Tecnologia Assistiva */}
+                          <div>
+                            <h4 className="font-semibold mb-3">Tecnologia Assistiva</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Escola Dispunha de TA</p>
+                                <p className="text-base">{renderFieldValue(moduleData.escola_dispunha_ta)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Teve Apoio de TA</p>
+                                <p className="text-base">{renderFieldValue(moduleData.teve_apoio_ta)}</p>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Comunicação */}
+                          {moduleData.forma_comunicacao && moduleData.forma_comunicacao.length > 0 && (
+                            <div>
+                              <h4 className="font-semibold mb-3">Formas de Comunicação</h4>
+                              <div className="flex flex-wrap gap-2">
+                                {moduleData.forma_comunicacao.map((forma: string, idx: number) => (
+                                  <Badge key={idx} variant="outline">{forma}</Badge>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Avaliações */}
+                          <div>
+                            <h4 className="font-semibold mb-3">Adaptações em Avaliações</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Precisava de Prova Adaptada</p>
+                                <p className="text-base">{renderFieldValue(moduleData.precisava_prova_adaptada)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Adaptações Feitas</p>
+                                <p className="text-base">{renderFieldValue(moduleData.adaptacoes_feitas)}</p>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </AccordionContent>
                 </AccordionItem>
 
-                {/* Módulo 6 - Histórico Escolar na Última Instituição */}
+                {/* Módulo 6 - Autorização */}
                 <AccordionItem value="module-6">
                   <AccordionTrigger className="hover:no-underline">
                     <div className="flex items-center gap-2">
-                      <Target className="h-5 w-5" />
-                      <span>Módulo 6 - Histórico Escolar na Última Instituição</span>
+                      <FileText className="h-5 w-5" />
+                      <span>Módulo 6 - Autorização</span>
                     </div>
                   </AccordionTrigger>
                   <AccordionContent>
-                    {getModuleData(6)?.module_data ? (
-                      <div className="grid gap-4 p-4">
-                        <div>
-                          <strong>Histórico Escolar:</strong>
-                          <p className="whitespace-pre-wrap">{getModuleData(6)?.module_data?.historico_escolar}</p>
+                    {(() => {
+                      const moduleData = getModuleData(6)?.module_data;
+                      if (!moduleData) return <p className="text-muted-foreground p-4">Módulo não preenchido</p>;
+                      
+                      return (
+                        <div className="space-y-6 pt-4">
+                          {/* Status da Autorização */}
+                          <div>
+                            <h4 className="font-semibold mb-3">Status da Autorização</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div>
+                                <p className="text-sm font-medium text-muted-foreground mb-1">Status</p>
+                                <Badge variant={getStatusVariant(paee?.authorization_status || 'pendente')}>
+                                  {getStatusLabel(paee?.authorization_status || 'pendente')}
+                                </Badge>
+                              </div>
+                              {paee?.last_authorization_change && (
+                                <div>
+                                  <p className="text-sm font-medium text-muted-foreground mb-1">Última Alteração</p>
+                                  <p className="text-base">{formatDate(paee.last_authorization_change)}</p>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Dados do Autorizador (se autorizado) */}
+                          {paee?.authorization_status === 'autorizado' && moduleData.nome_autorizador && (
+                            <div>
+                              <h4 className="font-semibold mb-3">Dados do Autorizador</h4>
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                  <p className="text-sm font-medium text-muted-foreground mb-1">Nome</p>
+                                  <p className="text-base">{renderFieldValue(moduleData.nome_autorizador)}</p>
+                                </div>
+                                <div>
+                                  <p className="text-sm font-medium text-muted-foreground mb-1">CPF</p>
+                                  <p className="text-base">{renderFieldValue(moduleData.cpf_autorizador)}</p>
+                                </div>
+                                {moduleData.data_autorizacao && (
+                                  <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">Data de Autorização</p>
+                                    <p className="text-base">{formatDate(moduleData.data_autorizacao)}</p>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Observações */}
+                          {moduleData.observacoes && (
+                            <div>
+                              <h4 className="font-semibold mb-3">Observações</h4>
+                              <div className="p-4 bg-muted/50 rounded-lg">
+                                <p className="text-base whitespace-pre-wrap">{moduleData.observacoes}</p>
+                              </div>
+                            </div>
+                          )}
                         </div>
-                        <div>
-                          <strong>Disciplinas com dificuldade:</strong>
-                          <p className="whitespace-pre-wrap">{renderFieldValue(getModuleData(6)?.module_data?.disciplinas_dificuldade)}</p>
-                        </div>
-                        <div>
-                          <strong>Disciplinas com melhor desempenho:</strong>
-                          <p className="whitespace-pre-wrap">{renderFieldValue(getModuleData(6)?.module_data?.disciplinas_melhor_desempenho)}</p>
-                        </div>
-                        <div>
-                          <strong>Desenvolvimento registrado:</strong>
-                          <p className="whitespace-pre-wrap">{getModuleData(6)?.module_data?.desenvolvimento_registrado}</p>
-                        </div>
-                        <div><strong>Escola dispunha de TA:</strong> {getModuleData(6)?.module_data?.escola_dispunha_ta}</div>
-                        {getModuleData(6)?.module_data?.escola_dispunha_ta === 'Sim' && (
-                          <div><strong>Quais TA:</strong> {renderFieldValue(getModuleData(6)?.module_data?.quais_ta)}</div>
-                        )}
-                        <div>
-                          <strong>Recursos de acessibilidade:</strong>
-                          <p className="whitespace-pre-wrap">{renderFieldValue(getModuleData(6)?.module_data?.recursos_acessibilidade)}</p>
-                        </div>
-                        <div><strong>Mesmas atividades:</strong> {getModuleData(6)?.module_data?.mesmas_atividades}</div>
-                        <div>
-                          <strong>Forma de comunicação:</strong>
-                          <p className="whitespace-pre-wrap">{getModuleData(6)?.module_data?.forma_comunicacao}</p>
-                        </div>
-                        <div><strong>Avaliações adaptadas:</strong> {getModuleData(6)?.module_data?.avaliacoes_adaptadas}</div>
-                        {getModuleData(6)?.module_data?.avaliacoes_adaptadas === 'Sim' && (
-                          <div><strong>Como:</strong> {getModuleData(6)?.module_data?.como_adaptadas}</div>
-                        )}
-                        <div>
-                          <strong>Envolvimento da família:</strong>
-                          <p className="whitespace-pre-wrap">{getModuleData(6)?.module_data?.envolvimento_familia}</p>
-                        </div>
-                      </div>
-                    ) : (
-                      <p className="text-muted-foreground p-4">Módulo não preenchido</p>
-                    )}
+                      );
+                    })()}
                   </AccordionContent>
                 </AccordionItem>
               </Accordion>
