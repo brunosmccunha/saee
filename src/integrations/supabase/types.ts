@@ -2277,6 +2277,10 @@ export type Database = {
       can_user_view_pei:
         | { Args: { pei_id: string; user_email: string }; Returns: boolean }
         | { Args: { pei_id: string; user_email: string }; Returns: boolean }
+      can_view_group: {
+        Args: { _group_id: string; _user_id: string }
+        Returns: boolean
+      }
       can_view_pea: {
         Args: { p_pea_id: string; p_user_id: string }
         Returns: boolean
@@ -2287,6 +2291,10 @@ export type Database = {
       }
       can_view_rai: {
         Args: { p_rai_id: string; p_user_id: string }
+        Returns: boolean
+      }
+      can_view_user_bond: {
+        Args: { _bond_user_id: string; _viewer_id: string }
         Returns: boolean
       }
       check_is_group_admin: { Args: never; Returns: boolean }
@@ -3004,9 +3012,10 @@ export type Database = {
         Returns: boolean
       }
       user_is_global_admin: { Args: { _user_id: string }; Returns: boolean }
-      user_is_group_admin:
-        | { Args: { _group_id: string; _user_email: string }; Returns: boolean }
-        | { Args: { _group_id: string; _user_id: string }; Returns: boolean }
+      user_is_group_admin: {
+        Args: { _group_id: string; _user_id: string }
+        Returns: boolean
+      }
       user_is_paee_student: {
         Args: { _paee_id: string; _user_email: string }
         Returns: boolean
