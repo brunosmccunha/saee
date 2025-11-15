@@ -86,7 +86,7 @@ export default function PAEEConsolidatedView() {
     } else {
       console.log('ℹ️ [PAEEConsolidatedView] Dados já carregados para esta aba');
     }
-  }, [activeTab, paee_id, handleModuleExpand]);
+  }, [activeTab, paee_id]); // ✅ REMOVIDO handleModuleExpand para evitar loop infinito
 
   if (loading) {
     console.log('⏳ [PAEEConsolidatedView] Aguardando carregamento inicial...');

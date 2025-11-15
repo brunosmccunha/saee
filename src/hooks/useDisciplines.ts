@@ -58,7 +58,7 @@ export const useDisciplines = () => {
         sortOrder = 'asc'
       } = params || {};
 
-      // ✅ CORREÇÃO: Buscar userData primeiro
+      // ✅ FALLBACK SEGURO: Se falhar ao buscar userData, continuar com query genérica
       const { data: userData, error: userError } = await supabase
         .from('users')
         .select('id, type')
@@ -66,9 +66,8 @@ export const useDisciplines = () => {
         .single();
 
       if (userError) {
-        console.warn('⚠️ [useDisciplines] Erro ao buscar userData:', userError);
-        setLoading(false);
-        return;
+        console.warn('⚠️ [useDisciplines] Erro ao buscar userData - continuando com query genérica:', userError);
+        // ✅ NÃO retornar early - continuar com query básica
       }
 
       // ✅ Buscar perfis APENAS se userData existir
