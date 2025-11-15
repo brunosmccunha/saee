@@ -58,17 +58,34 @@ export const useDisciplines = () => {
         sortOrder = 'asc'
       } = params || {};
 
-      // Verificar perfis do usuário
-      const { data: userData } = await supabase
-        .from('users')
-        .select('id, type')
-        .eq('email', user?.email)
-        .single();
-
-      const { data: userProfiles } = await supabase
-        .from('user_profiles')
-        .select('profile:profiles(name, group_id)')
-        .eq('user_id', userData?.id);
+      // ✅ OTIMIZAÇÃO: Queries paralelas
+      const [
+        { data: userData },
+        { data: userProfiles }
+      ] = await Promise.all([
+        supabase
+          .from('users')
+          .select('id, type')
+          .eq('email', user?.email)
+          .single(),
+        
+        // Buscar perfis do usuário (será usado depois de userData estar disponível)
+        user?.email
+          ? supabase
+              .from('users')
+              .select('id')
+              .eq('email', user.email)
+              .single()
+              .then(({ data }) => 
+                data?.id 
+                  ? supabase
+                      .from('user_profiles')
+                      .select('profile:profiles(name, group_id)')
+                      .eq('user_id', data.id)
+                  : { data: null }
+              )
+          : Promise.resolve({ data: null })
+      ]);
 
       const isCoordenador = userProfiles?.some(up => up.profile?.name === 'Coordenadores de Cursos');
 

@@ -83,20 +83,26 @@ export const useCourses = () => {
 
   const toggleCourseStatus = async (id: string, active: boolean) => {
     try {
-      // Atualizar APENAS o campo active
+      // ✅ OTIMIZAÇÃO: Update otimista do estado local
+      setCourses(prev => prev.map(c => c.id === id ? {...c, active} : c));
+      
+      // Atualizar APENAS o campo active no backend
       const { error } = await supabase
         .from('courses')
         .update({ active })
         .eq('id', id);
 
-      if (error) throw error;
+      if (error) {
+        // Reverter otimização em caso de erro
+        setCourses(prev => prev.map(c => c.id === id ? {...c, active: !active} : c));
+        throw error;
+      }
       
       toast({
         title: active ? "Curso ativado" : "Curso desativado",
         description: `Curso ${active ? 'ativado' : 'desativado'} com sucesso`,
       });
       
-      await fetchCourses();
       return true;
     } catch (error: any) {
       toast({
@@ -130,6 +136,14 @@ export const useCourses = () => {
         return false;
       }
       
+      // ✅ OTIMIZAÇÃO: Update otimista
+      const oldCourse = courses.find(c => c.id === id);
+      setCourses(prev => prev.map(c => 
+        c.id === id 
+          ? { ...c, name, group_id: groupId, nivel, formacao, coordenador_id: coordenadorId, turnos }
+          : c
+      ));
+      
       const { success, error } = await updateCourseData({ 
         id, 
         name, 
@@ -140,14 +154,19 @@ export const useCourses = () => {
         turnos
       });
 
-      if (error) throw error;
+      if (error) {
+        // Reverter em caso de erro
+        if (oldCourse) {
+          setCourses(prev => prev.map(c => c.id === id ? oldCourse : c));
+        }
+        throw error;
+      }
       
       toast({
         title: "Curso atualizado",
         description: `Curso ${name} atualizado com sucesso`,
       });
       
-      await fetchCourses();
       return success;
     } catch (error: any) {
       toast({
@@ -161,16 +180,23 @@ export const useCourses = () => {
 
   const deleteCourse = async (id: string) => {
     try {
+      // ✅ OTIMIZAÇÃO: Update otimista
+      const oldCourses = [...courses];
+      setCourses(prev => prev.filter(c => c.id !== id));
+      
       const { success, error } = await deleteCourseData(id);
 
-      if (error) throw error;
+      if (error) {
+        // Reverter em caso de erro
+        setCourses(oldCourses);
+        throw error;
+      }
       
       toast({
         title: "Curso excluído",
         description: "Curso excluído com sucesso",
       });
       
-      await fetchCourses();
       return success;
     } catch (error: any) {
       toast({
@@ -199,7 +225,12 @@ export const useCourses = () => {
         description: `${label} ${periodNumber} adicionado com sucesso`,
       });
       
-      await fetchCourses();
+      // ✅ OTIMIZAÇÃO: Recarregar apenas dados necessários
+      const { courses: updatedCourses } = await fetchCoursesData();
+      if (updatedCourses) {
+        setCourses(updatedCourses);
+      }
+      
       return data;
     } catch (error: any) {
       toast({
@@ -213,16 +244,32 @@ export const useCourses = () => {
 
   const togglePeriodStatus = async (id: string, active: boolean) => {
     try {
+      // ✅ OTIMIZAÇÃO: Update otimista
+      setCourses(prev => prev.map(course => ({
+        ...course,
+        periods: course.periods?.map(period =>
+          period.id === id ? { ...period, active } : period
+        )
+      })));
+      
       const { success, error } = await toggleCoursePeriodStatus(id, active);
 
-      if (error) throw error;
+      if (error) {
+        // Reverter em caso de erro
+        setCourses(prev => prev.map(course => ({
+          ...course,
+          periods: course.periods?.map(period =>
+            period.id === id ? { ...period, active: !active } : period
+          )
+        })));
+        throw error;
+      }
       
       toast({
         title: active ? "Período ativado" : "Período desativado",
         description: `Período ${active ? 'ativado' : 'desativado'} com sucesso`,
       });
       
-      await fetchCourses();
       return success;
     } catch (error: any) {
       toast({
@@ -236,16 +283,26 @@ export const useCourses = () => {
 
   const removePeriod = async (id: string) => {
     try {
+      // ✅ OTIMIZAÇÃO: Update otimista
+      const oldCourses = [...courses];
+      setCourses(prev => prev.map(course => ({
+        ...course,
+        periods: course.periods?.filter(period => period.id !== id)
+      })));
+      
       const { success, error } = await deleteCoursePeriod(id);
 
-      if (error) throw error;
+      if (error) {
+        // Reverter em caso de erro
+        setCourses(oldCourses);
+        throw error;
+      }
       
       toast({
         title: "Período excluído",
         description: "Período excluído com sucesso",
       });
       
-      await fetchCourses();
       return success;
     } catch (error: any) {
       toast({
