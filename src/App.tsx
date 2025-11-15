@@ -5,6 +5,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
+import ErrorBoundary from "@/components/ErrorBoundary";
+import { LoadingFallback } from "@/components/auth/LoadingFallback";
 import Login from "./pages/Login";
 import PasswordRecovery from "./pages/PasswordRecovery";
 import ResetPassword from "./pages/ResetPassword";
@@ -52,6 +54,11 @@ const AppContent = () => {
     console.log(`🧭 [App] Navegação para: ${location.pathname}`);
     window.dispatchEvent(new Event('app-navigation'));
   }, [location.pathname]);
+
+  // Loading com timeout
+  if (loading) {
+    return <LoadingFallback />;
+  }
   
   return (
     <Routes>
@@ -71,21 +78,21 @@ const AppContent = () => {
         } 
       />
       
-      {/* Rotas protegidas */}
-      <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-      <Route path="/peis" element={<ProtectedRoute><PEIs /></ProtectedRoute>} />
-      <Route path="/paees/:paee_id" element={<ProtectedRoute><PAEEModules /></ProtectedRoute>} />
-      <Route path="/paee-authorization/:paee_id" element={<ProtectedRoute><PAEEAuthorization /></ProtectedRoute>} />
-      <Route path="/paees/:paee_id/peis" element={<ProtectedRoute><PAEEPEIs /></ProtectedRoute>} />
-      <Route path="/paee-peis/:paee_id" element={<ProtectedRoute><PAEEPEIs /></ProtectedRoute>} />
-      <Route path="/paee-view/:paee_id" element={<ProtectedRoute><PAEEView /></ProtectedRoute>} />
-      <Route path="/paee-consolidated/:paee_id" element={<ProtectedRoute><PAEEConsolidatedView /></ProtectedRoute>} />
-      <Route path="/pei-modules/:pei_id" element={<ProtectedRoute><PEIModulesPage /></ProtectedRoute>} />
-      <Route path="/pea-modules/:pea_id" element={<ProtectedRoute><PEAModules /></ProtectedRoute>} />
-      <Route path="/rai-modules/:rai_id" element={<ProtectedRoute><RAIModules /></ProtectedRoute>} />
-      <Route path="/pei-consolidated/:pei_id" element={<ProtectedRoute><PEIConsolidatedView /></ProtectedRoute>} />
-      <Route path="/pea-consolidated/:pea_id" element={<ProtectedRoute><PEAConsolidatedView /></ProtectedRoute>} />
-      <Route path="/rai-consolidated/:rai_id" element={<ProtectedRoute><RAIConsolidatedView /></ProtectedRoute>} />
+      {/* Rotas protegidas com ErrorBoundary */}
+      <Route path="/dashboard" element={<ErrorBoundary><ProtectedRoute><Dashboard /></ProtectedRoute></ErrorBoundary>} />
+      <Route path="/peis" element={<ErrorBoundary><ProtectedRoute><PEIs /></ProtectedRoute></ErrorBoundary>} />
+      <Route path="/paees/:paee_id" element={<ErrorBoundary><ProtectedRoute><PAEEModules /></ProtectedRoute></ErrorBoundary>} />
+      <Route path="/paee-authorization/:paee_id" element={<ErrorBoundary><ProtectedRoute><PAEEAuthorization /></ProtectedRoute></ErrorBoundary>} />
+      <Route path="/paees/:paee_id/peis" element={<ErrorBoundary><ProtectedRoute><PAEEPEIs /></ProtectedRoute></ErrorBoundary>} />
+      <Route path="/paee-peis/:paee_id" element={<ErrorBoundary><ProtectedRoute><PAEEPEIs /></ProtectedRoute></ErrorBoundary>} />
+      <Route path="/paee-view/:paee_id" element={<ErrorBoundary><ProtectedRoute><PAEEView /></ProtectedRoute></ErrorBoundary>} />
+      <Route path="/paee-consolidated/:paee_id" element={<ErrorBoundary><ProtectedRoute><PAEEConsolidatedView /></ProtectedRoute></ErrorBoundary>} />
+      <Route path="/pei-modules/:pei_id" element={<ErrorBoundary><ProtectedRoute><PEIModulesPage /></ProtectedRoute></ErrorBoundary>} />
+      <Route path="/pea-modules/:pea_id" element={<ErrorBoundary><ProtectedRoute><PEAModules /></ProtectedRoute></ErrorBoundary>} />
+      <Route path="/rai-modules/:rai_id" element={<ErrorBoundary><ProtectedRoute><RAIModules /></ProtectedRoute></ErrorBoundary>} />
+      <Route path="/pei-consolidated/:pei_id" element={<ErrorBoundary><ProtectedRoute><PEIConsolidatedView /></ProtectedRoute></ErrorBoundary>} />
+      <Route path="/pea-consolidated/:pea_id" element={<ErrorBoundary><ProtectedRoute><PEAConsolidatedView /></ProtectedRoute></ErrorBoundary>} />
+      <Route path="/rai-consolidated/:rai_id" element={<ErrorBoundary><ProtectedRoute><RAIConsolidatedView /></ProtectedRoute></ErrorBoundary>} />
       
       {/* Rotas de redirecionamento para visualização */}
       <Route 
@@ -101,19 +108,19 @@ const AppContent = () => {
         element={<Navigate to={`/rai-consolidated/${window.location.pathname.split('/').pop()}`} replace />}
       />
       
-      <Route path="/usuarios" element={<ProtectedRoute><Users /></ProtectedRoute>} />
-      <Route path="/user-audit" element={<ProtectedRoute><UserAudit /></ProtectedRoute>} />
-      <Route path="/user-id-sync" element={<ProtectedRoute><UserIDSync /></ProtectedRoute>} />
-      <Route path="/gerenciar-codigos-ativacao" element={<ProtectedRoute><ManageActivationCodes /></ProtectedRoute>} />
-      <Route path="/grupos-permissao" element={<ProtectedRoute><PermissionGroups /></ProtectedRoute>} />
-      <Route path="/cursos" element={<ProtectedRoute><Courses /></ProtectedRoute>} />
-      <Route path="/disciplinas" element={<ProtectedRoute><Disciplines /></ProtectedRoute>} />
-      <Route path="/modulos-pei" element={<ProtectedRoute><PEIModules /></ProtectedRoute>} />
-      <Route path="/relatorios" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
-      <Route path="/demandas" element={<ProtectedRoute><Demands /></ProtectedRoute>} />
-      <Route path="/ajuda" element={<ProtectedRoute><Help /></ProtectedRoute>} />
-      <Route path="/configuracoes" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
-      <Route path="/perfil" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+      <Route path="/usuarios" element={<ErrorBoundary><ProtectedRoute><Users /></ProtectedRoute></ErrorBoundary>} />
+      <Route path="/user-audit" element={<ErrorBoundary><ProtectedRoute><UserAudit /></ProtectedRoute></ErrorBoundary>} />
+      <Route path="/user-id-sync" element={<ErrorBoundary><ProtectedRoute><UserIDSync /></ProtectedRoute></ErrorBoundary>} />
+      <Route path="/gerenciar-codigos-ativacao" element={<ErrorBoundary><ProtectedRoute><ManageActivationCodes /></ProtectedRoute></ErrorBoundary>} />
+      <Route path="/grupos-permissao" element={<ErrorBoundary><ProtectedRoute><PermissionGroups /></ProtectedRoute></ErrorBoundary>} />
+      <Route path="/cursos" element={<ErrorBoundary><ProtectedRoute><Courses /></ProtectedRoute></ErrorBoundary>} />
+      <Route path="/disciplinas" element={<ErrorBoundary><ProtectedRoute><Disciplines /></ProtectedRoute></ErrorBoundary>} />
+      <Route path="/modulos-pei" element={<ErrorBoundary><ProtectedRoute><PEIModules /></ProtectedRoute></ErrorBoundary>} />
+      <Route path="/relatorios" element={<ErrorBoundary><ProtectedRoute><Reports /></ProtectedRoute></ErrorBoundary>} />
+      <Route path="/demandas" element={<ErrorBoundary><ProtectedRoute><Demands /></ProtectedRoute></ErrorBoundary>} />
+      <Route path="/ajuda" element={<ErrorBoundary><ProtectedRoute><Help /></ProtectedRoute></ErrorBoundary>} />
+      <Route path="/configuracoes" element={<ErrorBoundary><ProtectedRoute><Settings /></ProtectedRoute></ErrorBoundary>} />
+      <Route path="/perfil" element={<ErrorBoundary><ProtectedRoute><Profile /></ProtectedRoute></ErrorBoundary>} />
       
       {/* Rota raiz - redireciona baseado em autenticação */}
       <Route 
