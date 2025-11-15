@@ -272,9 +272,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
       
-      // ✅ CORREÇÃO: Safety timeout aumentado de 5s para 15s
+      // ✅ CORREÇÃO: Safety timeout aumentado para 30s devido a lentidão do DB
       safetyTimeout = setTimeout(() => {
-        console.warn(`⚠️ [${source}] fetchUserData demorou mais de 15s - forçando loading=false!`, {
+        console.warn(`⚠️ [${source}] fetchUserData demorou mais de 30s - forçando loading=false!`, {
           userId,
           email,
           duration: Date.now() - startTime
@@ -284,7 +284,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setLoading(false); // ✅ CRÍTICO: Destravar aplicação
           logger.error(`⏱️ [${source}] Query abortada por timeout - usuário pode tentar novamente`);
         }
-      }, 15000); // Aumentado de 5000 para 15000
+      }, 30000); // Aumentado de 15000 para 30000 devido a lentidão do Supabase
       
       try {
         const queryStart = Date.now();
