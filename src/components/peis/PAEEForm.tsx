@@ -338,7 +338,6 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
       console.log('[PAEE Create] 📧 Auth Email:', session?.user?.email);
       console.log('[PAEE Create] 🏢 Group ID:', selectedGroup);
       console.log('[PAEE Create] 👤 Student ID:', selectedStudent);
-      console.log('[PAEE Create] 👨‍💼 Created By:', userData.id);
       
       // Verificar se auth.uid() corresponde ao userData.id
       if (session?.user?.id !== userData.id) {
@@ -508,8 +507,8 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
             group_id: selectedGroup,
             status: 'Em elaboração',
             authorization_status: 'draft',
-            requires_reauthorization: false,
-            created_by: userData.id
+            requires_reauthorization: false
+            // created_by será preenchido automaticamente por DEFAULT auth.uid()
           })
           .select()
           .single();
