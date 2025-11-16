@@ -202,7 +202,7 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({ open, onOpenChange }) => {
         .from('users')
         .select('id, name, identifier, birth_date, type, responsible_id')
         .in('id', userIds)
-        .eq('type', 'student');
+        .eq('type', 'Estudante');
 
       if (usersError) {
         console.error('[PAEEForm] ❌ Erro ao buscar usuários:', usersError);
