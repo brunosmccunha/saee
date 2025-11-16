@@ -164,10 +164,29 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({ open, onOpenChange }) => {
   };
 
   const loadStudents = async () => {
-    console.log('[PAEEForm] 🔍 Carregando estudantes para grupo:', selectedGroup);
+    console.log('[PAEEForm] 🔍 Iniciando carregamento de estudantes');
+    console.log('[PAEEForm] 📋 Grupo selecionado:', selectedGroup);
+    console.log('[PAEEForm] 🏷️ Nome do grupo:', groupName);
+    
     setLoadingStudents(true);
     try {
+      // Primeiro, vamos verificar se o grupo existe
+      const { data: groupData, error: groupError } = await supabase
+        .from('groups')
+        .select('id, name')
+        .eq('id', selectedGroup)
+        .single();
+      
+      if (groupError) {
+        console.error('[PAEEForm] ❌ Erro ao verificar grupo:', groupError);
+        throw groupError;
+      }
+      
+      console.log('[PAEEForm] ✅ Grupo confirmado:', groupData);
+      
       // Buscar todos os perfis do tipo student do grupo selecionado
+      console.log('[PAEEForm] 🔍 Buscando perfis de estudante para group_id:', selectedGroup);
+      
       const { data: profilesData, error: profilesError } = await supabase
         .from('user_profiles')
         .select(`
@@ -175,11 +194,15 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({ open, onOpenChange }) => {
           profiles!inner(
             id,
             name,
-            group_id
+            group_id,
+            profile_type
           )
         `)
         .eq('profiles.group_id', selectedGroup)
         .eq('profiles.profile_type', 'student');
+      
+      console.log('[PAEEForm] 📊 Query de perfis executada');
+      console.log('[PAEEForm] 📊 Resultado bruto:', profilesData);
 
       if (profilesError) {
         console.error('[PAEEForm] ❌ Erro ao buscar perfis:', profilesError);
