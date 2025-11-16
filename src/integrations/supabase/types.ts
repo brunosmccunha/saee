@@ -2997,6 +2997,10 @@ export type Database = {
         Returns: boolean
       }
       user_has_dependencies: { Args: { user_uuid: string }; Returns: Json }
+      user_has_insert_paee_permission: {
+        Args: { _group_id: string; _user_id: string }
+        Returns: boolean
+      }
       user_has_permission: {
         Args: { p_permission: string; p_user_id: string }
         Returns: boolean
