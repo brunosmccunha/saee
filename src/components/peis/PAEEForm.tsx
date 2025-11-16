@@ -507,8 +507,8 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
             group_id: selectedGroup,
             status: 'Em elaboração',
             authorization_status: 'draft',
-            requires_reauthorization: false
-            // created_by será preenchido automaticamente por DEFAULT auth.uid()
+            requires_reauthorization: false,
+            created_by: userData.id  // ✅ Enviar explicitamente
           })
           .select()
           .single();
