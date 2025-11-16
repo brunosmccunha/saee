@@ -848,7 +848,7 @@ export type Database = {
         Row: {
           authorization_status: string | null
           created_at: string
-          created_by: string | null
+          created_by: string
           group_id: string
           id: string
           last_authorization_change: string | null
@@ -861,7 +861,7 @@ export type Database = {
         Insert: {
           authorization_status?: string | null
           created_at?: string
-          created_by?: string | null
+          created_by?: string
           group_id: string
           id?: string
           last_authorization_change?: string | null
@@ -874,7 +874,7 @@ export type Database = {
         Update: {
           authorization_status?: string | null
           created_at?: string
-          created_by?: string | null
+          created_by?: string
           group_id?: string
           id?: string
           last_authorization_change?: string | null
