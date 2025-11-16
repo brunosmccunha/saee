@@ -101,6 +101,7 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({ open, onOpenChange }) => {
 
       if (!userProfiles || userProfiles.length === 0) return;
 
+      // Verificar se é Administrador Geral (mostra dropdown)
       const adminGeralProfile = userProfiles.find(up =>
         up.profiles?.name === 'Administradores' &&
         up.profiles?.groups?.name === 'Administração Geral'
@@ -111,11 +112,15 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({ open, onOpenChange }) => {
         return;
       }
 
-      const claiProfile = userProfiles.find(up => up.profiles?.name === 'CLAI');
+      // AUTO-SELECIONAR GRUPO para Administradores de grupos específicos ou CLAI
+      const groupProfile = userProfiles.find(up => 
+        up.profiles?.name === 'Administradores' || 
+        up.profiles?.name === 'CLAI'
+      );
 
-      if (claiProfile?.profiles?.groups) {
-        setSelectedGroup(claiProfile.profiles.group_id);
-        setGroupName(claiProfile.profiles.groups.name);
+      if (groupProfile?.profiles?.groups) {
+        setSelectedGroup(groupProfile.profiles.group_id);
+        setGroupName(groupProfile.profiles.groups.name);
       }
     } catch (error) {
       console.error('Erro ao auto-selecionar grupo:', error);
