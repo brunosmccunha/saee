@@ -494,21 +494,22 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
         // Log detalhado dos dados sendo enviados
         console.log('[PAEE Create] 📤 Dados sendo enviados:', {
           student_id: selectedStudent,
-          group_id: selectedGroup,
-          group_name: groupExists.name,
           status: 'Em elaboração',
-          user_id: userData.id
+          user_id: userData.id,
+          note: 'group_id será preenchido automaticamente pelo trigger validate_paee_insert()'
         });
 
+        // INSERT - group_id será preenchido pelo trigger validate_paee_insert()
+        // Enviamos um UUID temporário que será substituído pelo trigger
         const { data: paeeData, error: paeeError } = await supabase
           .from('paees')
           .insert({
             student_id: selectedStudent,
-            group_id: selectedGroup,
+            group_id: '00000000-0000-0000-0000-000000000000', // Será substituído pelo trigger
             status: 'Em elaboração',
             authorization_status: 'draft',
             requires_reauthorization: false,
-            created_by: userData.id  // ✅ Enviar explicitamente
+            created_by: userData.id
           })
           .select()
           .single();
