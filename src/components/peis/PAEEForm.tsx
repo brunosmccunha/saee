@@ -27,10 +27,9 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { useNavigate } from 'react-router-dom';
-import { Check, ChevronsUpDown, AlertCircle, UserCheck, UserX } from 'lucide-react';
+import { Check, ChevronsUpDown, UserCheck, UserX } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useIsMobile } from '@/hooks/use-mobile';
 
 interface PAEEFormProps {
@@ -53,11 +52,7 @@ interface Student {
   blockReason?: string;
 }
 
-
-export const PAEEForm: React.FC<PAEEFormProps> = ({
-  open,
-  onOpenChange
-}) => {
+export const PAEEForm: React.FC<PAEEFormProps> = ({ open, onOpenChange }) => {
   const isMobile = useIsMobile();
   const [selectedGroup, setSelectedGroup] = useState<string>('');
   const [selectedStudent, setSelectedStudent] = useState<string>('');
@@ -69,11 +64,10 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
   const [searchValue, setSearchValue] = useState('');
   const [isAdminGeral, setIsAdminGeral] = useState(false);
   const [groupName, setGroupName] = useState('');
-  const { toast} = useToast();
+  const { toast } = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  // FASE 1: Carregar grupos e auto-selecionar grupo do usuário
   useEffect(() => {
     loadGroups();
     autoSelectUserGroup();
@@ -83,172 +77,161 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      
-      // LIMPAR cache antigo de grupos
-      localStorage.removeItem('paee-selected-group');
-      
-      // Buscar ID real do usuário na tabela users
+
       const { data: userData } = await supabase
         .from('users')
         .select('id')
         .eq('email', user.email)
         .single();
-      
-      if (!userData) {
-        console.error('[PAEE Form] ❌ Usuário não encontrado na tabela users');
-        return;
-      }
-      
-      // Buscar perfis com JOINs explícitos
-      const { data: userProfiles, error } = await supabase
+
+      if (!userData) return;
+
+      const { data: userProfiles } = await supabase
         .from('user_profiles')
         .select(`
           profile_id,
-          profiles!inner (
+          profiles!inner(
             id,
             name,
             group_id,
-            groups!inner (
-              id,
-              name
-            )
+            groups!inner(id, name)
           )
         `)
         .eq('user_id', userData.id);
-      
-      console.log('[PAEE Form] 🔍 Perfis encontrados:', userProfiles);
-      
-      if (error) {
-        console.error('[PAEE Form] ❌ Erro ao buscar perfis:', error);
+
+      if (!userProfiles || userProfiles.length === 0) return;
+
+      const adminGeralProfile = userProfiles.find(up =>
+        up.profiles?.name === 'Administradores' &&
+        up.profiles?.groups?.name === 'Administração Geral'
+      );
+
+      if (adminGeralProfile) {
+        setIsAdminGeral(true);
         return;
       }
-      
-      // Encontrar perfil CLAI ou Administradores (exceto Admin Geral)
-      const relevantProfile = userProfiles?.find(up => {
-        const profile = up.profiles as any;
-        const group = profile?.groups as any;
-        
-        if (group?.name === 'Administração Geral') {
-          setIsAdminGeral(true);
-          return false;
-        }
-        
-        return profile?.name === 'CLAI' || profile?.name === 'Administradores';
-      });
-      
-      if (relevantProfile) {
-        const profile = (relevantProfile as any).profiles;
-        const group = profile?.groups;
-        
-        console.log('[PAEE Form] ✅ Grupo auto-selecionado:', {
-          id: group?.id,
-          name: group?.name,
-          profile: profile?.name
-        });
-        setSelectedGroup(group?.id);
-        setGroupName(group?.name);
+
+      const claiProfile = userProfiles.find(up => up.profiles?.name === 'CLAI');
+
+      if (claiProfile?.profiles?.groups) {
+        setSelectedGroup(claiProfile.profiles.group_id);
+        setGroupName(claiProfile.profiles.groups.name);
       }
     } catch (error) {
-      console.error('[PAEE Form] ❌ Erro fatal:', error);
+      console.error('Erro ao auto-selecionar grupo:', error);
     }
   };
-
-  // Carregar estudantes quando o grupo for selecionado
-  useEffect(() => {
-    if (selectedGroup) {
-      loadStudents(selectedGroup);
-    } else {
-      setStudents([]);
-      setSelectedStudent('');
-    }
-  }, [selectedGroup]);
 
   const loadGroups = async () => {
     try {
       const { data, error } = await supabase
         .from('groups')
         .select('id, name')
+        .neq('name', 'Administração Geral')
         .order('name');
 
       if (error) throw error;
       setGroups(data || []);
-    } catch (error: any) {
+    } catch (error) {
       console.error('Erro ao carregar grupos:', error);
-      toast({
-        variant: "destructive",
-        title: "Erro ao carregar grupos",
-        description: error.message,
-      });
     }
   };
 
-  const calculateAge = (birthDate: string | undefined) => {
-    if (!birthDate) return 18;
+  useEffect(() => {
+    if (selectedGroup) {
+      loadStudents();
+    } else {
+      setStudents([]);
+    }
+  }, [selectedGroup]);
+
+  const calculateAge = (birthDate: string): number => {
     const today = new Date();
     const birth = new Date(birthDate);
     let age = today.getFullYear() - birth.getFullYear();
     const monthDiff = today.getMonth() - birth.getMonth();
+
     if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
       age--;
     }
+
     return age;
   };
 
-  const loadStudents = async (groupId: string) => {
+  const loadStudents = async () => {
     setLoadingStudents(true);
     try {
-      // Buscar usuários com vínculo ativo do tipo "Estudante"
-      const { data, error } = await supabase
+      const { data: bondsData, error: bondsError } = await supabase
         .from('user_bonds')
         .select(`
+          id,
           user_id,
-          identifier,
-          user:users!user_bonds_user_id_fkey(
-            id, name, birth_date, responsible_id
+          users!inner(
+            id,
+            name,
+            identifier,
+            birth_date,
+            type,
+            responsible_id
+          ),
+          course_id,
+          courses(
+            id,
+            name,
+            group_id
           )
         `)
-        .eq('type', 'Estudante')
-        .eq('active', true);
+        .eq('type', 'student')
+        .eq('active', true)
+        .eq('courses.group_id', selectedGroup);
 
-      if (error) throw error;
+      if (bondsError) throw bondsError;
 
-      const studentsData = data
-        ?.map(ub => {
-          const age = calculateAge(ub.user?.birth_date);
-          const isMinor = age < 18;
-          const hasResponsible = !!ub.user?.responsible_id;
-          
-          return {
-            id: ub.user?.id || '',
-            name: ub.user?.name || '',
-            identifier: ub.identifier,
-            birth_date: ub.user?.birth_date,
-            responsible_id: ub.user?.responsible_id,
-            canCreatePAEE: !isMinor || hasResponsible,
-            blockReason: isMinor && !hasResponsible 
-              ? 'Estudante menor de idade sem responsável cadastrado' 
-              : undefined
-          };
-        })
-        .filter(student => student.id) || [];
+      const processedStudents: Student[] = [];
 
-      setStudents(studentsData as Student[]);
-    } catch (error: any) {
+      for (const bond of bondsData || []) {
+        const user = bond.users;
+        if (!user) continue;
+
+        const age = user.birth_date ? calculateAge(user.birth_date) : 18;
+        const isMinor = age < 18;
+        const hasResponsible = !!user.responsible_id;
+
+        let canCreatePAEE = true;
+        let blockReason = '';
+
+        if (isMinor && !hasResponsible) {
+          canCreatePAEE = false;
+          blockReason = `Estudante menor de idade (${age} anos) sem responsável legal cadastrado.`;
+        }
+
+        processedStudents.push({
+          id: user.id,
+          name: user.name,
+          identifier: user.identifier,
+          birth_date: user.birth_date || undefined,
+          responsible_id: user.responsible_id || undefined,
+          canCreatePAEE,
+          blockReason
+        });
+      }
+
+      setStudents(processedStudents);
+    } catch (error) {
       console.error('Erro ao carregar estudantes:', error);
       toast({
         variant: "destructive",
-        title: "Erro ao carregar estudantes",
-        description: error.message,
+        title: "Erro",
+        description: "Não foi possível carregar os estudantes.",
       });
     } finally {
       setLoadingStudents(false);
     }
   };
 
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!selectedGroup || !selectedStudent) {
       toast({
         variant: "destructive",
@@ -258,7 +241,6 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
       return;
     }
 
-    // Validar se o estudante pode ter PAEE criado
     const student = students.find(s => s.id === selectedStudent);
     if (student && !student.canCreatePAEE) {
       toast({
@@ -271,47 +253,17 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
 
     setIsSubmitting(true);
     try {
-      // Buscar o usuário atual
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        throw new Error('Usuário não autenticado');
-      }
+      if (!user) throw new Error('Usuário não autenticado');
 
-      console.log('[PAEE Create] 🚀 Iniciando criação de PAEE');
-      console.log('[PAEE Create] 👤 Usuário:', user.email);
-      console.log('[PAEE Create] 🏫 Grupo selecionado:', selectedGroup);
-      console.log('[PAEE Create] 🎓 Estudante selecionado:', selectedStudent);
-
-      // Buscar o ID do usuário na tabela users
       const { data: userData, error: userError } = await supabase
         .from('users')
-        .select('id, email')
+        .select('id')
         .eq('email', user.email)
         .single();
 
-      if (userError) {
-        console.error('[PAEE Create] ❌ Erro ao buscar usuário:', userError);
-        throw userError;
-      }
+      if (userError) throw userError;
 
-      console.log('[PAEE Create] ✅ ID do usuário:', userData.id);
-
-      // Verificar permissões do usuário
-      const { data: userProfiles } = await supabase
-        .from('user_profiles')
-        .select(`
-          profile:profiles!inner(
-            id,
-            name,
-            group_id,
-            group:groups!inner(id, name)
-          )
-        `)
-        .eq('user_id', userData.id);
-
-      console.log('[PAEE Create] 👥 Perfis do usuário:', userProfiles);
-
-      // Verificar se já existe PAEE
       const { data: existingPaee } = await supabase
         .from('paees')
         .select('id, status')
@@ -320,7 +272,6 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
         .maybeSingle();
 
       if (existingPaee) {
-        console.log('[PAEE Create] ⚠️ PAEE já existe:', existingPaee);
         toast({
           variant: "destructive",
           title: "PAEE já existe",
@@ -330,244 +281,35 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
         return;
       }
 
-      console.log('[PAEE Create] ✅ Nenhum PAEE existente encontrado');
-      
-      // Obter sessão atual
-      const { data: { session } } = await supabase.auth.getSession();
-      console.log('[PAEE Create] 🔑 Auth UID:', session?.user?.id);
-      console.log('[PAEE Create] 📧 Auth Email:', session?.user?.email);
-      console.log('[PAEE Create] 🏢 Group ID:', selectedGroup);
-      console.log('[PAEE Create] 👤 Student ID:', selectedStudent);
-      
-      // Verificar se auth.uid() corresponde ao userData.id
-      if (session?.user?.id !== userData.id) {
-        console.error('[PAEE Create] ⚠️ MISMATCH! auth.uid() != users.id');
-        toast({
-          variant: "destructive",
-          title: "Erro de autenticação",
-          description: "Sessão desincronizada. Faça logout e login novamente.",
-        });
-        setIsSubmitting(false);
-        return;
-      }
-      
-      // ========================================
-      // ETAPA 1: Verificar Session Ready
-      // ========================================
-      const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
-      if (refreshError) {
-        console.error('[PAEE Create] ❌ Erro ao renovar sessão:', refreshError);
-        toast({
-          variant: "destructive",
-          title: "Erro de sessão",
-          description: "Não foi possível renovar a sessão. Faça logout e login novamente.",
-        });
-        setIsSubmitting(false);
-        return;
-      }
-
-      // Verificar se access_token foi recebido
-      const newSession = refreshData?.session;
-      if (!newSession?.access_token) {
-        console.error('[PAEE Create] ❌ Session refresh não retornou access_token');
-        toast({
-          variant: "destructive",
-          title: "Erro de autenticação",
-          description: "Sessão inválida após refresh. Faça logout e login novamente.",
-        });
-        setIsSubmitting(false);
-        return;
-      }
-
-      console.log('[PAEE Create] ✅ Session renovada. Token:', newSession.access_token.substring(0, 20) + '...');
-      
-      // Aguardar 500ms para garantir propagação do JWT no servidor
-      await new Promise(resolve => setTimeout(resolve, 500));
-
-      // ========================================
-      // ETAPA 2: DIAGNÓSTICO COMPLETO DE AUTENTICAÇÃO
-      // ========================================
-      console.log('[PAEE Create] 🧪 === INICIANDO DIAGNÓSTICO COMPLETO ===');
-      
-      // 1. Verificar contexto de autenticação no servidor
-      const { data: authContext, error: authContextError } = await supabase.rpc('get_current_auth_context');
-      
-      if (authContextError) {
-        console.error('[PAEE Create] ❌ Erro ao buscar contexto de autenticação:', authContextError);
-      } else {
-        const ctx = authContext as any;
-        console.log('[PAEE Create] 🔐 Contexto de autenticação no servidor:');
-        console.log('  📊 auth.uid():', ctx?.auth_uid || 'NULL ❌');
-        console.log('  📊 auth.role():', ctx?.auth_role);
-        console.log('  📊 session_user:', ctx?.session_user);
-        console.log('  📊 current_user:', ctx?.current_user);
-        console.log('  📊 JWT Claims:', ctx?.jwt_claims);
-        console.log('  📊 Timestamp:', ctx?.timestamp);
-        
-        // ALERTA CRÍTICO se auth.uid() for NULL
-        if (!ctx?.auth_uid) {
-          console.error('[PAEE Create] 🚨 CRÍTICO: auth.uid() retornou NULL no servidor!');
-          console.error('[PAEE Create] 🚨 Isso significa que o JWT não está sendo reconhecido pelo Postgres');
-        }
-      }
-
-      // 2. Diagnóstico de Permissões RLS
-      const { data: diagnostic, error: diagnosticError } = await supabase
-        .rpc('test_paee_insert_permission', {
-          _user_id: userData.id,
-          _group_id: selectedGroup
-        })
-        .single();
-
-      if (diagnosticError) {
-        console.error('[PAEE Create] ❌ Erro no diagnóstico RLS:', diagnosticError);
-      } else {
-        const diag = diagnostic as any;
-        console.log('[PAEE Create] 🔬 Diagnóstico de permissões RLS:');
-        console.log('  - auth.uid() presente:', diag?.auth_uid_in_context ? '✅' : '❌');
-        console.log('  - É admin sistema:', diag?.is_system_admin_result ? '✅' : '❌');
-        console.log('  - Tem perfil no grupo:', diag?.has_profile_in_group ? '✅' : '❌');
-        console.log('  - PODE INSERIR:', diag?.can_insert_final ? '✅' : '❌');
-      }
-      
-      console.log('[PAEE Create] 🧪 === FIM DO DIAGNÓSTICO ===');
-
-      const diag = diagnostic as any;
-      if (!diag?.can_insert_final) {
-        console.error('[PAEE Create] ❌ Diagnóstico indica sem permissão');
-        
-        toast({
-          variant: "destructive",
-          title: "Sem permissão",
-          description: "Você não tem permissão para criar PAEE neste grupo. Verifique seu perfil de acesso.",
-        });
-        setIsSubmitting(false);
-        return;
-      }
-
-      console.log('[PAEE Create] ✅ Diagnóstico OK - prosseguindo com INSERT');
-
-      // ========================================
-      // VALIDAÇÃO CRÍTICA: Verificar group_id antes do INSERT
-      // ========================================
-      if (!selectedGroup || selectedGroup.trim() === '') {
-        console.error('[PAEE Create] ❌ Group ID inválido ou vazio:', selectedGroup);
-        toast({
-          variant: "destructive",
-          title: "Erro de configuração",
-          description: "Grupo não selecionado. Por favor, selecione um grupo válido.",
-        });
-        setIsSubmitting(false);
-        return;
-      }
-
-      // Verificar se o grupo existe no banco
-      const { data: groupExists, error: groupCheckError } = await supabase
-        .from('groups')
-        .select('id, name')
-        .eq('id', selectedGroup)
-        .single();
-
-      if (groupCheckError || !groupExists) {
-        console.error('[PAEE Create] ❌ Grupo não existe no banco:', {
-          selectedGroup,
-          error: groupCheckError
-        });
-        
-        toast({
-          variant: "destructive",
-          title: "Grupo inválido",
-          description: "O grupo selecionado não existe. Recarregue a página e tente novamente.",
-        });
-        setIsSubmitting(false);
-        return;
-      }
-
-      console.log('[PAEE Create] ✅ Grupo validado:', groupExists.name);
-
-      // ========================================
-      // ETAPA 3: Tentar INSERT com Retry Logic
-      // ========================================
-      const attemptInsert = async (attemptNumber: number) => {
-        console.log(`[PAEE Create] 📝 Tentativa ${attemptNumber} de inserir PAEE...`);
-        
-        // Log dos dados sendo enviados
-        console.log('[PAEE Create] 📤 Dados:', {
+      const { data: paeeData, error: paeeError } = await supabase
+        .from('paees')
+        .insert({
           student_id: selectedStudent,
           group_id: selectedGroup,
           status: 'Em elaboração',
+          authorization_status: 'draft',
+          requires_reauthorization: false,
           created_by: userData.id
-        });
+        })
+        .select()
+        .single();
 
-        // INSERT direto - como funcionava antes para Bruno e Alysson
-        const { data: paeeData, error: paeeError } = await supabase
-          .from('paees')
-          .insert({
-            student_id: selectedStudent,
-            group_id: selectedGroup,
-            status: 'Em elaboração',
-            authorization_status: 'draft',
-            requires_reauthorization: false,
-            created_by: userData.id
-          })
-          .select()
-          .single();
-
-        return { paeeData, paeeError };
-      };
-
-      // Primeira tentativa
-      let { paeeData, paeeError } = await attemptInsert(1);
-
-      // Se falhar com RLS violation (42501), fazer retry
-      if (paeeError && paeeError.code === '42501') {
-        console.warn('[PAEE Create] ⚠️ RLS violation na 1ª tentativa. Aguardando 1s e tentando novamente...');
-        
-        // Aguardar 1 segundo
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        // Renovar sessão novamente
-        const { data: retryRefresh } = await supabase.auth.refreshSession();
-        if (retryRefresh?.session?.access_token) {
-          console.log('[PAEE Create] ✅ Sessão renovada para retry');
-          
-          // Aguardar mais 500ms
-          await new Promise(resolve => setTimeout(resolve, 500));
-          
-          // Segunda tentativa
-          const retryResult = await attemptInsert(2);
-          paeeData = retryResult.paeeData;
-          paeeError = retryResult.paeeError;
-        }
-      }
-
-      // Verificar resultado final
-      if (paeeError) {
-        console.error('[PAEE Create] ❌ ERRO AO INSERIR PAEE:');
-        console.error('[PAEE Create] 📋 Mensagem:', paeeError.message);
-        console.error('[PAEE Create] 🔍 Detalhes:', paeeError.details);
-        console.error('[PAEE Create] 💡 Hint:', paeeError.hint);
-        console.error('[PAEE Create] 🔢 Code:', paeeError.code);
-        throw paeeError;
-      }
-
-      console.log('[PAEE Create] ✅ PAEE criado com sucesso:', paeeData.id);
+      if (paeeError) throw paeeError;
 
       toast({
-        title: "PAEE criado",
-        description: "PAEE criado com sucesso. Complete o Módulo 1 e depois solicite autorização no Módulo 2.",
+        title: "PAEE criado com sucesso",
+        description: "Redirecionando para a página de detalhes.",
       });
 
-      onOpenChange(false);
       queryClient.invalidateQueries({ queryKey: ['paees'] });
+      onOpenChange(false);
       navigate(`/paees/${paeeData.id}`);
-      
     } catch (error: any) {
-      console.error('[PAEE Create] ❌ ERRO GERAL:', error);
+      console.error('Erro ao criar PAEE:', error);
       toast({
         variant: "destructive",
         title: "Erro ao criar PAEE",
-        description: error.message || 'Erro desconhecido ao criar PAEE',
+        description: error.message || "Ocorreu um erro. Tente novamente.",
       });
     } finally {
       setIsSubmitting(false);
@@ -576,14 +318,12 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
 
   const handleOpenChange = (newOpen: boolean) => {
     if (!newOpen) {
-      // Resetar formulário ao fechar
       setSelectedGroup('');
       setSelectedStudent('');
       setStudents([]);
       setSearchValue('');
       setOpenStudentCombobox(false);
     } else {
-      // Quando ABRIR, forçar recarga do grupo (limpar cache corrompido)
       setSelectedGroup('');
       autoSelectUserGroup();
     }
@@ -599,9 +339,9 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
         <form onSubmit={handleSubmit} className="space-y-4">
           {isAdminGeral ? (
             <div className="space-y-2">
-              <Label htmlFor="group" className={isMobile ? 'text-sm' : ''}>Grupo *</Label>
+              <Label htmlFor="group">Grupo *</Label>
               <Select value={selectedGroup} onValueChange={setSelectedGroup}>
-                <SelectTrigger className={isMobile ? 'text-sm' : ''}>
+                <SelectTrigger>
                   <SelectValue placeholder="Selecione um grupo" />
                 </SelectTrigger>
                 <SelectContent>
@@ -617,7 +357,7 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
             </div>
           ) : (
             <div className="space-y-2">
-              <Label className={isMobile ? 'text-sm' : ''}>Grupo</Label>
+              <Label>Grupo</Label>
               <div className="p-2 border rounded-md bg-muted">
                 <span className="text-sm">{groupName}</span>
               </div>
@@ -625,32 +365,29 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
           )}
 
           <div className="space-y-2">
-            <Label htmlFor="student" className={isMobile ? 'text-sm' : ''}>Estudante *</Label>
+            <Label htmlFor="student">Estudante *</Label>
             <Popover open={openStudentCombobox} onOpenChange={setOpenStudentCombobox}>
               <PopoverTrigger asChild>
                 <Button
                   variant="outline"
                   role="combobox"
-                  aria-expanded={openStudentCombobox}
-                  className={`w-full justify-between ${isMobile ? 'text-sm' : ''}`}
+                  className="w-full justify-between"
                   disabled={!selectedGroup || loadingStudents}
                 >
                   {selectedStudent
-                    ? students.find((student) => student.id === selectedStudent)?.name + 
-                      ' - ' + 
-                      students.find((student) => student.id === selectedStudent)?.identifier
-                    : loadingStudents 
-                      ? "Carregando estudantes..." 
-                      : !selectedGroup 
-                        ? "Selecione um grupo primeiro" 
+                    ? `${students.find(s => s.id === selectedStudent)?.name} - ${students.find(s => s.id === selectedStudent)?.identifier}`
+                    : loadingStudents
+                      ? "Carregando..."
+                      : !selectedGroup
+                        ? "Selecione um grupo primeiro"
                         : "Selecione um estudante"}
-                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  <ChevronsUpDown className="ml-2 h-4 w-4 opacity-50" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-full p-0" align="start">
+              <PopoverContent className="w-full p-0">
                 <Command>
-                  <CommandInput 
-                    placeholder="Buscar por nome ou matrícula..." 
+                  <CommandInput
+                    placeholder="Buscar..."
                     value={searchValue}
                     onValueChange={setSearchValue}
                   />
@@ -658,11 +395,11 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
                     <CommandEmpty>Nenhum estudante encontrado.</CommandEmpty>
                     <CommandGroup>
                       {students
-                        .filter(student => 
-                          student.name.toLowerCase().includes(searchValue.toLowerCase()) ||
-                          student.identifier.toLowerCase().includes(searchValue.toLowerCase())
+                        .filter(s =>
+                          s.name.toLowerCase().includes(searchValue.toLowerCase()) ||
+                          s.identifier.toLowerCase().includes(searchValue.toLowerCase())
                         )
-                        .map((student) => (
+                        .map(student => (
                           <TooltipProvider key={student.id}>
                             <Tooltip>
                               <TooltipTrigger asChild>
@@ -672,34 +409,30 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
                                     if (student.canCreatePAEE) {
                                       setSelectedStudent(student.id);
                                       setOpenStudentCombobox(false);
-                                      setSearchValue('');
                                     }
                                   }}
                                   disabled={!student.canCreatePAEE}
-                                  className={cn(
-                                    !student.canCreatePAEE && "opacity-50 cursor-not-allowed"
-                                  )}
+                                  className={cn(!student.canCreatePAEE && 'opacity-50 cursor-not-allowed')}
                                 >
-                                  {student.canCreatePAEE ? (
-                                    <UserCheck className="mr-2 h-4 w-4 text-green-600" />
-                                  ) : (
-                                    <UserX className="mr-2 h-4 w-4 text-destructive" />
-                                  )}
                                   <Check
                                     className={cn(
-                                      "mr-2 h-4 w-4",
-                                      selectedStudent === student.id ? "opacity-100" : "opacity-0"
+                                      'mr-2 h-4 w-4',
+                                      selectedStudent === student.id ? 'opacity-100' : 'opacity-0'
                                     )}
                                   />
-                                  {student.name} - {student.identifier}
+                                  <div className="flex items-center justify-between flex-1">
+                                    <span>{student.name} - {student.identifier}</span>
+                                    {student.canCreatePAEE ? (
+                                      <UserCheck className="ml-2 h-4 w-4 text-green-600" />
+                                    ) : (
+                                      <UserX className="ml-2 h-4 w-4 text-destructive" />
+                                    )}
+                                  </div>
                                 </CommandItem>
                               </TooltipTrigger>
                               {!student.canCreatePAEE && (
-                                <TooltipContent>
+                                <TooltipContent className="max-w-xs">
                                   <p className="text-sm">{student.blockReason}</p>
-                                  <p className="text-xs text-muted-foreground mt-1">
-                                    Cadastre um responsável na página de Usuários
-                                  </p>
                                 </TooltipContent>
                               )}
                             </Tooltip>
@@ -712,22 +445,20 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
             </Popover>
           </div>
 
-          <DialogFooter className={isMobile ? 'flex-col gap-2' : ''}>
-            <Button 
-              type="button" 
-              variant="outline" 
-              onClick={() => handleOpenChange(false)} 
+          <DialogFooter className="flex gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => handleOpenChange(false)}
               disabled={isSubmitting}
-              className={isMobile ? 'w-full' : ''}
             >
               Cancelar
             </Button>
-            <Button 
-              type="submit" 
-              className={`bg-brasil-green hover:bg-brasil-green/90 ${isMobile ? 'w-full' : ''}`}
-              disabled={isSubmitting}
+            <Button
+              type="submit"
+              disabled={isSubmitting || !selectedGroup || !selectedStudent}
             >
-              {isSubmitting ? "Criando..." : "Criar PAEE"}
+              {isSubmitting ? 'Criando...' : 'Criar PAEE'}
             </Button>
           </DialogFooter>
         </form>
