@@ -164,29 +164,9 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({ open, onOpenChange }) => {
   };
 
   const loadStudents = async () => {
-    console.log('[PAEEForm] 🔍 Iniciando carregamento de estudantes');
-    console.log('[PAEEForm] 📋 Grupo selecionado:', selectedGroup);
-    console.log('[PAEEForm] 🏷️ Nome do grupo:', groupName);
-    
     setLoadingStudents(true);
     try {
-      // Primeiro, vamos verificar se o grupo existe
-      const { data: groupData, error: groupError } = await supabase
-        .from('groups')
-        .select('id, name')
-        .eq('id', selectedGroup)
-        .single();
-      
-      if (groupError) {
-        console.error('[PAEEForm] ❌ Erro ao verificar grupo:', groupError);
-        throw groupError;
-      }
-      
-      console.log('[PAEEForm] ✅ Grupo confirmado:', groupData);
-      
       // Buscar todos os perfis do tipo student do grupo selecionado
-      console.log('[PAEEForm] 🔍 Buscando perfis de estudante para group_id:', selectedGroup);
-      
       const { data: profilesData, error: profilesError } = await supabase
         .from('user_profiles')
         .select(`
@@ -200,21 +180,15 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({ open, onOpenChange }) => {
         `)
         .eq('profiles.group_id', selectedGroup)
         .eq('profiles.profile_type', 'student');
-      
-      console.log('[PAEEForm] 📊 Query de perfis executada');
-      console.log('[PAEEForm] 📊 Resultado bruto:', profilesData);
 
       if (profilesError) {
         console.error('[PAEEForm] ❌ Erro ao buscar perfis:', profilesError);
         throw profilesError;
       }
 
-      console.log('[PAEEForm] ✅ Perfis encontrados:', profilesData?.length || 0);
-
       const userIds = profilesData?.map(p => p.user_id) || [];
       
       if (userIds.length === 0) {
-        console.log('[PAEEForm] ℹ️ Nenhum estudante encontrado para este grupo');
         setStudents([]);
         setLoadingStudents(false);
         return;
@@ -230,8 +204,6 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({ open, onOpenChange }) => {
         console.error('[PAEEForm] ❌ Erro ao buscar usuários:', usersError);
         throw usersError;
       }
-
-      console.log('[PAEEForm] ✅ Usuários encontrados:', usersData?.length || 0);
 
       const processedStudents: Student[] = [];
 
@@ -259,7 +231,6 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({ open, onOpenChange }) => {
         });
       }
 
-      console.log('[PAEEForm] ✅ Estudantes processados:', processedStudents.length);
       setStudents(processedStudents);
     } catch (error) {
       console.error('[PAEEForm] ❌ Erro ao carregar estudantes:', error);
