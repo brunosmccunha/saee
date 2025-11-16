@@ -332,32 +332,11 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
 
       console.log('[PAEE Create] ✅ Nenhum PAEE existente encontrado');
       
-      // VALIDAR que o group_id existe e está correto
-      const { data: groupExists } = await supabase
-        .from('groups')
-        .select('id, name')
-        .eq('id', selectedGroup)
-        .single();
-
-      if (!groupExists) {
-        console.error('[PAEE Create] ❌ Group ID inválido:', selectedGroup);
-        toast({
-          variant: "destructive",
-          title: "Erro de configuração",
-          description: "Grupo selecionado inválido. Recarregue a página e tente novamente.",
-        });
-        setIsSubmitting(false);
-        return;
-      }
-
-      console.log('[PAEE Create] ✅ Grupo validado:', groupExists.name);
-      
       // Obter sessão atual
       const { data: { session } } = await supabase.auth.getSession();
       console.log('[PAEE Create] 🔑 Auth UID:', session?.user?.id);
       console.log('[PAEE Create] 📧 Auth Email:', session?.user?.email);
       console.log('[PAEE Create] 🏢 Group ID:', selectedGroup);
-      console.log('[PAEE Create] 🏢 Group Name:', groupExists.name);
       console.log('[PAEE Create] 👤 Student ID:', selectedStudent);
       console.log('[PAEE Create] 👨‍💼 Created By:', userData.id);
       
@@ -470,10 +449,57 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
       console.log('[PAEE Create] ✅ Diagnóstico OK - prosseguindo com INSERT');
 
       // ========================================
+      // VALIDAÇÃO CRÍTICA: Verificar group_id antes do INSERT
+      // ========================================
+      if (!selectedGroup || selectedGroup.trim() === '') {
+        console.error('[PAEE Create] ❌ Group ID inválido ou vazio:', selectedGroup);
+        toast({
+          variant: "destructive",
+          title: "Erro de configuração",
+          description: "Grupo não selecionado. Por favor, selecione um grupo válido.",
+        });
+        setIsSubmitting(false);
+        return;
+      }
+
+      // Verificar se o grupo existe no banco
+      const { data: groupExists, error: groupCheckError } = await supabase
+        .from('groups')
+        .select('id, name')
+        .eq('id', selectedGroup)
+        .single();
+
+      if (groupCheckError || !groupExists) {
+        console.error('[PAEE Create] ❌ Grupo não existe no banco:', {
+          selectedGroup,
+          error: groupCheckError
+        });
+        
+        toast({
+          variant: "destructive",
+          title: "Grupo inválido",
+          description: "O grupo selecionado não existe. Recarregue a página e tente novamente.",
+        });
+        setIsSubmitting(false);
+        return;
+      }
+
+      console.log('[PAEE Create] ✅ Grupo validado:', groupExists.name);
+
+      // ========================================
       // ETAPA 3: Tentar INSERT com Retry Logic
       // ========================================
       const attemptInsert = async (attemptNumber: number) => {
         console.log(`[PAEE Create] 📝 Tentativa ${attemptNumber} de inserir PAEE...`);
+        
+        // Log detalhado dos dados sendo enviados
+        console.log('[PAEE Create] 📤 Dados sendo enviados:', {
+          student_id: selectedStudent,
+          group_id: selectedGroup,
+          group_name: groupExists.name,
+          status: 'Em elaboração',
+          user_id: userData.id
+        });
 
         const { data: paeeData, error: paeeError } = await supabase
           .from('paees')
@@ -549,16 +575,20 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
     }
   };
 
-  const handleOpenChange = (open: boolean) => {
-    if (!open) {
+  const handleOpenChange = (newOpen: boolean) => {
+    if (!newOpen) {
       // Resetar formulário ao fechar
       setSelectedGroup('');
       setSelectedStudent('');
       setStudents([]);
       setSearchValue('');
       setOpenStudentCombobox(false);
+    } else {
+      // Quando ABRIR, forçar recarga do grupo (limpar cache corrompido)
+      setSelectedGroup('');
+      autoSelectUserGroup();
     }
-    onOpenChange(open);
+    onOpenChange(newOpen);
   };
 
   return (
