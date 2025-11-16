@@ -499,13 +499,13 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
           note: 'group_id será preenchido automaticamente pelo trigger validate_paee_insert()'
         });
 
-        // INSERT - group_id será preenchido pelo trigger validate_paee_insert()
-        // Enviamos um UUID temporário que será substituído pelo trigger
+        // INSERT - o trigger validate_paee_insert() substituirá o group_id temporário
+        // pelo group_id correto do estudante antes do INSERT ser efetivado
         const { data: paeeData, error: paeeError } = await supabase
           .from('paees')
           .insert({
             student_id: selectedStudent,
-            group_id: '00000000-0000-0000-0000-000000000000', // Será substituído pelo trigger
+            group_id: selectedGroup, // Será substituído pelo trigger antes do INSERT
             status: 'Em elaboração',
             authorization_status: 'draft',
             requires_reauthorization: false,
