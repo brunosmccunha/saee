@@ -164,40 +164,56 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({ open, onOpenChange }) => {
   };
 
   const loadStudents = async () => {
+    console.log('[PAEEForm] 🔍 Carregando estudantes para grupo:', selectedGroup);
     setLoadingStudents(true);
     try {
-      const { data: bondsData, error: bondsError } = await supabase
-        .from('user_bonds')
+      // Buscar todos os perfis do tipo student do grupo selecionado
+      const { data: profilesData, error: profilesError } = await supabase
+        .from('user_profiles')
         .select(`
-          id,
           user_id,
-          users!inner(
-            id,
-            name,
-            identifier,
-            birth_date,
-            type,
-            responsible_id
-          ),
-          course_id,
-          courses(
+          profiles!inner(
             id,
             name,
             group_id
           )
         `)
-        .eq('type', 'student')
-        .eq('active', true)
-        .eq('courses.group_id', selectedGroup);
+        .eq('profiles.group_id', selectedGroup)
+        .eq('profiles.profile_type', 'student');
 
-      if (bondsError) throw bondsError;
+      if (profilesError) {
+        console.error('[PAEEForm] ❌ Erro ao buscar perfis:', profilesError);
+        throw profilesError;
+      }
+
+      console.log('[PAEEForm] ✅ Perfis encontrados:', profilesData?.length || 0);
+
+      const userIds = profilesData?.map(p => p.user_id) || [];
+      
+      if (userIds.length === 0) {
+        console.log('[PAEEForm] ℹ️ Nenhum estudante encontrado para este grupo');
+        setStudents([]);
+        setLoadingStudents(false);
+        return;
+      }
+
+      // Buscar dados completos dos usuários
+      const { data: usersData, error: usersError } = await supabase
+        .from('users')
+        .select('id, name, identifier, birth_date, type, responsible_id')
+        .in('id', userIds)
+        .eq('type', 'student');
+
+      if (usersError) {
+        console.error('[PAEEForm] ❌ Erro ao buscar usuários:', usersError);
+        throw usersError;
+      }
+
+      console.log('[PAEEForm] ✅ Usuários encontrados:', usersData?.length || 0);
 
       const processedStudents: Student[] = [];
 
-      for (const bond of bondsData || []) {
-        const user = bond.users;
-        if (!user) continue;
-
+      for (const user of usersData || []) {
         const age = user.birth_date ? calculateAge(user.birth_date) : 18;
         const isMinor = age < 18;
         const hasResponsible = !!user.responsible_id;
@@ -221,9 +237,10 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({ open, onOpenChange }) => {
         });
       }
 
+      console.log('[PAEEForm] ✅ Estudantes processados:', processedStudents.length);
       setStudents(processedStudents);
     } catch (error) {
-      console.error('Erro ao carregar estudantes:', error);
+      console.error('[PAEEForm] ❌ Erro ao carregar estudantes:', error);
       toast({
         variant: "destructive",
         title: "Erro",
