@@ -407,22 +407,56 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
       await new Promise(resolve => setTimeout(resolve, 500));
 
       // ========================================
-      // ETAPA 2: Diagnóstico de Permissões
+      // ETAPA 2: DIAGNÓSTICO COMPLETO DE AUTENTICAÇÃO
       // ========================================
-      const { data: diagnostic } = await supabase
+      console.log('[PAEE Create] 🧪 === INICIANDO DIAGNÓSTICO COMPLETO ===');
+      
+      // 1. Verificar contexto de autenticação no servidor
+      const { data: authContext, error: authContextError } = await supabase.rpc('get_current_auth_context');
+      
+      if (authContextError) {
+        console.error('[PAEE Create] ❌ Erro ao buscar contexto de autenticação:', authContextError);
+      } else {
+        const ctx = authContext as any;
+        console.log('[PAEE Create] 🔐 Contexto de autenticação no servidor:');
+        console.log('  📊 auth.uid():', ctx?.auth_uid || 'NULL ❌');
+        console.log('  📊 auth.role():', ctx?.auth_role);
+        console.log('  📊 session_user:', ctx?.session_user);
+        console.log('  📊 current_user:', ctx?.current_user);
+        console.log('  📊 JWT Claims:', ctx?.jwt_claims);
+        console.log('  📊 Timestamp:', ctx?.timestamp);
+        
+        // ALERTA CRÍTICO se auth.uid() for NULL
+        if (!ctx?.auth_uid) {
+          console.error('[PAEE Create] 🚨 CRÍTICO: auth.uid() retornou NULL no servidor!');
+          console.error('[PAEE Create] 🚨 Isso significa que o JWT não está sendo reconhecido pelo Postgres');
+        }
+      }
+
+      // 2. Diagnóstico de Permissões RLS
+      const { data: diagnostic, error: diagnosticError } = await supabase
         .rpc('test_paee_insert_permission', {
           _user_id: userData.id,
           _group_id: selectedGroup
         })
         .single();
 
-      console.log('[PAEE Create] 🔬 Diagnóstico de permissões:', diagnostic);
+      if (diagnosticError) {
+        console.error('[PAEE Create] ❌ Erro no diagnóstico RLS:', diagnosticError);
+      } else {
+        const diag = diagnostic as any;
+        console.log('[PAEE Create] 🔬 Diagnóstico de permissões RLS:');
+        console.log('  - auth.uid() presente:', diag?.auth_uid_in_context ? '✅' : '❌');
+        console.log('  - É admin sistema:', diag?.is_system_admin_result ? '✅' : '❌');
+        console.log('  - Tem perfil no grupo:', diag?.has_profile_in_group ? '✅' : '❌');
+        console.log('  - PODE INSERIR:', diag?.can_insert_final ? '✅' : '❌');
+      }
+      
+      console.log('[PAEE Create] 🧪 === FIM DO DIAGNÓSTICO ===');
 
-      if (!diagnostic?.can_insert_final) {
-        console.error('[PAEE Create] ❌ Diagnóstico indica sem permissão:');
-        console.error('  - auth.uid() presente:', diagnostic?.auth_uid_in_context);
-        console.error('  - É admin sistema:', diagnostic?.is_system_admin_result);
-        console.error('  - Tem perfil no grupo:', diagnostic?.has_profile_in_group);
+      const diag = diagnostic as any;
+      if (!diag?.can_insert_final) {
+        console.error('[PAEE Create] ❌ Diagnóstico indica sem permissão');
         
         toast({
           variant: "destructive",
@@ -433,7 +467,7 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
         return;
       }
 
-      console.log('[PAEE Create] ✅ Diagnóstico OK - pode inserir');
+      console.log('[PAEE Create] ✅ Diagnóstico OK - prosseguindo com INSERT');
 
       // ========================================
       // ETAPA 3: Tentar INSERT com Retry Logic
