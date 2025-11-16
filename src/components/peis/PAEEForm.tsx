@@ -491,21 +491,20 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({
       const attemptInsert = async (attemptNumber: number) => {
         console.log(`[PAEE Create] 📝 Tentativa ${attemptNumber} de inserir PAEE...`);
         
-        // Log detalhado dos dados sendo enviados
-        console.log('[PAEE Create] 📤 Dados sendo enviados:', {
+        // Log dos dados sendo enviados
+        console.log('[PAEE Create] 📤 Dados:', {
           student_id: selectedStudent,
+          group_id: selectedGroup,
           status: 'Em elaboração',
-          user_id: userData.id,
-          note: 'group_id será preenchido automaticamente pelo trigger validate_paee_insert()'
+          created_by: userData.id
         });
 
-        // INSERT - o trigger validate_paee_insert() substituirá o group_id temporário
-        // pelo group_id correto do estudante antes do INSERT ser efetivado
+        // INSERT direto - como funcionava antes para Bruno e Alysson
         const { data: paeeData, error: paeeError } = await supabase
           .from('paees')
           .insert({
             student_id: selectedStudent,
-            group_id: selectedGroup, // Será substituído pelo trigger antes do INSERT
+            group_id: selectedGroup,
             status: 'Em elaboração',
             authorization_status: 'draft',
             requires_reauthorization: false,
