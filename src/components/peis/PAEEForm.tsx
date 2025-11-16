@@ -201,8 +201,7 @@ export const PAEEForm: React.FC<PAEEFormProps> = ({ open, onOpenChange }) => {
       const { data: usersData, error: usersError } = await supabase
         .from('users')
         .select('id, name, identifier, birth_date, type, responsible_id')
-        .in('id', userIds)
-        .eq('type', 'Estudante');
+        .in('id', userIds);
 
       if (usersError) {
         console.error('[PAEEForm] ❌ Erro ao buscar usuários:', usersError);
