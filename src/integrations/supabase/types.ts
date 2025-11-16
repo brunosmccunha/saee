@@ -2390,6 +2390,7 @@ export type Database = {
           updated_at: string
         }[]
       }
+      get_current_auth_context: { Args: never; Returns: Json }
       get_current_user_email: { Args: never; Returns: string }
       get_current_user_id: { Args: never; Returns: string }
       get_dashboard_stats:
