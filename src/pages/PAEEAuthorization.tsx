@@ -87,33 +87,11 @@ const PAEEAuthorization: React.FC = () => {
 
   const realStatus = getRealStatus();
 
-  const handleSaveAuthorization = async (data: any) => {
-    try {
-      const { error } = await supabase.from("paee_modules").upsert(
-        {
-          paee_id: paee_id,
-          module_number: 6,
-          module_data: data,
-          completed: authStatus === "authorized",
-        },
-        {
-          onConflict: "paee_id,module_number",
-        },
-      );
-
-      if (error) throw error;
-
-      toast({
-        title: "Dados salvos",
-        description: "Suas informações foram salvas com sucesso.",
-      });
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Erro ao salvar autorização",
-        description: error.message,
-      });
-    }
+  const handleSaveAuthorization = async (_data: any) => {
+    // ✅ Não faz nada - os dados são salvos pelas edge functions:
+    // - respond-authorization: salva a resposta em paee_authorization_requests
+    // - confirm-authorization-response: salva em paee_modules quando autorizado
+    console.log('[PAEEAuthorization] onSave chamado, mas dados são salvos pelas edge functions');
   };
 
   if (paeeLoading || authLoading) {
