@@ -365,6 +365,18 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
     }
   };
 
+  // ✅ PASSO 3: Logs de debug para monitorar estado do formulário
+  useEffect(() => {
+    console.log('[Module6Form] 🔍 Estado atual:', {
+      userRole,
+      activeRequest: activeRequest?.id,
+      activeRequestStatus: activeRequest?.status,
+      showResponseForm,
+      loading,
+      requestLoading
+    });
+  }, [userRole, activeRequest, showResponseForm, loading, requestLoading]);
+
   if (loading || requestLoading || authDataLoading) {
     return (
       <div className="flex justify-center py-8">
