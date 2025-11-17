@@ -44,6 +44,7 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
   const [refusalData, setRefusalData] = useState<any>(null);
   const [grupoCidade, setGrupoCidade] = useState<string>('');
   const [showReforwardDialog, setShowReforwardDialog] = useState(false);
+  const [confirmerData, setConfirmerData] = useState<{name: string; email: string} | null>(null);
 
   const { hasPermission, loading: permissionsLoading } = useUnifiedPermissions();
 
@@ -64,6 +65,28 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
     loadPAEEData();
     loadRefusalData();
   }, [paeeId]);
+
+  useEffect(() => {
+    const fetchConfirmerData = async () => {
+      if (activeRequest?.status === 'completed' && activeRequest.confirmed_by) {
+        try {
+          const { data, error } = await supabase
+            .from('users')
+            .select('name, email')
+            .eq('id', activeRequest.confirmed_by)
+            .single();
+          
+          if (!error && data) {
+            setConfirmerData(data);
+          }
+        } catch (error) {
+          console.error('Erro ao buscar dados do confirmador:', error);
+        }
+      }
+    };
+    
+    fetchConfirmerData();
+  }, [activeRequest?.status, activeRequest?.confirmed_by]);
 
   const loadPAEEData = async () => {
     try {
@@ -494,6 +517,9 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
                       {authData.authorizerName && (
                         <p><strong>Autorizador:</strong> {authData.authorizerName}</p>
                       )}
+                      {authData.responseData?.cpf_autorizador && (
+                        <p><strong>CPF:</strong> {authData.responseData.cpf_autorizador}</p>
+                      )}
                       {authData.authorizationDate && (
                         <p>
                           <strong>Data:</strong> {formatDateTimeBR(authData.authorizationDate)}
@@ -620,15 +646,20 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
                     <p className="font-medium mb-1 text-green-800 dark:text-green-300">
                       Autorização confirmada pelo administrador
                     </p>
-                    <p className="text-sm text-green-700 dark:text-green-400">
-                      Confirmada em {activeRequest.confirmed_at ? formatDateTimeBR(activeRequest.confirmed_at) : 'Data não disponível'}
-                    </p>
-                    {activeRequest.response_data && (
-                      <div className="mt-2 text-sm text-green-700 dark:text-green-400">
-                        <p><strong>Autorizador:</strong> {activeRequest.response_data.nome_autorizador}</p>
-                        <p><strong>Decisão:</strong> {activeRequest.response === 'authorized' ? '✅ Autorizado' : '❌ Não autorizado'}</p>
+                    
+                    {confirmerData && (
+                      <div className="mt-2 text-sm text-green-700 dark:text-green-400 space-y-1">
+                        <p><strong>Confirmado por:</strong> {confirmerData.name}</p>
+                        <p><strong>E-mail:</strong> {confirmerData.email}</p>
+                        <p><strong>Data de confirmação:</strong> {activeRequest.confirmed_at ? formatDateTimeBR(activeRequest.confirmed_at) : 'Data não disponível'}</p>
                       </div>
                     )}
+                    
+                    <div className="mt-3 pt-3 border-t border-green-200 dark:border-green-700">
+                      <p className="text-xs text-green-600 dark:text-green-500 italic">
+                        ℹ️ Veja os dados do autorizador (responsável/aluno) no card acima
+                      </p>
+                    </div>
                   </AlertDescription>
                 </Alert>
               )}
