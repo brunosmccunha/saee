@@ -125,6 +125,10 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
       const isResponsible = student.responsible_id === userData.id;
       const isCreator = paee.created_by === userData.id;
 
+      // ✅ CORREÇÃO: Group Admins com edit_paee também podem atuar como creators
+      const hasEditPaee = hasPermission('edit_paee');
+      const canActAsCreator = isCreator || hasEditPaee;
+
       console.log('[Module6Form] 🔍 Diagnóstico de Role:', {
         userData_id: userData.id,
         userData_email: userData.email,
@@ -132,6 +136,8 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
         student_id: student.id,
         student_responsible_id: student.responsible_id,
         isCreator,
+        hasEditPaee,
+        canActAsCreator,
         isResponsible,
         isStudent
       });
@@ -146,9 +152,9 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
         
         setAuthorizerName(authName);
         console.log('[Module6Form] ✅ UserRole determinado: authorizer');
-      } else if (isCreator) {
+      } else if (canActAsCreator) {
         setUserRole('creator');
-        console.log('[Module6Form] ✅ UserRole determinado: creator');
+        console.log('[Module6Form] ✅ UserRole determinado: creator (via edit_paee ou created_by)');
       } else {
         console.log('[Module6Form] ⚠️ UserRole não determinado (null)');
       }
