@@ -19,7 +19,8 @@ export const RoleBasedAccess: React.FC<RoleBasedAccessProps> = ({
 }) => {
   const { hasPermission, hasAnyPermission, loading } = useUserPermissions();
 
-  if (loading) return null;
+  // ✅ CORREÇÃO: Mostrar fallback durante loading ao invés de null
+  if (loading) return <>{fallback}</>;
 
   // Se nenhuma permissão foi especificada, mostrar conteúdo
   if (!requiredPermission && (!requiredPermissions || requiredPermissions.length === 0)) {
