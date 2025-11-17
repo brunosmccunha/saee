@@ -16,6 +16,7 @@ import { Loader2, CheckCircle2, XCircle, AlertCircle, Clock } from 'lucide-react
 import { toast } from 'sonner';
 import { RefusalDeclaration } from '@/components/peis/RefusalDeclaration';
 import { formatDateTimeBR } from '@/lib/dateUtils';
+import { ConfirmActionDialog } from '@/components/ui/confirm-action-dialog';
 
 interface Module6FormProps {
   data: any;
@@ -42,6 +43,7 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
   const [sending, setSending] = useState(false);
   const [refusalData, setRefusalData] = useState<any>(null);
   const [grupoCidade, setGrupoCidade] = useState<string>('');
+  const [showReforwardDialog, setShowReforwardDialog] = useState(false);
 
   const { hasPermission, loading: permissionsLoading } = useUnifiedPermissions();
 
@@ -364,7 +366,11 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
     }
   };
 
-  const handleReforwardAuthorization = async () => {
+  const handleOpenReforwardDialog = () => {
+    setShowReforwardDialog(true);
+  };
+
+  const handleConfirmReforward = async () => {
     // Prevenir múltiplos cliques
     if (sending) {
       console.log('⚠️ Botão já está processando, ignorando clique');
@@ -376,6 +382,7 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
       const success = await reforwardAuthorization();
       if (success) {
         await loadPAEEData();
+        setShowReforwardDialog(false);
       }
     } finally {
       setSending(false);
@@ -503,7 +510,7 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
               {/* BOTÃO REENCAMINHAR - Creator pode solicitar nova autorização a qualquer momento */}
               {(userRole === 'creator' || hasPermission('edit_paee')) && (
                 <Button 
-                  onClick={handleReforwardAuthorization}
+                  onClick={handleOpenReforwardDialog}
                   variant="outline"
                   disabled={sending}
                   className="w-full mt-3"
@@ -539,7 +546,7 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
               {/* BOTÃO REENCAMINHAR - Creator pode solicitar nova autorização a qualquer momento */}
               {(userRole === 'creator' || hasPermission('edit_paee')) && (
                 <Button 
-                  onClick={handleReforwardAuthorization}
+                  onClick={handleOpenReforwardDialog}
                   variant="outline"
                   disabled={sending}
                   className="w-full mt-3"
@@ -834,6 +841,17 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
           {/* Histórico removido - implementar se necessário */}
         </CardContent>
       </Card>
+
+      <ConfirmActionDialog
+        open={showReforwardDialog}
+        onOpenChange={setShowReforwardDialog}
+        title="Confirmar Reencaminhamento"
+        description="Tem certeza que deseja reencaminhar a solicitação de autorização? Uma nova solicitação será enviada ao responsável/aluno."
+        actionLabel="Reencaminhar"
+        variant="default"
+        onConfirm={handleConfirmReforward}
+        loading={sending}
+      />
     </div>
   );
 };
