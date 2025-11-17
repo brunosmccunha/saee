@@ -15,6 +15,13 @@ export const AuthorizationAlertCard: React.FC = () => {
   const { profileData } = useCurrentUserProfile();
   
   const { pendingAuthorizations, loading, refresh } = useStudentAuthorization(undefined);
+
+  console.log('[AuthCard] 🔍 Diagnóstico:', {
+    profileData_type: profileData?.type,
+    profileData_email: profileData?.email,
+    pendingAuthorizations_count: pendingAuthorizations?.length,
+    loading,
+  });
   
   // Estabilizar validação com useMemo para evitar loop infinito
   const validAuthorizations = React.useMemo(() => {
@@ -22,7 +29,15 @@ export const AuthorizationAlertCard: React.FC = () => {
       return [];
     }
     
-    console.log('[AuthCard] Validando autorizações:', pendingAuthorizations.length);
+    console.log('[AuthCard] ✅ Validando autorizações:', {
+      count: pendingAuthorizations.length,
+      authorizations: pendingAuthorizations.map(p => ({
+        id: p.id,
+        student_name: p.student?.name,
+        status: p.authorization_status,
+        requires_reauth: p.requires_reauthorization
+      }))
+    });
     return pendingAuthorizations;
   }, [pendingAuthorizations]);
 
@@ -44,11 +59,13 @@ export const AuthorizationAlertCard: React.FC = () => {
 
   // Não mostrar para usuários que não são Responsável ou Estudante
   if (profileData && profileData.type !== 'Responsável' && profileData.type !== 'Estudante') {
+    console.log('[AuthCard] ❌ Usuário não é Responsável/Estudante, ocultando card');
     return null;
   }
 
   // Se não houver autorizações válidas ou ainda estiver carregando, não mostrar nada
   if (loading || validAuthorizations.length === 0) {
+    console.log('[AuthCard] ⏸️ Ocultando card:', { loading, count: validAuthorizations.length });
     return null;
   }
 

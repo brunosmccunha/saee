@@ -122,6 +122,17 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
       const isResponsible = student.responsible_id === userData.id;
       const isCreator = paee.created_by === userData.id;
 
+      console.log('[Module6Form] 🔍 Diagnóstico de Role:', {
+        userData_id: userData.id,
+        userData_email: userData.email,
+        paee_created_by: paee.created_by,
+        student_id: student.id,
+        student_responsible_id: student.responsible_id,
+        isCreator,
+        isResponsible,
+        isStudent
+      });
+
       if (isResponsible || isStudent) {
         setUserRole('authorizer');
         
@@ -131,8 +142,12 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
           : responsibleName;
         
         setAuthorizerName(authName);
+        console.log('[Module6Form] ✅ UserRole determinado: authorizer');
       } else if (isCreator) {
         setUserRole('creator');
+        console.log('[Module6Form] ✅ UserRole determinado: creator');
+      } else {
+        console.log('[Module6Form] ⚠️ UserRole não determinado (null)');
       }
     } catch (error: any) {
       console.error('Error loading PAEE data:', error);
