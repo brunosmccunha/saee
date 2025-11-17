@@ -62,7 +62,7 @@ const DashboardCards: React.FC = () => {
     const cardCount = dominantProfile === 'docente' ? 5 : 
                       dominantProfile === 'coordenador' ? 4 :
                       dominantProfile === 'admin' || dominantProfile === 'clai' ? 5 : 
-                      profileData?.type === 'Responsável' ? 4 : 2;
+                      profileData?.type === 'Responsável' ? 1 : 2;
     
     return (
       <div className={`grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 ${cardCount > 3 ? 'xl:grid-cols-5' : ''}`}>
@@ -81,41 +81,17 @@ const DashboardCards: React.FC = () => {
   if (profileData?.type === 'Responsável') {
     const cards = [
       {
-        title: "Meus Filhos",
-        count: totalChildren,
-        description: "Estudantes sob minha responsabilidade",
-        icon: <Users className="h-4 w-4 text-white" />,
-        linkTo: "/users?type=Estudante",
-        color: "bg-brasil-green"
-      },
-      {
-        title: "PAEEs dos Meus Filhos",
+        title: "PAEE(s) do(s) Meu(s) Filho(s)",
         count: totalPaees,
         description: "PAEEs dos estudantes sob minha responsabilidade",
         icon: <FileText className="h-4 w-4 text-white" />,
-        linkTo: "#",
+        linkTo: "/peis",
         color: "bg-blue-500"
-      },
-      {
-        title: "PEIs",
-        count: totalPeis,
-        description: "Planos de Ensino Individualizado",
-        icon: <GraduationCap className="h-4 w-4 text-white" />,
-        linkTo: "#",
-        color: "bg-purple-500"
-      },
-      {
-        title: "PEAs",
-        count: totalPeas,
-        description: "Planos de Ensino Adaptado",
-        icon: <BookOpen className="h-4 w-4 text-white" />,
-        linkTo: "#",
-        color: "bg-orange-500"
       }
     ];
 
     return (
-      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 grid-cols-1">
         {cards.map((card, idx) => (
           <DashboardCard key={idx} {...card} />
         ))}
