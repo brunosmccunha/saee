@@ -2396,6 +2396,7 @@ export type Database = {
       get_dashboard_stats:
         | { Args: { p_user_id: string }; Returns: Json }
         | { Args: never; Returns: Json }
+      get_dashboard_stats_responsible: { Args: never; Returns: Json }
       get_deadline_alerts_enriched: {
         Args: never
         Returns: {
