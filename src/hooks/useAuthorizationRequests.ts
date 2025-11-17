@@ -11,6 +11,14 @@ export const useAuthorizationRequests = (paeeId: string) => {
 
   const fetchActiveRequest = async () => {
     try {
+      // ✅ Log do usuário atual
+      const { data: { user } } = await supabase.auth.getUser();
+      console.log('👤 [fetchActiveRequest] Usuário autenticado:', { 
+        email: user?.email, 
+        id: user?.id,
+        paeeId 
+      });
+      
       const { data, error } = await supabase
         .from('paee_authorization_requests')
         .select('*')
@@ -20,14 +28,34 @@ export const useAuthorizationRequests = (paeeId: string) => {
         .limit(1)
         .maybeSingle();
 
-      if (error) throw error;
+      // ✅ Log detalhado do erro
+      if (error) {
+        console.error('❌ [fetchActiveRequest] Erro ao buscar solicitação:', {
+          code: error.code,
+          message: error.message,
+          details: error.details,
+          hint: error.hint,
+          paeeId
+        });
+        throw error;
+      }
       
-      // Log temporário para debug
-      console.log('🔄 fetchActiveRequest result:', { paeeId, status: data?.status, id: data?.id });
+      console.log('✅ [fetchActiveRequest] Solicitação encontrada:', { 
+        paeeId, 
+        status: data?.status, 
+        id: data?.id,
+        requested_by: data?.requested_by,
+        responded_by: data?.responded_by
+      });
       
       setActiveRequest(data);
     } catch (error: any) {
-      console.error('Error fetching active request:', error);
+      console.error('💥 [fetchActiveRequest] EXCEÇÃO ao buscar solicitação:', {
+        error,
+        message: error?.message,
+        paeeId
+      });
+      // NÃO silenciar o erro - deixar ele aparecer no console
     } finally {
       setLoading(false);
     }
