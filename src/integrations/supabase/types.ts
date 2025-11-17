@@ -2480,6 +2480,20 @@ export type Database = {
           name: string
         }[]
       }
+      get_own_user_profile_complete: {
+        Args: never
+        Returns: {
+          birth_date: string
+          created_at: string
+          email: string
+          force_password_change: boolean
+          id: string
+          identifier: string
+          name: string
+          responsible_id: string
+          type: string
+        }[]
+      }
       get_pea_editing_data: {
         Args: { p_pea_id: string }
         Returns: {

@@ -90,10 +90,10 @@ export const useStudentAuthorization = (studentId?: string) => {
       return data || [];
     },
     enabled: true,
-    staleTime: 0, // Sem cache - sempre executar queryFn
+    staleTime: 10000, // ✅ PASSO 3A: Cache de 10s para evitar refetch excessivo
     gcTime: 2 * 60 * 1000,
     refetchOnWindowFocus: true,
-    refetchInterval: 5000, // Atualizar automaticamente a cada 5 segundos
+    refetchInterval: 30000, // ✅ PASSO 3A: Reduzido de 5s para 30s
   });
 
   const authorizeAccess = async (paeeId: string, authorized: boolean, notes?: string) => {

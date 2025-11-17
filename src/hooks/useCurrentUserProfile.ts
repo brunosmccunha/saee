@@ -26,19 +26,14 @@ export const useCurrentUserProfile = () => {
         return;
       }
 
-      // OTIMIZAÇÃO: Usar função SECURITY DEFINER que bypassa RLS
-      const result = await supabase.rpc('get_own_user_profile' as any).maybeSingle();
-      const data = result.data as { id: string; email: string; name: string; force_password_change: boolean } | null;
+      // ✅ PASSO 2: Usar nova RPC que retorna TODOS os campos incluindo type
+      const result = await supabase.rpc('get_own_user_profile_complete' as any).maybeSingle();
+      const data = result.data as User | null;
       const error = result.error;
 
       if (!error && data) {
-        // Agora retorna id, email, name e force_password_change
-        setProfileData({
-          ...data,
-          type: '',
-          identifier: '',
-          created_at: new Date().toISOString()
-        } as User);
+        // ✅ Usar dados completos da RPC (inclui type, identifier, etc)
+        setProfileData(data);
       }
       setLoading(false);
     };

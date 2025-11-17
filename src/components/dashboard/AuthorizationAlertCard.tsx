@@ -57,15 +57,16 @@ export const AuthorizationAlertCard: React.FC = () => {
     return () => clearInterval(interval);
   }, [validAuthorizations.length]); // Só re-run se a quantidade mudar
 
-  // Não mostrar para usuários que não são Responsável ou Estudante
+  // ✅ Ocultar card se não for responsável/estudante
   if (profileData && profileData.type !== 'Responsável' && profileData.type !== 'Estudante') {
     console.log('[AuthCard] ❌ Usuário não é Responsável/Estudante, ocultando card');
     return null;
   }
 
-  // Se não houver autorizações válidas ou ainda estiver carregando, não mostrar nada
-  if (loading || validAuthorizations.length === 0) {
-    console.log('[AuthCard] ⏸️ Ocultando card:', { loading, count: validAuthorizations.length });
+  // ✅ PASSO 3B: Ocultar apenas se não houver autorizações
+  // Não ocultar durante loading se já temos dados (evita flickering)
+  if (validAuthorizations.length === 0) {
+    console.log('[AuthCard] ⏸️ Ocultando card: sem autorizações');
     return null;
   }
 
