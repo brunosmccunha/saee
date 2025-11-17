@@ -32,6 +32,23 @@ serve(async (req) => {
       .eq('email', user.email)
       .single();
 
+    // ✅ VALIDAÇÃO DE PERMISSÕES: Verificar se usuário pode confirmar
+    const { data: permissionCheck } = await supabaseClient.rpc('get_user_permissions', {
+      _user_email: user.email
+    });
+
+    const permissions = permissionCheck?.map((p: any) => p.permission) || [];
+    const hasEditPaee = permissions.includes('edit_paee');
+
+    // Verificar se é system admin
+    const { data: isAdmin } = await supabaseClient.rpc('is_system_admin', {
+      _user_id: userData.id
+    });
+
+    if (!hasEditPaee && !isAdmin) {
+      throw new Error('Insufficient permissions to confirm authorization');
+    }
+
     // Buscar solicitação
     const { data: request } = await supabaseClient
       .from('paee_authorization_requests')
@@ -66,15 +83,22 @@ serve(async (req) => {
 
     const authorizerAge = calculateAge(authorizerData?.birth_date || '2000-01-01');
 
-    // Atualizar solicitação
-    await supabaseClient
+    // ✅ LOCK OTIMISTA: Atualizar solicitação COM verificação de status
+    const { data: updatedRequest, error: updateError } = await supabaseClient
       .from('paee_authorization_requests')
       .update({
         status: newRequestStatus,
         confirmed_by: userData.id,
         confirmed_at: new Date().toISOString(),
       })
-      .eq('id', requestId);
+      .eq('id', requestId)
+      .eq('status', 'authorization_draft') // ⚠️ LOCK: Garante que não foi confirmada por outro usuário
+      .select()
+      .single();
+
+    if (updateError || !updatedRequest) {
+      throw new Error('Request was already confirmed by another user');
+    }
 
     // Preparar dados de atualização do PAEE
     const updateData: any = {
