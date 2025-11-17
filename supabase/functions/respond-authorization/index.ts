@@ -77,10 +77,15 @@ serve(async (req) => {
         authorization_date: new Date().toISOString(),
       });
 
-    // Deletar notificação do responsável
+    // Atualizar notificação do responsável (não deletar)
     await supabaseClient
       .from('notifications')
-      .delete()
+      .update({
+        read: true,
+        type: 'authorization_pending_confirmation',
+        title: 'Resposta Enviada - Aguardando Confirmação',
+        message: `Sua resposta "${response}" foi registrada e está aguardando confirmação administrativa.`,
+      })
       .eq('document_id', request.paee_id)
       .eq('document_type', 'paee')
       .eq('user_id', userData.id);
