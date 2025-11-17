@@ -1,16 +1,16 @@
-import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import MainLayout from '@/components/layout/MainLayout';
-import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { InfoIcon, ShieldAlert, CheckCircle, XCircle } from 'lucide-react';
-import { Module6Form } from '@/components/peis/modules/paee/Module6Form';
-import { usePAEEData } from '@/hooks/usePAEEData';
-import { useAuthorizationData } from '@/hooks/useAuthorizationData';
-import { formatDateTimeBR } from '@/lib/dateUtils';
+import React, { useEffect, useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import MainLayout from "@/components/layout/MainLayout";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { InfoIcon, ShieldAlert, CheckCircle, XCircle } from "lucide-react";
+import { Module6Form } from "@/components/peis/modules/paee/Module6Form";
+import { usePAEEData } from "@/hooks/usePAEEData";
+import { useAuthorizationData } from "@/hooks/useAuthorizationData";
+import { formatDateTimeBR } from "@/lib/dateUtils";
 
 const PAEEAuthorization: React.FC = () => {
   const { paee_id } = useParams<{ paee_id: string }>();
@@ -23,22 +23,22 @@ const PAEEAuthorization: React.FC = () => {
   useEffect(() => {
     const checkAuthorizationStatus = async () => {
       if (!paee_id) return;
-      
+
       try {
         const { data, error } = await supabase
-          .from('paees')
-          .select('authorization_status')
-          .eq('id', paee_id)
+          .from("paees")
+          .select("authorization_status")
+          .eq("id", paee_id)
           .maybeSingle();
 
         if (error) {
-          console.error('Erro ao verificar status:', error);
+          console.error("Erro ao verificar status:", error);
           return;
         }
 
-        setAuthStatus(data?.authorization_status || 'pending');
+        setAuthStatus(data?.authorization_status || "pending");
       } catch (err) {
-        console.error('Erro:', err);
+        console.error("Erro:", err);
       }
     };
 
@@ -49,69 +49,69 @@ const PAEEAuthorization: React.FC = () => {
   const getRealStatus = () => {
     // Se não temos dados de autorização ainda, mostrar pending
     if (!authData) {
-      return authStatus || 'pending';
+      return authStatus || "pending";
     }
 
     // ✅ PRIORIDADE 1: Verificar solicitação ATIVA primeiro (permite reautorizações)
-    if (authData.requestStatus === 'pending_authorization') {
-      return 'pending_authorization';
+    if (authData.requestStatus === "pending_authorization") {
+      return "pending_authorization";
     }
-    
-    if (authData.requestStatus === 'authorization_draft') {
-      return 'authorization_draft';
+
+    if (authData.requestStatus === "authorization_draft") {
+      return "authorization_draft";
     }
-    
+
     // ✅ PRIORIDADE 2: Se cancelada, verificar histórico para contexto
-    if (authData.requestStatus === 'cancelled_by_admin' || 
-        authData.requestStatus === 'cancelled_by_authorizer') {
+    if (authData.requestStatus === "cancelled_by_admin" || authData.requestStatus === "cancelled_by_authorizer") {
       if (authData.authorized === true) {
-        return 'authorized';
+        return "authorized";
       }
       if (authData.authorized === false) {
-        return 'denied';
+        return "denied";
       }
-      return 'pending_authorization';
+      return "pending_authorization";
     }
 
     // ✅ PRIORIDADE 3: Verificar histórico SOMENTE se não há solicitação ativa
     if (authData.authorized === true) {
-      return 'authorized';
+      return "authorized";
     }
-    
+
     if (authData.authorized === false) {
-      return 'denied';
+      return "denied";
     }
-    
+
     // Fallback para o status da tabela paees
-    return authStatus || 'pending';
+    return authStatus || "pending";
   };
 
   const realStatus = getRealStatus();
 
   const handleSaveAuthorization = async (data: any) => {
     try {
-      const { error } = await supabase
-        .from('paee_modules')
-        .upsert({
+      const { error } = await supabase.from("paee_modules").upsert(
+        {
           paee_id: paee_id,
           module_number: 6,
           module_data: data,
-          completed: authStatus === 'authorized'
-        }, {
-          onConflict: 'paee_id,module_number'
-        });
+          completed: authStatus === "authorized",
+        },
+        {
+          onConflict: "paee_id,module_number",
+        },
+      );
 
       if (error) throw error;
 
       toast({
-        title: 'Dados salvos',
-        description: 'Suas informações foram salvas com sucesso.'
+        title: "Dados salvos",
+        description: "Suas informações foram salvas com sucesso.",
       });
     } catch (error: any) {
       toast({
-        variant: 'destructive',
-        title: 'Erro ao salvar autorização',
-        description: error.message
+        variant: "destructive",
+        title: "Erro ao salvar autorização",
+        description: error.message,
       });
     }
   };
@@ -134,15 +134,13 @@ const PAEEAuthorization: React.FC = () => {
       <MainLayout>
         <Alert variant="destructive">
           <ShieldAlert className="h-4 w-4" />
-          <AlertDescription>
-            {paeeError || 'PAEE não encontrado'}
-          </AlertDescription>
+          <AlertDescription>{paeeError || "PAEE não encontrado"}</AlertDescription>
         </Alert>
       </MainLayout>
     );
   }
 
-  if (realStatus === 'authorized') {
+  if (realStatus === "authorized") {
     return (
       <MainLayout>
         <Card>
@@ -151,9 +149,7 @@ const PAEEAuthorization: React.FC = () => {
               <CheckCircle className="h-6 w-6 text-green-600" />
               <CardTitle>Autorização Concedida</CardTitle>
             </div>
-            <CardDescription>
-              O PAEE foi autorizado e os PEIs podem ser criados
-            </CardDescription>
+            <CardDescription>O PAEE foi autorizado e os PEIs podem ser criados</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             {/* Dados do Autorizador */}
@@ -161,36 +157,34 @@ const PAEEAuthorization: React.FC = () => {
               <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">
                 Dados da Autorização
               </h3>
-              
+
               {authData?.authorizerName && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
                     <p className="text-xs text-muted-foreground mb-1">Nome do Autorizador</p>
                     <p className="font-medium">{authData.authorizerName}</p>
                   </div>
-                  
+
                   {authData.authorizationDate && (
                     <div>
                       <p className="text-xs text-muted-foreground mb-1">Data da Autorização</p>
-                      <p className="font-medium">
-                        {formatDateTimeBR(authData.authorizationDate)}
-                      </p>
+                      <p className="font-medium">{formatDateTimeBR(authData.authorizationDate)}</p>
                     </div>
                   )}
-                  
+
                   {authData.authorizerType && (
                     <div>
                       <p className="text-xs text-muted-foreground mb-1">Tipo de Autorizador</p>
                       <p className="font-medium capitalize">
-                        {authData.authorizerType === 'student' ? 'Estudante' : 'Responsável'}
-                        {authData.authorizerWasMinor !== undefined && 
-                          ` (${authData.authorizerWasMinor ? 'Menor de idade' : 'Maior de idade'})`}
+                        {authData.authorizerType === "student" ? "Estudante" : "Responsável"}
+                        {authData.authorizerWasMinor !== undefined &&
+                          ` (${authData.authorizerWasMinor ? "Menor de idade" : "Maior de idade"})`}
                       </p>
                     </div>
                   )}
                 </div>
               )}
-              
+
               {authData?.notes && (
                 <div className="pt-2 border-t">
                   <p className="text-xs text-muted-foreground mb-1">Observações</p>
@@ -199,7 +193,7 @@ const PAEEAuthorization: React.FC = () => {
               )}
             </div>
 
-            <Button onClick={() => navigate('/dashboard')} className="w-full sm:w-auto">
+            <Button onClick={() => navigate("/dashboard")} className="w-full sm:w-auto">
               Voltar ao Dashboard
             </Button>
           </CardContent>
@@ -208,30 +202,31 @@ const PAEEAuthorization: React.FC = () => {
     );
   }
 
-  if (realStatus === 'pending_authorization' || realStatus === 'authorization_draft') {
+  if (realStatus === "pending_authorization" || realStatus === "authorization_draft") {
     return (
       <MainLayout>
         <div className="space-y-4 sm:space-y-6 py-6">
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Autorização PAEE/PEI</h1>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Autorização PEI</h1>
             <p className="text-sm sm:text-base text-muted-foreground">
               Estudante: {paeeData.student_name} | Grupo: {paeeData.group_name}
             </p>
           </div>
 
-          {realStatus === 'authorization_draft' ? (
+          {realStatus === "authorization_draft" ? (
             <Alert className="border-blue-200 bg-blue-50 dark:bg-blue-950 dark:border-blue-800">
               <InfoIcon className="h-4 w-4 text-blue-600 dark:text-blue-400" />
               <AlertDescription>
-                Sua resposta foi enviada e está aguardando confirmação do administrador. 
-                Você pode revisar ou modificar sua decisão através do formulário abaixo.
+                Sua resposta foi enviada e está aguardando confirmação do administrador. Você pode revisar ou modificar
+                sua decisão através do formulário abaixo.
               </AlertDescription>
             </Alert>
           ) : (
             <Alert className="border-amber-200 bg-amber-50 dark:bg-amber-950 dark:border-amber-800">
               <InfoIcon className="h-4 w-4 text-amber-600 dark:text-amber-400" />
               <AlertDescription>
-                Uma solicitação de autorização foi enviada para você. Complete o formulário abaixo para enviar sua decisão.
+                Uma solicitação de autorização foi enviada para você. Complete o formulário abaixo para enviar sua
+                decisão.
               </AlertDescription>
             </Alert>
           )}
@@ -240,18 +235,13 @@ const PAEEAuthorization: React.FC = () => {
             <CardHeader>
               <CardTitle>Módulo 6 - Autorização para Criação do PEI</CardTitle>
               <CardDescription>
-                {realStatus === 'authorization_draft' 
-                  ? 'Revise ou modifique sua resposta antes da confirmação final'
-                  : 'Complete o formulário para enviar sua decisão de autorização'
-                }
+                {realStatus === "authorization_draft"
+                  ? "Revise ou modifique sua resposta antes da confirmação final"
+                  : "Complete o formulário para enviar sua decisão de autorização"}
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Module6Form 
-                data={{}}
-                onSave={handleSaveAuthorization}
-                paeeId={paee_id!}
-              />
+              <Module6Form data={{}} onSave={handleSaveAuthorization} paeeId={paee_id!} />
             </CardContent>
           </Card>
         </div>
@@ -259,7 +249,7 @@ const PAEEAuthorization: React.FC = () => {
     );
   }
 
-  if (realStatus === 'denied') {
+  if (realStatus === "denied") {
     return (
       <MainLayout>
         <Card>
@@ -269,7 +259,8 @@ const PAEEAuthorization: React.FC = () => {
               <CardTitle>Autorização Negada</CardTitle>
             </div>
             <CardDescription>
-              A autorização deste PAEE foi negada em {authData?.authorizationDate ? formatDateTimeBR(authData.authorizationDate) : 'data não disponível'}
+              A autorização deste PAEE foi negada em{" "}
+              {authData?.authorizationDate ? formatDateTimeBR(authData.authorizationDate) : "data não disponível"}
               {authData?.authorizerName && ` por ${authData.authorizerName}`}
             </CardDescription>
           </CardHeader>
@@ -296,30 +287,32 @@ const PAEEAuthorization: React.FC = () => {
             )}
 
             <div className="space-y-2">
-              <Button 
+              <Button
                 onClick={async () => {
                   try {
-                    const { data: { user } } = await supabase.auth.getUser();
-                    if (!user) throw new Error('Usuário não autenticado');
+                    const {
+                      data: { user },
+                    } = await supabase.auth.getUser();
+                    if (!user) throw new Error("Usuário não autenticado");
 
-                    const response = await supabase.functions.invoke('reforward-authorization', {
-                      body: { paeeId: paee_id }
+                    const response = await supabase.functions.invoke("reforward-authorization", {
+                      body: { paeeId: paee_id },
                     });
 
                     if (response.error) throw response.error;
 
                     toast({
-                      title: 'Solicitação reenviada',
-                      description: 'Uma nova solicitação de autorização foi enviada.'
+                      title: "Solicitação reenviada",
+                      description: "Uma nova solicitação de autorização foi enviada.",
                     });
 
                     // Recarregar página
                     window.location.reload();
                   } catch (error: any) {
                     toast({
-                      variant: 'destructive',
-                      title: 'Erro ao reenviar solicitação',
-                      description: error.message
+                      variant: "destructive",
+                      title: "Erro ao reenviar solicitação",
+                      description: error.message,
                     });
                   }
                 }}
@@ -328,11 +321,7 @@ const PAEEAuthorization: React.FC = () => {
                 Reencaminhar Nova Solicitação de Autorização
               </Button>
 
-              <Button 
-                variant="outline" 
-                onClick={() => navigate('/dashboard')}
-                className="w-full"
-              >
+              <Button variant="outline" onClick={() => navigate("/dashboard")} className="w-full">
                 Voltar ao Dashboard
               </Button>
             </div>
@@ -355,24 +344,18 @@ const PAEEAuthorization: React.FC = () => {
         <Alert>
           <InfoIcon className="h-4 w-4" />
           <AlertDescription>
-            Autorização necessária do responsável ou estudante maior de idade para criação do PEI.
-            Leia atentamente e registre sua decisão abaixo.
+            Autorização necessária do responsável ou estudante maior de idade para criação do PEI. Leia atentamente e
+            registre sua decisão abaixo.
           </AlertDescription>
         </Alert>
 
         <Card>
           <CardHeader>
             <CardTitle>Módulo 6 - Autorização para Criação do PEI</CardTitle>
-            <CardDescription>
-              Complete o formulário abaixo para autorizar ou negar a criação do PEI
-            </CardDescription>
+            <CardDescription>Complete o formulário abaixo para autorizar ou negar a criação do PEI</CardDescription>
           </CardHeader>
           <CardContent>
-            <Module6Form 
-              data={{}}
-              onSave={handleSaveAuthorization}
-              paeeId={paee_id!}
-            />
+            <Module6Form data={{}} onSave={handleSaveAuthorization} paeeId={paee_id!} />
           </CardContent>
         </Card>
       </div>
