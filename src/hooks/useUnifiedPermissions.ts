@@ -32,8 +32,15 @@ export const useUnifiedPermissions = () => {
   /**
    * Verifica se o usuário tem uma permissão específica.
    * Retorna TRUE automaticamente para membros da Administração Geral.
+   * IMPORTANTE: Retorna FALSE durante loading para evitar renderização prematura.
    */
   const hasPermission = (permission: PermissionType): boolean => {
+    // ⚠️ Durante loading, SEMPRE retornar false para evitar renderização prematura
+    if (loadingAdmin || loadingPerms) {
+      console.log('⏳ [UnifiedPermissions] Loading ativo - aguardando permissões...');
+      return false;
+    }
+    
     if (isAdministracaoGeral) {
       console.log('🔓 [UnifiedPermissions] Administração Geral - Acesso total concedido');
       return true;
@@ -44,8 +51,15 @@ export const useUnifiedPermissions = () => {
   /**
    * Verifica se o usuário tem pelo menos uma das permissões listadas.
    * Retorna TRUE automaticamente para membros da Administração Geral.
+   * IMPORTANTE: Retorna FALSE durante loading para evitar renderização prematura.
    */
   const hasAnyPermission = (permissionList: PermissionType[]): boolean => {
+    // ⚠️ Durante loading, SEMPRE retornar false para evitar renderização prematura
+    if (loadingAdmin || loadingPerms) {
+      console.log('⏳ [UnifiedPermissions] Loading ativo - aguardando permissões...');
+      return false;
+    }
+    
     if (isAdministracaoGeral) {
       console.log('🔓 [UnifiedPermissions] Administração Geral - Acesso total concedido');
       return true;

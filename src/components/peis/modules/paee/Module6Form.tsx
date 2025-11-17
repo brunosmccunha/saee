@@ -43,7 +43,7 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
   const [refusalData, setRefusalData] = useState<any>(null);
   const [grupoCidade, setGrupoCidade] = useState<string>('');
 
-  const { hasPermission } = useUnifiedPermissions();
+  const { hasPermission, loading: permissionsLoading } = useUnifiedPermissions();
 
   const {
     activeRequest,
@@ -390,14 +390,19 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
       activeRequestStatus: activeRequest?.status,
       showResponseForm,
       loading,
-      requestLoading
+      requestLoading,
+      permissionsLoading,
+      hasEditPaee: hasPermission('edit_paee')
     });
-  }, [userRole, activeRequest, showResponseForm, loading, requestLoading]);
+  }, [userRole, activeRequest, showResponseForm, loading, requestLoading, permissionsLoading, hasPermission]);
 
-  if (loading || requestLoading || authDataLoading) {
+  if (loading || requestLoading || authDataLoading || permissionsLoading) {
     return (
       <div className="flex justify-center py-8">
         <Loader2 className="h-6 w-6 animate-spin" />
+        <span className="ml-2 text-sm text-muted-foreground">
+          {permissionsLoading ? 'Carregando permissões...' : 'Carregando...'}
+        </span>
       </div>
     );
   }

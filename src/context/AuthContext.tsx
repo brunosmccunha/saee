@@ -528,6 +528,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       logger.debug('✅ [AuthContext.signIn] Autenticação bem-sucedida');
+      
+      // ✅ CORREÇÃO: Invalidar cache de permissões após login
+      await queryClient.invalidateQueries({ queryKey: ['user-permissions'] });
+      console.log('🔄 [AuthContext.signIn] Cache de permissões invalidado');
 
       // 3. Get the new session (now we have a JWT)
       const { data: { session: newSession } } = await supabase.auth.getSession();
