@@ -2302,10 +2302,6 @@ export type Database = {
         Returns: boolean
       }
       check_is_group_admin: { Args: never; Returns: boolean }
-      check_is_responsible_for_student: {
-        Args: { student_uuid: string }
-        Returns: boolean
-      }
       check_password_recovery_rate_limit: {
         Args: { p_ip: unknown }
         Returns: boolean
