@@ -346,7 +346,7 @@ const PAEEAuthorization: React.FC = () => {
     <MainLayout>
       <div className="space-y-4 sm:space-y-6 py-6">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Autorização PAEE/PEI</h1>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Autorização para Criação do PEI</h1>
           <p className="text-sm sm:text-base text-muted-foreground">
             Estudante: {paeeData.student_name} | Grupo: {paeeData.group_name}
           </p>
@@ -355,7 +355,7 @@ const PAEEAuthorization: React.FC = () => {
         <Alert>
           <InfoIcon className="h-4 w-4" />
           <AlertDescription>
-            Você precisa autorizar a avaliação e criação do PAEE/PEI para este estudante.
+            Autorização necessária do responsável ou estudante maior de idade para criação do PEI.
             Leia atentamente e registre sua decisão abaixo.
           </AlertDescription>
         </Alert>
