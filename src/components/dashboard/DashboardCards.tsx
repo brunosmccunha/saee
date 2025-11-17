@@ -4,6 +4,7 @@ import { FileText, Users, Book, GraduationCap, BookOpen, ClipboardList } from 'l
 import { Link } from 'react-router-dom';
 import { useDashboardStats } from '@/hooks/useDashboardStats';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useCurrentUserProfile } from '@/hooks/useCurrentUserProfile';
 
 interface DashboardCardProps {
   title: string;
@@ -48,16 +49,20 @@ const DashboardCards: React.FC = () => {
     totalRais,
     totalUsers, 
     totalCourses, 
-    totalDisciplines, 
+    totalDisciplines,
+    totalChildren, // NOVO
     dominantProfile,
     isDocente,
     loading 
   } = useDashboardStats();
+  
+  const { profileData } = useCurrentUserProfile();
 
   if (loading) {
     const cardCount = dominantProfile === 'docente' ? 5 : 
                       dominantProfile === 'coordenador' ? 4 :
-                      dominantProfile === 'admin' || dominantProfile === 'clai' ? 5 : 2;
+                      dominantProfile === 'admin' || dominantProfile === 'clai' ? 5 : 
+                      profileData?.type === 'Responsável' ? 4 : 2;
     
     return (
       <div className={`grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 ${cardCount > 3 ? 'xl:grid-cols-5' : ''}`}>
@@ -67,6 +72,52 @@ const DashboardCards: React.FC = () => {
             <Skeleton className="h-8 w-16 mb-2" />
             <Skeleton className="h-3 w-32" />
           </Card>
+        ))}
+      </div>
+    );
+  }
+
+  // FASE 1: RESPONSÁVEL - Ver dados apenas dos filhos
+  if (profileData?.type === 'Responsável') {
+    const cards = [
+      {
+        title: "Meus Filhos",
+        count: totalChildren || 0,
+        description: "Estudantes sob minha responsabilidade",
+        icon: <Users className="h-4 w-4 text-white" />,
+        linkTo: "/users?type=Estudante",
+        color: "bg-brasil-green"
+      },
+      {
+        title: "PAEEs dos Meus Filhos",
+        count: totalPaees,
+        description: "PAEEs dos estudantes sob minha responsabilidade",
+        icon: <FileText className="h-4 w-4 text-white" />,
+        linkTo: "#",
+        color: "bg-blue-500"
+      },
+      {
+        title: "PEIs",
+        count: totalPeis,
+        description: "Planos Educacionais Individualizados",
+        icon: <GraduationCap className="h-4 w-4 text-white" />,
+        linkTo: "#",
+        color: "bg-purple-500"
+      },
+      {
+        title: "PEAs",
+        count: totalPeas,
+        description: "Planos de Ensino Adaptado",
+        icon: <BookOpen className="h-4 w-4 text-white" />,
+        linkTo: "#",
+        color: "bg-amber-500"
+      }
+    ];
+
+    return (
+      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+        {cards.map((card, idx) => (
+          <DashboardCard key={idx} {...card} />
         ))}
       </div>
     );

@@ -12,11 +12,11 @@ export const useStudentAuthorization = (studentId?: string) => {
     queryFn: async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user?.email) {
-        console.log('[useStudentAuthorization] Usuário não autenticado');
+        console.log('🔍 [useStudentAuthorization] Usuário não autenticado');
         return [];
       }
 
-      console.log('[useStudentAuthorization] Buscando dados do usuário:', user.email);
+      console.log('🔍 [useStudentAuthorization] Buscando dados do usuário:', user.email);
 
       const { data: currentUser } = await supabase
         .from('users')
@@ -25,11 +25,11 @@ export const useStudentAuthorization = (studentId?: string) => {
         .single();
 
       if (!currentUser) {
-        console.log('[useStudentAuthorization] Usuário não encontrado no banco');
+        console.log('❌ [useStudentAuthorization] Usuário não encontrado no banco');
         return [];
       }
 
-      console.log('[useStudentAuthorization] Usuário atual:', {
+      console.log('✅ [useStudentAuthorization] Usuário atual:', {
         id: currentUser.id,
         type: currentUser.type,
         email: user.email
@@ -37,7 +37,7 @@ export const useStudentAuthorization = (studentId?: string) => {
 
       // CRÍTICO: Apenas Responsáveis e Estudantes podem ter autorizações pendentes
       if (currentUser.type !== 'Responsável' && currentUser.type !== 'Estudante') {
-        console.log('[useStudentAuthorization] Usuário não é Responsável nem Estudante - retornando vazio');
+        console.log('⚠️ [useStudentAuthorization] Usuário não é Responsável nem Estudante - retornando vazio');
         return [];
       }
 
@@ -59,23 +59,34 @@ export const useStudentAuthorization = (studentId?: string) => {
           .eq('responsible_id', currentUser.id);
 
         const minorIds = minors?.map(m => m.id) || [];
-        console.log('[useStudentAuthorization] IDs dos menores:', minorIds);
+        console.log('🔍 [useStudentAuthorization] IDs dos menores:', minorIds);
         
-        if (minorIds.length === 0) return [];
+        if (minorIds.length === 0) {
+          console.log('⚠️ [useStudentAuthorization] Responsável sem filhos cadastrados');
+          return [];
+        }
         query = query.in('student_id', minorIds);
       } else {
         // Se chegou aqui, é Estudante
+        console.log('🔍 [useStudentAuthorization] Buscando PAEEs do estudante:', currentUser.id);
         query = query.eq('student_id', currentUser.id);
       }
 
       const { data, error } = await query.in('authorization_status', ['pending', 'reauth_required', 'pending_authorization', 'authorization_draft']);
       
       if (error) {
-        console.error('[useStudentAuthorization] Erro ao buscar:', error);
+        console.error('❌ [useStudentAuthorization] Erro ao buscar:', error);
         return [];
       }
       
-      console.log('[useStudentAuthorization] PAEEs retornados:', data?.length || 0);
+      console.log('✅ [useStudentAuthorization] PAEEs retornados:', {
+        count: data?.length || 0,
+        paees: data?.map(p => ({
+          id: p.id,
+          authorization_status: p.authorization_status,
+          student_name: (p.student as any)?.name
+        }))
+      });
       return data || [];
     },
     enabled: true,

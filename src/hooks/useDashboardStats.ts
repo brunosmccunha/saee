@@ -10,6 +10,7 @@ export interface DashboardStats {
   totalUsers: number;
   totalCourses: number;
   totalDisciplines: number;
+  totalChildren?: number; // NOVO: para Responsáveis
   loading: boolean;
   dominantProfile?: 'admin' | 'clai' | 'coordenador' | 'docente' | 'user';
   isDocente?: boolean;
@@ -32,16 +33,36 @@ const fetchDashboardStats = async (userId?: string): Promise<Omit<DashboardStats
       totalUsers: 0,
       totalCourses: 0,
       totalDisciplines: 0,
+      totalChildren: 0,
       dominantProfile: 'user',
       isDocente: false
     };
   }
 
   try {
-    console.log('🚀 [useDashboardStats] Chamando get_dashboard_stats RPC...');
+    // FASE 1: Detectar tipo de usuário para chamar RPC apropriado
+    const { data: userData, error: userError } = await supabase
+      .from('users')
+      .select('type')
+      .eq('id', userId)
+      .single();
+
+    if (userError) {
+      console.error('❌ [useDashboardStats] Erro ao buscar tipo de usuário:', userError);
+    }
+
+    const userType = userData?.type;
+    console.log('📊 [useDashboardStats] Tipo de usuário:', userType);
+
+    // Escolher RPC baseado no tipo de usuário
+    const rpcName = (userType === 'Responsável' || userType === 'Estudante')
+      ? 'get_dashboard_stats_responsible'
+      : 'get_dashboard_stats';
+
+    console.log('🚀 [useDashboardStats] Chamando RPC:', rpcName);
     const rpcStart = Date.now();
     
-    const { data, error } = await supabase.rpc('get_dashboard_stats' as any);
+    const { data, error } = await supabase.rpc(rpcName as any);
 
     if (error) {
       console.error(`❌ [useDashboardStats] Erro no RPC após ${Date.now() - rpcStart}ms:`, error);
@@ -62,6 +83,7 @@ const fetchDashboardStats = async (userId?: string): Promise<Omit<DashboardStats
       totalUsers: result.totalUsers || 0,
       totalCourses: result.totalCourses || 0,
       totalDisciplines: result.totalDisciplines || 0,
+      totalChildren: result.totalChildren || 0, // NOVO
       dominantProfile: result.dominantProfile || 'user',
       isDocente: result.isDocente || false
     };
@@ -72,15 +94,13 @@ const fetchDashboardStats = async (userId?: string): Promise<Omit<DashboardStats
     // Log de performance para queries lentas
     if (totalDuration > 1000) {
       console.warn(`⚠️ [useDashboardStats] Query lenta detectada: ${totalDuration}ms`);
-      // Log no banco se disponível
       try {
         await supabase.rpc('log_performance', {
-          p_operation: 'get_dashboard_stats',
+          p_operation: rpcName,
           p_duration_ms: totalDuration,
-          p_metadata: { userId }
+          p_metadata: { userId, userType }
         });
       } catch (logError) {
-        // Silenciar erro de log para não afetar a UX
         console.debug('Erro ao registrar log de performance:', logError);
       }
     }
@@ -97,6 +117,7 @@ const fetchDashboardStats = async (userId?: string): Promise<Omit<DashboardStats
       totalUsers: 0,
       totalCourses: 0,
       totalDisciplines: 0,
+      totalChildren: 0,
       dominantProfile: 'user',
       isDocente: false
     };
