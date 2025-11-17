@@ -501,7 +501,7 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
               </Alert>
               
               {/* BOTÃO REENCAMINHAR - Creator pode solicitar nova autorização a qualquer momento */}
-              {userRole === 'creator' && (
+              {(userRole === 'creator' || hasPermission('edit_paee')) && (
                 <Button 
                   onClick={handleReforwardAuthorization}
                   variant="outline"
@@ -537,7 +537,7 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
               )}
               
               {/* BOTÃO REENCAMINHAR - Creator pode solicitar nova autorização a qualquer momento */}
-              {userRole === 'creator' && (
+              {(userRole === 'creator' || hasPermission('edit_paee')) && (
                 <Button 
                   onClick={handleReforwardAuthorization}
                   variant="outline"
