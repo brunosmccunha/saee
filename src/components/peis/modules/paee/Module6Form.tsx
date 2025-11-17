@@ -551,8 +551,8 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
             </>
           )}
 
-          {/* Interface para CRIADOR (CLAI/Admin) */}
-          {userRole === 'creator' && (
+          {/* Interface para CRIADOR (CLAI/Admin) ou quem tem edit_paee */}
+          {(userRole === 'creator' || hasPermission('edit_paee')) && (
             <div className="space-y-4">
               {!activeRequest && realStatus !== 'authorized' && realStatus !== 'denied' && (
                 <Button onClick={handleSendRequest} className="w-full">
