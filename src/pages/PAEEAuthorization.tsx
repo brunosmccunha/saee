@@ -231,7 +231,7 @@ const PAEEAuthorization: React.FC = () => {
             <Alert className="border-amber-200 bg-amber-50 dark:bg-amber-950 dark:border-amber-800">
               <InfoIcon className="h-4 w-4 text-amber-600 dark:text-amber-400" />
               <AlertDescription>
-                A solicitação foi cancelada. Você pode enviar uma nova resposta usando o formulário abaixo.
+                Uma solicitação de autorização foi enviada para você. Complete o formulário abaixo para enviar sua decisão.
               </AlertDescription>
             </Alert>
           )}
