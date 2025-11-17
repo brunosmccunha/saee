@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuthorizationRequests } from '@/hooks/useAuthorizationRequests';
 import { useAuthorizationData } from '@/hooks/useAuthorizationData';
+import { useUnifiedPermissions } from '@/hooks/useUnifiedPermissions';
 import { RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -41,6 +42,8 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
   const [sending, setSending] = useState(false);
   const [refusalData, setRefusalData] = useState<any>(null);
   const [grupoCidade, setGrupoCidade] = useState<string>('');
+
+  const { hasPermission } = useUnifiedPermissions();
 
   const {
     activeRequest,
@@ -343,7 +346,21 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
         }, true); // completed = true (mas negado)
       }
     } catch (error: any) {
-      toast.error(error.message || 'Erro ao confirmar resposta');
+      // Tratamento de erros específicos
+      const errorMessage = error.message?.toLowerCase() || '';
+      
+      if (errorMessage.includes('permission') || errorMessage.includes('insufficient')) {
+        toast.error('Você não tem permissão para confirmar esta autorização');
+      } else if (errorMessage.includes('already') || errorMessage.includes('conflict')) {
+        toast.error('Esta autorização já foi confirmada por outro usuário');
+        await refreshRequest();
+      } else if (errorMessage.includes('policy')) {
+        toast.error('Acesso negado. Verifique suas permissões');
+      } else {
+        toast.error('Erro ao confirmar resposta');
+      }
+      
+      console.error('Erro ao confirmar autorização:', error);
     }
   };
 
@@ -555,7 +572,7 @@ export const Module6Form: React.FC<Module6FormProps> = ({ data, onSave, paeeId }
                 </Alert>
               )}
 
-              {activeRequest?.status === 'authorization_draft' && (
+              {activeRequest?.status === 'authorization_draft' && hasPermission('edit_paee') && (
                 <Alert className="border-purple-200 bg-purple-50">
                   <AlertCircle className="h-4 w-4 text-purple-600" />
                   <AlertDescription className="text-purple-800">
