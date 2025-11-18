@@ -2995,6 +2995,10 @@ export type Database = {
         Args: { _manager_id: string; _target_user_id: string }
         Returns: boolean
       }
+      user_can_manage_user_discipline: {
+        Args: { _discipline_id: string; _user_id: string }
+        Returns: boolean
+      }
       user_can_view_discipline: {
         Args: { p_discipline_id: string; p_user_email: string }
         Returns: boolean
@@ -3078,6 +3082,10 @@ export type Database = {
             Returns: boolean
           }
         | { Args: { _course_id: string; _user_id: string }; Returns: boolean }
+      user_is_discipline_coordinator: {
+        Args: { _discipline_id: string; _user_id: string }
+        Returns: boolean
+      }
       user_is_discipline_teacher: {
         Args: { _pei_discipline_id: string; _user_id: string }
         Returns: boolean
