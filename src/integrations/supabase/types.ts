@@ -2794,6 +2794,27 @@ export type Database = {
       }
       get_user_disciplines_optimized:
         | {
+            Args: {
+              p_page?: number
+              p_page_size?: number
+              p_search?: string
+              p_sort_by?: string
+              p_sort_order?: string
+              p_status?: string
+              p_user_id: string
+            }
+            Returns: {
+              active: boolean
+              created_at: string
+              description: string
+              group_id: string
+              id: string
+              name: string
+              total_count: number
+              updated_at: string
+            }[]
+          }
+        | {
             Args: { p_group_id?: string; p_user_id: string }
             Returns: {
               active: boolean
