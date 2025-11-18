@@ -2948,12 +2948,13 @@ export type Database = {
       user_can_access_pea_fast:
         | { Args: { p_pea_id: string; p_user_email: string }; Returns: boolean }
         | { Args: { p_pea_id: string; p_user_id: string }; Returns: boolean }
-      user_can_access_pei:
-        | { Args: { pei_uuid: string }; Returns: boolean }
-        | { Args: { _pei_id: string; _user_email: string }; Returns: boolean }
       user_can_access_rai_fast:
         | { Args: { p_rai_id: string; p_user_email: string }; Returns: boolean }
         | { Args: { p_rai_id: string; p_user_id: string }; Returns: boolean }
+      user_can_edit_paee: { Args: { paee_uuid: string }; Returns: boolean }
+      user_can_edit_pea: { Args: { pea_uuid: string }; Returns: boolean }
+      user_can_edit_pei: { Args: { pei_uuid: string }; Returns: boolean }
+      user_can_edit_rai: { Args: { rai_uuid: string }; Returns: boolean }
       user_can_manage_user: {
         Args: { _manager_id: string; _target_user_id: string }
         Returns: boolean
@@ -2987,10 +2988,9 @@ export type Database = {
             }
             Returns: boolean
           }
-      user_can_view_paee: {
-        Args: { _paee_id: string; _user_id: string }
-        Returns: boolean
-      }
+      user_can_view_paee:
+        | { Args: { paee_uuid: string }; Returns: boolean }
+        | { Args: { _paee_id: string; _user_id: string }; Returns: boolean }
       user_can_view_paee_by_teaching: {
         Args: { p_paee_id: string; p_user_email: string }
         Returns: boolean
@@ -3001,13 +3001,14 @@ export type Database = {
             Returns: boolean
           }
         | { Args: { p_module_id: string; p_user_id: string }; Returns: boolean }
-      user_can_view_pea_module:
-        | { Args: { p_module_id: string; p_user_id: string }; Returns: boolean }
-        | { Args: { _pea_id: string; _user_email: string }; Returns: boolean }
-      user_can_view_pei: {
-        Args: { p_pei_id: string; p_user_id: string }
+      user_can_view_pea: { Args: { pea_uuid: string }; Returns: boolean }
+      user_can_view_pea_module: {
+        Args: { p_module_id: string; p_user_id: string }
         Returns: boolean
       }
+      user_can_view_pei:
+        | { Args: { p_pei_id: string; p_user_id: string }; Returns: boolean }
+        | { Args: { pei_uuid: string }; Returns: boolean }
       user_can_view_pei_discipline: {
         Args: { p_pei_discipline_id: string; p_user_email: string }
         Returns: boolean
@@ -3015,6 +3016,7 @@ export type Database = {
       user_can_view_pei_module:
         | { Args: { p_module_id: string; p_user_id: string }; Returns: boolean }
         | { Args: { _pei_id: string; _user_email: string }; Returns: boolean }
+      user_can_view_rai: { Args: { rai_uuid: string }; Returns: boolean }
       user_can_view_rai_module:
         | { Args: { p_module_id: string; p_user_id: string }; Returns: boolean }
         | { Args: { _rai_id: string; _user_email: string }; Returns: boolean }
