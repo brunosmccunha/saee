@@ -60,7 +60,7 @@ const DashboardCards: React.FC = () => {
 
   if (loading) {
     const cardCount = dominantProfile === 'docente' ? 5 : 
-                      dominantProfile === 'coordenador' ? 4 :
+                      dominantProfile === 'coordenador' ? 5 :
                       dominantProfile === 'admin' || dominantProfile === 'clai' ? 5 : 
                       profileData?.type === 'Responsável' ? 1 : 2;
     
@@ -157,6 +157,14 @@ const DashboardCards: React.FC = () => {
   if (dominantProfile === 'coordenador') {
     const cards = [
       {
+        title: "PAEEs",
+        count: totalPaees,
+        description: "Estudantes com PAEE no meu curso",
+        icon: <FileText className="h-4 w-4 text-white" />,
+        linkTo: "/peis",
+        color: "bg-brasil-green"
+      },
+      {
         title: "PEIs do Curso",
         count: totalPeis,
         description: "PEIs dos cursos que coordeno",
@@ -178,7 +186,7 @@ const DashboardCards: React.FC = () => {
         description: "Cursos que coordeno",
         icon: <Book className="h-4 w-4 text-white" />,
         linkTo: "/cursos",
-        color: "bg-brasil-green"
+        color: "bg-orange-500"
       }
     ];
 
