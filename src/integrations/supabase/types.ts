@@ -2289,10 +2289,6 @@ export type Database = {
       }
       can_create_pei_v2:
         | {
-            Args: { p_student_id: string; p_user_id: string }
-            Returns: boolean
-          }
-        | {
             Args: { _course_id: string; _paee_id: string; _user_email: string }
             Returns: boolean
           }
