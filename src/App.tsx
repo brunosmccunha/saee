@@ -41,6 +41,8 @@ import PAEEView from "./pages/PAEEView";
 import PAEEConsolidatedView from "./pages/PAEEConsolidatedView";
 import ActivateAccount from "./pages/ActivateAccount";
 import ManageActivationCodes from "./pages/ManageActivationCodes";
+import { NotificationPanel } from "@/components/layout/NotificationPanel";
+import MainLayout from "./components/layout/MainLayout";
 
 
 // Componente interno para detectar mudanças de rota
@@ -118,6 +120,20 @@ const AppContent = () => {
       <Route path="/modulos-pei" element={<ErrorBoundary><ProtectedRoute><PEIModules /></ProtectedRoute></ErrorBoundary>} />
       <Route path="/relatorios" element={<ErrorBoundary><ProtectedRoute><Reports /></ProtectedRoute></ErrorBoundary>} />
       <Route path="/demandas" element={<ErrorBoundary><ProtectedRoute><Demands /></ProtectedRoute></ErrorBoundary>} />
+      <Route 
+        path="/notifications" 
+        element={
+          <ErrorBoundary>
+            <ProtectedRoute>
+              <MainLayout>
+                <div className="container mx-auto py-6">
+                  <NotificationPanel />
+                </div>
+              </MainLayout>
+            </ProtectedRoute>
+          </ErrorBoundary>
+        } 
+      />
       <Route path="/ajuda" element={<ErrorBoundary><ProtectedRoute><Help /></ProtectedRoute></ErrorBoundary>} />
       <Route path="/configuracoes" element={<ErrorBoundary><ProtectedRoute><Settings /></ProtectedRoute></ErrorBoundary>} />
       <Route path="/perfil" element={<ErrorBoundary><ProtectedRoute><Profile /></ProtectedRoute></ErrorBoundary>} />

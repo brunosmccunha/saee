@@ -162,13 +162,55 @@ serve(async (req) => {
         });
     }
 
-    // Deletar notificações de resposta pendente
-    await supabaseClient
-      .from('notifications')
-      .delete()
-      .eq('document_type', 'paee')
-      .eq('document_id', request.paee_id)
-      .eq('type', 'authorization_response_pending');
+    // Notificar admins, CLAI e coordenador sobre confirmação administrativa
+    const { data: paeeData } = await supabaseClient
+      .from('paees')
+      .select('group_id, student_id')
+      .eq('id', request.paee_id)
+      .single();
+
+    if (paeeData) {
+      // Buscar admins e CLAI do grupo
+      const { data: admins } = await supabaseClient
+        .from('user_profiles')
+        .select('user_id, profiles!inner(group_id, name)')
+        .eq('profiles.group_id', paeeData.group_id)
+        .in('profiles.name', ['Administradores', 'CLAI']);
+
+      // Buscar coordenador do curso do estudante
+      const { data: courseData } = await supabaseClient
+        .from('user_bonds')
+        .select('course:courses!inner(id, coordenador_id)')
+        .eq('user_id', paeeData.student_id)
+        .eq('type', 'Estudante')
+        .eq('active', true)
+        .limit(1)
+        .maybeSingle();
+
+      // Compilar lista de usuários a notificar
+      const usersToNotify = new Set<string>();
+      admins?.forEach(admin => usersToNotify.add(admin.user_id));
+      if (courseData?.course?.coordenador_id) {
+        usersToNotify.add(courseData.course.coordenador_id);
+      }
+
+      // Criar notificações para todos
+      const isAuthorized = request.response === 'authorized';
+      for (const userId of usersToNotify) {
+        await supabaseClient
+          .from('notifications')
+          .insert({
+            user_id: userId,
+            type: isAuthorized ? 'authorization_admin_confirmed' : 'authorization_admin_denied',
+            title: isAuthorized ? 'Autorização Confirmada' : 'Autorização Negada',
+            message: isAuthorized 
+              ? `A autorização foi confirmada por ${user.email}. Os PEIs foram criados automaticamente.`
+              : `A negação de autorização foi confirmada por ${user.email}. O PAEE foi encerrado.`,
+            document_type: 'paee',
+            document_id: request.paee_id,
+          });
+      }
+    }
 
     // Notificar estudante/responsável sobre a confirmação (usar isAuthorized baseado na resposta real)
     const finalStatus = isAuthorized ? 'authorized' : 'denied';
