@@ -507,6 +507,9 @@ export type Database = {
       }
       notifications: {
         Row: {
+          archived: boolean
+          archived_at: string | null
+          archived_by: string | null
           comment_id: string | null
           created_at: string | null
           document_id: string | null
@@ -519,6 +522,9 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          archived?: boolean
+          archived_at?: string | null
+          archived_by?: string | null
           comment_id?: string | null
           created_at?: string | null
           document_id?: string | null
@@ -531,6 +537,9 @@ export type Database = {
           user_id: string
         }
         Update: {
+          archived?: boolean
+          archived_at?: string | null
+          archived_by?: string | null
           comment_id?: string | null
           created_at?: string | null
           document_id?: string | null
@@ -543,6 +552,20 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "notifications_archived_by_fkey"
+            columns: ["archived_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_archived_by_fkey"
+            columns: ["archived_by"]
+            isOneToOne: false
+            referencedRelation: "users_pending_activation"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "notifications_comment_id_fkey"
             columns: ["comment_id"]

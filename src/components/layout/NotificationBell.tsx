@@ -129,6 +129,17 @@ export function NotificationBell() {
             ))
           )}
         </ScrollArea>
+        
+        <div className="p-2 border-t">
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="w-full"
+            onClick={() => navigate('/notifications')}
+          >
+            Ver todas as notificações
+          </Button>
+        </div>
       </DropdownMenuContent>
     </DropdownMenu>
   );

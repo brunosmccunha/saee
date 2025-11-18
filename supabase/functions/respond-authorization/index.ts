@@ -77,18 +77,26 @@ serve(async (req) => {
         authorization_date: new Date().toISOString(),
       });
 
-    // Atualizar notificação do responsável (não deletar)
+    // Marcar notificação original como lida (preservar tipo/título/mensagem originais)
     await supabaseClient
       .from('notifications')
-      .update({
-        read: true,
+      .update({ read: true })
+      .eq('document_id', request.paee_id)
+      .eq('document_type', 'paee')
+      .eq('user_id', userData.id)
+      .eq('type', 'authorization_required');
+
+    // Criar NOVA notificação informando que resposta foi enviada
+    await supabaseClient
+      .from('notifications')
+      .insert({
+        user_id: userData.id,
         type: 'authorization_pending_confirmation',
         title: 'Resposta Enviada - Aguardando Confirmação',
         message: `Sua resposta "${response}" foi registrada e está aguardando confirmação administrativa.`,
-      })
-      .eq('document_id', request.paee_id)
-      .eq('document_type', 'paee')
-      .eq('user_id', userData.id);
+        document_type: 'paee',
+        document_id: request.paee_id,
+      });
 
     // Criar notificação para Admin/CLAI e Coordenador do PEI
     const { data: paeeData } = await supabaseClient
