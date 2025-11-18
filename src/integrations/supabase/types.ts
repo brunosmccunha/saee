@@ -2808,6 +2808,27 @@ export type Database = {
         | {
             Args: {
               p_page?: number
+              p_per_page?: number
+              p_search?: string
+              p_sort_by?: string
+              p_status?: string
+              p_user_email: string
+            }
+            Returns: {
+              active: boolean
+              course_count: number
+              created_at: string
+              description: string
+              group_id: string
+              id: string
+              name: string
+              teacher_count: number
+              updated_at: string
+            }[]
+          }
+        | {
+            Args: {
+              p_page?: number
               p_page_size?: number
               p_search?: string
               p_sort_by?: string
