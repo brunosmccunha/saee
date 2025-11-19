@@ -47,6 +47,11 @@ export const UsersTable: React.FC<UsersTableProps> = ({
 }) => {
   const isMobile = useIsMobile();
 
+  // ✅ SEGURANÇA: Verificar se dados sensíveis estão ofuscados
+  const isObfuscated = (value: string | null) => {
+    return value === '***@***' || value === '***';
+  };
+
   const formatDate = (dateString: string) => {
     try {
       return format(new Date(dateString), 'dd/MM/yyyy', { locale: pt });
@@ -167,11 +172,15 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                     <div className="text-xs text-muted-foreground mt-1 space-y-1">
                       <div className="flex items-center gap-1">
                         <span className="font-medium">ID:</span>
-                        <span className="break-all">{user.identifier}</span>
+                        <span className={`break-all ${isObfuscated(user.identifier) ? 'text-muted-foreground italic' : ''}`}>
+                          {user.identifier}
+                        </span>
                       </div>
                       <div className="flex items-center gap-1">
                         <span className="font-medium">Email:</span>
-                        <span className="break-all">{user.email}</span>
+                        <span className={`break-all ${isObfuscated(user.email) ? 'text-muted-foreground italic' : ''}`}>
+                          {user.email}
+                        </span>
                       </div>
                       <div className="flex items-center gap-1">
                         <span className="font-medium">Cadastro:</span>
@@ -182,8 +191,16 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                 </div>
               </TableCell>
               <TableCell className="text-sm">{user.type}</TableCell>
-              {!isMobile && <TableCell className="text-sm">{user.identifier}</TableCell>}
-              {!isMobile && <TableCell className="text-sm break-all">{user.email}</TableCell>}
+              {!isMobile && (
+                <TableCell className={`text-sm ${isObfuscated(user.identifier) ? 'text-muted-foreground italic' : ''}`}>
+                  {user.identifier}
+                </TableCell>
+              )}
+              {!isMobile && (
+                <TableCell className={`text-sm break-all ${isObfuscated(user.email) ? 'text-muted-foreground italic' : ''}`}>
+                  {user.email}
+                </TableCell>
+              )}
               {!isMobile && <TableCell className="text-sm">{formatDate(user.created_at)}</TableCell>}
               <TableCell className="text-right">
                 {isMobile ? (
