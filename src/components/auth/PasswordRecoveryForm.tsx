@@ -32,38 +32,33 @@ const PasswordRecoveryForm: React.FC = () => {
     setLoading(true);
     
     try {
-      // Inserir solicitação no banco de dados
-      const { error } = await supabase
-        .from('password_recovery_requests')
-        .insert({
-          user_identifier: identifier.trim(),
-          status: 'pending'
-        });
+      // ✅ Chamar Edge Function em vez de inserir direto
+      const { data, error } = await supabase.functions.invoke(
+        'request-password-recovery',
+        {
+          body: { userIdentifier: identifier.trim() }
+        }
+      );
       
       setLoading(false);
-      
-      if (error) {
-        toast({
-          variant: "destructive",
-          title: "Erro ao enviar solicitação",
-          description: error.message
-        });
-        return;
-      }
-      
       setSubmitted(true);
+      
+      // ✅ SEMPRE mostrar mensagem genérica (previne enumeração)
       toast({
         title: "Solicitação registrada",
-        description: "Um administrador foi notificado e entrará em contato com você em breve para fornecer uma senha temporária.",
+        description: "Se o identificador for válido, um administrador será notificado em breve.",
       });
+      
     } catch (error: any) {
       console.error('Password recovery error:', error);
-      toast({
-        variant: "destructive",
-        title: "Erro ao solicitar recuperação",
-        description: error.message || "Não foi possível processar sua solicitação. Tente novamente mais tarde.",
-      });
       setLoading(false);
+      setSubmitted(true);
+      
+      // ✅ SEMPRE mostrar mensagem genérica, mesmo em erro
+      toast({
+        title: "Solicitação registrada",
+        description: "Se o identificador for válido, um administrador será notificado em breve.",
+      });
     }
   };
 
@@ -90,8 +85,8 @@ const PasswordRecoveryForm: React.FC = () => {
               <AlertCircle className="h-4 w-4" />
               <AlertDescription className="text-sm">
                 <strong>Atenção:</strong> Este sistema não possui recuperação automática por e-mail.
-                Ao solicitar, um administrador será notificado e entrará em contato para fornecer
-                uma senha temporária. Você também pode entrar em contato diretamente com o suporte.
+                Por motivos de segurança, sempre retornamos a mesma mensagem independente do identificador existir.
+                Se o CPF/matrícula for válido, um administrador será notificado.
               </AlertDescription>
             </Alert>
             
@@ -120,9 +115,9 @@ const PasswordRecoveryForm: React.FC = () => {
           <div className="text-center space-y-4">
             <Alert>
               <AlertDescription>
-                <p className="font-medium mb-2">Solicitação registrada com sucesso!</p>
+                <p className="font-medium mb-2">Solicitação registrada!</p>
                 <p className="text-sm">
-                  Um administrador foi notificado e entrará em contato com você em breve para fornecer uma senha temporária.
+                  Se o identificador for válido, um administrador foi notificado e entrará em contato em breve.
                 </p>
               </AlertDescription>
             </Alert>
