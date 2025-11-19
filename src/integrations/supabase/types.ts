@@ -14,9 +14,34 @@ export type Database = {
   }
   public: {
     Tables: {
+      activation_attempts: {
+        Row: {
+          attempted_at: string
+          code_hash: string
+          id: string
+          ip_address: unknown
+          success: boolean | null
+        }
+        Insert: {
+          attempted_at?: string
+          code_hash: string
+          id?: string
+          ip_address: unknown
+          success?: boolean | null
+        }
+        Update: {
+          attempted_at?: string
+          code_hash?: string
+          id?: string
+          ip_address?: unknown
+          success?: boolean | null
+        }
+        Relationships: []
+      }
       activation_codes: {
         Row: {
           code: string
+          code_hash: string | null
           created_at: string
           created_by: string
           expires_at: string
@@ -26,6 +51,7 @@ export type Database = {
         }
         Insert: {
           code: string
+          code_hash?: string | null
           created_at?: string
           created_by: string
           expires_at?: string
@@ -35,6 +61,7 @@ export type Database = {
         }
         Update: {
           code?: string
+          code_hash?: string | null
           created_at?: string
           created_by?: string
           expires_at?: string
@@ -2255,6 +2282,65 @@ export type Database = {
       }
     }
     Views: {
+      activation_codes_safe_list: {
+        Row: {
+          code_preview: string | null
+          created_at: string | null
+          created_by: string | null
+          creator_email: string | null
+          expires_at: string | null
+          id: string | null
+          status: string | null
+          used_at: string | null
+          user_email: string | null
+          user_id: string | null
+          user_name: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activation_codes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activation_codes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users_pending_activation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activation_codes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activation_codes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activation_codes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users_pending_activation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activation_codes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       deadline_alerts_enriched: {
         Row: {
           atualizado_em: string | null
@@ -2640,6 +2726,7 @@ export type Database = {
       }
       check_password_strength: { Args: { password: string }; Returns: boolean }
       cleanup_expired_activation_codes: { Args: never; Returns: number }
+      cleanup_old_activation_attempts: { Args: never; Returns: undefined }
       course_has_dependencies: {
         Args: { course_uuid: string }
         Returns: boolean
@@ -3168,6 +3255,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      hash_activation_code: { Args: { p_code: string }; Returns: string }
       is_admin_by_any_method: { Args: { p_user_id: string }; Returns: boolean }
       is_administracao_geral_admin: {
         Args: { user_email: string }
@@ -3412,6 +3500,15 @@ export type Database = {
           error_message: string
           is_valid: boolean
           user_email: string
+          user_id: string
+        }[]
+      }
+      validate_activation_code_secure: {
+        Args: { p_code: string; p_ip_address: unknown }
+        Returns: {
+          activation_code_id: string
+          error_message: string
+          is_valid: boolean
           user_id: string
         }[]
       }
