@@ -54,9 +54,10 @@ export const useUsers = () => {
       const startIndex = (pagination.page - 1) * pagination.pageSize;
       const endIndex = startIndex + pagination.pageSize - 1;
 
+      // ✅ SEGURANÇA: Usar view users_safe_list que ofusca dados sensíveis
       let query = supabase
-        .from('users')
-        .select('id, name, type, identifier, email, birth_date, responsible_id, created_at, default_role', { count: 'exact' });
+        .from('users_safe_list')
+        .select('id, name, type, identifier, email, birth_date, responsible_id, created_at, force_password_change', { count: 'exact' });
 
       // Apply filters
       if (filters.searchTerm) {

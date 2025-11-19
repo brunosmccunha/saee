@@ -58,6 +58,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "activation_codes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "activation_codes_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
@@ -69,6 +76,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "users_pending_activation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activation_codes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
         ]
@@ -277,6 +291,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "courses_coordenador_id_fkey"
+            columns: ["coordenador_id"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "courses_group_id_fkey"
             columns: ["group_id"]
             isOneToOne: false
@@ -338,6 +359,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "deadline_alerts_coordenador_id_fkey"
+            columns: ["coordenador_id"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "deadline_alerts_responsavel_id_fkey"
             columns: ["responsavel_id"]
             isOneToOne: false
@@ -349,6 +377,13 @@ export type Database = {
             columns: ["responsavel_id"]
             isOneToOne: false
             referencedRelation: "users_pending_activation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deadline_alerts_responsavel_id_fkey"
+            columns: ["responsavel_id"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
         ]
@@ -434,6 +469,13 @@ export type Database = {
             referencedRelation: "users_pending_activation"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "document_comments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
         ]
       }
       groups: {
@@ -503,6 +545,13 @@ export type Database = {
             referencedRelation: "users_pending_activation"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "module_edit_history_editor_id_fkey"
+            columns: ["editor_id"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
         ]
       }
       notifications: {
@@ -567,6 +616,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "notifications_archived_by_fkey"
+            columns: ["archived_by"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "notifications_comment_id_fkey"
             columns: ["comment_id"]
             isOneToOne: false
@@ -585,6 +641,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "users_pending_activation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
         ]
@@ -683,6 +746,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "paee_authorization_history_authorized_by_fkey"
+            columns: ["authorized_by"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "paee_authorization_history_paee_id_fkey"
             columns: ["paee_id"]
             isOneToOne: false
@@ -762,6 +832,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "paee_authorization_requests_cancelled_by_fkey"
+            columns: ["cancelled_by"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "paee_authorization_requests_confirmed_by_fkey"
             columns: ["confirmed_by"]
             isOneToOne: false
@@ -773,6 +850,13 @@ export type Database = {
             columns: ["confirmed_by"]
             isOneToOne: false
             referencedRelation: "users_pending_activation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paee_authorization_requests_confirmed_by_fkey"
+            columns: ["confirmed_by"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
           {
@@ -797,6 +881,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "paee_authorization_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "paee_authorization_requests_responded_by_fkey"
             columns: ["responded_by"]
             isOneToOne: false
@@ -808,6 +899,13 @@ export type Database = {
             columns: ["responded_by"]
             isOneToOne: false
             referencedRelation: "users_pending_activation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paee_authorization_requests_responded_by_fkey"
+            columns: ["responded_by"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
         ]
@@ -856,6 +954,13 @@ export type Database = {
             columns: ["last_updated_by"]
             isOneToOne: false
             referencedRelation: "users_pending_activation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paee_modules_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
           {
@@ -923,6 +1028,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "paees_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "paees_group_id_fkey"
             columns: ["group_id"]
             isOneToOne: false
@@ -941,6 +1053,13 @@ export type Database = {
             columns: ["student_id"]
             isOneToOne: true
             referencedRelation: "users_pending_activation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paees_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
         ]
@@ -991,6 +1110,13 @@ export type Database = {
             referencedRelation: "users_pending_activation"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "password_recovery_requests_handled_by_fkey"
+            columns: ["handled_by"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
         ]
       }
       pea_modules: {
@@ -1037,6 +1163,13 @@ export type Database = {
             columns: ["last_updated_by"]
             isOneToOne: false
             referencedRelation: "users_pending_activation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pea_modules_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
           {
@@ -1126,6 +1259,13 @@ export type Database = {
             referencedRelation: "users_pending_activation"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "pea_rai_comments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
         ]
       }
       peas: {
@@ -1187,6 +1327,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "peas_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "peas_pei_discipline_id_fkey"
             columns: ["pei_discipline_id"]
             isOneToOne: true
@@ -1212,6 +1359,13 @@ export type Database = {
             columns: ["teacher_id"]
             isOneToOne: false
             referencedRelation: "users_pending_activation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peas_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
         ]
@@ -1299,6 +1453,13 @@ export type Database = {
             referencedRelation: "users_pending_activation"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "pei_discipline_removal_log_removed_by_fkey"
+            columns: ["removed_by"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
         ]
       }
       pei_disciplines: {
@@ -1342,6 +1503,13 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "users_pending_activation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pei_disciplines_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
           {
@@ -1411,6 +1579,13 @@ export type Database = {
             columns: ["last_updated_by"]
             isOneToOne: false
             referencedRelation: "users_pending_activation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pei_modules_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
           {
@@ -1507,6 +1682,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "peis_coordinator_id_fkey"
+            columns: ["coordinator_id"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "peis_course_id_fkey"
             columns: ["course_id"]
             isOneToOne: false
@@ -1532,6 +1714,13 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "users_pending_activation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peis_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
           {
@@ -1684,6 +1873,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "rai_modules_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "rai_modules_rai_id_fkey"
             columns: ["rai_id"]
             isOneToOne: false
@@ -1746,6 +1942,13 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "users_pending_activation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rais_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
           {
@@ -1823,6 +2026,13 @@ export type Database = {
             referencedRelation: "users_pending_activation"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "user_bonds_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
         ]
       }
       user_disciplines: {
@@ -1885,6 +2095,13 @@ export type Database = {
             referencedRelation: "users_pending_activation"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "user_disciplines_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
         ]
       }
       user_profiles: {
@@ -1926,6 +2143,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "users_pending_activation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_profiles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
         ]
@@ -2020,6 +2244,13 @@ export type Database = {
             referencedRelation: "users_pending_activation"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
         ]
       }
     }
@@ -2060,6 +2291,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "deadline_alerts_coordenador_id_fkey"
+            columns: ["coordenador_id"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "deadline_alerts_responsavel_id_fkey"
             columns: ["responsavel_id"]
             isOneToOne: false
@@ -2071,6 +2309,13 @@ export type Database = {
             columns: ["responsavel_id"]
             isOneToOne: false
             referencedRelation: "users_pending_activation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deadline_alerts_responsavel_id_fkey"
+            columns: ["responsavel_id"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
         ]
@@ -2111,6 +2356,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "deadline_alerts_coordenador_id_fkey"
+            columns: ["coordenador_id"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "deadline_alerts_responsavel_id_fkey"
             columns: ["responsavel_id"]
             isOneToOne: false
@@ -2122,6 +2374,13 @@ export type Database = {
             columns: ["responsavel_id"]
             isOneToOne: false
             referencedRelation: "users_pending_activation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deadline_alerts_responsavel_id_fkey"
+            columns: ["responsavel_id"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
         ]
@@ -2170,6 +2429,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "paees_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "peas_teacher_id_fkey"
             columns: ["teacher_id"]
             isOneToOne: false
@@ -2181,6 +2447,13 @@ export type Database = {
             columns: ["teacher_id"]
             isOneToOne: false
             referencedRelation: "users_pending_activation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peas_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
           {
@@ -2261,6 +2534,42 @@ export type Database = {
           id?: string | null
           identifier?: string | null
           name?: string | null
+          type?: string | null
+        }
+        Relationships: []
+      }
+      users_safe_list: {
+        Row: {
+          birth_date: string | null
+          created_at: string | null
+          email: string | null
+          force_password_change: boolean | null
+          id: string | null
+          identifier: string | null
+          name: string | null
+          responsible_id: string | null
+          type: string | null
+        }
+        Insert: {
+          birth_date?: never
+          created_at?: string | null
+          email?: never
+          force_password_change?: boolean | null
+          id?: string | null
+          identifier?: never
+          name?: string | null
+          responsible_id?: never
+          type?: string | null
+        }
+        Update: {
+          birth_date?: never
+          created_at?: string | null
+          email?: never
+          force_password_change?: boolean | null
+          id?: string | null
+          identifier?: never
+          name?: string | null
+          responsible_id?: never
           type?: string | null
         }
         Relationships: []
