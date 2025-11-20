@@ -79,8 +79,8 @@ const Demands: React.FC = () => {
     return demands.filter(demand => 
       demand.title?.toLowerCase().includes(search) ||
       demand.description?.toLowerCase().includes(search) ||
-      demand.paee?.student?.name?.toLowerCase().includes(search) ||
-      demand.pei?.course?.name?.toLowerCase().includes(search)
+      demand.paee_student_name?.toLowerCase().includes(search) ||
+      demand.pei_course_name?.toLowerCase().includes(search)
     );
   }, [demands, searchTerm]);
 
@@ -503,8 +503,8 @@ const Demands: React.FC = () => {
                     </div>
                     <CardTitle className="mt-2">{demand.title}</CardTitle>
                     <CardDescription>
-                      {demand.paee?.student?.name && `Aluno: ${demand.paee.student.name}`}
-                      {demand.pei?.course?.name && ` • Curso: ${demand.pei.course.name}`}
+                      {demand.paee_student_name && `Aluno: ${demand.paee_student_name}`}
+                      {demand.pei_course_name && ` • Curso: ${demand.pei_course_name}`}
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
@@ -518,16 +518,16 @@ const Demands: React.FC = () => {
                           <span>Prazo: {new Date(demand.due_date).toLocaleDateString('pt-BR')}</span>
                         </div>
                       )}
-                      {demand.assigned_to_user?.name && (
+                      {demand.assigned_to_name && (
                         <div className="flex items-center gap-2">
                           <User className="h-4 w-4" />
-                          <span>Atribuída a: {demand.assigned_to_user.name}</span>
+                          <span>Atribuída a: {demand.assigned_to_name}</span>
                         </div>
                       )}
-                      {demand.created_by_user?.name && (
+                      {demand.created_by_name && (
                         <div className="flex items-center gap-2">
                           <User className="h-4 w-4" />
-                          <span>Criada por: {demand.created_by_user.name}</span>
+                          <span>Criada por: {demand.created_by_name}</span>
                         </div>
                       )}
                     </div>
@@ -559,8 +559,8 @@ const Demands: React.FC = () => {
                     </div>
                     <CardTitle className="mt-2">{demand.title}</CardTitle>
                     <CardDescription>
-                      {demand.paee?.student?.name && `Aluno: ${demand.paee.student.name}`}
-                      {demand.pei?.course?.name && ` • Curso: ${demand.pei.course.name}`}
+                      {demand.paee_student_name && `Aluno: ${demand.paee_student_name}`}
+                      {demand.pei_course_name && ` • Curso: ${demand.pei_course_name}`}
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
@@ -574,10 +574,10 @@ const Demands: React.FC = () => {
                           <span>Prazo: {new Date(demand.due_date).toLocaleDateString('pt-BR')}</span>
                         </div>
                       )}
-                      {demand.created_by_user?.name && (
+                      {demand.created_by_name && (
                         <div className="flex items-center gap-2">
                           <User className="h-4 w-4" />
-                          <span>Criada por: {demand.created_by_user.name}</span>
+                          <span>Criada por: {demand.created_by_name}</span>
                         </div>
                       )}
                     </div>
