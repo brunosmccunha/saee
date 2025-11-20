@@ -18,118 +18,39 @@ export interface PAEE {
 }
 
 const fetchPAEEsData = async (): Promise<PAEE[]> => {
-  // FASE 1: Identificar tipo de usuário e filtro necessário
-  const { data: { user } } = await supabase.auth.getUser();
+  console.log('[usePAEEs] 🔍 Buscando PAEEs via RPC get_paees_with_relations...');
   
-  let studentFilter: string[] | null = null;
-  
-  if (user) {
-    const { data: currentUser } = await supabase
-      .from('users')
-      .select('id, type')
-      .eq('email', user.email)
-      .single();
-
-    if (currentUser?.type === 'Responsável') {
-      // Buscar IDs dos estudantes vinculados
-      const { data: minors } = await supabase
-        .from('users')
-        .select('id')
-        .eq('responsible_id', currentUser.id);
-      
-      studentFilter = minors?.map(m => m.id) || [];
-      
-      // Se não tem dependentes, retornar vazio
-      if (studentFilter.length === 0) {
-        return [];
-      }
-    }
-  }
-
-  // FASE 2: Buscar PAEEs sem foreign key joins
-  console.log('[usePAEEs] 🔍 Buscando PAEEs...');
-  
-  const { data: paeesData, error } = await supabase
-    .from('paees')
-    .select('id, group_id, student_id, status, created_at, updated_at, created_by')
-    .order('created_at', { ascending: false });
+  const { data, error } = await supabase.rpc('get_paees_with_relations');
 
   if (error) {
-    console.error('[usePAEEs] ❌ Erro ao buscar PAEEs:', error);
+    console.error('[usePAEEs] ❌ Erro ao buscar PAEEs via RPC:', error);
     throw error;
   }
-  
-  console.log('[usePAEEs] ✅ PAEEs encontrados:', paeesData?.length || 0);
-  if (!paeesData || paeesData.length === 0) return [];
 
-  // Aplicar filtro de responsible client-side se necessário
-  let filteredPaees = paeesData;
-  if (studentFilter) {
-    filteredPaees = paeesData.filter(p => studentFilter.includes(p.student_id));
+  if (!data || data.length === 0) {
+    console.log('[usePAEEs] ℹ️ Nenhum PAEE retornado pelo RPC');
+    return [];
   }
 
-  // FASE 3: Buscar students separadamente
-  const studentIds = filteredPaees.map(p => p.student_id).filter(Boolean);
-  console.log('[usePAEEs] 🔍 Student IDs para buscar:', studentIds.length);
-  let studentsMap = new Map();
-  
-  if (studentIds.length > 0) {
-    const { data: studentsData, error: studentsError } = await supabase
-      .from('users')
-      .select('id, name, identifier')
-      .in('id', studentIds);
-    
-    if (studentsError) {
-      console.error('[usePAEEs] ❌ Erro ao buscar students:', studentsError);
-    } else {
-      console.log('[usePAEEs] ✅ Students encontrados:', studentsData?.length || 0);
-      if (studentsData) {
-        studentsData.forEach(s => studentsMap.set(s.id, s));
-      }
-    }
-  }
+  // A saída do RPC retorna:
+  // paee_id, paee_group_id, paee_student_id, paee_status, paee_created_at, paee_updated_at,
+  // student_name, student_identifier, student_email
+  const enrichedData: PAEE[] = data.map((row: any) => ({
+    id: row.paee_id,
+    group_id: row.paee_group_id,
+    student_id: row.paee_student_id,
+    status: row.paee_status,
+    created_at: row.paee_created_at,
+    updated_at: row.paee_updated_at,
+    created_by: null, // RPC não retorna este campo ainda
+    student: {
+      id: row.paee_student_id,
+      name: row.student_name || '-',
+      identifier: row.student_identifier || '-',
+    },
+  }));
 
-  // FASE 4: Buscar bonds dos estudantes
-  let bondsMap: Record<string, string> = {};
-
-  if (studentIds.length > 0) {
-    const { data: bondsData, error: bondsError } = await supabase
-      .from('user_bonds')
-      .select('user_id, identifier')
-      .in('user_id', studentIds)
-      .eq('type', 'Estudante')
-      .eq('active', true);
-    
-    if (bondsError) {
-      console.error('[usePAEEs] ❌ Erro ao buscar user_bonds:', bondsError);
-    } else {
-      console.log('[usePAEEs] ✅ Bonds encontrados:', bondsData?.length || 0);
-      bondsData?.forEach(bond => {
-        bondsMap[bond.user_id] = bond.identifier;
-      });
-    }
-  }
-
-  // FASE 5: Enriquecer dados
-  const enrichedData = filteredPaees.map(paee => {
-    const student = studentsMap.get(paee.student_id);
-    const hasStudentData = !!student;
-    
-    if (!hasStudentData) {
-      console.warn('[usePAEEs] ⚠️ Student não encontrado para PAEE:', paee.id, 'student_id:', paee.student_id);
-    }
-    
-    return {
-      ...paee,
-      student: {
-        id: paee.student_id,
-        name: student?.name || '-',
-        identifier: student?.identifier || bondsMap[paee.student_id] || '-'
-      }
-    };
-  });
-
-  console.log('[usePAEEs] ✅ Dados enriquecidos:', enrichedData.length);
+  console.log('[usePAEEs] ✅ PAEEs retornados pelo RPC:', enrichedData.length);
   return enrichedData;
 };
 
