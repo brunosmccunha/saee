@@ -202,6 +202,7 @@ const PEAModules: React.FC = () => {
   const isAuthorized = authData?.authorized === true && authData?.requestStatus === 'completed';
   const isPendingAuthorization = authData?.requestStatus === 'pending_authorization' || 
                                  authData?.requestStatus === 'authorization_draft';
+  const isDenied = authData?.requestStatus === 'denied';
 
   if (loading || loadingPermission || fetchingData || loadingAuth) {
     return (
@@ -347,9 +348,10 @@ const PEAModules: React.FC = () => {
             </Alert>
           )}
 
-          {isAuthorized && <ModuleContributors moduleType="pea" moduleId={module?.id} />}
+          {canEdit && <ModuleContributors moduleType="pea" moduleId={module?.id} />}
 
-          {isAuthorized ? (
+          {/* ✅ CORREÇÃO: Professor pode editar PEA independente de autorização do PAEE */}
+          {canEdit && !isDenied ? (
             <Card>
               <CardContent className="p-6">
                 <Module1Form
@@ -362,7 +364,10 @@ const PEAModules: React.FC = () => {
             <div className="flex flex-col items-center justify-center py-12">
               <Lock className="h-12 w-12 text-muted-foreground mb-4" />
               <p className="text-muted-foreground text-center">
-                Formulário bloqueado até autorização do responsável
+                {!canEdit 
+                  ? 'Você não tem permissão para editar este PEA'
+                  : 'Formulário bloqueado porque o PAEE foi negado'
+                }
               </p>
             </div>
           )}
@@ -373,7 +378,7 @@ const PEAModules: React.FC = () => {
               Voltar
             </Button>
 
-            {canEdit && isAuthorized && (
+            {canEdit && !isDenied && (
               <div className="flex gap-2">
                 <Button variant="outline" onClick={() => handleSave(false)}>
                   <Save className="mr-2 h-4 w-4" />

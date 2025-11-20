@@ -4784,7 +4784,6 @@ export type Database = {
           cancelled_by: string
           confirmed_at: string
           confirmed_by: string
-          created_at: string
           id: string
           paee_id: string
           requested_at: string
@@ -4794,7 +4793,6 @@ export type Database = {
           response: string
           response_data: Json
           status: string
-          updated_at: string
         }[]
       }
       get_paee_details_secure: {
