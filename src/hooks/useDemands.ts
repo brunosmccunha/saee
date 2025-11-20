@@ -18,27 +18,13 @@ export interface Demand {
   pei_id: string | null;
   created_by: string | null;
   assigned_to: string | null;
-  // Dados enriquecidos
-  paee?: {
-    id: string;
-    student?: {
-      name: string;
-      identifier: string;
-    };
-  };
-  pei?: {
-    id: string;
-    course?: {
-      name: string;
-    };
-    turno: string;
-  };
-  created_by_user?: {
-    name: string;
-  };
-  assigned_to_user?: {
-    name: string;
-  };
+  // Dados enriquecidos (vêm direto da RPC)
+  paee_student_name?: string;
+  paee_student_identifier?: string;
+  pei_course_name?: string;
+  pei_turno?: string;
+  created_by_name?: string;
+  assigned_to_name?: string;
 }
 
 export const useDemands = () => {
@@ -51,100 +37,19 @@ export const useDemands = () => {
     queryFn: async () => {
       if (!user?.email) return [];
 
-      // Buscar apenas as demandas sem joins (evita RLS)
+      // ✅ FASE 1.3: Usar RPC consolidada - 1 query ao invés de 4×N queries
       const { data, error } = await supabase
-        .from('demands')
-        .select('*')
-        .order('created_at', { ascending: false });
+        .rpc('get_demands_enriched', { user_email: user.email });
 
       if (error) throw error;
 
-      // Enriquecer com dados via funções seguras
-      const enriched = await Promise.all((data || []).map(async (demand: any) => {
-        const enrichedDemand: any = { ...demand };
-
-        // Enriquecer dados do PAEE via função segura
-        if (demand.paee_id) {
-          try {
-            const { data: paeeDetails } = await supabase
-              .rpc('get_paee_details_secure', { p_paee_id: demand.paee_id });
-            
-            if (paeeDetails && paeeDetails.length > 0) {
-              const paee = paeeDetails[0];
-              enrichedDemand.paee = {
-                id: paee.id,
-                student: {
-                  name: paee.student_name,
-                  identifier: paee.student_identifier
-                }
-              };
-            }
-          } catch (error) {
-            console.warn('Sem acesso ao PAEE:', demand.paee_id);
-          }
-        }
-
-        // Enriquecer dados do PEI via função segura
-        if (demand.pei_id) {
-          try {
-            const { data: peiDetails } = await supabase
-              .rpc('get_pei_basic_secure', { p_pei_id: demand.pei_id });
-            
-            if (peiDetails && peiDetails.length > 0) {
-              const pei = peiDetails[0];
-              
-              // Buscar nome do curso
-              const { data: course } = await supabase
-                .from('courses')
-                .select('name')
-                .eq('id', pei.course_id)
-                .single();
-              
-              enrichedDemand.pei = {
-                id: pei.id,
-                course: {
-                  name: course?.name || 'Curso não encontrado'
-                },
-                turno: pei.turno
-              };
-            }
-          } catch (error) {
-            console.warn('Sem acesso ao PEI:', demand.pei_id);
-          }
-        }
-
-        // Buscar created_by user
-        if (demand.created_by) {
-          const { data: user } = await supabase
-            .from('users')
-            .select('name')
-            .eq('id', demand.created_by)
-            .single();
-          
-          enrichedDemand.created_by_user = user;
-        }
-
-        // Buscar assigned_to user
-        if (demand.assigned_to) {
-          const { data: user } = await supabase
-            .from('users')
-            .select('name')
-            .eq('id', demand.assigned_to)
-            .single();
-          
-          enrichedDemand.assigned_to_user = user;
-        }
-
-        return enrichedDemand;
-      }));
-
-      return enriched as Demand[];
+      return (data || []) as Demand[];
     },
     enabled: !!user?.email,
-    staleTime: 1 * 60 * 1000,
-    gcTime: 10 * 60 * 1000,
-    refetchOnWindowFocus: true,
-    refetchOnMount: true
+    staleTime: 5 * 60 * 1000,     // Cache por 5 min
+    gcTime: 10 * 60 * 1000,       // Mantém em memória por 10 min
+    refetchOnWindowFocus: false,  // ✅ FASE 1.4: Não refetch ao focar janela
+    refetchOnMount: false         // ✅ FASE 1.4: Não refetch ao montar (usa cache)
   });
 
   const createMutation = useMutation({

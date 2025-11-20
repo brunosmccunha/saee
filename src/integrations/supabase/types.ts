@@ -4720,6 +4720,31 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      get_demands_enriched: {
+        Args: { user_email: string }
+        Returns: {
+          assigned_to: string
+          assigned_to_name: string
+          completed_at: string
+          created_at: string
+          created_by: string
+          created_by_name: string
+          description: string
+          due_date: string
+          group_id: string
+          id: string
+          paee_id: string
+          paee_student_identifier: string
+          paee_student_name: string
+          pei_course_name: string
+          pei_id: string
+          pei_turno: string
+          priority: Database["public"]["Enums"]["demand_priority"]
+          status: Database["public"]["Enums"]["demand_status"]
+          title: string
+          updated_at: string
+        }[]
+      }
       get_desynchronized_users: {
         Args: never
         Returns: {
@@ -5325,6 +5350,10 @@ export type Database = {
       }
       user_can_manage_user_discipline: {
         Args: { _discipline_id: string; _user_id: string }
+        Returns: boolean
+      }
+      user_can_view_demand: {
+        Args: { demand_id: string; user_email: string }
         Returns: boolean
       }
       user_can_view_discipline: {
