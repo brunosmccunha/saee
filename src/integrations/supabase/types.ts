@@ -4778,6 +4778,19 @@ export type Database = {
           updated_at: string
         }[]
       }
+      get_paee_modules_secure: {
+        Args: { p_paee_id: string }
+        Returns: {
+          completed: boolean
+          created_at: string
+          id: string
+          last_updated_by: string
+          module_data: Json
+          module_number: number
+          paee_id: string
+          updated_at: string
+        }[]
+      }
       get_paees_with_relations: {
         Args: never
         Returns: {
