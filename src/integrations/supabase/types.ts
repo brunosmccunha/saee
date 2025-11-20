@@ -3240,6 +3240,30 @@ export type Database = {
           },
         ]
       }
+      rate_limit_logs: {
+        Row: {
+          created_at: string | null
+          function_name: string
+          id: string
+          ip_address: string | null
+          user_email: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          function_name: string
+          id?: string
+          ip_address?: string | null
+          user_email?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          function_name?: string
+          id?: string
+          ip_address?: string | null
+          user_email?: string | null
+        }
+        Relationships: []
+      }
       user_bonds: {
         Row: {
           active: boolean

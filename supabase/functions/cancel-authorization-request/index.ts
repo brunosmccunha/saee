@@ -65,6 +65,19 @@ serve(async (req) => {
       .eq('document_id', request.paee_id)
       .eq('document_type', 'paee');
 
+    // ✅ FASE 1: Registrar cancelamento no audit log
+    await supabaseClient.from('audit_logs').insert({
+      table_name: 'paee_authorization_requests',
+      action: 'CANCEL_AUTHORIZATION_REQUEST',
+      record_id: requestId,
+      user_id: userData.id,
+      user_email: user.email,
+      old_data: { status: 'pending_authorization' },
+      new_data: { status: newStatus, cancelled_at: new Date().toISOString() }
+    }).then(({ error: auditError }) => {
+      if (auditError) console.error('⚠️ Erro ao registrar audit log:', auditError);
+    });
+
     return new Response(
       JSON.stringify({ success: true }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

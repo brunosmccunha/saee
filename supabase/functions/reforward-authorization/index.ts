@@ -131,6 +131,22 @@ serve(async (req) => {
       console.log('ℹ️ Notificação não enviada (responsável = solicitante ou não definido)');
     }
 
+    // ✅ FASE 1: Registrar reenvio de autorização
+    await supabaseClient.from('audit_logs').insert({
+      table_name: 'paee_authorization_requests',
+      action: 'REFORWARD_AUTHORIZATION',
+      record_id: paeeId,
+      user_id: userData.id,
+      user_email: user.email,
+      new_data: {
+        responsible_id: responsibleId,
+        student_age: age,
+        timestamp: new Date().toISOString()
+      }
+    }).then(({ error: auditError }) => {
+      if (auditError) console.error('⚠️ Erro ao registrar audit log:', auditError);
+    });
+
     return new Response(
       JSON.stringify({ success: true }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

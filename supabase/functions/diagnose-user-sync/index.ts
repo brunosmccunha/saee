@@ -73,6 +73,21 @@ serve(async (req) => {
 
     console.log(`📊 [DIAGNOSE] Total de usuários na tabela users: ${usersData.length}`);
 
+    // ✅ FASE 1: Registrar diagnóstico de sincronização
+    await supabaseAdmin.from('audit_logs').insert({
+      table_name: 'users',
+      action: 'DIAGNOSE_USER_SYNC',
+      record_id: 'system',
+      user_id: requestUser.id,
+      user_email: requestUser.email,
+      new_data: {
+        total_users_checked: usersData.length,
+        timestamp: new Date().toISOString()
+      }
+    }).then(({ error: auditError }) => {
+      if (auditError) console.error('⚠️ Erro ao registrar audit log:', auditError);
+    });
+
     // PASSO 2: Buscar todos os usuários do auth.users
     const authUsersMap = new Map<string, string>(); // email -> id
     let page = 1;
