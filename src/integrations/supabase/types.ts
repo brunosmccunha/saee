@@ -4761,6 +4761,20 @@ export type Database = {
           type: string
         }[]
       }
+      get_paees_with_relations: {
+        Args: never
+        Returns: {
+          paee_created_at: string
+          paee_group_id: string
+          paee_id: string
+          paee_status: string
+          paee_student_id: string
+          paee_updated_at: string
+          student_email: string
+          student_identifier: string
+          student_name: string
+        }[]
+      }
       get_pea_editing_data: {
         Args: { p_pea_id: string }
         Returns: {
@@ -5259,8 +5273,8 @@ export type Database = {
         Returns: boolean
       }
       user_can_view_pei:
-        | { Args: { p_pei_id: string; p_user_id: string }; Returns: boolean }
         | { Args: { pei_uuid: string }; Returns: boolean }
+        | { Args: { p_user_id?: string; pei_id: string }; Returns: boolean }
       user_can_view_pei_discipline: {
         Args: { p_pei_discipline_id: string; p_user_email: string }
         Returns: boolean
