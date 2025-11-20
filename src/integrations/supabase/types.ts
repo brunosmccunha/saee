@@ -4394,6 +4394,16 @@ export type Database = {
             }
             Returns: boolean
           }
+      debug_my_permissions: {
+        Args: never
+        Returns: {
+          is_admin_geral: boolean
+          is_system_admin: boolean
+          my_email: string
+          my_user_id: string
+          profiles_count: number
+        }[]
+      }
       debug_paee_permissions: { Args: { _group_id: string }; Returns: Json }
       delete_paee:
         | { Args: { paee_id_param: string }; Returns: Json }
