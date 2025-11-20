@@ -18,7 +18,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useUserPermissions } from '@/hooks/useUserPermissions';
+import { useUnifiedPermissions } from '@/hooks/useUnifiedPermissions';
 import { MENU_PERMISSIONS } from '@/types/permissionGroups';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDeadlineAlerts } from '@/hooks/useDeadlineAlerts';
@@ -45,13 +45,16 @@ const navItems = [
 ];
 
 const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile = false }) => {
-  const { hasPermission, loading } = useUserPermissions();
+  const { hasPermission, loading, isAdministracaoGeral } = useUnifiedPermissions();
   const { isAdmin, loading: adminLoading } = useIsSystemAdmin();
   const { urgentes, vencidos } = useDeadlineAlerts();
   const totalAlertas = urgentes + vencidos;
   
   // Filtrar itens do menu baseado nas permissões e admin
   const visibleNavItems = navItems.filter(item => {
+    // ✅ Administração Geral vê todo o menu
+    if (isAdministracaoGeral) return true;
+    
     // @ts-ignore - adminOnly pode não existir em todos os itens
     if (item.adminOnly && !isAdmin) return false;
     const permission = MENU_PERMISSIONS[item.href];
