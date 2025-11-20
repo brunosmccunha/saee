@@ -22,8 +22,8 @@ const Demands: React.FC = () => {
   const { alerts, loading: alertsLoading, urgentes, vencidos } = useDeadlineAlerts();
   const { demands, loading: demandsLoading } = useDemands();
   const navigate = useNavigate();
-  const loading = alertsLoading || demandsLoading;
   const { hasAnyPermission, loading: permissionsLoading } = useUnifiedPermissions();
+  const loading = alertsLoading || demandsLoading || permissionsLoading;
   
   // Verificar se é apenas docente (sem ser coordenador ou admin)
   const isOnlyTeacher = useMemo(() => {
@@ -36,8 +36,7 @@ const Demands: React.FC = () => {
     return !hasAnyPermission([
       'edit_pei',
       'add_course',
-      'edit_course',
-      'generate_report'
+      'edit_course'
     ]);
   }, [hasAnyPermission, permissionsLoading]);
 
@@ -91,9 +90,9 @@ const Demands: React.FC = () => {
   }), [filteredDemands, user]);
 
   const filterByTipo = useMemo(() => ({
-    PEI: filteredAlerts.filter(a => a.tipo === 'PEI'),
-    PEA: filteredAlerts.filter(a => a.tipo === 'PEA'),
-    RAI: filteredAlerts.filter(a => a.tipo === 'RAI'),
+    PEI: filteredAlertsForTab.filter(a => a.tipo === 'PEI'),
+    PEA: filteredAlertsForTab.filter(a => a.tipo === 'PEA'),
+    RAI: filteredAlertsForTab.filter(a => a.tipo === 'RAI'),
   }), [filteredAlerts]);
 
   const vencidosAlerts = useMemo(() => 
