@@ -4808,39 +4808,35 @@ export type Database = {
         Returns: {
           course_id: string
           course_name: string
-          dias_aviso_antecipado: number
+          created_at: string
           discipline_id: string
           discipline_name: string
+          id: string
           paee_id: string
-          pea_created_at: string
-          pea_id: string
-          pea_status: string
-          pea_updated_at: string
+          pei_discipline_id: string
           pei_id: string
-          periodicidade_avaliacao: string
-          prazo_conclusao: string
+          period_number: number
+          period_type: string
           school_semester: string
           school_year: number
+          status: string
           student_id: string
           student_identifier: string
           student_name: string
-          teacher_email: string
           teacher_id: string
           teacher_name: string
+          turno: string
         }[]
       }
       get_peis_with_relations: {
         Args: { p_paee_id?: string }
         Returns: {
           bond_id: string
-          coordinator_email: string
           coordinator_id: string
-          coordinator_name: string
           course_id: string
           course_name: string
           course_period_id: string
           created_at: string
-          dias_aviso_antecipado: number
           discipline_id: string
           discipline_name: string
           id: string
@@ -4850,10 +4846,6 @@ export type Database = {
           pea_status: string
           pea_teacher_id: string
           pei_discipline_id: string
-          period_number: number
-          period_type: string
-          periodicidade_avaliacao: string
-          proxima_avaliacao_em: string
           school_semester: string
           school_year: number
           status: string
@@ -4991,26 +4983,26 @@ export type Database = {
       get_rais_with_relations: {
         Args: never
         Returns: {
-          dias_aviso_antecipado: number
+          course_id: string
+          course_name: string
+          created_at: string
           discipline_id: string
           discipline_name: string
+          id: string
+          paee_id: string
           pea_id: string
-          pei_discipline_id: string
           pei_id: string
-          periodicidade_avaliacao: string
-          prazo_conclusao: string
-          rai_created_at: string
-          rai_id: string
-          rai_status: string
-          rai_updated_at: string
+          period_number: number
+          period_type: string
           school_semester: string
           school_year: number
+          status: string
           student_id: string
           student_identifier: string
           student_name: string
-          teacher_email: string
           teacher_id: string
           teacher_name: string
+          turno: string
         }[]
       }
       get_user_active_bond: { Args: { user_email: string }; Returns: string }
