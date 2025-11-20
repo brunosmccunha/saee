@@ -3261,6 +3261,11 @@ export type Database = {
         Args: { user_email: string }
         Returns: boolean
       }
+      is_administracao_geral_member: { Args: never; Returns: boolean }
+      is_coordinator_of_student: {
+        Args: { student_id: string }
+        Returns: boolean
+      }
       is_global_admin: { Args: { _email: string }; Returns: boolean }
       is_global_admin_via_profiles: {
         Args: { p_user_id: string }
@@ -3268,6 +3273,10 @@ export type Database = {
       }
       is_group_admin: {
         Args: { _email: string; _group_id: string }
+        Returns: boolean
+      }
+      is_group_admin_of_user: {
+        Args: { target_user_id: string }
         Returns: boolean
       }
       is_group_admin_via_profiles: {
@@ -3281,6 +3290,7 @@ export type Database = {
       is_system_admin:
         | { Args: { user_email: string }; Returns: boolean }
         | { Args: { _user_id: string }; Returns: boolean }
+      is_teacher_of_student: { Args: { student_id: string }; Returns: boolean }
       log_performance: {
         Args: { p_duration_ms: number; p_metadata?: Json; p_operation: string }
         Returns: undefined
