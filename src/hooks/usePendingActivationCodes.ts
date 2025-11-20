@@ -8,11 +8,11 @@ export const usePendingActivationCodes = () => {
   const fetchPendingCount = async () => {
     try {
       setLoading(true);
+      // ✅ SEGURANÇA: Usar view activation_codes_safe_list
       const { count, error } = await supabase
-        .from('activation_codes')
+        .from('activation_codes_safe_list')
         .select('*', { count: 'exact', head: true })
-        .is('used_at', null)
-        .gt('expires_at', new Date().toISOString());
+        .eq('status', 'pending');
 
       if (error) throw error;
       setPendingCount(count || 0);
