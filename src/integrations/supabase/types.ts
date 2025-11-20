@@ -4796,27 +4796,29 @@ export type Database = {
           turno: string
         }[]
       }
-      get_pea_editing_data_secure: {
-        Args: { p_pea_id: string }
-        Returns: {
-          course_id: string
-          course_name: string
-          paee_id: string
-          pea_id: string
-          pea_updated_at: string
-          pei_discipline_id: string
-          pei_id: string
-          pei_updated_at: string
-          period_number: number
-          period_type: string
-          school_semester: string
-          school_year: number
-          student_id: string
-          student_identifier: string
-          student_name: string
-          turno: string
-        }[]
-      }
+      get_pea_editing_data_secure:
+        | { Args: { p_pea_id: string; p_user_email: string }; Returns: Json }
+        | {
+            Args: { p_pea_id: string }
+            Returns: {
+              course_id: string
+              course_name: string
+              paee_id: string
+              pea_id: string
+              pea_updated_at: string
+              pei_discipline_id: string
+              pei_id: string
+              pei_updated_at: string
+              period_number: number
+              period_type: string
+              school_semester: string
+              school_year: number
+              student_id: string
+              student_identifier: string
+              student_name: string
+              turno: string
+            }[]
+          }
       get_peas_with_relations: {
         Args: never
         Returns: {
