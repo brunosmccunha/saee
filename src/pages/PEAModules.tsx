@@ -4,7 +4,7 @@ import MainLayout from '@/components/layout/MainLayout';
 import { usePEAModule } from '@/hooks/usePEAModule';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Loader2, Save, AlertCircle, Bell, XCircle } from 'lucide-react';
+import { ArrowLeft, Loader2, Save, AlertCircle, Bell, XCircle, Lock } from 'lucide-react';
 import { Module1Form } from '@/components/peis/modules/pea/Module1Form';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -12,6 +12,7 @@ import { StudentInfoHeader } from '@/components/peis/modules/StudentInfoHeader';
 import { ModuleContributors } from '@/components/peis/modules/ModuleContributors';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useIsDocente } from '@/hooks/useIsDocente';
+import { useAuthorizationData } from '@/hooks/useAuthorizationData';
 
 const PEAModules: React.FC = () => {
   const { pea_id } = useParams<{ pea_id: string }>();
@@ -25,23 +26,43 @@ const PEAModules: React.FC = () => {
   const [peiNeedsReview, setPeiNeedsReview] = useState(false);
   const [updatedModules, setUpdatedModules] = useState<number[]>([]);
   const { canEdit, loading: loadingPermission } = useIsDocente(pea_id);
-  const [isAuthorized, setIsAuthorized] = useState(false);
+  const [accessError, setAccessError] = useState<string | null>(null);
+  const [fetchingData, setFetchingData] = useState(true);
+  
+  // Hook de autorização para diferenciar permissão vs autorização do responsável
+  const { data: authData, loading: loadingAuth } = useAuthorizationData(paeeId || undefined);
 
   useEffect(() => {
     const fetchPEIInfo = async () => {
       if (!pea_id) return;
 
-      // ✅ UMA ÚNICA CONSULTA via RPC SEGURA
-      const { data, error } = await supabase
-        .rpc('get_pea_editing_data_secure', { p_pea_id: pea_id })
-        .maybeSingle();
+      try {
+        setFetchingData(true);
+        setAccessError(null);
 
-      if (error) {
-        console.error('Erro ao buscar dados do PEA:', error);
-        return;
-      }
+        // ✅ UMA ÚNICA CONSULTA via RPC SEGURA
+        const { data, error } = await supabase
+          .rpc('get_pea_editing_data_secure', { p_pea_id: pea_id })
+          .maybeSingle();
 
-      if (!data) return;
+        if (error) {
+          console.error('❌ Erro ao buscar dados do PEA:', error);
+          
+          // Diferenciar erro de permissão vs erro técnico
+          if (error.message?.includes('Sem permissão')) {
+            setAccessError('permission_denied');
+          } else if (error.message?.includes('PEA não encontrado')) {
+            setAccessError('not_found');
+          } else {
+            setAccessError('technical_error');
+          }
+          return;
+        }
+
+        if (!data) {
+          setAccessError('not_found');
+          return;
+        }
 
       setPeiId(data.pei_id);
       setPaeeId(data.paee_id);
@@ -64,26 +85,23 @@ const PEAModules: React.FC = () => {
         setUpdatedModules(peaData.pei_modules_updated as number[]);
       }
 
-      // Verificar autorização
-      if (data.paee_id) {
-        const { data: paeeData } = await supabase
-          .from('paees')
-          .select('authorization_status')
-          .eq('id', data.paee_id)
-          .single();
+        setPaeeId(data.paee_id);
         
-        setIsAuthorized(paeeData?.authorization_status === 'authorized');
+        setStudentInfo({
+          studentName: data.student_name || 'N/A',
+          studentIdentifier: data.student_identifier || 'N/A',
+          courseName: data.course_name || 'N/A',
+          periodNumber: data.period_number,
+          periodType: data.period_type as 'year' | 'period',
+          turno: data.turno,
+          schoolSemester: data.school_semester
+        });
+      } catch (err) {
+        console.error('❌ Exceção ao buscar dados do PEA:', err);
+        setAccessError('technical_error');
+      } finally {
+        setFetchingData(false);
       }
-      
-      setStudentInfo({
-        studentName: data.student_name || 'N/A',
-        studentIdentifier: data.student_identifier || 'N/A',
-        courseName: data.course_name || 'N/A',
-        periodNumber: data.period_number,
-        periodType: data.period_type as 'year' | 'period',
-        turno: data.turno,
-        schoolSemester: data.school_semester
-      });
     };
 
     fetchPEIInfo();
@@ -179,11 +197,72 @@ const PEAModules: React.FC = () => {
     setFormData(data);
   };
 
-  if (loading) {
+  // Verificar se o PAEE está autorizado baseado nos dados retornados
+  const isAuthorized = authData?.authorized === true && authData?.requestStatus === 'completed';
+  const isPendingAuthorization = authData?.requestStatus === 'pending_authorization' || 
+                                 authData?.requestStatus === 'authorization_draft';
+
+  if (loading || loadingPermission || fetchingData || loadingAuth) {
     return (
       <MainLayout>
         <div className="flex items-center justify-center h-64">
           <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+      </MainLayout>
+    );
+  }
+
+  // ERRO DE ACESSO: Sem permissão técnica (RLS)
+  if (accessError === 'permission_denied') {
+    return (
+      <MainLayout>
+        <div className="max-w-5xl mx-auto p-6">
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex flex-col items-center justify-center py-12">
+                <Lock className="h-16 w-16 text-destructive mb-4" />
+                <h2 className="text-2xl font-semibold text-foreground mb-2">
+                  Acesso Negado
+                </h2>
+                <p className="text-muted-foreground text-center max-w-md mb-6">
+                  Você não tem permissão para acessar este PEA. Verifique se está vinculado como docente desta disciplina.
+                </p>
+                <Button onClick={() => navigate(-1)}>
+                  <ArrowLeft className="w-4 h-4 mr-2" />
+                  Voltar
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </MainLayout>
+    );
+  }
+
+  // ERRO TÉCNICO
+  if (accessError === 'technical_error' || accessError === 'not_found') {
+    return (
+      <MainLayout>
+        <div className="max-w-5xl mx-auto p-6">
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex flex-col items-center justify-center py-12">
+                <AlertCircle className="h-16 w-16 text-warning mb-4" />
+                <h2 className="text-2xl font-semibold text-foreground mb-2">
+                  {accessError === 'not_found' ? 'PEA não encontrado' : 'Erro ao carregar dados'}
+                </h2>
+                <p className="text-muted-foreground text-center max-w-md mb-6">
+                  {accessError === 'not_found' 
+                    ? 'O PEA solicitado não foi encontrado ou foi removido.' 
+                    : 'Ocorreu um erro ao carregar os dados. Tente novamente.'}
+                </p>
+                <Button onClick={() => navigate(-1)}>
+                  <ArrowLeft className="w-4 h-4 mr-2" />
+                  Voltar
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         </div>
       </MainLayout>
     );
@@ -216,17 +295,33 @@ const PEAModules: React.FC = () => {
 
       <div className="px-4 pt-6 pb-6">
         <div className="max-w-7xl mx-auto space-y-6">
-          {/* Alerta de PEA não autorizado */}
-          {!isAuthorized && (
-            <Alert variant="destructive">
-              <XCircle className="h-4 w-4" />
-              <AlertTitle>PEA Não Autorizado</AlertTitle>
-              <AlertDescription>
-                Este PEA está bloqueado porque o PEI ainda não foi autorizado. 
-                Acesse o Módulo 6 do PAEE para solicitar autorização.
-              </AlertDescription>
-            </Alert>
-          )}
+        {/* Alerta de PEA aguardando autorização do responsável */}
+        {isPendingAuthorization && (
+          <Alert>
+            <AlertTitle className="flex items-center gap-2">
+              <Bell className="w-5 h-5" />
+              Aguardando Autorização do Responsável
+            </AlertTitle>
+            <AlertDescription>
+              Este PEA está aguardando a autorização do responsável pelo estudante. 
+              A edição completa estará disponível após a autorização ser confirmada.
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {/* Alerta de recusa de autorização */}
+        {authData?.authorized === false && (
+          <Alert variant="destructive">
+            <AlertTitle className="flex items-center gap-2">
+              <XCircle className="w-5 h-5" />
+              Autorização Recusada
+            </AlertTitle>
+            <AlertDescription>
+              O responsável recusou a autorização para este PAEE. 
+              Entre em contato com a coordenação para mais informações.
+            </AlertDescription>
+          </Alert>
+        )}
 
           {!loadingPermission && !canEdit && isAuthorized && (
             <Alert>
@@ -256,19 +351,19 @@ const PEAModules: React.FC = () => {
           {isAuthorized ? (
             <Card>
               <CardContent className="p-6">
-                <Module1Form data={formData} onSave={handleFormChange} />
+                <Module1Form
+                  data={formData}
+                  onSave={handleFormChange}
+                />
               </CardContent>
             </Card>
           ) : (
-            <Card>
-              <CardContent className="p-8 text-center">
-                <XCircle className="h-16 w-16 text-destructive mx-auto mb-4" />
-                <h3 className="text-lg font-semibold mb-2">Formulário Bloqueado</h3>
-                <p className="text-muted-foreground">
-                  O formulário do PEA está bloqueado até que a autorização seja concedida.
-                </p>
-              </CardContent>
-            </Card>
+            <div className="flex flex-col items-center justify-center py-12">
+              <Lock className="h-12 w-12 text-muted-foreground mb-4" />
+              <p className="text-muted-foreground text-center">
+                Formulário bloqueado até autorização do responsável
+              </p>
+            </div>
           )}
 
           <div className="flex justify-between">
