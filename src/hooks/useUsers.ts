@@ -95,8 +95,9 @@ export const useUsers = () => {
   // Get users without active auth accounts (for batch code generation)
   const getUsersWithoutAuth = async () => {
     try {
+      // ✅ SEGURANÇA: Usar view users_safe_list
       const { data, error } = await supabase
-        .from('users')
+        .from('users_safe_list')
         .select('id, name, email, identifier, type')
         .eq('force_password_change', true)
         .order('name');
@@ -235,8 +236,9 @@ export const useUsers = () => {
 
   // Fetch responsibles (users of type "Responsável")
   const fetchResponsibles = async () => {
+    // ✅ SEGURANÇA: Usar view users_safe_list
     const { data, error } = await supabase
-      .from('users')
+      .from('users_safe_list')
       .select('id, name, identifier')
       .eq('type', 'Responsável')
       .order('name');
@@ -283,8 +285,9 @@ export const useUsers = () => {
   // Get minor students without responsible
   const getMinorStudentsWithoutResponsible = async () => {
     try {
+      // ✅ SEGURANÇA: Usar view users_safe_list
       const { data, error } = await supabase
-        .from('users')
+        .from('users_safe_list')
         .select('*')
         .eq('type', 'Estudante')
         .is('responsible_id', null)
@@ -322,8 +325,9 @@ export const useUsers = () => {
   // Get students by responsible
   const getStudentsByResponsible = async (responsibleId: string) => {
     try {
+      // ✅ SEGURANÇA: Usar view users_safe_list
       const { data, error } = await supabase
-        .from('users')
+        .from('users_safe_list')
         .select('*')
         .eq('responsible_id', responsibleId)
         .order('name');
