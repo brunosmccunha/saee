@@ -64,15 +64,18 @@ const PEAModules: React.FC = () => {
           return;
         }
 
-      setPeiId(data.pei_id);
-      setPaeeId(data.paee_id);
+        // Type assertion para o retorno do RPC
+        const rpcData = data as any;
+
+        setPeiId(rpcData.pei_id);
+        setPaeeId(rpcData.paee_id);
       
-      // Verificar se PEI foi atualizado
-      if (data.pei_updated_at && data.pea_updated_at) {
-        const peiUpdated = new Date(data.pei_updated_at);
-        const peaUpdated = new Date(data.pea_updated_at);
-        setPeiNeedsReview(peiUpdated > peaUpdated);
-      }
+        // Verificar se PEI foi atualizado
+        if (rpcData.pei_updated_at && rpcData.pea_updated_at) {
+          const peiUpdated = new Date(rpcData.pei_updated_at);
+          const peaUpdated = new Date(rpcData.pea_updated_at);
+          setPeiNeedsReview(peiUpdated > peaUpdated);
+        }
 
       // Buscar módulos atualizados
       const { data: peaData } = await supabase
@@ -85,16 +88,14 @@ const PEAModules: React.FC = () => {
         setUpdatedModules(peaData.pei_modules_updated as number[]);
       }
 
-        setPaeeId(data.paee_id);
-        
         setStudentInfo({
-          studentName: data.student_name || 'N/A',
-          studentIdentifier: data.student_identifier || 'N/A',
-          courseName: data.course_name || 'N/A',
-          periodNumber: data.period_number,
-          periodType: data.period_type as 'year' | 'period',
-          turno: data.turno,
-          schoolSemester: data.school_semester
+          studentName: rpcData.student_name || 'N/A',
+          studentIdentifier: rpcData.student_identifier || 'N/A',
+          courseName: rpcData.course_name || 'N/A',
+          periodNumber: rpcData.period_number,
+          periodType: rpcData.period_type as 'year' | 'period',
+          turno: rpcData.turno,
+          schoolSemester: rpcData.school_semester
         });
       } catch (err) {
         console.error('❌ Exceção ao buscar dados do PEA:', err);
