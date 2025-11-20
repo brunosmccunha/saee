@@ -3396,6 +3396,10 @@ export type Database = {
             }
             Returns: boolean
           }
+      user_can_view_own_responsible: {
+        Args: { _target_id: string; _viewer_id: string }
+        Returns: boolean
+      }
       user_can_view_paee:
         | { Args: { paee_uuid: string }; Returns: boolean }
         | { Args: { _paee_id: string; _user_id: string }; Returns: boolean }

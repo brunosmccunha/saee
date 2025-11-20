@@ -1,5 +1,5 @@
 import React from 'react';
-import { useUserPermissions } from '@/hooks/useUserPermissions';
+import { useUnifiedPermissions } from '@/hooks/useUnifiedPermissions';
 import { PermissionType } from '@/types/permissionGroups';
 
 interface RoleBasedAccessProps {
@@ -17,9 +17,9 @@ export const RoleBasedAccess: React.FC<RoleBasedAccessProps> = ({
   requireAll = false,
   fallback = null
 }) => {
-  const { hasPermission, hasAnyPermission, loading } = useUserPermissions();
+  const { hasPermission, hasAnyPermission, loading } = useUnifiedPermissions();
 
-  // ✅ CORREÇÃO: Mostrar fallback durante loading ao invés de null
+  // ✅ Mostrar fallback durante loading
   if (loading) return <>{fallback}</>;
 
   // Se nenhuma permissão foi especificada, mostrar conteúdo

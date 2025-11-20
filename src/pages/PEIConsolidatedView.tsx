@@ -3,7 +3,7 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { usePEIModules } from '@/hooks/usePEIModules';
-import { useUserPermissions } from '@/hooks/useUserPermissions';
+import { useUnifiedPermissions } from '@/hooks/useUnifiedPermissions';
 import { ConsolidatedHeader } from '@/components/consolidated/ConsolidatedHeader';
 import { ConsolidatedSection } from '@/components/consolidated/ConsolidatedSection';
 import { TableOfContents } from '@/components/consolidated/TableOfContents';
@@ -37,7 +37,7 @@ export default function PEIConsolidatedView() {
   const [peiInfo, setPeiInfo] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const { modules } = usePEIModules(pei_id || '');
-  const { hasPermission } = useUserPermissions();
+  const { hasPermission } = useUnifiedPermissions();
 
   const handleBack = () => {
     if (location.state?.from) {

@@ -25,7 +25,7 @@ import { useMemo } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useUserPermissions } from "@/hooks/useUserPermissions";
+import { useUnifiedPermissions } from "@/hooks/useUnifiedPermissions";
 import { useAuthorizationData } from "@/hooks/useAuthorizationData";
 
 interface PAEEDetailsDialogProps {
@@ -48,7 +48,7 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
   const [deletingPEIId, setDeletingPEIId] = useState<string | null>(null);
   const { peis, loading: peisLoading, fetchPEIs, deletePEI } = usePEIs(open ? paeeId : undefined);
   const { toast } = useToast();
-  const { hasPermission, permissions } = useUserPermissions();
+  const { hasPermission, permissions } = useUnifiedPermissions();
   const { data: authorizationData, loading: authLoading } = useAuthorizationData(paeeId);
   
   // DEBUG: Log de permissões
