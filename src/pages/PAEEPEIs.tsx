@@ -461,6 +461,17 @@ const PAEEPEIs: React.FC = () => {
           {peis.map(pei => {
             const peiDisciplines = (pei as any).pei_disciplines || [];
             
+            // 🔍 DEBUG COMPLETO: Verificar estrutura de dados
+            console.log('🔍 [PAEEPEIs Render] Dados do PEI:', {
+              peiId: pei.id,
+              courseName: pei.course?.name,
+              disciplinesCount: peiDisciplines.length,
+              disciplinesRaw: peiDisciplines,
+              disciplinesWithPeas: peiDisciplines.filter((d: any) => d.peas && Array.isArray(d.peas) && d.peas.length > 0),
+              allPeas: peiDisciplines.flatMap((d: any) => d.peas || []),
+              allRais: peiDisciplines.flatMap((d: any) => (d.peas || []).flatMap((p: any) => p.rais || []))
+            });
+            
             const totalPEAs = peiDisciplines.reduce((acc: number, disc: any) => {
               const peasArray = Array.isArray(disc.peas) ? disc.peas : [];
               return acc + peasArray.length;
@@ -533,13 +544,17 @@ const PAEEPEIs: React.FC = () => {
 
                     {/* Dropdown Ver PEAs */}
                     {(() => {
-                      console.log('🔍 [PAEEPEIs] Verificando botões:', {
+                      const hasPeas = peiDisciplines.some((d: any) => d.peas && d.peas.length > 0);
+                      console.log('🔍 [PAEEPEIs] Verificando botão Ver PEAs:', {
                         peiId: pei.id,
+                        courseName: pei.course?.name,
                         disciplinesCount: peiDisciplines.length,
-                        hasPeas: peiDisciplines.some((d: any) => d.peas && d.peas.length > 0),
+                        hasPeas,
                         disciplinesWithPeas: peiDisciplines.filter((d: any) => d.peas && d.peas.length > 0).map((d: any) => ({
+                          disciplineId: d.id,
                           name: d.discipline?.name,
-                          peasCount: d.peas?.length
+                          peasCount: d.peas?.length,
+                          peas: d.peas
                         }))
                       });
                       return null;
@@ -578,6 +593,30 @@ const PAEEPEIs: React.FC = () => {
                     )}
 
                     {/* Dropdown Ver RAIs */}
+                    {(() => {
+                      const hasRais = peiDisciplines.some((d: any) => {
+                        const peasArray = Array.isArray(d.peas) ? d.peas : [];
+                        return peasArray.some((pea: any) => pea.rais && pea.rais.length > 0);
+                      });
+                      console.log('🔍 [PAEEPEIs] Verificando botão Ver RAIs:', {
+                        peiId: pei.id,
+                        courseName: pei.course?.name,
+                        hasRais,
+                        disciplinesWithRais: peiDisciplines.filter((d: any) => {
+                          const peasArray = Array.isArray(d.peas) ? d.peas : [];
+                          return peasArray.some((pea: any) => pea.rais && pea.rais.length > 0);
+                        }).map((d: any) => ({
+                          disciplineId: d.id,
+                          name: d.discipline?.name,
+                          peas: (Array.isArray(d.peas) ? d.peas : []).map((p: any) => ({
+                            peaId: p.id,
+                            raisCount: p.rais?.length || 0,
+                            rais: p.rais
+                          }))
+                        }))
+                      });
+                      return null;
+                    })()}
                     {peiDisciplines.some((d: any) => {
                       const peasArray = Array.isArray(d.peas) ? d.peas : [];
                       return peasArray.some((pea: any) => pea.rais && pea.rais.length > 0);
