@@ -5,9 +5,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Search, Calendar, User, Book, Info, ListTodo, Clock, AlertCircle } from 'lucide-react';
+import { Search, Calendar, User, Book, Info, ListTodo, Clock, AlertCircle, Eye } from 'lucide-react';
 import { useDeadlineAlerts } from '@/hooks/useDeadlineAlerts';
 import { useDemands } from '@/hooks/useDemands';
+import { useAuth } from '@/context/AuthContext';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useNavigate } from 'react-router-dom';
@@ -16,6 +17,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 
 const Demands: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
+  const { user } = useAuth();
   const { alerts, loading: alertsLoading, urgentes, vencidos } = useDeadlineAlerts();
   const { demands, loading: demandsLoading } = useDemands();
   const navigate = useNavigate();
@@ -56,6 +58,11 @@ const Demands: React.FC = () => {
       demand.pei?.course?.name?.toLowerCase().includes(search)
     );
   }, [demands, searchTerm]);
+
+  const categorizedDemands = useMemo(() => ({
+    pending: filteredDemands.filter(d => d.status === 'Pendente' && d.assigned_to === user?.id),
+    all: filteredDemands
+  }), [filteredDemands, user]);
 
   const filterByTipo = useMemo(() => ({
     PEI: filteredAlerts.filter(a => a.tipo === 'PEI'),
@@ -120,7 +127,7 @@ const Demands: React.FC = () => {
 
         {/* Tabs */}
         <Tabs defaultValue="todos" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-5">
+          <TabsList className="grid w-full grid-cols-7">
             <TabsTrigger value="todos">
               Todos
               <Badge variant="outline" className="ml-2">{filteredAlerts.length}</Badge>
@@ -140,6 +147,14 @@ const Demands: React.FC = () => {
             <TabsTrigger value="vencidos">
               Vencidos
               <Badge variant="destructive" className="ml-2">{vencidosAlerts.length}</Badge>
+            </TabsTrigger>
+            <TabsTrigger value="demandas">
+              Demandas
+              <Badge variant="outline" className="ml-2">{filteredDemands.length}</Badge>
+            </TabsTrigger>
+            <TabsTrigger value="minhas-pendentes">
+              Minhas Pendentes
+              <Badge variant="outline" className="ml-2">{categorizedDemands.pending.length}</Badge>
             </TabsTrigger>
           </TabsList>
 
@@ -391,6 +406,114 @@ const Demands: React.FC = () => {
                 </CardFooter>
               </Card>
             ))}
+          </TabsContent>
+
+          {/* Aba Demandas */}
+          <TabsContent value="demandas" className="space-y-4">
+            {loading ? (
+              <LoadingContent />
+            ) : filteredDemands.length === 0 ? (
+              <Card>
+                <CardContent className="pt-6">
+                  <p className="text-center text-muted-foreground">
+                    Nenhuma demanda manual encontrada.
+                  </p>
+                </CardContent>
+              </Card>
+            ) : (
+              filteredDemands.map((demand) => (
+                <Card key={demand.id}>
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <Badge variant="outline">{demand.priority}</Badge>
+                      <Badge variant={demand.status === 'Pendente' ? 'destructive' : 'outline'}>
+                        {demand.status}
+                      </Badge>
+                    </div>
+                    <CardTitle className="mt-2">{demand.title}</CardTitle>
+                    <CardDescription>
+                      {demand.paee?.student?.name && `Aluno: ${demand.paee.student.name}`}
+                      {demand.pei?.course?.name && ` • Curso: ${demand.pei.course.name}`}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {demand.description && (
+                      <p className="text-sm text-muted-foreground mb-4">{demand.description}</p>
+                    )}
+                    <div className="flex flex-col gap-2 text-sm">
+                      {demand.due_date && (
+                        <div className="flex items-center gap-2">
+                          <Clock className="h-4 w-4" />
+                          <span>Prazo: {new Date(demand.due_date).toLocaleDateString('pt-BR')}</span>
+                        </div>
+                      )}
+                      {demand.assigned_to_user?.name && (
+                        <div className="flex items-center gap-2">
+                          <User className="h-4 w-4" />
+                          <span>Atribuída a: {demand.assigned_to_user.name}</span>
+                        </div>
+                      )}
+                      {demand.created_by_user?.name && (
+                        <div className="flex items-center gap-2">
+                          <User className="h-4 w-4" />
+                          <span>Criada por: {demand.created_by_user.name}</span>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))
+            )}
+          </TabsContent>
+
+          {/* Aba Minhas Pendentes */}
+          <TabsContent value="minhas-pendentes" className="space-y-4">
+            {loading ? (
+              <LoadingContent />
+            ) : categorizedDemands.pending.length === 0 ? (
+              <Card>
+                <CardContent className="pt-6">
+                  <p className="text-center text-muted-foreground">
+                    Você não possui demandas pendentes.
+                  </p>
+                </CardContent>
+              </Card>
+            ) : (
+              categorizedDemands.pending.map((demand) => (
+                <Card key={demand.id} className="border-destructive">
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <Badge variant="outline">{demand.priority}</Badge>
+                      <Badge variant="destructive">Pendente</Badge>
+                    </div>
+                    <CardTitle className="mt-2">{demand.title}</CardTitle>
+                    <CardDescription>
+                      {demand.paee?.student?.name && `Aluno: ${demand.paee.student.name}`}
+                      {demand.pei?.course?.name && ` • Curso: ${demand.pei.course.name}`}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {demand.description && (
+                      <p className="text-sm text-muted-foreground mb-4">{demand.description}</p>
+                    )}
+                    <div className="flex flex-col gap-2 text-sm">
+                      {demand.due_date && (
+                        <div className="flex items-center gap-2">
+                          <Clock className="h-4 w-4" />
+                          <span>Prazo: {new Date(demand.due_date).toLocaleDateString('pt-BR')}</span>
+                        </div>
+                      )}
+                      {demand.created_by_user?.name && (
+                        <div className="flex items-center gap-2">
+                          <User className="h-4 w-4" />
+                          <span>Criada por: {demand.created_by_user.name}</span>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))
+            )}
           </TabsContent>
         </Tabs>
       </div>
