@@ -36,7 +36,8 @@ export default function PEIConsolidatedView() {
   const isMobile = useIsMobile();
   const [peiInfo, setPeiInfo] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const { modules } = usePEIModules(pei_id || '');
+  const [modules, setModules] = useState<any>(null);
+  const [modulesLoading, setModulesLoading] = useState(true);
   const { hasPermission } = useUnifiedPermissions();
 
   const handleBack = () => {
@@ -90,6 +91,43 @@ export default function PEIConsolidatedView() {
     fetchPEIInfo();
   }, [pei_id, toast]);
 
+  // Buscar módulos do PEI usando RPC seguro
+  useEffect(() => {
+    const fetchPEIModules = async () => {
+      if (!pei_id) return;
+
+      try {
+        setModulesLoading(true);
+        const { data, error } = await supabase
+          .rpc('get_pei_modules_secure', { p_pei_id: pei_id });
+
+        if (error) throw error;
+
+        // Transformar array em objeto de módulos
+        const modulesObj = (data || []).reduce((acc: any, mod: any) => {
+          acc[mod.module_number] = {
+            data: mod.module_data,
+            completed: mod.completed
+          };
+          return acc;
+        }, {});
+
+        setModules({ modules: modulesObj });
+      } catch (error: any) {
+        console.error('Error fetching PEI modules:', error);
+        toast({
+          variant: "destructive",
+          title: "Erro ao carregar módulos",
+          description: error.message
+        });
+      } finally {
+        setModulesLoading(false);
+      }
+    };
+
+    fetchPEIModules();
+  }, [pei_id, toast]);
+
   const getModuleData = (moduleNum: number) => {
     return modules?.modules[moduleNum]?.data || {};
   };
@@ -124,7 +162,7 @@ export default function PEIConsolidatedView() {
     { id: 'modulo-11', title: 'Plano Educacional Individualizado - Ações', hasContent: Object.keys(mod11).length > 0 }
   ];
 
-  if (loading) {
+  if (loading || modulesLoading) {
     return <LoadingWithProgress message="Carregando PEI" />;
   }
 
@@ -440,9 +478,9 @@ export default function PEIConsolidatedView() {
           </ConsolidatedSection>
 
           <SignatureSection
-            signatures={Object.values(modules?.modules || {}).find(m => m.completed)?.data?.assinaturas}
-            completedAt={Object.values(modules?.modules || {}).find(m => m.completed)?.data?.data_conclusao}
-            completedBy={Object.values(modules?.modules || {}).find(m => m.completed)?.data?.concluido_por}
+            signatures={(Object.values(modules?.modules || {}).find((m: any) => m.completed) as any)?.data?.assinaturas}
+            completedAt={(Object.values(modules?.modules || {}).find((m: any) => m.completed) as any)?.data?.data_conclusao}
+            completedBy={(Object.values(modules?.modules || {}).find((m: any) => m.completed) as any)?.data?.concluido_por}
           />
 
           {pei_id && (
