@@ -43,16 +43,14 @@ export default function PEIConsolidatedView() {
   const handleBack = () => {
     if (location.state?.from) {
       navigate(location.state.from);
-    } else if (hasPermission('edit_pei')) {
-      // Apenas coordenadores/admins podem ir para paee-peis
-      if (peiInfo?.paee_id) {
-        navigate(`/paee-peis/${peiInfo.paee_id}`);
-      } else {
-        navigate('/peis');
-      }
     } else {
-      // Docentes voltam para demandas
-      navigate('/demandas');
+      // Fallback inteligente: se temos paee_id, ir para paee-peis
+      // Caso contrário, ir para demandas (mais provável)
+      if (peiInfo?.paee?.id) {
+        navigate(`/paee-peis/${peiInfo.paee.id}`);
+      } else {
+        navigate('/demandas');
+      }
     }
   };
 
@@ -61,19 +59,13 @@ export default function PEIConsolidatedView() {
       if (!pei_id) return;
 
       try {
+        // Usar RPC SECURITY DEFINER para evitar timeout de RLS
         const { data, error } = await supabase
-          .from('peis')
-          .select(`
-            *,
-            paee:paees(
-              student:users!paees_student_id_fkey(id, name, identifier)
-            ),
-            course:courses(id, name)
-          `)
-          .eq('id', pei_id)
+          .rpc('get_pei_full_data_by_id', { p_pei_id: pei_id })
           .single();
 
         if (error) {
+          console.error('Error fetching PEI:', error);
           toast({
             variant: "destructive",
             title: "Erro ao carregar PEI",
@@ -81,6 +73,16 @@ export default function PEIConsolidatedView() {
           });
           throw error;
         }
+        
+        if (!data) {
+          toast({
+            variant: "destructive",
+            title: "PEI não encontrado",
+            description: "Este PEI não existe ou foi removido do sistema."
+          });
+          return;
+        }
+        
         setPeiInfo(data);
       } catch (error: any) {
         console.error('Error fetching PEI:', error);
