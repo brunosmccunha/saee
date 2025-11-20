@@ -40,7 +40,6 @@ export type Database = {
       }
       activation_codes: {
         Row: {
-          code: string
           code_hash: string | null
           created_at: string
           created_by: string
@@ -50,7 +49,6 @@ export type Database = {
           user_id: string
         }
         Insert: {
-          code: string
           code_hash?: string | null
           created_at?: string
           created_by: string
@@ -60,7 +58,6 @@ export type Database = {
           user_id: string
         }
         Update: {
-          code?: string
           code_hash?: string | null
           created_at?: string
           created_by?: string
@@ -249,13 +246,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "disciplines"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "course_disciplines_discipline_id_fkey"
-            columns: ["discipline_id"]
-            isOneToOne: false
-            referencedRelation: "teachers_safe_list"
-            referencedColumns: ["discipline_id"]
           },
           {
             foreignKeyName: "fk_course_disciplines_period"
@@ -2272,13 +2262,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "pei_discipline_removal_log_discipline_id_fkey"
-            columns: ["discipline_id"]
-            isOneToOne: false
-            referencedRelation: "teachers_safe_list"
-            referencedColumns: ["discipline_id"]
-          },
-          {
             foreignKeyName: "pei_discipline_removal_log_removed_by_fkey"
             columns: ["removed_by"]
             isOneToOne: false
@@ -2427,13 +2410,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "disciplines"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "pei_disciplines_discipline_id_fkey"
-            columns: ["discipline_id"]
-            isOneToOne: false
-            referencedRelation: "teachers_safe_list"
-            referencedColumns: ["discipline_id"]
           },
           {
             foreignKeyName: "pei_disciplines_pei_id_fkey"
@@ -3208,13 +3184,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "user_disciplines_discipline_id_fkey"
-            columns: ["discipline_id"]
-            isOneToOne: false
-            referencedRelation: "teachers_safe_list"
-            referencedColumns: ["discipline_id"]
-          },
-          {
             foreignKeyName: "user_disciplines_group_id_fkey"
             columns: ["group_id"]
             isOneToOne: false
@@ -3505,14 +3474,31 @@ export type Database = {
           code_preview: string | null
           created_at: string | null
           created_by: string | null
-          creator_email: string | null
           expires_at: string | null
           id: string | null
           status: string | null
           used_at: string | null
-          user_email: string | null
           user_id: string | null
-          user_name: string | null
+        }
+        Insert: {
+          code_preview?: never
+          created_at?: string | null
+          created_by?: string | null
+          expires_at?: string | null
+          id?: string | null
+          status?: never
+          used_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          code_preview?: never
+          created_at?: string | null
+          created_by?: string | null
+          expires_at?: string | null
+          id?: string | null
+          status?: never
+          used_at?: string | null
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -3631,20 +3617,14 @@ export type Database = {
       }
       course_coordinators_safe_list: {
         Row: {
+          created_at: string | null
           email: string | null
-          group_id: string | null
           id: string | null
+          identifier: string | null
           name: string | null
+          type: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "profiles_group_id_fkey"
-            columns: ["group_id"]
-            isOneToOne: false
-            referencedRelation: "groups"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       deadline_alerts_enriched: {
         Row: {
@@ -3919,35 +3899,40 @@ export type Database = {
       minor_students_without_responsible_safe_list: {
         Row: {
           birth_date: string | null
+          created_at: string | null
           email: string | null
           id: string | null
           identifier: string | null
           name: string | null
+          type: string | null
         }
         Insert: {
           birth_date?: string | null
-          email?: string | null
+          created_at?: string | null
+          email?: never
           id?: string | null
-          identifier?: string | null
+          identifier?: never
           name?: string | null
+          type?: string | null
         }
         Update: {
           birth_date?: string | null
-          email?: string | null
+          created_at?: string | null
+          email?: never
           id?: string | null
-          identifier?: string | null
+          identifier?: never
           name?: string | null
+          type?: string | null
         }
         Relationships: []
       }
       module_contributors_safe_list: {
         Row: {
-          edited_at: string | null
+          created_at: string | null
           email: string | null
           id: string | null
-          module_id: string | null
-          module_type: string | null
           name: string | null
+          type: string | null
         }
         Relationships: []
       }
@@ -4100,13 +4085,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "pei_disciplines_discipline_id_fkey"
-            columns: ["discipline_id"]
-            isOneToOne: false
-            referencedRelation: "teachers_safe_list"
-            referencedColumns: ["discipline_id"]
-          },
-          {
             foreignKeyName: "peis_course_id_fkey"
             columns: ["course_id"]
             isOneToOne: false
@@ -4163,39 +4141,36 @@ export type Database = {
       }
       students_with_paee_safe_list: {
         Row: {
+          birth_date: string | null
+          created_at: string | null
           email: string | null
-          group_id: string | null
           id: string | null
           identifier: string | null
           name: string | null
           paee_id: string | null
           paee_status: string | null
+          type: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "profiles_group_id_fkey"
-            columns: ["group_id"]
-            isOneToOne: false
-            referencedRelation: "groups"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       teachers_safe_list: {
         Row: {
+          created_at: string | null
+          discipline_active: boolean | null
           discipline_id: string | null
           discipline_name: string | null
           email: string | null
-          group_id: string | null
           id: string | null
+          identifier: string | null
           name: string | null
+          type: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "profiles_group_id_fkey"
-            columns: ["group_id"]
+            foreignKeyName: "user_disciplines_discipline_id_fkey"
+            columns: ["discipline_id"]
             isOneToOne: false
-            referencedRelation: "groups"
+            referencedRelation: "disciplines"
             referencedColumns: ["id"]
           },
         ]
@@ -4247,7 +4222,7 @@ export type Database = {
           id?: string | null
           identifier?: never
           name?: string | null
-          responsible_id?: never
+          responsible_id?: string | null
           type?: string | null
         }
         Update: {
@@ -4258,10 +4233,67 @@ export type Database = {
           id?: string | null
           identifier?: never
           name?: string | null
-          responsible_id?: never
+          responsible_id?: string | null
           type?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "course_coordinators_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "minor_students_without_responsible_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "module_contributors_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "students_with_paee_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "teachers_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "users_pending_activation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Functions: {

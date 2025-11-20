@@ -31,9 +31,16 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Validar código usando função do banco
+    // Gerar hash do código para validação
+    const encoder = new TextEncoder();
+    const data = encoder.encode(code);
+    const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    const codeHash = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+
+    // Validar código usando hash
     const { data: validation, error: validationError } = await supabase
-      .rpc('validate_activation_code', { p_code: code });
+      .rpc('validate_activation_code', { p_code_hash: codeHash });
 
     if (validationError) {
       console.error('Erro ao validar código:', validationError);
