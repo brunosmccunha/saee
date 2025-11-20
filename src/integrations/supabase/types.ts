@@ -4636,6 +4636,10 @@ export type Database = {
           teacher_name: string
         }[]
       }
+      get_all_user_permissions_data: {
+        Args: { user_email: string }
+        Returns: Json
+      }
       get_bond_usage_info: { Args: { p_bond_id: string }; Returns: Json }
       get_coordinator_disciplines: {
         Args: {
