@@ -298,33 +298,54 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
     try {
       setLoading(true);
 
-      // Fetch PAEE data
-      const { data: paeeRecord, error: paeeError } = await supabase
-        .from("paees")
-        .select("*")
-        .eq("id", paeeId)
-        .single();
+      // Buscar dados do PAEE via função segura
+      const { data: paeeRecords, error: paeeError } = await supabase
+        .rpc('get_paee_details_secure', { p_paee_id: paeeId });
+      
+      const paeeRecord = paeeRecords?.[0];
 
-      if (paeeError) throw paeeError;
-      
-      // Create enriched PAEE object
-      const enrichedPaee: any = { ...paeeRecord };
-      
-      // Fetch student data separately to avoid RLS issues with joins
-      if (paeeRecord?.student_id) {
-        const { data: studentData, error: studentError } = await supabase
-          .from("users")
-          .select("id, name, email, birth_date, identifier")
-          .eq("id", paeeRecord.student_id)
-          .maybeSingle();
-        
-        if (!studentError && studentData) {
-          enrichedPaee.student = studentData;
-        } else {
-          console.warn('[PAEEDetails] Não foi possível carregar dados do estudante:', studentError);
-          enrichedPaee.student = null;
-        }
+      if (paeeError) {
+        console.error("Error fetching PAEE details:", paeeError);
+        toast({
+          variant: "destructive",
+          title: "Erro ao carregar PAEE",
+          description: paeeError.message.includes('permissão') 
+            ? "Você não tem permissão para visualizar este PAEE"
+            : "Erro ao carregar dados do PAEE"
+        });
+        setLoading(false);
+        return;
       }
+
+      if (!paeeRecord) {
+        console.error("No PAEE found with ID:", paeeId);
+        toast({
+          variant: "destructive",
+          title: "PAEE não encontrado",
+          description: "Não foi possível localizar o PAEE solicitado"
+        });
+        setLoading(false);
+        return;
+      }
+      
+      // Create enriched PAEE object com dados que já vêm da função
+      const enrichedPaee: any = {
+        id: paeeRecord.id,
+        group_id: paeeRecord.group_id,
+        student_id: paeeRecord.student_id,
+        status: paeeRecord.status,
+        created_at: paeeRecord.created_at,
+        updated_at: paeeRecord.updated_at,
+        created_by: paeeRecord.created_by,
+        authorization_status: paeeRecord.authorization_status,
+        student: {
+          id: paeeRecord.student_id,
+          name: paeeRecord.student_name,
+          identifier: paeeRecord.student_identifier,
+          email: paeeRecord.student_email,
+          birth_date: paeeRecord.student_birth_date
+        }
+      };
       
       setPaeeData(enrichedPaee);
       console.log('[PAEEDetails] Student data:', enrichedPaee.student);

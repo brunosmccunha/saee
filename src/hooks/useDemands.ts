@@ -51,57 +51,66 @@ export const useDemands = () => {
     queryFn: async () => {
       if (!user?.email) return [];
 
+      // Buscar apenas as demandas sem joins (evita RLS)
       const { data, error } = await supabase
         .from('demands')
-        .select(`
-          *,
-          paees!demands_paee_id_fkey(
-            id,
-            student_id
-          ),
-          peis!demands_pei_id_fkey(
-            id,
-            course_id,
-            turno
-          )
-        `)
+        .select('*')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
 
-      // Enriquecer com dados de usuários, cursos e students
+      // Enriquecer com dados via funções seguras
       const enriched = await Promise.all((data || []).map(async (demand: any) => {
         const enrichedDemand: any = { ...demand };
 
-        // Buscar student do PAEE
-        if (demand.paees) {
-          const { data: student } = await supabase
-            .from('users')
-            .select('name, identifier')
-            .eq('id', demand.paees.student_id)
-            .single();
-          
-          enrichedDemand.paee = {
-            id: demand.paees.id,
-            student
-          };
-          delete enrichedDemand.paees;
+        // Enriquecer dados do PAEE via função segura
+        if (demand.paee_id) {
+          try {
+            const { data: paeeDetails } = await supabase
+              .rpc('get_paee_details_secure', { p_paee_id: demand.paee_id });
+            
+            if (paeeDetails && paeeDetails.length > 0) {
+              const paee = paeeDetails[0];
+              enrichedDemand.paee = {
+                id: paee.id,
+                student: {
+                  name: paee.student_name,
+                  identifier: paee.student_identifier
+                }
+              };
+            }
+          } catch (error) {
+            console.warn('Sem acesso ao PAEE:', demand.paee_id);
+          }
         }
 
-        // Buscar curso do PEI
-        if (demand.peis) {
-          const { data: course } = await supabase
-            .from('courses')
-            .select('name')
-            .eq('id', demand.peis.course_id)
-            .single();
-          
-          enrichedDemand.pei = {
-            id: demand.peis.id,
-            course,
-            turno: demand.peis.turno
-          };
-          delete enrichedDemand.peis;
+        // Enriquecer dados do PEI via função segura
+        if (demand.pei_id) {
+          try {
+            const { data: peiDetails } = await supabase
+              .rpc('get_pei_basic_secure', { p_pei_id: demand.pei_id });
+            
+            if (peiDetails && peiDetails.length > 0) {
+              const pei = peiDetails[0];
+              
+              // Buscar nome do curso
+              const { data: course } = await supabase
+                .from('courses')
+                .select('name')
+                .eq('id', pei.course_id)
+                .single();
+              
+              enrichedDemand.pei = {
+                id: pei.id,
+                course: {
+                  name: course?.name || 'Curso não encontrado'
+                },
+                turno: pei.turno
+              };
+            }
+          } catch (error) {
+            console.warn('Sem acesso ao PEI:', demand.pei_id);
+          }
         }
 
         // Buscar created_by user

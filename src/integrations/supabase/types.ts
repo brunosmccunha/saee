@@ -4761,6 +4761,23 @@ export type Database = {
           type: string
         }[]
       }
+      get_paee_details_secure: {
+        Args: { p_paee_id: string }
+        Returns: {
+          authorization_status: string
+          created_at: string
+          created_by: string
+          group_id: string
+          id: string
+          status: string
+          student_birth_date: string
+          student_email: string
+          student_id: string
+          student_identifier: string
+          student_name: string
+          updated_at: string
+        }[]
+      }
       get_paees_with_relations: {
         Args: never
         Returns: {
@@ -4841,6 +4858,17 @@ export type Database = {
           student_name: string
           teacher_id: string
           teacher_name: string
+          turno: string
+        }[]
+      }
+      get_pei_basic_secure: {
+        Args: { p_pei_id: string }
+        Returns: {
+          course_id: string
+          id: string
+          paee_id: string
+          school_semester: string
+          school_year: number
           turno: string
         }[]
       }
