@@ -197,10 +197,27 @@ const PAEEPEIs: React.FC = () => {
 
   const { data, isLoading: loading, error } = useQuery({
     queryKey: ['paee-peis', paee_id],
-    queryFn: () => fetchPAEEData(paee_id),
+    queryFn: async () => {
+      const timeoutMs = 15000; // 15s timeout
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+      
+      try {
+        const result = await fetchPAEEData(paee_id);
+        clearTimeout(timeoutId);
+        return result;
+      } catch (err) {
+        clearTimeout(timeoutId);
+        if (controller.signal.aborted) {
+          throw new Error('Tempo esgotado ao carregar dados. Tente novamente.');
+        }
+        throw err;
+      }
+    },
     enabled: !!paee_id,
-    staleTime: 5 * 60 * 1000, // 5 minutos
-    gcTime: 15 * 60 * 1000, // 15 minutos
+    retry: false, // Não retentar automaticamente
+    staleTime: 5 * 60 * 1000,
+    gcTime: 15 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
 
