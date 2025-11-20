@@ -5313,8 +5313,8 @@ export type Database = {
         Returns: boolean
       }
       is_system_admin:
-        | { Args: { user_email: string }; Returns: boolean }
         | { Args: { _user_id: string }; Returns: boolean }
+        | { Args: { user_email: string }; Returns: boolean }
       is_teacher_of_course: {
         Args: { _course_id: string; _user_id: string }
         Returns: boolean
@@ -5542,15 +5542,26 @@ export type Database = {
         Args: { periodicidade_filho: string; periodicidade_pai: string }
         Returns: boolean
       }
-      validate_activation_code: {
-        Args: { p_code_hash: string; p_ip_address?: unknown }
-        Returns: {
-          error_message: string
-          is_valid: boolean
-          user_email: string
-          user_id: string
-        }[]
-      }
+      validate_activation_code:
+        | {
+            Args: { p_code_hash: string; p_ip_address?: unknown }
+            Returns: {
+              error_message: string
+              is_valid: boolean
+              user_email: string
+              user_id: string
+            }[]
+          }
+        | {
+            Args: { p_code_hash: string; p_email: string }
+            Returns: {
+              code_id: string
+              expires_at: string
+              user_id: string
+              user_identifier: string
+              user_name: string
+            }[]
+          }
       validate_activation_code_secure: {
         Args: { p_code: string; p_ip_address: unknown }
         Returns: {
