@@ -5224,6 +5224,15 @@ export type Database = {
         | "edit_paee"
         | "delete_paee"
         | "view_paee"
+        | "view_pea"
+        | "add_pea"
+        | "edit_pea"
+        | "delete_pea"
+        | "view_rai"
+        | "add_rai"
+        | "edit_rai"
+        | "delete_rai"
+        | "menu_disciplines"
       profile_type: "student" | "staff" | "guardian"
     }
     CompositeTypes: {
@@ -5400,6 +5409,15 @@ export const Constants = {
         "edit_paee",
         "delete_paee",
         "view_paee",
+        "view_pea",
+        "add_pea",
+        "edit_pea",
+        "delete_pea",
+        "view_rai",
+        "add_rai",
+        "edit_rai",
+        "delete_rai",
+        "menu_disciplines",
       ],
       profile_type: ["student", "staff", "guardian"],
     },
