@@ -3694,34 +3694,17 @@ export type Database = {
     Views: {
       activation_codes_safe_list: {
         Row: {
-          code_preview: string | null
+          code_hash: string | null
           created_at: string | null
           created_by: string | null
+          created_by_name: string | null
           expires_at: string | null
           id: string | null
-          status: string | null
           used_at: string | null
+          user_email: string | null
           user_id: string | null
-        }
-        Insert: {
-          code_preview?: never
-          created_at?: string | null
-          created_by?: string | null
-          expires_at?: string | null
-          id?: string | null
-          status?: never
-          used_at?: string | null
-          user_id?: string | null
-        }
-        Update: {
-          code_preview?: never
-          created_at?: string | null
-          created_by?: string | null
-          expires_at?: string | null
-          id?: string | null
-          status?: never
-          used_at?: string | null
-          user_id?: string | null
+          user_identifier: string | null
+          user_name: string | null
         }
         Relationships: [
           {
@@ -3840,14 +3823,74 @@ export type Database = {
       }
       course_coordinators_safe_list: {
         Row: {
+          birth_date: string | null
           created_at: string | null
           email: string | null
+          force_password_change: boolean | null
           id: string | null
           identifier: string | null
           name: string | null
+          responsible_id: string | null
           type: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "course_coordinators_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "minor_students_without_responsible_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "module_contributors_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "students_with_paee_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "teachers_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "users_pending_activation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       deadline_alerts_enriched: {
         Row: {
@@ -3987,22 +4030,19 @@ export type Database = {
       deadline_alerts_view: {
         Row: {
           atualizado_em: string | null
+          coordenador_email: string | null
           coordenador_id: string | null
+          coordenador_nome: string | null
           criado_em: string | null
-          curso_nome: string | null
           dias_ate_vencimento: number | null
-          disciplina_nome: string | null
-          estudante_identifier: string | null
-          estudante_nome: string | null
           id: string | null
-          periodo: number | null
           prazo_vencimento: string | null
           registro_id: string | null
+          responsavel_email: string | null
           responsavel_id: string | null
           responsavel_nome: string | null
           status: string | null
           tipo: string | null
-          turno: string | null
         }
         Relationships: [
           {
@@ -4124,40 +4164,164 @@ export type Database = {
           birth_date: string | null
           created_at: string | null
           email: string | null
+          force_password_change: boolean | null
           id: string | null
           identifier: string | null
           name: string | null
+          responsible_id: string | null
           type: string | null
         }
         Insert: {
           birth_date?: string | null
           created_at?: string | null
-          email?: never
+          email?: string | null
+          force_password_change?: boolean | null
           id?: string | null
-          identifier?: never
+          identifier?: string | null
           name?: string | null
+          responsible_id?: string | null
           type?: string | null
         }
         Update: {
           birth_date?: string | null
           created_at?: string | null
-          email?: never
+          email?: string | null
+          force_password_change?: boolean | null
           id?: string | null
-          identifier?: never
+          identifier?: string | null
           name?: string | null
+          responsible_id?: string | null
           type?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "course_coordinators_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "minor_students_without_responsible_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "module_contributors_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "students_with_paee_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "teachers_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "users_pending_activation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       module_contributors_safe_list: {
         Row: {
+          birth_date: string | null
           created_at: string | null
           email: string | null
+          force_password_change: boolean | null
           id: string | null
+          identifier: string | null
           name: string | null
+          responsible_id: string | null
           type: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "course_coordinators_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "minor_students_without_responsible_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "module_contributors_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "students_with_paee_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "teachers_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "users_pending_activation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       rai_full_data: {
         Row: {
@@ -4364,66 +4528,252 @@ export type Database = {
       }
       students_with_paee_safe_list: {
         Row: {
+          authorization_status: string | null
           birth_date: string | null
           created_at: string | null
           email: string | null
+          force_password_change: boolean | null
+          group_id: string | null
           id: string | null
           identifier: string | null
           name: string | null
           paee_id: string | null
           paee_status: string | null
-          type: string | null
-        }
-        Relationships: []
-      }
-      teachers_safe_list: {
-        Row: {
-          created_at: string | null
-          discipline_active: boolean | null
-          discipline_id: string | null
-          discipline_name: string | null
-          email: string | null
-          id: string | null
-          identifier: string | null
-          name: string | null
+          responsible_id: string | null
           type: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "user_disciplines_discipline_id_fkey"
-            columns: ["discipline_id"]
+            foreignKeyName: "paees_group_id_fkey"
+            columns: ["group_id"]
             isOneToOne: false
-            referencedRelation: "disciplines"
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "course_coordinators_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "minor_students_without_responsible_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "module_contributors_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "students_with_paee_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "teachers_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "users_pending_activation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      teachers_safe_list: {
+        Row: {
+          birth_date: string | null
+          created_at: string | null
+          email: string | null
+          force_password_change: boolean | null
+          id: string | null
+          identifier: string | null
+          name: string | null
+          responsible_id: string | null
+          type: string | null
+        }
+        Insert: {
+          birth_date?: string | null
+          created_at?: string | null
+          email?: string | null
+          force_password_change?: boolean | null
+          id?: string | null
+          identifier?: string | null
+          name?: string | null
+          responsible_id?: string | null
+          type?: string | null
+        }
+        Update: {
+          birth_date?: string | null
+          created_at?: string | null
+          email?: string | null
+          force_password_change?: boolean | null
+          id?: string | null
+          identifier?: string | null
+          name?: string | null
+          responsible_id?: string | null
+          type?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "course_coordinators_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "minor_students_without_responsible_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "module_contributors_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "students_with_paee_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "teachers_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "users_pending_activation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
         ]
       }
       users_pending_activation: {
         Row: {
+          activation_code_id: string | null
+          birth_date: string | null
+          code_created_at: string | null
+          code_expires_at: string | null
           created_at: string | null
           email: string | null
+          force_password_change: boolean | null
           id: string | null
           identifier: string | null
           name: string | null
+          responsible_id: string | null
           type: string | null
         }
-        Insert: {
-          created_at?: string | null
-          email?: string | null
-          id?: string | null
-          identifier?: string | null
-          name?: string | null
-          type?: string | null
-        }
-        Update: {
-          created_at?: string | null
-          email?: string | null
-          id?: string | null
-          identifier?: string | null
-          name?: string | null
-          type?: string | null
-        }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "course_coordinators_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "minor_students_without_responsible_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "module_contributors_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "students_with_paee_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "teachers_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "users_pending_activation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       users_safe_list: {
         Row: {
@@ -4438,23 +4788,23 @@ export type Database = {
           type: string | null
         }
         Insert: {
-          birth_date?: never
+          birth_date?: string | null
           created_at?: string | null
-          email?: never
+          email?: string | null
           force_password_change?: boolean | null
           id?: string | null
-          identifier?: never
+          identifier?: string | null
           name?: string | null
           responsible_id?: string | null
           type?: string | null
         }
         Update: {
-          birth_date?: never
+          birth_date?: string | null
           created_at?: string | null
-          email?: never
+          email?: string | null
           force_password_change?: boolean | null
           id?: string | null
-          identifier?: never
+          identifier?: string | null
           name?: string | null
           responsible_id?: string | null
           type?: string | null
@@ -4790,6 +5140,15 @@ export type Database = {
           user_id: string
           user_identifier: string
           user_name: string
+        }[]
+      }
+      get_materialized_views_info: {
+        Args: never
+        Returns: {
+          definition: string
+          has_indexes: boolean
+          row_count: number
+          view_name: unknown
         }[]
       }
       get_own_user_profile: {
@@ -5571,6 +5930,9 @@ export type Database = {
           user_id: string
         }[]
       }
+      validate_user_in_auth:
+        | { Args: { user_uuid: string }; Returns: boolean }
+        | { Args: { user_email_param: string }; Returns: boolean }
     }
     Enums: {
       app_role:
