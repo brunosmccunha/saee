@@ -4922,6 +4922,7 @@ export type Database = {
           turno: string
         }[]
       }
+      get_pei_full_data_by_id: { Args: { p_pei_id: string }; Returns: Json }
       get_pei_modules_secure: {
         Args: { p_pei_id: string }
         Returns: {
