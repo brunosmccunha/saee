@@ -302,10 +302,26 @@ const fetchPAEEData = async (paeeId?: string) => {
   });
 
   // Montar estrutura de dados manualmente usando dados enriquecidos
-  const enrichedPeis = peisData.map(pei => ({
-    ...pei,
-    pei_disciplines: enrichedDisciplinesData.filter(d => d.pei_id === pei.id)
-  }));
+  const enrichedPeis = peisData.map(pei => {
+    const filteredDisciplines = enrichedDisciplinesData.filter(d => d.pei_id === pei.id);
+    console.log('🔍 [PAEEPEIs] Montando PEI enriquecido:', {
+      peiId: pei.id,
+      courseName: pei.course?.name,
+      allDisciplinesCount: enrichedDisciplinesData.length,
+      filteredDisciplinesCount: filteredDisciplines.length,
+      disciplinesData: filteredDisciplines.map(d => ({
+        id: d.id,
+        pei_id: d.pei_id,
+        disciplineName: d.discipline?.name,
+        peasCount: Array.isArray(d.peas) ? d.peas.length : 0,
+        peasData: d.peas
+      }))
+    });
+    return {
+      ...pei,
+      pei_disciplines: filteredDisciplines
+    };
+  });
 
   // Determinar PEAs editáveis usando dados enriquecidos
   const editablePEAs: string[] = [];
@@ -482,15 +498,21 @@ const PAEEPEIs: React.FC = () => {
           {peis.map(pei => {
             const peiDisciplines = (pei as any).pei_disciplines || [];
             
-            // 🔍 DEBUG COMPLETO: Verificar estrutura de dados
+            // 🔍 DEBUG COMPLETO: Verificar estrutura de dados no render
             console.log('🔍 [PAEEPEIs Render] Dados do PEI:', {
               peiId: pei.id,
               courseName: pei.course?.name,
               disciplinesCount: peiDisciplines.length,
               disciplinesRaw: peiDisciplines,
-              disciplinesWithPeas: peiDisciplines.filter((d: any) => d.peas && Array.isArray(d.peas) && d.peas.length > 0),
-              allPeas: peiDisciplines.flatMap((d: any) => d.peas || []),
-              allRais: peiDisciplines.flatMap((d: any) => (d.peas || []).flatMap((p: any) => p.rais || []))
+              disciplinesWithPeas: peiDisciplines.filter((d: any) => {
+                const peasArray = Array.isArray(d.peas) ? d.peas : [];
+                return peasArray.length > 0;
+              }),
+              allPeas: peiDisciplines.flatMap((d: any) => Array.isArray(d.peas) ? d.peas : []),
+              allRais: peiDisciplines.flatMap((d: any) => {
+                const peasArray = Array.isArray(d.peas) ? d.peas : [];
+                return peasArray.flatMap((p: any) => Array.isArray(p.rais) ? p.rais : []);
+              })
             });
             
             const totalPEAs = peiDisciplines.reduce((acc: number, disc: any) => {
