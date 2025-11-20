@@ -43,7 +43,27 @@ export const useLazyPAEEData = (paeeId: string | undefined) => {
           .single();
 
         if (paeeError) {
-          console.error('❌ [useLazyPAEEData] Erro na query principal:', paeeError);
+          console.error('❌ [useLazyPAEEData] Erro completo na query principal:', {
+            message: paeeError.message,
+            details: paeeError.details,
+            hint: paeeError.hint,
+            code: paeeError.code
+          });
+          
+          // Tentar query simplificada para diagnóstico
+          console.log('🔍 [useLazyPAEEData] Tentando query simplificada...');
+          const { data: simpleData, error: simpleError } = await supabase
+            .from('paees')
+            .select('*')
+            .eq('id', paeeId)
+            .single();
+            
+          if (simpleError) {
+            console.error('❌ [useLazyPAEEData] Query simplificada também falhou:', simpleError);
+          } else {
+            console.log('✅ [useLazyPAEEData] Query simplificada funcionou! Problema está nos relacionamentos.');
+          }
+          
           throw paeeError;
         }
         

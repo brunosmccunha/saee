@@ -4574,6 +4574,7 @@ export type Database = {
         Returns: boolean
       }
       course_has_paees: { Args: { course_uuid: string }; Returns: boolean }
+      create_missing_peas: { Args: never; Returns: undefined }
       current_user_has_role: {
         Args: { _role: Database["public"]["Enums"]["app_role"] }
         Returns: boolean
@@ -4784,6 +4785,7 @@ export type Database = {
           cancelled_by: string
           confirmed_at: string
           confirmed_by: string
+          created_at: string
           id: string
           paee_id: string
           requested_at: string
@@ -4793,6 +4795,7 @@ export type Database = {
           response: string
           response_data: Json
           status: string
+          updated_at: string
         }[]
       }
       get_paee_details_secure: {
