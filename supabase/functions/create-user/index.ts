@@ -36,16 +36,8 @@ serve(async (req) => {
     );
 
     // Verificar autenticação
-    const authHeader = req.headers.get('Authorization');
-    if (!authHeader) {
+    if (!authHeader || !requestUser) {
       throw new Error('Não autenticado');
-    }
-
-    const token = authHeader.replace('Bearer ', '');
-    const { data: { user: requestUser }, error: authError } = await supabaseAdmin.auth.getUser(token);
-    
-    if (authError || !requestUser) {
-      throw new Error('Token inválido');
     }
 
     // Verificar permissão para criar usuários

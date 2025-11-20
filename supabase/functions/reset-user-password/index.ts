@@ -25,6 +25,39 @@ serve(async (req) => {
       }
     );
 
+    // ✅ FASE 2: Rate Limiting - Verificar número de requisições
+    const authHeader = req.headers.get('Authorization');
+    let userEmail = 'anonymous';
+    
+    if (authHeader) {
+      const token = authHeader.replace('Bearer ', '');
+      const { data: { user: requestUser } } = await supabaseAdmin.auth.getUser(token);
+      if (requestUser?.email) userEmail = requestUser.email;
+    }
+
+    // Contar requisições nos últimos 60 segundos
+    const { count } = await supabaseAdmin
+      .from('rate_limit_logs')
+      .select('*', { count: 'exact', head: true })
+      .eq('function_name', 'reset-user-password')
+      .eq('user_email', userEmail)
+      .gte('created_at', new Date(Date.now() - 60000).toISOString());
+
+    if (count && count >= 10) {
+      console.log('⚠️ Rate limit excedido para:', userEmail);
+      return new Response(
+        JSON.stringify({ error: 'Muitas requisições. Aguarde 1 minuto antes de tentar novamente.' }),
+        { status: 429, headers: corsHeaders }
+      );
+    }
+
+    // Registrar esta requisição
+    await supabaseAdmin.from('rate_limit_logs').insert({
+      function_name: 'reset-user-password',
+      user_email: userEmail,
+      ip_address: req.headers.get('x-forwarded-for') || 'unknown'
+    });
+
     const { userId, newPassword } = await req.json();
     console.log('📝 [RESET-PASSWORD] Reset solicitado para userId:', userId);
 
@@ -159,6 +192,22 @@ serve(async (req) => {
       .eq('email', userData.email);
 
     console.log('✅ [RESET-PASSWORD] Flags atualizadas na tabela users');
+
+    // ✅ FASE 1: Registrar acesso a dados sensíveis no audit log
+    await supabaseAdmin.from('audit_logs').insert({
+      table_name: 'users',
+      action: 'PASSWORD_RESET',
+      record_id: userId,
+      user_id: requestUser?.id || 'system',
+      user_email: userEmail,
+      new_data: {
+        target_user_id: userId,
+        target_user_email: userData.email,
+        reset_at: new Date().toISOString()
+      }
+    }).then(({ error: auditError }) => {
+      if (auditError) console.error('⚠️ Erro ao registrar audit log:', auditError);
+    });
 
     return new Response(
       JSON.stringify({ 

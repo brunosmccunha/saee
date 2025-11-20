@@ -21,6 +21,32 @@ Deno.serve(async (req) => {
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
+    // ✅ FASE 2: Rate Limiting - Verificar tentativas de ativação
+    const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0] || 
+                     req.headers.get('x-real-ip') || '0.0.0.0';
+    
+    const { count } = await supabase
+      .from('rate_limit_logs')
+      .select('*', { count: 'exact', head: true })
+      .eq('function_name', 'activate-account')
+      .eq('ip_address', clientIp)
+      .gte('created_at', new Date(Date.now() - 60000).toISOString());
+
+    if (count && count >= 10) {
+      console.log('⚠️ Rate limit excedido para IP:', clientIp);
+      return new Response(
+        JSON.stringify({ error: 'Muitas tentativas de ativação. Aguarde 1 minuto.' }),
+        { status: 429, headers: corsHeaders }
+      );
+    }
+
+    // Registrar esta tentativa
+    await supabase.from('rate_limit_logs').insert({
+      function_name: 'activate-account',
+      user_email: null,
+      ip_address: clientIp
+    });
+
     const { code, email, password } = await req.json() as ActivateAccountRequest;
 
     // Validar dados
