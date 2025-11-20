@@ -204,6 +204,23 @@ serve(async (req) => {
 
         console.log(`✅ [SYNC-IDS] Senha temporária gerada. Deve ser encaminhada manualmente pelo administrador.`);
 
+        // ✅ FASE 1: Registrar sincronização de IDs no audit log
+        await supabaseAdmin.from('audit_logs').insert({
+          table_name: 'users',
+          action: 'SYNC_USER_IDS',
+          record_id: user.id,
+          user_id: requestUser.id,
+          user_email: requestUser.email,
+          old_data: { old_auth_id: authId },
+          new_data: { 
+            new_auth_id: user.id,
+            user_email: user.email,
+            synced_at: new Date().toISOString()
+          }
+        }).then(({ error: auditError }) => {
+          if (auditError) console.error('⚠️ Erro ao registrar audit log:', auditError);
+        });
+
         results.push({
           email: user.email,
           users_table_id: user.id,

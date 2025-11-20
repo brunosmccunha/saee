@@ -83,6 +83,23 @@ serve(async (req) => {
         });
     }
 
+    // ✅ FASE 1: Registrar envio de solicitação de autorização
+    await supabaseClient.from('audit_logs').insert({
+      table_name: 'paee_authorization_requests',
+      action: 'SEND_AUTHORIZATION_REQUEST',
+      record_id: paeeId,
+      user_id: userData.id,
+      user_email: user.email,
+      new_data: {
+        responsible_id: responsibleId,
+        student_age: age,
+        is_minor: isMinor,
+        timestamp: new Date().toISOString()
+      }
+    }).then(({ error: auditError }) => {
+      if (auditError) console.error('⚠️ Erro ao registrar audit log:', auditError);
+    });
+
     return new Response(
       JSON.stringify({ success: true }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

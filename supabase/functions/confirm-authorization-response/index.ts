@@ -77,11 +77,27 @@ serve(async (req) => {
     // Buscar dados do autorizador para o histórico
     const { data: authorizerData } = await supabaseClient
       .from('users')
-      .select('id, birth_date')
+      .select('id, birth_date, responsible_id')
       .eq('id', request.responded_by)
       .single();
 
     const authorizerAge = calculateAge(authorizerData?.birth_date || '2000-01-01');
+
+    // ✅ FASE 1: Registrar acesso a dados sensíveis (birth_date, responsible_id)
+    await supabaseClient.from('audit_logs').insert({
+      table_name: 'users',
+      action: 'VIEW_USER_SENSITIVE_DATA',
+      record_id: request.responded_by,
+      user_id: userData.id,
+      user_email: user.email,
+      new_data: {
+        context: 'confirm_authorization_response',
+        fields_accessed: ['birth_date', 'responsible_id'],
+        authorizer_age: authorizerAge
+      }
+    }).then(({ error: auditError }) => {
+      if (auditError) console.error('⚠️ Erro ao registrar audit log:', auditError);
+    });
 
     // ✅ LOCK OTIMISTA: Atualizar solicitação COM verificação de status
     const { data: updatedRequest, error: updateError } = await supabaseClient

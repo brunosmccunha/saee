@@ -32,6 +32,23 @@ serve(async (req) => {
       .eq('email', user.email)
       .single();
 
+    // ✅ FASE 1: Registrar acesso a birth_date
+    const age = calculateAge(userData.birth_date);
+    await supabaseClient.from('audit_logs').insert({
+      table_name: 'users',
+      action: 'VIEW_USER_SENSITIVE_DATA',
+      record_id: userData.id,
+      user_id: userData.id,
+      user_email: user.email,
+      new_data: {
+        context: 'respond_authorization',
+        fields_accessed: ['birth_date'],
+        calculated_age: age
+      }
+    }).then(({ error: auditError }) => {
+      if (auditError) console.error('⚠️ Erro ao registrar audit log:', auditError);
+    });
+
     // Buscar solicitação
     const { data: request } = await supabaseClient
       .from('paee_authorization_requests')
@@ -41,9 +58,6 @@ serve(async (req) => {
       .single();
 
     if (!request) throw new Error('Request not found or already answered');
-
-    // Calcular idade
-    const age = calculateAge(userData.birth_date);
 
     // Atualizar solicitação
     await supabaseClient
