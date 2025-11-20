@@ -235,11 +235,20 @@ const fetchPAEEData = async (paeeId?: string) => {
     }
   }
 
-  // Enriquecer disciplinas com seus PEAs
-  const disciplinesWithPeas = enrichedPeiDisciplines.map(disc => ({
-    ...disc,
-    peas: peasData.filter(p => p.pei_discipline_id === disc.id)
-  }));
+  // Enriquecer disciplinas com seus PEAs - SEMPRE RETORNAR ARRAY
+  const disciplinesWithPeas = enrichedPeiDisciplines.map(disc => {
+    const discPeas = peasData.filter(p => p.pei_discipline_id === disc.id);
+    console.log('🔍 [PAEEPEIs] Enriching discipline:', {
+      disciplineId: disc.id,
+      disciplineName: disc.discipline?.name,
+      peasFound: discPeas.length,
+      peasIsArray: Array.isArray(discPeas)
+    });
+    return {
+      ...disc,
+      peas: discPeas // Garantir que sempre seja array
+    };
+  });
 
   // BUSCAR RAIs SEPARADAMENTE para evitar erro 500
   const peaIds = disciplinesWithPeas
@@ -265,14 +274,26 @@ const fetchPAEEData = async (paeeId?: string) => {
     }
   }
 
-  // ENRIQUECER PEAs com seus RAIs
-  const enrichedDisciplinesData = disciplinesWithPeas.map(disc => ({
-    ...disc,
-    peas: disc.peas.map((pea: any) => ({
-      ...pea,
-      rais: raisData.filter(r => r.pea_id === pea.id)
-    }))
-  }));
+  // ENRIQUECER PEAs com seus RAIs - GARANTIR ARRAYS
+  const enrichedDisciplinesData = disciplinesWithPeas.map(disc => {
+    const peasArray = Array.isArray(disc.peas) ? disc.peas : [];
+    const enrichedPeas = peasArray.map((pea: any) => {
+      const peaRais = raisData.filter(r => r.pea_id === pea.id);
+      console.log('🔍 [PAEEPEIs] Enriching PEA with RAIs:', {
+        peaId: pea.id,
+        raisFound: peaRais.length,
+        raisIsArray: Array.isArray(peaRais)
+      });
+      return {
+        ...pea,
+        rais: peaRais // Garantir que sempre seja array
+      };
+    });
+    return {
+      ...disc,
+      peas: enrichedPeas
+    };
+  });
 
   logger.debug('✅ [PAEEPEIs] Dados enriquecidos:', {
     totalDisciplines: enrichedDisciplinesData.length,
@@ -544,35 +565,52 @@ const PAEEPEIs: React.FC = () => {
 
                     {/* Dropdown Ver PEAs */}
                     {(() => {
-                      const hasPeas = peiDisciplines.some((d: any) => d.peas && d.peas.length > 0);
+                      const hasPeas = peiDisciplines.some((d: any) => {
+                        const peasArray = Array.isArray(d.peas) ? d.peas : [];
+                        return peasArray.length > 0;
+                      });
                       console.log('🔍 [PAEEPEIs] Verificando botão Ver PEAs:', {
                         peiId: pei.id,
                         courseName: pei.course?.name,
                         disciplinesCount: peiDisciplines.length,
                         hasPeas,
-                        disciplinesWithPeas: peiDisciplines.filter((d: any) => d.peas && d.peas.length > 0).map((d: any) => ({
+                        disciplinesWithPeas: peiDisciplines.filter((d: any) => {
+                          const peasArray = Array.isArray(d.peas) ? d.peas : [];
+                          return peasArray.length > 0;
+                        }).map((d: any) => ({
                           disciplineId: d.id,
                           name: d.discipline?.name,
-                          peasCount: d.peas?.length,
+                          peasCount: Array.isArray(d.peas) ? d.peas.length : 0,
                           peas: d.peas
                         }))
                       });
                       return null;
                     })()}
                     
-                    {peiDisciplines.some((d: any) => d.peas && d.peas.length > 0) && (
+                    {peiDisciplines.some((d: any) => {
+                      const peasArray = Array.isArray(d.peas) ? d.peas : [];
+                      return peasArray.length > 0;
+                    }) && (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="outline" size="sm">
                             <FileText className="mr-2 h-4 w-4" />
-                            Ver PEAs ({peiDisciplines.filter((d: any) => d.peas && d.peas.length > 0).length})
+                            Ver PEAs ({peiDisciplines.filter((d: any) => {
+                              const peasArray = Array.isArray(d.peas) ? d.peas : [];
+                              return peasArray.length > 0;
+                            }).length})
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="start" className="w-80">
                           {peiDisciplines
-                            .filter((d: any) => d.peas && d.peas.length > 0)
+                            .filter((d: any) => {
+                              const peasArray = Array.isArray(d.peas) ? d.peas : [];
+                              return peasArray.length > 0;
+                            })
                             .map((discipline: any) => {
-                              const pea = discipline.peas[0];
+                              const peasArray = Array.isArray(discipline.peas) ? discipline.peas : [];
+                              const pea = peasArray[0];
+                              if (!pea) return null;
                               return (
                                 <DropdownMenuItem
                                   key={discipline.id}
