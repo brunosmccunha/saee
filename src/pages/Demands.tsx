@@ -103,14 +103,23 @@ const Demands: React.FC = () => {
 
   const handleGoToDocument = (alert: any) => {
     if (alert.tipo === 'PEI') {
-      // Docentes vão para visualização consolidada, coordenadores/admins para edição
-        if (isOnlyTeacher) {
-          navigate(`/pei-consolidated/${alert.registro_id}`, {
-            state: { from: '/demandas' }
-          });
-        } else {
-          navigate(`/pei-modules/${alert.registro_id}`);
-        }
+      // Verificar permissão DIRETAMENTE ao invés de confiar apenas no isOnlyTeacher
+      const canEditPEI = hasAnyPermission(['edit_pei', 'add_course']);
+      
+      console.log('[Demands] 🔍 Navegação PEI:', {
+        alertId: alert.registro_id,
+        canEditPEI,
+        isOnlyTeacher,
+        destination: canEditPEI ? '/pei-modules' : '/pei-consolidated'
+      });
+      
+      if (canEditPEI) {
+        navigate(`/pei-modules/${alert.registro_id}`);
+      } else {
+        navigate(`/pei-consolidated/${alert.registro_id}`, {
+          state: { from: '/demandas' }
+        });
+      }
     } else if (alert.tipo === 'PEA') {
       navigate(`/pea-modules/${alert.registro_id}`);
     } else if (alert.tipo === 'RAI') {
@@ -125,6 +134,23 @@ const Demands: React.FC = () => {
       ))}
     </div>
   );
+
+  // Mostrar loading enquanto permissões ainda estão carregando
+  if (permissionsLoading) {
+    return (
+      <MainLayout>
+        <div className="container mx-auto py-6 space-y-6">
+          <div className="space-y-3">
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+            {[1, 2, 3, 4, 5].map(i => (
+              <Skeleton key={i} className="h-48 w-full" />
+            ))}
+          </div>
+        </div>
+      </MainLayout>
+    );
+  }
 
   return (
     <MainLayout>

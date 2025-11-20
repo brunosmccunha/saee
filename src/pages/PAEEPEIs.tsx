@@ -510,7 +510,9 @@ const PAEEPEIs: React.FC = () => {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => navigate(`/pei-consolidated/${pei.id}`)}
+                      onClick={() => navigate(`/pei-consolidated/${pei.id}`, {
+                        state: { from: '/paee-peis/' + paee_id }
+                      })}
                     >
                       <Eye className="mr-2 h-4 w-4" />
                       Visualizar PEI
@@ -559,7 +561,9 @@ const PAEEPEIs: React.FC = () => {
                               return (
                                 <DropdownMenuItem
                                   key={discipline.id}
-                                  onClick={() => navigate(`/pea-consolidated/${pea.id}`)}
+                                  onClick={() => navigate(`/pea-consolidated/${pea.id}`, {
+                                    state: { from: '/paee-peis/' + paee_id }
+                                  })}
                                   className="flex items-center justify-between gap-2 cursor-pointer"
                                 >
                                   <span className="truncate">{discipline.discipline?.name || 'Sem nome'}</span>
@@ -603,7 +607,9 @@ const PAEEPEIs: React.FC = () => {
                               return (
                                 <DropdownMenuItem
                                   key={discipline.id}
-                                  onClick={() => navigate(`/rai-consolidated/${rai.id}`)}
+                                  onClick={() => navigate(`/rai-consolidated/${rai.id}`, {
+                                    state: { from: '/paee-peis/' + paee_id }
+                                  })}
                                   className="flex items-center justify-between gap-2 cursor-pointer"
                                 >
                                   <span className="truncate">{discipline.discipline?.name || 'Sem nome'}</span>
