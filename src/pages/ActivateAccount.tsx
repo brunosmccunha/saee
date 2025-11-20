@@ -50,9 +50,16 @@ const ActivateAccount: React.FC = () => {
     setLoading(true);
 
     try {
-      // Validar código usando função do banco
+      // Gerar hash SHA-256 do código
+      const encoder = new TextEncoder();
+      const data = encoder.encode(code.trim());
+      const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      const codeHash = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+
+      // Validar código usando hash
       const { data: validation, error: validationError } = await supabase
-        .rpc('validate_activation_code', { p_code: code.trim() });
+        .rpc('validate_activation_code', { p_code_hash: codeHash });
 
       if (validationError) {
         console.error('Erro ao validar código:', validationError);
