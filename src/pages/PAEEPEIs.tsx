@@ -264,6 +264,22 @@ const fetchPAEEData = async (paeeId?: string) => {
 
   // Determinar PEAs editáveis usando dados enriquecidos
   const editablePEAs: string[] = [];
+  
+  // 🔍 DEBUG: Verificar estrutura de dados para botões PEA/RAI
+  console.log('🔍 [PAEEPEIs] DEBUG Estrutura para botões:', {
+    totalDisciplines: enrichedDisciplinesData.length,
+    disciplinesWithPeas: enrichedDisciplinesData.filter(d => d.peas && Array.isArray(d.peas) && d.peas.length > 0).length,
+    peasSample: enrichedDisciplinesData.slice(0, 2).map(d => ({
+      discipline: d.discipline?.name,
+      peasCount: Array.isArray(d.peas) ? d.peas.length : 0,
+      peas: Array.isArray(d.peas) ? d.peas.map((p: any) => ({
+        id: p.id,
+        status: p.status,
+        raisCount: Array.isArray(p.rais) ? p.rais.length : 0
+      })) : []
+    }))
+  });
+  
   if (isAdmin) {
     // Admin pode editar tudo
     editablePEAs.push(...enrichedDisciplinesData.flatMap(d => {
@@ -490,6 +506,19 @@ const PAEEPEIs: React.FC = () => {
                     </RoleBasedAccess>
 
                     {/* Dropdown Ver PEAs */}
+                    {(() => {
+                      console.log('🔍 [PAEEPEIs] Verificando botões:', {
+                        peiId: pei.id,
+                        disciplinesCount: peiDisciplines.length,
+                        hasPeas: peiDisciplines.some((d: any) => d.peas && d.peas.length > 0),
+                        disciplinesWithPeas: peiDisciplines.filter((d: any) => d.peas && d.peas.length > 0).map((d: any) => ({
+                          name: d.discipline?.name,
+                          peasCount: d.peas?.length
+                        }))
+                      });
+                      return null;
+                    })()}
+                    
                     {peiDisciplines.some((d: any) => d.peas && d.peas.length > 0) && (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>

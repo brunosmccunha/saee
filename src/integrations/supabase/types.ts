@@ -5117,15 +5117,19 @@ export type Database = {
           curso_id: string
           curso_nome: string
           dias_ate_vencimento: number
+          disciplina_nome: string
           estudante_id: string
           estudante_identifier: string
           estudante_nome: string
           id: string
+          periodo: number
           prazo_vencimento: string
           registro_id: string
           responsavel_id: string
+          responsavel_nome: string
           status: string
           tipo: string
+          turno: string
         }[]
       }
       get_user_disciplines_optimized: {
