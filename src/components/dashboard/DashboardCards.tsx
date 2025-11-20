@@ -81,7 +81,15 @@ const DashboardCards: React.FC = () => {
   if (profileData?.type === 'Responsável') {
     const cards = [
       {
-        title: "PAEE(s) do(s) Meu(s) Filho(s)",
+        title: "Meus Filhos",
+        count: totalChildren || 0,
+        description: "Estudantes sob minha responsabilidade",
+        icon: <Users className="h-4 w-4 text-white" />,
+        linkTo: "/usuarios",
+        color: "bg-purple-500"
+      },
+      {
+        title: "PAEEs dos Meus Filhos",
         count: totalPaees,
         description: "PAEEs dos estudantes sob minha responsabilidade",
         icon: <FileText className="h-4 w-4 text-white" />,
@@ -91,7 +99,7 @@ const DashboardCards: React.FC = () => {
     ];
 
     return (
-      <div className="grid gap-4 grid-cols-1">
+      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-2">
         {cards.map((card, idx) => (
           <DashboardCard key={idx} {...card} />
         ))}
