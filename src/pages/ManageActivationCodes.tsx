@@ -14,17 +14,19 @@ import MainLayout from '@/components/layout/MainLayout';
 import { BatchGenerateCodesDialog } from '@/components/users/BatchGenerateCodesDialog';
 import { LoadingWithProgress } from '@/components/ui/loading-with-progress';
 
+// ✅ SEGURANÇA: Interface atualizada para usar activation_codes_safe_list
 interface ActivationCode {
   id: string;
-  code: string;
+  code_preview: string; // Ofuscado: ***-1234
+  status: 'used' | 'expired' | 'pending'; // Calculado automaticamente na view
   user_id: string;
+  user_email: string | null;
+  user_name: string | null;
   expires_at: string;
   used_at: string | null;
   created_at: string;
   created_by: string;
-  user_email?: string;
-  user_name?: string;
-  creator_email?: string;
+  creator_email: string | null;
 }
 
 const ManageActivationCodes: React.FC = () => {
@@ -40,26 +42,21 @@ const ManageActivationCodes: React.FC = () => {
     try {
       setLoading(true);
       
+      // ✅ SEGURANÇA: Usar view activation_codes_safe_list
+      // - Códigos ofuscados (***-1234)
+      // - Status calculado automaticamente
+      // - Acesso controlado via WHERE embutido na view
       const { data, error } = await supabase
-        .from('activation_codes')
-        .select(`
-          *,
-          users!activation_codes_user_id_fkey(email, name),
-          creators:users!activation_codes_created_by_fkey(email)
-        `)
+        .from('activation_codes_safe_list')
+        .select('*')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
 
-      const enrichedCodes = data.map(code => ({
-        ...code,
-        user_email: code.users?.email,
-        user_name: code.users?.name,
-        creator_email: code.creators?.email,
-      }));
-
-      setCodes(enrichedCodes);
-      setFilteredCodes(enrichedCodes);
+      // TypeScript fix: garantir que status seja do tipo correto
+      const typedData = (data || []) as ActivationCode[];
+      setCodes(typedData);
+      setFilteredCodes(typedData);
     } catch (error: any) {
       console.error('Erro ao buscar códigos:', error);
       toast.error('Erro ao carregar códigos de ativação');
@@ -78,25 +75,15 @@ const ManageActivationCodes: React.FC = () => {
     // Filtro por busca
     if (search) {
       filtered = filtered.filter(code =>
-        code.code.toLowerCase().includes(search.toLowerCase()) ||
+        code.code_preview.toLowerCase().includes(search.toLowerCase()) ||
         code.user_email?.toLowerCase().includes(search.toLowerCase()) ||
         code.user_name?.toLowerCase().includes(search.toLowerCase())
       );
     }
 
-    // Filtro por status
+    // ✅ SEGURANÇA: Status já vem calculado da view activation_codes_safe_list
     if (statusFilter !== 'all') {
-      const now = new Date();
-      filtered = filtered.filter(code => {
-        if (statusFilter === 'pending') {
-          return !code.used_at && new Date(code.expires_at) > now;
-        } else if (statusFilter === 'used') {
-          return code.used_at !== null;
-        } else if (statusFilter === 'expired') {
-          return !code.used_at && new Date(code.expires_at) <= now;
-        }
-        return true;
-      });
+      filtered = filtered.filter(code => code.status === statusFilter);
     }
 
     setFilteredCodes(filtered);
@@ -117,14 +104,15 @@ const ManageActivationCodes: React.FC = () => {
     return <Badge variant="outline"><Clock className="w-3 h-3 mr-1" />Pendente</Badge>;
   };
 
+  // ✅ SEGURANÇA: Exportar com códigos ofuscados (sem link de ativação)
   const exportToCSV = () => {
-    const csvHeader = 'Código,Email,Nome,Status,Criado em,Expira em,Usado em,Link de Ativação\n';
+    const csvHeader = 'Código,Email,Nome,Status,Criado em,Expira em,Usado em\n';
     const csvRows = filteredCodes.map(code => {
-      const status = code.used_at ? 'Usado' : new Date(code.expires_at) <= new Date() ? 'Expirado' : 'Pendente';
+      const statusLabel = code.status === 'used' ? 'Usado' : 
+                         code.status === 'expired' ? 'Expirado' : 'Pendente';
       const usedAt = code.used_at ? format(new Date(code.used_at), 'dd/MM/yyyy HH:mm', { locale: ptBR }) : '-';
-      const activationUrl = `${window.location.origin}/ativar-conta?code=${code.code}`;
       
-      return `${code.code},"${code.user_email}","${code.user_name}",${status},${format(new Date(code.created_at), 'dd/MM/yyyy HH:mm', { locale: ptBR })},${format(new Date(code.expires_at), 'dd/MM/yyyy HH:mm', { locale: ptBR })},${usedAt},"${activationUrl}"`;
+      return `${code.code_preview},"${code.user_email}","${code.user_name}",${statusLabel},${format(new Date(code.created_at), 'dd/MM/yyyy HH:mm', { locale: ptBR })},${format(new Date(code.expires_at), 'dd/MM/yyyy HH:mm', { locale: ptBR })},${usedAt}`;
     }).join('\n');
 
     const csvContent = csvHeader + csvRows;
@@ -142,11 +130,12 @@ const ManageActivationCodes: React.FC = () => {
     toast.success('CSV exportado com sucesso!');
   };
 
+  // ✅ SEGURANÇA: Status já vem calculado da view
   const stats = {
     total: codes.length,
-    pending: codes.filter(c => !c.used_at && new Date(c.expires_at) > new Date()).length,
-    used: codes.filter(c => c.used_at).length,
-    expired: codes.filter(c => !c.used_at && new Date(c.expires_at) <= new Date()).length,
+    pending: codes.filter(c => c.status === 'pending').length,
+    used: codes.filter(c => c.status === 'used').length,
+    expired: codes.filter(c => c.status === 'expired').length,
   };
 
   if (loading) {
@@ -309,7 +298,7 @@ const ManageActivationCodes: React.FC = () => {
                 <TableBody>
                   {filteredCodes.map((code) => (
                     <TableRow key={code.id}>
-                      <TableCell className="font-mono font-bold">{code.code}</TableCell>
+                      <TableCell className="font-mono font-bold">{code.code_preview}</TableCell>
                       <TableCell>{code.user_name}</TableCell>
                       <TableCell>{code.user_email}</TableCell>
                       <TableCell>{getStatusBadge(code)}</TableCell>
