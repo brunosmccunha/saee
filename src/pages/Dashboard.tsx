@@ -10,6 +10,15 @@ import { AuthorizationAlertCard } from '@/components/dashboard/AuthorizationAler
 
 const Dashboard: React.FC = () => {
   const isMobile = useIsMobile();
+  const [showSlowWarning, setShowSlowWarning] = React.useState(false);
+
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      setShowSlowWarning(true);
+    }, 15000); // 15s para dashboard carregar
+
+    return () => clearTimeout(timer);
+  }, []);
 
   return (
     <MainLayout>
@@ -20,6 +29,17 @@ const Dashboard: React.FC = () => {
           Bem-vindo(a) ao Sistema para Atendimento Educacional Especializado.
         </p>
         </div>
+        
+        {showSlowWarning && (
+          <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-4">
+            <p className="text-sm text-destructive">
+              ⚠️ Alguns dados podem estar demorando para carregar. 
+              Tente <button onClick={() => window.location.reload()} className="underline font-semibold">
+                recarregar a página
+              </button>.
+            </p>
+          </div>
+        )}
         
         <AuthorizationAlertCard />
         

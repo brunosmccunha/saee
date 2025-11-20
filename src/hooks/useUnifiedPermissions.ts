@@ -30,72 +30,43 @@ export const useUnifiedPermissions = () => {
     loading: loadingPerms 
   } = useUserPermissions();
 
-  // ✅ TIMEOUT DE SEGURANÇA: Forçar loading=false após 10s
-  const [timeoutReached, setTimeoutReached] = React.useState(false);
-  
-  React.useEffect(() => {
-    if (loadingAdmin || loadingPerms) {
-      const timer = setTimeout(() => {
-        console.warn('⚠️ [UnifiedPermissions] TIMEOUT 10s - forçando loading=false');
-        setTimeoutReached(true);
-      }, 10000);
-      return () => clearTimeout(timer);
-    } else {
-      setTimeoutReached(false);
-    }
-  }, [loadingAdmin, loadingPerms]);
-
   /**
    * Verifica se o usuário tem uma permissão específica.
    * Retorna TRUE automaticamente para membros da Administração Geral.
-   * IMPORTANTE: Retorna FALSE durante loading para evitar renderização prematura.
+   * Durante loading, retorna FALSE para segurança.
    */
   const hasPermission = (permission: PermissionType): boolean => {
-    const isLoading = (loadingAdmin || loadingPerms) && !timeoutReached;
+    const isLoading = loadingAdmin || loadingPerms;
     
-    if (isLoading) {
-      console.log('⏳ [UnifiedPermissions] Loading ativo - aguardando permissões...');
-      return false;
-    }
+    // Durante loading, retornar false (seguro)
+    if (isLoading) return false;
     
-    if (timeoutReached) {
-      console.warn('⚠️ [UnifiedPermissions] Timeout atingido - usando permissões base');
-    }
+    // Admin geral tem acesso total
+    if (isAdministracaoGeral) return true;
     
-    if (isAdministracaoGeral) {
-      console.log('🔓 [UnifiedPermissions] Administração Geral - Acesso total concedido');
-      return true;
-    }
     return baseHasPermission(permission);
   };
 
   /**
    * Verifica se o usuário tem pelo menos uma das permissões listadas.
    * Retorna TRUE automaticamente para membros da Administração Geral.
-   * IMPORTANTE: Retorna FALSE durante loading para evitar renderização prematura.
+   * Durante loading, retorna FALSE para segurança.
    */
   const hasAnyPermission = (permissionList: PermissionType[]): boolean => {
-    const isLoading = (loadingAdmin || loadingPerms) && !timeoutReached;
+    const isLoading = loadingAdmin || loadingPerms;
     
-    if (isLoading) {
-      console.log('⏳ [UnifiedPermissions] Loading ativo - aguardando permissões...');
-      return false;
-    }
+    // Durante loading, retornar false (seguro)
+    if (isLoading) return false;
     
-    if (timeoutReached) {
-      console.warn('⚠️ [UnifiedPermissions] Timeout atingido - usando permissões base');
-    }
+    // Admin geral tem acesso total
+    if (isAdministracaoGeral) return true;
     
-    if (isAdministracaoGeral) {
-      console.log('🔓 [UnifiedPermissions] Administração Geral - Acesso total concedido');
-      return true;
-    }
     return baseHasAnyPermission(permissionList);
   };
 
   return {
     permissions,
-    loading: (loadingAdmin || loadingPerms) && !timeoutReached,
+    loading: loadingAdmin || loadingPerms, // Confiar nos timeouts dos hooks filhos
     hasPermission,
     hasAnyPermission,
     isAdministracaoGeral
