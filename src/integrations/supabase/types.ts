@@ -587,6 +587,205 @@ export type Database = {
           },
         ]
       }
+      demands: {
+        Row: {
+          assigned_to: string | null
+          completed_at: string | null
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          due_date: string | null
+          group_id: string | null
+          id: string
+          paee_id: string | null
+          pei_id: string | null
+          priority: Database["public"]["Enums"]["demand_priority"]
+          status: Database["public"]["Enums"]["demand_status"]
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          assigned_to?: string | null
+          completed_at?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          due_date?: string | null
+          group_id?: string | null
+          id?: string
+          paee_id?: string | null
+          pei_id?: string | null
+          priority?: Database["public"]["Enums"]["demand_priority"]
+          status?: Database["public"]["Enums"]["demand_status"]
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          assigned_to?: string | null
+          completed_at?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          due_date?: string | null
+          group_id?: string | null
+          id?: string
+          paee_id?: string | null
+          pei_id?: string | null
+          priority?: Database["public"]["Enums"]["demand_priority"]
+          status?: Database["public"]["Enums"]["demand_status"]
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "demands_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "course_coordinators_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demands_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "minor_students_without_responsible_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demands_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "module_contributors_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demands_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "students_with_paee_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demands_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "teachers_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demands_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demands_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "users_pending_activation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demands_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demands_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "course_coordinators_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demands_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "minor_students_without_responsible_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demands_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "module_contributors_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demands_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "students_with_paee_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demands_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "teachers_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demands_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demands_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users_pending_activation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demands_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demands_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demands_paee_id_fkey"
+            columns: ["paee_id"]
+            isOneToOne: false
+            referencedRelation: "paees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demands_paee_id_fkey"
+            columns: ["paee_id"]
+            isOneToOne: false
+            referencedRelation: "students_with_paee_safe_list"
+            referencedColumns: ["paee_id"]
+          },
+          {
+            foreignKeyName: "demands_pei_id_fkey"
+            columns: ["pei_id"]
+            isOneToOne: false
+            referencedRelation: "peis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demands_pei_id_fkey"
+            columns: ["pei_id"]
+            isOneToOne: false
+            referencedRelation: "rai_full_data"
+            referencedColumns: ["pei_id"]
+          },
+        ]
+      }
       disciplines: {
         Row: {
           active: boolean
@@ -5186,6 +5385,8 @@ export type Database = {
         | "guardian"
         | "system_admin"
         | "clai_admin"
+      demand_priority: "Baixa" | "Média" | "Alta" | "Urgente"
+      demand_status: "Pendente" | "Em andamento" | "Concluída" | "Cancelada"
       permission_type:
         | "view_dashboard"
         | "add_pei"
@@ -5371,6 +5572,8 @@ export const Constants = {
         "system_admin",
         "clai_admin",
       ],
+      demand_priority: ["Baixa", "Média", "Alta", "Urgente"],
+      demand_status: ["Pendente", "Em andamento", "Concluída", "Cancelada"],
       permission_type: [
         "view_dashboard",
         "add_pei",
