@@ -22,6 +22,178 @@ const fetchPAEEData = async (paeeId?: string) => {
   const { data: { user } } = await supabase.auth.getUser();
   const userEmail = user?.email;
 
+  if (!userEmail) throw new Error('Usuário não autenticado');
+
+  logger.info(`🔄 [PAEEPEIs] Buscando dados do PAEE: ${paeeId}`);
+  const startTime = performance.now();
+
+  // ✅ FASE 2: Usar RPC consolidada - 1 query ao invés de 6+ queries
+  const { data: rpcData, error: rpcError } = await supabase
+    .rpc('get_pei_with_peas_and_rais', {
+      p_paee_id: paeeId,
+      user_email: userEmail
+    });
+
+  if (rpcError) {
+    logger.error('❌ [PAEEPEIs] Erro na RPC consolidada:', rpcError);
+    throw rpcError;
+  }
+
+  logger.debug(`✅ [PAEEPEIs] RPC retornou ${rpcData?.length || 0} linhas em ${(performance.now() - startTime).toFixed(0)}ms`);
+
+  // Buscar dados básicos do PAEE
+  const { data: paeeData, error: paeeError } = await supabase
+    .from('paees')
+    .select(`
+      id,
+      student_id,
+      year,
+      status,
+      created_at,
+      updated_at
+    `)
+    .eq('id', paeeId)
+    .single();
+
+  if (paeeError) throw paeeError;
+  if (!paeeData) {
+    throw new Error('PAEE não encontrado');
+  }
+
+  // Buscar student separadamente
+  let studentData = null;
+  if (paeeData.student_id) {
+    const { data: student } = await supabase
+      .from('users')
+      .select('id, name, identifier, email')
+      .eq('id', paeeData.student_id)
+      .single();
+    studentData = student;
+  }
+
+  const paee = {
+    ...paeeData,
+    student: studentData
+  };
+
+  // Transformar dados da RPC em estrutura de PEIs com disciplinas, PEAs e RAIs
+  const peisMap = new Map<string, any>();
+  
+  (rpcData || []).forEach((row: any) => {
+    // Criar ou obter PEI
+    if (!peisMap.has(row.pei_id)) {
+      peisMap.set(row.pei_id, {
+        id: row.pei_id,
+        paee_id: paeeId,
+        status: row.pei_status,
+        turno: row.pei_turno,
+        course_id: row.pei_course_id,
+        created_at: row.pei_created_at,
+        updated_at: row.pei_updated_at,
+        course: {
+          id: row.pei_course_id,
+          name: row.pei_course_name
+        },
+        pei_disciplines: []
+      });
+    }
+
+    const pei = peisMap.get(row.pei_id);
+
+    // Adicionar disciplina se ainda não existe
+    if (row.pei_discipline_id) {
+      let discipline = pei.pei_disciplines.find((d: any) => d.id === row.pei_discipline_id);
+      
+      if (!discipline) {
+        discipline = {
+          id: row.pei_discipline_id,
+          pei_id: row.pei_id,
+          discipline_id: row.discipline_id,
+          discipline: {
+            id: row.discipline_id,
+            name: row.discipline_name,
+            description: row.discipline_description
+          },
+          peas: []
+        };
+        pei.pei_disciplines.push(discipline);
+      }
+
+      // Adicionar PEA se existe e ainda não foi adicionado
+      if (row.pea_id) {
+        let pea = discipline.peas.find((p: any) => p.id === row.pea_id);
+        
+        if (!pea) {
+          pea = {
+            id: row.pea_id,
+            pei_discipline_id: row.pei_discipline_id,
+            status: row.pea_status,
+            teacher_id: row.pea_teacher_id,
+            updated_at: row.pea_updated_at,
+            teacher: row.pea_teacher_id ? {
+              id: row.pea_teacher_id,
+              name: row.pea_teacher_name,
+              email: row.pea_teacher_email
+            } : null,
+            rais: []
+          };
+          discipline.peas.push(pea);
+        }
+
+        // Adicionar RAI se existe e ainda não foi adicionado
+        if (row.rai_id && !pea.rais.find((r: any) => r.id === row.rai_id)) {
+          pea.rais.push({
+            id: row.rai_id,
+            pea_id: row.pea_id,
+            status: row.rai_status
+          });
+        }
+      }
+    }
+  });
+
+  const enrichedPeis = Array.from(peisMap.values());
+
+  // Log consolidado dos dados montados
+  console.log('✅ [PAEEPEIs] Dados consolidados:', {
+    totalPEIs: enrichedPeis.length,
+    peiDetails: enrichedPeis.map(pei => ({
+      peiId: pei.id,
+      courseName: pei.course?.name,
+      disciplinesCount: pei.pei_disciplines.length,
+      disciplines: pei.pei_disciplines.map((d: any) => ({
+        name: d.discipline?.name,
+        peasCount: d.peas.length,
+        raisCount: d.peas.reduce((acc: number, p: any) => acc + (p.rais?.length || 0), 0)
+      }))
+    }))
+  });
+
+  // Determinar PEAs editáveis
+  const editablePEAs: string[] = [];
+  if (userEmail) {
+    enrichedPeis.forEach(pei => {
+      pei.pei_disciplines.forEach((d: any) => {
+        const peasArray = Array.isArray(d.peas) ? d.peas : [];
+        peasArray.forEach((pea: any) => {
+          if (pea?.teacher?.email === userEmail) {
+            editablePEAs.push(pea.id);
+          }
+        });
+      });
+    });
+  }
+
+  logger.debug(`⏱️ [PAEEPEIs] Dados carregados em ${(performance.now() - startTime).toFixed(0)}ms`);
+
+  return { paee, peis: enrichedPeis, editablePEAs };
+};
+  if (!paeeId) throw new Error('PAEE ID não fornecido');
+
+  // Buscar usuário atual
+  const { data: { user } } = await supabase.auth.getUser();
+  const userEmail = user?.email;
+
   // Verificar se é admin
   const { data: isAdmin } = await supabase.rpc('is_system_admin', {
     user_email: userEmail || ''
