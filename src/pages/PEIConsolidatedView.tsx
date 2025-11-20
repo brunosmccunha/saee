@@ -43,10 +43,16 @@ export default function PEIConsolidatedView() {
   const handleBack = () => {
     if (location.state?.from) {
       navigate(location.state.from);
-    } else if (peiInfo?.paee_id) {
-      navigate(`/paee-peis/${peiInfo.paee_id}`);
+    } else if (hasPermission('edit_pei')) {
+      // Apenas coordenadores/admins podem ir para paee-peis
+      if (peiInfo?.paee_id) {
+        navigate(`/paee-peis/${peiInfo.paee_id}`);
+      } else {
+        navigate('/peis');
+      }
     } else {
-      navigate('/peis');
+      // Docentes voltam para demandas
+      navigate('/demandas');
     }
   };
 
