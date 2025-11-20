@@ -4797,7 +4797,7 @@ export type Database = {
         }[]
       }
       get_pea_editing_data_secure: {
-        Args: { p_pea_id?: string }
+        Args: { p_pea_id: string }
         Returns: {
           course_id: string
           course_name: string
@@ -5023,23 +5023,19 @@ export type Database = {
       get_user_deadline_alerts: {
         Args: never
         Returns: {
-          atualizado_em: string
           coordenador_id: string
-          criado_em: string
+          curso_id: string
           curso_nome: string
           dias_ate_vencimento: number
-          disciplina_nome: string
+          estudante_id: string
           estudante_identifier: string
           estudante_nome: string
           id: string
-          periodo: number
           prazo_vencimento: string
           registro_id: string
           responsavel_id: string
-          responsavel_nome: string
           status: string
           tipo: string
-          turno: string
         }[]
       }
       get_user_disciplines_optimized: {
@@ -5272,9 +5268,10 @@ export type Database = {
         Args: { p_module_id: string; p_user_id: string }
         Returns: boolean
       }
-      user_can_view_pei:
-        | { Args: { pei_uuid: string }; Returns: boolean }
-        | { Args: { p_user_id?: string; pei_id: string }; Returns: boolean }
+      user_can_view_pei: {
+        Args: { p_user_id?: string; pei_id: string }
+        Returns: boolean
+      }
       user_can_view_pei_discipline: {
         Args: { p_pei_discipline_id: string; p_user_email: string }
         Returns: boolean
