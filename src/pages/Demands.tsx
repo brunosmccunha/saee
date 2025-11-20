@@ -60,6 +60,14 @@ const Demands: React.FC = () => {
     );
   }, [alerts, searchTerm]);
 
+  // Filtrar alertas baseado em permissão (docentes não veem PEIs na aba "Todos")
+  const filteredAlertsForTab = useMemo(() => {
+    if (isOnlyTeacher) {
+      return filteredAlerts.filter(a => a.tipo !== 'PEI');
+    }
+    return filteredAlerts;
+  }, [filteredAlerts, isOnlyTeacher]);
+
   const filteredDemands = useMemo(() => {
     if (!searchTerm) return demands;
     const search = searchTerm.toLowerCase();
@@ -90,11 +98,13 @@ const Demands: React.FC = () => {
   const handleGoToDocument = (alert: any) => {
     if (alert.tipo === 'PEI') {
       // Docentes vão para visualização consolidada, coordenadores/admins para edição
-      if (isOnlyTeacher) {
-        navigate(`/pei-consolidated/${alert.registro_id}`);
-      } else {
-        navigate(`/pei-modules/${alert.registro_id}`);
-      }
+        if (isOnlyTeacher) {
+          navigate(`/pei-consolidated/${alert.registro_id}`, {
+            state: { from: '/demandas' }
+          });
+        } else {
+          navigate(`/pei-modules/${alert.registro_id}`);
+        }
     } else if (alert.tipo === 'PEA') {
       navigate(`/pea-modules/${alert.registro_id}`);
     } else if (alert.tipo === 'RAI') {
@@ -147,7 +157,7 @@ const Demands: React.FC = () => {
           <TabsList className={`grid w-full ${isOnlyTeacher ? 'grid-cols-6' : 'grid-cols-7'}`}>
             <TabsTrigger value="todos">
               Todos
-              <Badge variant="outline" className="ml-2">{filteredAlerts.length}</Badge>
+              <Badge variant="outline" className="ml-2">{filteredAlertsForTab.length}</Badge>
             </TabsTrigger>
             {!isOnlyTeacher && (
               <TabsTrigger value="pei">
@@ -180,7 +190,7 @@ const Demands: React.FC = () => {
           <TabsContent value="todos" className="space-y-4">
             {loading ? (
               <LoadingContent />
-            ) : filteredAlerts.length === 0 ? (
+            ) : filteredAlertsForTab.length === 0 ? (
               <Card>
                 <CardContent className="py-12 text-center">
                   <Info className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
@@ -194,7 +204,7 @@ const Demands: React.FC = () => {
                 </CardContent>
               </Card>
             ) : (
-              filteredAlerts.map(alert => (
+              filteredAlertsForTab.map(alert => (
                 <Card key={alert.id}>
                   <CardHeader>
                     <div className="flex items-center justify-between">
