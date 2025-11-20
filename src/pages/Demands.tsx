@@ -5,17 +5,21 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Search, Calendar, User, Book, Info } from 'lucide-react';
+import { Search, Calendar, User, Book, Info, ListTodo, Clock, AlertCircle } from 'lucide-react';
 import { useDeadlineAlerts } from '@/hooks/useDeadlineAlerts';
+import { useDemands } from '@/hooks/useDemands';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useNavigate } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 const Demands: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
-  const { alerts, loading, urgentes, vencidos } = useDeadlineAlerts();
+  const { alerts, loading: alertsLoading, urgentes, vencidos } = useDeadlineAlerts();
+  const { demands, loading: demandsLoading } = useDemands();
   const navigate = useNavigate();
+  const loading = alertsLoading || demandsLoading;
 
   const getStatusVariant = (dias: number): 'default' | 'secondary' | 'destructive' | 'outline' => {
     if (dias < 0) return 'destructive';
@@ -36,10 +40,22 @@ const Demands: React.FC = () => {
     const search = searchTerm.toLowerCase();
     return alerts.filter(alert => 
       alert.estudante?.name?.toLowerCase().includes(search) ||
+      alert.estudante?.identifier?.toLowerCase().includes(search) ||
       alert.curso?.toLowerCase().includes(search) ||
       alert.responsavel?.name?.toLowerCase().includes(search)
     );
   }, [alerts, searchTerm]);
+
+  const filteredDemands = useMemo(() => {
+    if (!searchTerm) return demands;
+    const search = searchTerm.toLowerCase();
+    return demands.filter(demand => 
+      demand.title?.toLowerCase().includes(search) ||
+      demand.description?.toLowerCase().includes(search) ||
+      demand.paee?.student?.name?.toLowerCase().includes(search) ||
+      demand.pei?.course?.name?.toLowerCase().includes(search)
+    );
+  }, [demands, searchTerm]);
 
   const filterByTipo = useMemo(() => ({
     PEI: filteredAlerts.filter(a => a.tipo === 'PEI'),
