@@ -14,6 +14,7 @@ import { ptBR } from 'date-fns/locale';
 import { useNavigate } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { useUnifiedPermissions } from '@/hooks/useUnifiedPermissions';
 
 const Demands: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -22,6 +23,17 @@ const Demands: React.FC = () => {
   const { demands, loading: demandsLoading } = useDemands();
   const navigate = useNavigate();
   const loading = alertsLoading || demandsLoading;
+  const { hasAnyPermission } = useUnifiedPermissions();
+  
+  // Verificar se é apenas docente (sem ser coordenador ou admin)
+  const isOnlyTeacher = useMemo(() => {
+    return !hasAnyPermission([
+      'edit_pei',
+      'add_course',
+      'edit_course',
+      'generate_report'
+    ]);
+  }, [hasAnyPermission]);
 
   const getStatusVariant = (dias: number): 'default' | 'secondary' | 'destructive' | 'outline' => {
     if (dias < 0) return 'destructive';
@@ -77,7 +89,12 @@ const Demands: React.FC = () => {
 
   const handleGoToDocument = (alert: any) => {
     if (alert.tipo === 'PEI') {
-      navigate(`/pei-modules/${alert.registro_id}`);
+      // Docentes vão para visualização consolidada, coordenadores/admins para edição
+      if (isOnlyTeacher) {
+        navigate(`/pei-consolidated/${alert.registro_id}`);
+      } else {
+        navigate(`/pei-modules/${alert.registro_id}`);
+      }
     } else if (alert.tipo === 'PEA') {
       navigate(`/pea-modules/${alert.registro_id}`);
     } else if (alert.tipo === 'RAI') {
@@ -127,15 +144,17 @@ const Demands: React.FC = () => {
 
         {/* Tabs */}
         <Tabs defaultValue="todos" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-7">
+          <TabsList className={`grid w-full ${isOnlyTeacher ? 'grid-cols-6' : 'grid-cols-7'}`}>
             <TabsTrigger value="todos">
               Todos
               <Badge variant="outline" className="ml-2">{filteredAlerts.length}</Badge>
             </TabsTrigger>
-            <TabsTrigger value="pei">
-              PEIs
-              <Badge variant="outline" className="ml-2">{filterByTipo.PEI.length}</Badge>
-            </TabsTrigger>
+            {!isOnlyTeacher && (
+              <TabsTrigger value="pei">
+                PEIs
+                <Badge variant="outline" className="ml-2">{filterByTipo.PEI.length}</Badge>
+              </TabsTrigger>
+            )}
             <TabsTrigger value="pea">
               PEAs
               <Badge variant="outline" className="ml-2">{filterByTipo.PEA.length}</Badge>
@@ -224,51 +243,62 @@ const Demands: React.FC = () => {
             )}
           </TabsContent>
 
-          <TabsContent value="pei" className="space-y-4">
-            {loading ? (
-              <LoadingContent />
-            ) : filterByTipo.PEI.map(alert => (
-              <Card key={alert.id}>
-                <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Badge>PEI</Badge>
-                      <Badge variant={getStatusVariant(alert.dias_ate_vencimento)}>
-                        {getStatusLabel(alert.dias_ate_vencimento)}
-                      </Badge>
-                    </div>
-                  </div>
-                  <CardTitle className="mt-2">{alert.estudante?.name}</CardTitle>
-                  <CardDescription>
-                    {alert.curso && alert.periodo ? `${alert.curso} - ${alert.periodo}` : alert.curso || alert.periodo || 'Informação não disponível'}
-                    {alert.turno && ` | Turno: ${alert.turno}`}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-2 gap-4 text-sm">
-                    <div className="flex items-center gap-2">
-                      <User className="h-4 w-4 text-muted-foreground" />
-                      <span className="text-muted-foreground">Coordenador:</span>
-                      <span className="ml-2 font-medium">{alert.responsavel?.name}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Calendar className="h-4 w-4 text-muted-foreground" />
-                      <span className="text-muted-foreground">Avaliação:</span>
-                      <span className="ml-2 font-medium">
-                        {format(new Date(alert.prazo_vencimento), 'dd/MM/yyyy', { locale: ptBR })}
-                      </span>
-                    </div>
-                  </div>
-                </CardContent>
-                <CardFooter>
-                  <Button onClick={() => handleGoToDocument(alert)} className="w-full">
-                    <Book className="h-4 w-4 mr-2" />
-                    Ir para o PEI
-                  </Button>
-                </CardFooter>
-              </Card>
-            ))}
-          </TabsContent>
+          {!isOnlyTeacher && (
+            <TabsContent value="pei" className="space-y-4">
+              {loading ? (
+                <LoadingContent />
+              ) : filterByTipo.PEI.length === 0 ? (
+                <Card>
+                  <CardContent className="flex flex-col items-center justify-center py-12">
+                    <Info className="h-12 w-12 text-muted-foreground mb-4" />
+                    <p className="text-muted-foreground">Nenhum PEI encontrado</p>
+                  </CardContent>
+                </Card>
+              ) : (
+                filterByTipo.PEI.map(alert => (
+                  <Card key={alert.id}>
+                    <CardHeader>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <Badge>PEI</Badge>
+                          <Badge variant={getStatusVariant(alert.dias_ate_vencimento)}>
+                            {getStatusLabel(alert.dias_ate_vencimento)}
+                          </Badge>
+                        </div>
+                      </div>
+                      <CardTitle className="mt-2">{alert.estudante?.name}</CardTitle>
+                      <CardDescription>
+                        {alert.curso && alert.periodo ? `${alert.curso} - ${alert.periodo}` : alert.curso || alert.periodo || 'Informação não disponível'}
+                        {alert.turno && ` | Turno: ${alert.turno}`}
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid grid-cols-2 gap-4 text-sm">
+                        <div className="flex items-center gap-2">
+                          <User className="h-4 w-4 text-muted-foreground" />
+                          <span className="text-muted-foreground">Coordenador:</span>
+                          <span className="ml-2 font-medium">{alert.responsavel?.name}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Calendar className="h-4 w-4 text-muted-foreground" />
+                          <span className="text-muted-foreground">Avaliação:</span>
+                          <span className="ml-2 font-medium">
+                            {format(new Date(alert.prazo_vencimento), 'dd/MM/yyyy', { locale: ptBR })}
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                    <CardFooter>
+                      <Button onClick={() => handleGoToDocument(alert)} className="w-full">
+                        <Book className="h-4 w-4 mr-2" />
+                        Ir para o documento
+                      </Button>
+                    </CardFooter>
+                  </Card>
+                ))
+              )}
+            </TabsContent>
+          )}
 
           <TabsContent value="pea" className="space-y-4">
             {loading ? (
