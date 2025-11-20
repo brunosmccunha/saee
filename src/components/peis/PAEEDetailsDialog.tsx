@@ -356,11 +356,9 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
         fetchStudentBonds(enrichedPaee.student_id);
       }
 
-      // Fetch modules
+      // Fetch modules usando RPC seguro
       const { data: modulesData, error: modulesError } = await supabase
-        .from("paee_modules")
-        .select("*")
-        .eq("paee_id", paeeId);
+        .rpc('get_paee_modules_secure', { p_paee_id: paeeId });
 
       if (modulesError) throw modulesError;
 
