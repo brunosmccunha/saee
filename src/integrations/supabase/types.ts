@@ -4761,6 +4761,42 @@ export type Database = {
           type: string
         }[]
       }
+      get_paee_authorization_history_secure: {
+        Args: { p_paee_id: string }
+        Returns: {
+          authorization_date: string
+          authorized: boolean
+          authorized_by: string
+          authorizer_age_at_time: number
+          authorizer_type: string
+          authorizer_was_minor: boolean
+          created_at: string
+          id: string
+          notes: string
+          paee_id: string
+        }[]
+      }
+      get_paee_authorization_request_secure: {
+        Args: { p_paee_id: string }
+        Returns: {
+          cancel_reason: string
+          cancelled_at: string
+          cancelled_by: string
+          confirmed_at: string
+          confirmed_by: string
+          created_at: string
+          id: string
+          paee_id: string
+          requested_at: string
+          requested_by: string
+          responded_at: string
+          responded_by: string
+          response: string
+          response_data: Json
+          status: string
+          updated_at: string
+        }[]
+      }
       get_paee_details_secure: {
         Args: { p_paee_id: string }
         Returns: {
@@ -4883,6 +4919,19 @@ export type Database = {
           school_semester: string
           school_year: number
           turno: string
+        }[]
+      }
+      get_pei_modules_secure: {
+        Args: { p_pei_id: string }
+        Returns: {
+          completed: boolean
+          created_at: string
+          id: string
+          last_updated_by: string
+          module_data: Json
+          module_number: number
+          pei_id: string
+          updated_at: string
         }[]
       }
       get_peis_with_relations: {

@@ -39,31 +39,22 @@ export const useAuthorizationData = (paeeId: string | undefined) => {
         setLoading(true);
         console.log('📡 Buscando dados de autorização para PAEE:', paeeId);
 
-        // Buscar a solicitação mais recente ATIVA/COMPLETA (ignorar canceladas)
-        const { data: requestData, error: requestError } = await supabase
-          .from('paee_authorization_requests')
-          .select('*')
-          .eq('paee_id', paeeId)
-          .in('status', ['pending_authorization', 'authorization_draft', 'completed'])
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle();
+        // Buscar a solicitação mais recente ATIVA/COMPLETA usando RPC seguro
+        const { data: requestDataArray, error: requestError } = await supabase
+          .rpc('get_paee_authorization_request_secure', { p_paee_id: paeeId });
 
         if (requestError) throw requestError;
+        
+        const requestData = requestDataArray?.[0] || null;
         console.log('📄 Solicitação encontrada:', requestData);
 
-        // Buscar histórico de autorização relacionado à solicitação atual
-        // Se há solicitação ativa (pending/draft), buscar histórico mais antigo
-        // Se a solicitação foi concluída, buscar o histórico correspondente
-        const { data: historyData, error: historyError } = await supabase
-          .from('paee_authorization_history')
-          .select('*')
-          .eq('paee_id', paeeId)
-          .order('authorization_date', { ascending: false })
-          .limit(1)
-          .maybeSingle();
+        // Buscar histórico de autorização usando RPC seguro
+        const { data: historyDataArray, error: historyError } = await supabase
+          .rpc('get_paee_authorization_history_secure', { p_paee_id: paeeId });
 
         if (historyError) throw historyError;
+        
+        const historyData = historyDataArray?.[0] || null;
         console.log('📜 Histórico encontrado:', historyData);
 
         // Buscar refusal_declaration_data do PAEE
