@@ -144,6 +144,13 @@ const fetchPAEEData = async (paeeId?: string) => {
     .select('id, pei_id, discipline_id')
     .in('pei_id', peiIds);
 
+  console.log('[PAEEPEIs] 🔍 PEI Disciplines query result:', {
+    count: peiDisciplinesData?.length || 0,
+    sample: peiDisciplinesData?.slice(0, 2),
+    error: disciplinesError,
+    peiIds
+  });
+
   if (disciplinesError) {
     logger.error('❌ [PAEEPEIs] Erro ao buscar pei_disciplines:', disciplinesError);
     throw disciplinesError;
@@ -174,6 +181,13 @@ const fetchPAEEData = async (paeeId?: string) => {
     discipline: disciplinesMap.get(pd.discipline_id) || null
   }));
 
+  console.log('[PAEEPEIs] 🔍 Disciplines enriquecidas:', {
+    count: enrichedPeiDisciplines.length,
+    sample: enrichedPeiDisciplines.slice(0, 2),
+    withDiscipline: enrichedPeiDisciplines.filter(d => d.discipline).length,
+    withoutDiscipline: enrichedPeiDisciplines.filter(d => !d.discipline).length
+  });
+
   logger.debug(`⏱️ [PAEEPEIs] Disciplinas carregadas em ${(performance.now() - startDisciplines).toFixed(0)}ms`);
 
   // BUSCAR PEAs SEPARADAMENTE
@@ -188,6 +202,16 @@ const fetchPAEEData = async (paeeId?: string) => {
       .in('pei_discipline_id', peiDisciplineIds);
     
     logger.debug(`⏱️ [PAEEPEIs] PEAs carregados em ${(performance.now() - startPeas).toFixed(0)}ms`);
+    
+    console.log('[PAEEPEIs] 🔍 PEAs encontrados:', {
+      count: peas?.length || 0,
+      byDiscipline: enrichedPeiDisciplines.map(d => ({
+        discipline: d.discipline?.name || 'SEM NOME',
+        disciplineId: d.id,
+        peasCount: (peas || []).filter(p => p.pei_discipline_id === d.id).length
+      })),
+      peasError
+    });
     
     if (peasError) {
       logger.error('❌ [PAEEPEIs] Erro ao buscar PEAs:', peasError);
