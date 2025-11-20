@@ -5269,7 +5269,7 @@ export type Database = {
         Returns: boolean
       }
       user_can_view_pei: {
-        Args: { p_user_id?: string; pei_id: string }
+        Args: { p_user_id: string; pei_id: string }
         Returns: boolean
       }
       user_can_view_pei_discipline: {
