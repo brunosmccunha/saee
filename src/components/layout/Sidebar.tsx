@@ -46,17 +46,14 @@ const navItems = [
 
 const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile = false }) => {
   const { hasPermission, loading, isAdministracaoGeral } = useUnifiedPermissions();
-  const { isAdmin, loading: adminLoading } = useIsSystemAdmin();
   const { urgentes, vencidos } = useDeadlineAlerts();
   const totalAlertas = urgentes + vencidos;
   
-  // Filtrar itens do menu baseado nas permissões e admin
+  // Filtrar itens do menu baseado nas permissões
   const visibleNavItems = navItems.filter(item => {
     // ✅ Administração Geral vê todo o menu
     if (isAdministracaoGeral) return true;
     
-    // @ts-ignore - adminOnly pode não existir em todos os itens
-    if (item.adminOnly && !isAdmin) return false;
     const permission = MENU_PERMISSIONS[item.href];
     return permission ? hasPermission(permission) : true;
   });
@@ -68,7 +65,7 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
   };
 
   // Mostrar skeleton enquanto carrega permissões
-  if (loading || adminLoading) {
+  if (loading) {
     return (
       <aside className={cn(
         "h-full fixed left-0 top-16 bottom-0 flex flex-col bg-white dark:bg-background border-r-2 border-gray-300 dark:border-gray-700 shadow-md transition-all duration-300",

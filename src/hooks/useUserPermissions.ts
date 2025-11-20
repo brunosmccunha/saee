@@ -43,21 +43,20 @@ export const useUserPermissions = () => {
     enabled: !!user?.email,
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
-    // ✅ CORREÇÃO: Evitar requisições duplicadas em hard refresh
     refetchOnWindowFocus: false,
     refetchOnMount: false,
-    refetchOnReconnect: true,
-    retry: 3,
-    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 5000)
+    refetchOnReconnect: false, // ✅ Evitar refetch ao reconectar
+    retry: 1, // ✅ Reduzir de 3 para 1 tentativa
+    retryDelay: 1000
   });
 
-  // ✅ FASE 5: Reduzir timeout de 5s para 3s
+  // ✅ Timeout de segurança: 5s
   useEffect(() => {
     if (loading) {
       const timer = setTimeout(() => {
-        console.warn('⏱️ [useUserPermissions] TIMEOUT 3s - forçando loading=false');
+        console.warn('⏱️ [useUserPermissions] TIMEOUT 5s - forçando loading=false');
         setTimeoutLoading(true);
-      }, 3000); // Reduzido de 5000 para 3000
+      }, 5000);
       return () => clearTimeout(timer);
     } else {
       setTimeoutLoading(false);
