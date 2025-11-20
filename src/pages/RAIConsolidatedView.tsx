@@ -22,7 +22,7 @@ export default function RAIConsolidatedView() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const isMobile = useIsMobile();
-  const { module, loading } = useRAIModule(rai_id || '');
+  const { module, raiBasicInfo, loading } = useRAIModule(rai_id || '');
   const { canEdit, loading: permissionLoading } = useIsDocente(undefined, rai_id);
 
   const raiInfo = module?.rai;
@@ -167,11 +167,96 @@ export default function RAIConsolidatedView() {
     );
   }
 
-  if (!raiInfo) {
+  // FASE 3: Cenários de visualização
+  // Cenário A: RAI não existe (erro real)
+  if (!raiInfo && !raiBasicInfo) {
     return (
       <MainLayout>
         <div className="container mx-auto p-4 md:p-6">
-          <p>RAI não encontrado.</p>
+          <Card>
+            <CardContent className="pt-6">
+              <div className="text-center space-y-4">
+                <div className="mx-auto w-12 h-12 rounded-full bg-destructive/10 flex items-center justify-center">
+                  <FileText className="h-6 w-6 text-destructive" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold">RAI não encontrado</h3>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    O RAI solicitado não existe no sistema.
+                  </p>
+                </div>
+                <Button onClick={() => navigate(-1)} variant="outline">
+                  Voltar
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </MainLayout>
+    );
+  }
+
+  // Cenário B: RAI existe mas não foi preenchido
+  if (!raiInfo && raiBasicInfo) {
+    const pea = raiBasicInfo.peas;
+    const student = pea?.pei_disciplines?.pei?.paee?.student;
+    const discipline = pea?.pei_disciplines?.discipline;
+    const peaId = raiBasicInfo.pea_id;
+
+    return (
+      <MainLayout>
+        <div className="container mx-auto p-4 md:p-6 space-y-6">
+          <ConsolidatedHeader
+            title={`Relatório de Acompanhamento Individualizado (RAI) - ${discipline?.name || 'Disciplina'}`}
+            studentName={student?.name}
+            studentIdentifier={student?.identifier}
+            courseName=""
+            status={raiBasicInfo.status}
+            onBack={() => navigate(-1)}
+          />
+
+          <Card>
+            <CardContent className="pt-6">
+              <div className="text-center space-y-6">
+                <div className="mx-auto w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
+                  <FileText className="h-8 w-8 text-primary" />
+                </div>
+                
+                <div className="space-y-2">
+                  <h3 className="text-xl font-semibold">RAI ainda não foi preenchido</h3>
+                  <p className="text-muted-foreground max-w-md mx-auto">
+                    Este RAI foi criado em{' '}
+                    {new Date(raiBasicInfo.created_at).toLocaleDateString('pt-BR', {
+                      day: '2-digit',
+                      month: 'long',
+                      year: 'numeric'
+                    })}{' '}
+                    mas ainda não possui conteúdo registrado.
+                  </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-3 justify-center pt-4">
+                  {canEdit && (
+                    <Button onClick={() => navigate(`/rai-modules/${rai_id}`)}>
+                      <FileText className="mr-2 h-4 w-4" />
+                      Preencher RAI
+                    </Button>
+                  )}
+                  {peaId && (
+                    <Button variant="outline" onClick={() => navigate(`/pea-consolidated/${peaId}`)}>
+                      <FileCheck className="mr-2 h-4 w-4" />
+                      Ver PEA Associado
+                    </Button>
+                  )}
+                  <Button variant="outline" onClick={() => navigate(-1)}>
+                    Voltar
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <CommentsSection type="rai" id={rai_id || ''} />
         </div>
       </MainLayout>
     );

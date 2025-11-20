@@ -5,6 +5,7 @@ import type { RAIModule, RAIModuleData } from '@/types/raiTypes';
 
 export const useRAIModule = (raiId: string) => {
   const [module, setModule] = useState<RAIModule | null>(null);
+  const [raiBasicInfo, setRaiBasicInfo] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -97,18 +98,40 @@ export const useRAIModule = (raiId: string) => {
       if (!raiFullData) {
         console.warn('⚠️ [useRAIModule] RAI não encontrado via RPC');
         
-        // DIAGNÓSTICO: Verificar se o RAI existe no banco
-        const { data: raiExists, error: checkError } = await supabase
+        // FASE 3: Buscar informações básicas do RAI mesmo sem módulo preenchido
+        const { data: raiBasic, error: checkError } = await supabase
           .from('rais')
-          .select('id, status, pea_id')
+          .select(`
+            id,
+            status,
+            pea_id,
+            created_at,
+            peas!inner(
+              id,
+              pei_discipline_id,
+              pei_disciplines!inner(
+                discipline:disciplines(id, name),
+                pei:peis!inner(
+                  id,
+                  paee:paees!inner(
+                    student:users!paees_student_id_fkey(id, name, identifier)
+                  )
+                )
+              )
+            )
+          `)
           .eq('id', raiId)
           .maybeSingle();
         
-        console.log('[useRAIModule] 🔍 Verificação direta na tabela rais:', {
-          exists: !!raiExists,
-          raiData: raiExists,
+        console.log('[useRAIModule] 🔍 RAI básico encontrado:', {
+          exists: !!raiBasic,
+          raiData: raiBasic,
           error: checkError
         });
+        
+        if (raiBasic) {
+          setRaiBasicInfo(raiBasic);
+        }
         
         setModule(null);
         setLoading(false);
@@ -372,6 +395,7 @@ export const useRAIModule = (raiId: string) => {
 
   return {
     module,
+    raiBasicInfo,
     loading,
     fetchModule,
     saveModule
