@@ -23,17 +23,23 @@ const Demands: React.FC = () => {
   const { demands, loading: demandsLoading } = useDemands();
   const navigate = useNavigate();
   const loading = alertsLoading || demandsLoading;
-  const { hasAnyPermission } = useUnifiedPermissions();
+  const { hasAnyPermission, loading: permissionsLoading } = useUnifiedPermissions();
   
   // Verificar se é apenas docente (sem ser coordenador ou admin)
   const isOnlyTeacher = useMemo(() => {
+    // Durante loading, retornar false para evitar flickering da aba PEI
+    if (permissionsLoading) {
+      return false;
+    }
+    
+    // Docente = NÃO tem permissões de coordenador/admin
     return !hasAnyPermission([
       'edit_pei',
       'add_course',
       'edit_course',
       'generate_report'
     ]);
-  }, [hasAnyPermission]);
+  }, [hasAnyPermission, permissionsLoading]);
 
   const getStatusVariant = (dias: number): 'default' | 'secondary' | 'destructive' | 'outline' => {
     if (dias < 0) return 'destructive';
