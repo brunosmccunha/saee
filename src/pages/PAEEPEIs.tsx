@@ -33,11 +33,16 @@ const fetchPAEEData = async (paeeId?: string) => {
     .from('paees')
     .select('*')
     .eq('id', paeeId)
-    .single();
+    .maybeSingle();
 
   if (paeeError) {
     console.error('[PAEEPEIs] ❌ Erro ao buscar PAEE:', paeeError);
     throw paeeError;
+  }
+
+  if (!paeeRecord) {
+    console.warn('[PAEEPEIs] ⚠️ PAEE não encontrado ou sem permissão:', paeeId);
+    throw new Error('PAEE não encontrado ou você não tem permissão para visualizá-lo');
   }
   
   console.log('[PAEEPEIs] ✅ PAEE encontrado:', paeeRecord);
@@ -296,14 +301,13 @@ const PAEEPEIs: React.FC = () => {
     refetchOnWindowFocus: false,
   });
 
-  // Exibir erro via toast se houver
+  // Exibir erro via toast e UI se houver
+  const isError = !!error;
+  const errorMessage = error instanceof Error ? error.message : 'Erro ao carregar dados';
+  const isPermissionError = errorMessage.includes('não tem permissão') || errorMessage.includes('não encontrado');
+
   if (error) {
     console.error('Erro ao buscar dados:', error);
-    toast({
-      variant: "destructive",
-      title: "Erro",
-      description: (error as Error).message || "Não foi possível carregar os dados."
-    });
   }
 
   const paeeData = data?.paee;
@@ -323,15 +327,15 @@ const PAEEPEIs: React.FC = () => {
       if (error) throw error;
 
       toast({
-        title: 'Re-solicitação enviada',
-        description: `${paeeData?.student?.name} será notificado para autorizar novamente.`
+        title: 'Solicitação enviada',
+        description: 'A autorização foi solicitada novamente.'
       });
 
-      // Recarregar dados
+      // Atualizar dados
       queryClient.invalidateQueries({ queryKey: ['paee-peis', paee_id] });
     } catch (error: any) {
       toast({
-        variant: 'destructive',
+        variant: "destructive",
         title: 'Erro ao solicitar novamente',
         description: error.message
       });
@@ -340,6 +344,36 @@ const PAEEPEIs: React.FC = () => {
 
   if (loading) {
     return <LoadingWithProgress message="Carregando PEIs" />;
+  }
+
+  if (isError) {
+    return (
+      <MainLayout>
+        <div className="container mx-auto py-8">
+          <Button onClick={() => navigate('/dashboard')} variant="outline" className="mb-6">
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Voltar ao Dashboard
+          </Button>
+          <Card>
+            <CardContent className="pt-6">
+              <div className="text-center space-y-4">
+                <h3 className="text-lg font-semibold">
+                  {isPermissionError ? 'Acesso Negado' : 'Erro ao Carregar'}
+                </h3>
+                <p className="text-muted-foreground">
+                  {errorMessage}
+                </p>
+                {isPermissionError && (
+                  <p className="text-sm text-muted-foreground">
+                    Verifique se você tem permissão para visualizar este PAEE ou entre em contato com o administrador.
+                  </p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </MainLayout>
+    );
   }
 
   return (
