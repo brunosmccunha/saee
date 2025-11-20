@@ -5237,6 +5237,10 @@ export type Database = {
       is_system_admin:
         | { Args: { user_email: string }; Returns: boolean }
         | { Args: { _user_id: string }; Returns: boolean }
+      is_teacher_of_course: {
+        Args: { _course_id: string; _user_id: string }
+        Returns: boolean
+      }
       is_teacher_of_student: { Args: { student_id: string }; Returns: boolean }
       log_performance: {
         Args: { p_duration_ms: number; p_metadata?: Json; p_operation: string }
