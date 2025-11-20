@@ -4354,6 +4354,10 @@ export type Database = {
         Args: { _bond_user_id: string; _viewer_id: string }
         Returns: boolean
       }
+      check_activation_rate_limit: {
+        Args: { p_ip_address: unknown }
+        Returns: boolean
+      }
       check_is_group_admin: { Args: never; Returns: boolean }
       check_password_recovery_rate_limit: {
         Args: { p_ip: unknown }
@@ -5144,7 +5148,7 @@ export type Database = {
         Returns: boolean
       }
       validate_activation_code: {
-        Args: { p_code: string }
+        Args: { p_code_hash: string; p_ip_address?: unknown }
         Returns: {
           error_message: string
           is_valid: boolean
