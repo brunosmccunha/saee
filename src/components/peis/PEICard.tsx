@@ -29,51 +29,9 @@ interface PEICardProps {
 export function PEICard({ pei, rais = [], onViewModules, onEdit, onDelete, editablePEAs = [], editableRAIs = [] }: PEICardProps) {
   const isMobile = useIsMobile();
   const [isOpen, setIsOpen] = useState(false);
-  const [creatingPEA, setCreatingPEA] = useState<string | null>(null);
   const navigate = useNavigate();
 
-  const handleCreatePEA = async (disciplineId: string, peiDisciplineId: string) => {
-    setCreatingPEA(peiDisciplineId);
-    try {
-      // Buscar o primeiro docente ativo da disciplina
-      const { data: teacherData, error: teacherError } = await supabase
-        .from('user_disciplines')
-        .select('user_id')
-        .eq('discipline_id', disciplineId)
-        .eq('active', true)
-        .order('created_at', { ascending: true })
-        .limit(1)
-        .maybeSingle();
-
-      if (teacherError) throw teacherError;
-
-      if (!teacherData) {
-        toast.error('Nenhum docente ativo encontrado para esta disciplina');
-        return;
-      }
-
-      // Criar o PEA
-      const { error: insertError } = await supabase
-        .from('peas')
-        .insert({
-          pei_discipline_id: peiDisciplineId,
-          teacher_id: teacherData.user_id,
-          status: 'Em elaboração'
-        });
-
-      if (insertError) throw insertError;
-
-      toast.success('PEA criado com sucesso!');
-      
-      // Recarregar página para atualizar dados
-      window.location.reload();
-    } catch (error: any) {
-      console.error('Erro ao criar PEA:', error);
-      toast.error('Erro ao criar PEA: ' + error.message);
-    } finally {
-      setCreatingPEA(null);
-    }
-  };
+  // Função removida - PEAs são criados automaticamente pelo trigger
 
   // Ordenar disciplinas: primeiro por status do PEA, depois alfabeticamente
   const disciplines = useMemo(() => {
@@ -308,33 +266,7 @@ export function PEICard({ pei, rais = [], onViewModules, onEdit, onDelete, edita
                                 )}
                               </>
                             )}
-                          </>
-                        ) : (
-                          <RoleBasedAccess
-                            requiredPermissions={['edit_pea', 'add_pea']}
-                            requireAll={false}
-                            fallback={
-                              <Button
-                                variant="outline"
-                                size="xs"
-                                disabled
-                              >
-                                <Plus className="h-3 w-3 sm:mr-1" />
-                                {!isMobile && "Criar PEA"}
-                              </Button>
-                            }
-                          >
-                            <Button
-                              variant="outline"
-                              size="xs"
-                              onClick={() => handleCreatePEA(discipline.discipline.id, discipline.id)}
-                              disabled={creatingPEA === discipline.id}
-                            >
-                              <Plus className="h-3 w-3 sm:mr-1" />
-                              {creatingPEA === discipline.id ? "Criando..." : (!isMobile && "Criar PEA")}
-                            </Button>
-                          </RoleBasedAccess>
-                        )}
+                        </>) : null}
                       </div>
                     </div>
                   </div>

@@ -2231,7 +2231,7 @@ export type Database = {
           periodicidade_avaliacao: string | null
           prazo_conclusao: string | null
           status: string
-          teacher_id: string
+          teacher_id: string | null
           updated_at: string
         }
         Insert: {
@@ -2245,7 +2245,7 @@ export type Database = {
           periodicidade_avaliacao?: string | null
           prazo_conclusao?: string | null
           status?: string
-          teacher_id: string
+          teacher_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -2259,7 +2259,7 @@ export type Database = {
           periodicidade_avaliacao?: string | null
           prazo_conclusao?: string | null
           status?: string
-          teacher_id?: string
+          teacher_id?: string | null
           updated_at?: string
         }
         Relationships: [
