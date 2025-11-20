@@ -45,6 +45,12 @@ export const useRAIModule = (raiId: string) => {
 
       setLoading(true);
       console.log('🔍 [useRAIModule] Iniciando busca do RAI:', raiId);
+      
+      const { data: { user } } = await supabase.auth.getUser();
+      console.log('🔍 [useRAIModule] Usuário atual:', {
+        uid: user?.id,
+        email: user?.email
+      });
 
       // Query 1: Módulo RAI
       const { data: moduleData, error: moduleError } = await supabase
@@ -54,6 +60,13 @@ export const useRAIModule = (raiId: string) => {
         .eq('module_number', 1)
         .abortSignal(abortControllerRef.current.signal)
         .maybeSingle();
+
+      console.log('[useRAIModule] 🔍 Query rai_modules result:', {
+        found: !!moduleData,
+        error: moduleError,
+        raiId,
+        moduleId: moduleData?.id
+      });
 
       if (moduleError && moduleError.code !== 'PGRST116') throw moduleError;
 
@@ -70,12 +83,33 @@ export const useRAIModule = (raiId: string) => {
       console.log(`✅ [useRAIModule] RPC executada em ${queryTime}ms`);
 
       if (raiFullError && raiFullError.code !== 'PGRST116') {
-        console.error('❌ [useRAIModule] Erro ao buscar dados do RAI:', raiFullError);
+        console.error('❌ [useRAIModule] Erro ao buscar dados do RAI:', {
+          error: raiFullError,
+          message: raiFullError.message,
+          details: raiFullError.details,
+          hint: raiFullError.hint,
+          code: raiFullError.code,
+          raiId
+        });
         throw raiFullError;
       }
 
       if (!raiFullData) {
-        console.warn('⚠️ [useRAIModule] RAI não encontrado');
+        console.warn('⚠️ [useRAIModule] RAI não encontrado via RPC');
+        
+        // DIAGNÓSTICO: Verificar se o RAI existe no banco
+        const { data: raiExists, error: checkError } = await supabase
+          .from('rais')
+          .select('id, status, pea_id')
+          .eq('id', raiId)
+          .maybeSingle();
+        
+        console.log('[useRAIModule] 🔍 Verificação direta na tabela rais:', {
+          exists: !!raiExists,
+          raiData: raiExists,
+          error: checkError
+        });
+        
         setModule(null);
         setLoading(false);
         return;
