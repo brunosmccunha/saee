@@ -6590,6 +6590,18 @@ export type Database = {
           turno: string
         }[]
       }
+      get_rai_module_full_by_id: {
+        Args: { p_rai_id: string }
+        Returns: {
+          completed: boolean
+          created_at: string
+          last_updated_by: string
+          module_data: Json
+          module_number: number
+          rai_id: string
+          updated_at: string
+        }[]
+      }
       get_rais_by_peas: {
         Args: { p_pea_ids: string[] }
         Returns: {

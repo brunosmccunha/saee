@@ -199,20 +199,38 @@ export const useLazyTabData = () => {
         return [];
       }
       
-      // Buscar módulos RAI em paralelo
-      const { data: raiModulesData } = await supabase
-        .from('rai_modules')
-        .select('rai_id, module_data')
-        .in('rai_id', filteredRais.map(r => r.id));
-      
+      // Buscar módulos dos RAIs via RPC SECURITY DEFINER
       const modulesMap: Record<string, any> = {};
-      raiModulesData?.forEach(m => {
-        modulesMap[m.rai_id] = m.module_data;
+      
+      await Promise.all(
+        filteredRais.map(async (rai) => {
+          try {
+            const { data: moduleRows, error: moduleError } = await supabase
+              .rpc('get_rai_module_full_by_id', { p_rai_id: rai.id });
+
+            // RPC retorna array (RETURNS TABLE)
+            const moduleRow = moduleRows && moduleRows.length > 0 ? moduleRows[0] : null;
+
+            if (moduleError) {
+              console.warn(`⚠️ [loadRAIs] Erro ao buscar módulo do RAI ${rai.id}:`, moduleError);
+            } else if (moduleRow?.module_data) {
+              modulesMap[rai.id] = moduleRow.module_data;
+            }
+          } catch (err) {
+            console.error(`❌ [loadRAIs] Exceção ao buscar módulo do RAI ${rai.id}:`, err);
+          }
+        })
+      );
+
+      console.log('[loadRAIs] 📊 Módulos RAI carregados via RPC:', {
+        count: Object.keys(modulesMap).length,
+        raiIds: filteredRais.map(r => r.id),
+        modulesWithData: Object.keys(modulesMap)
       });
       
       const totalTime = performance.now() - startTime;
       console.log(`✅ ${filteredRais.length} RAIs carregados em ${totalTime.toFixed(0)}ms`);
-      console.log(`✅ ${raiModulesData?.length || 0} módulos RAI carregados`);
+      console.log(`✅ ${Object.keys(modulesMap).length} módulos RAI carregados via RPC`);
       
       setData(prev => ({ 
         ...prev, 

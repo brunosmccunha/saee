@@ -24,9 +24,14 @@ export default function RAIConsolidatedView() {
   const isMobile = useIsMobile();
   const { module, raiBasicInfo, loading } = useRAIModule(rai_id || '');
   const { canEdit, loading: permissionLoading } = useIsDocente(undefined, rai_id);
+  
+  console.log('[RAIConsolidated] 🔍 Dados recebidos:', {
+    hasModule: !!module,
+    moduleDataKeys: module?.module_data ? Object.keys(module.module_data) : [],
+    raiId: rai_id
+  });
 
   const raiInfo = module?.rai;
-
   const moduleData = module?.module_data || {};
 
   const handleBack = () => {
