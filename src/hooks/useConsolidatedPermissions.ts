@@ -96,11 +96,11 @@ export const useConsolidatedPermissions = () => {
       }
     },
     enabled: !!user?.email,
-    staleTime: 15 * 60 * 1000, // 15 minutos (permissões mudam raramente)
-    gcTime: 30 * 60 * 1000, // 30 minutos
-    refetchOnWindowFocus: false,
-    refetchOnMount: false,
-    refetchOnReconnect: false,
+    staleTime: 2 * 60 * 1000, // ✅ 2 minutos (permissões mudam rapidamente)
+    gcTime: 10 * 60 * 1000, // ✅ 10 minutos
+    refetchOnWindowFocus: true, // ✅ Atualizar ao focar janela
+    refetchOnMount: true, // ✅ Atualizar ao montar componente
+    refetchOnReconnect: true, // ✅ Atualizar ao reconectar
     retry: 3,
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 5000)
   });

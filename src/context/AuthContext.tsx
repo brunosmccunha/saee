@@ -529,7 +529,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       logger.debug('✅ [AuthContext.signIn] Autenticação bem-sucedida');
       
-      // ✅ CORREÇÃO: Invalidar cache de permissões após login
+      // ✅ Invalidar cache de permissões consolidadas após login
+      await queryClient.invalidateQueries({ queryKey: ['consolidated-permissions'] });
       await queryClient.invalidateQueries({ queryKey: ['user-permissions'] });
       console.log('🔄 [AuthContext.signIn] Cache de permissões invalidado');
 
