@@ -186,6 +186,18 @@ const PermissionGroups: React.FC = () => {
 
   const handleSavePermissions = async (profileId: string, permissions: any[]) => {
     await savePermissions(profileId, permissions);
+    
+    // Recarregar perfis do grupo para garantir dados atualizados
+    if (selectedGroup) {
+      await fetchProfiles(selectedGroup.id);
+    }
+    
+    // Reselecionar o perfil para ter as permissões atualizadas
+    if (profileForPermissions) {
+      const updatedProfile = await selectProfile(profileForPermissions);
+      setProfileForPermissions(updatedProfile);
+    }
+    
     setShowPermissionsForm(false);
     setProfileForPermissions(null);
   };
