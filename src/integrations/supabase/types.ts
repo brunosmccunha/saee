@@ -6720,18 +6720,22 @@ export type Database = {
       get_user_permissions_audit_report: {
         Args: { filter_group_id?: string; filter_user_id?: string }
         Returns: {
-          actual_permissions: Json
-          actual_roles: Json
-          cached_permissions: Json
-          cached_roles: Json
-          flags: Json
-          groups_data: Json
-          profiles_data: Json
-          stats: Json
+          actual_is_system_admin: boolean
+          actual_permission_count: number
+          actual_permissions: Database["public"]["Enums"]["permission_type"][]
+          actual_roles: string[]
+          cached_is_system_admin: boolean
+          cached_permission_count: number
+          cached_permissions: Database["public"]["Enums"]["permission_type"][]
+          cached_roles: string[]
+          groups: Json
+          has_cache_inconsistency: boolean
+          last_cache_update: string
+          missing_cache_entry: boolean
+          profiles: Json
           user_email: string
           user_id: string
           user_name: string
-          user_type: string
         }[]
       }
       get_users_by_ids: {
