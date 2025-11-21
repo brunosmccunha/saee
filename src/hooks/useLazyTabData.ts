@@ -50,7 +50,7 @@ export const useLazyTabData = () => {
           ? supabase.from('course_periods').select('id, period_number, period_type').in('id', coursePeriodIds)
           : Promise.resolve({ data: [] }),
         coordinatorIds.length > 0
-          ? supabase.from('users').select('id, name, email').in('id', coordinatorIds)
+          ? supabase.from('course_coordinators_safe_list').select('id, name, email').in('id', coordinatorIds)
           : Promise.resolve({ data: [] })
       ]);
 

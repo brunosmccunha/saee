@@ -30,42 +30,38 @@ export const useLazyPAEEData = (paeeId: string | undefined) => {
       try {
         console.log('🚀 [useLazyPAEEData] Iniciando carregamento para paeeId:', paeeId);
         
-        // Query rápida: apenas PAEE + student + contagem de módulos
+        // Query rápida: apenas PAEE + contagem de módulos (SEM student join direto)
         console.log('📊 [useLazyPAEEData] Executando query principal do PAEE...');
-        const { data: paeeData, error: paeeError } = await supabase
+        const { data: paeeRecord, error: paeeError } = await supabase
           .from('paees')
           .select(`
             *,
-            student:users!paees_student_id_fkey(id, name, identifier, email, birth_date),
             paee_modules(module_number, completed)
           `)
           .eq('id', paeeId)
           .single();
 
         if (paeeError) {
-          console.error('❌ [useLazyPAEEData] Erro completo na query principal:', {
-            message: paeeError.message,
-            details: paeeError.details,
-            hint: paeeError.hint,
-            code: paeeError.code
-          });
-          
-          // Tentar query simplificada para diagnóstico
-          console.log('🔍 [useLazyPAEEData] Tentando query simplificada...');
-          const { data: simpleData, error: simpleError } = await supabase
-            .from('paees')
-            .select('*')
-            .eq('id', paeeId)
-            .single();
-            
-          if (simpleError) {
-            console.error('❌ [useLazyPAEEData] Query simplificada também falhou:', simpleError);
-          } else {
-            console.log('✅ [useLazyPAEEData] Query simplificada funcionou! Problema está nos relacionamentos.');
-          }
-          
+          console.error('❌ [useLazyPAEEData] Erro ao carregar PAEE:', paeeError);
           throw paeeError;
         }
+
+        // Buscar dados do estudante via view segura
+        console.log('👤 [useLazyPAEEData] Buscando dados do estudante via view segura...');
+        const { data: studentData, error: studentError } = await supabase
+          .from('students_with_paee_safe_list')
+          .select('id, name, identifier, email, birth_date')
+          .eq('id', paeeRecord.student_id)
+          .single();
+
+        if (studentError) {
+          console.error('❌ [useLazyPAEEData] Erro ao carregar estudante:', studentError);
+        }
+
+        const paeeData = {
+          ...paeeRecord,
+          student: studentData
+        };
         
         console.log('✅ [useLazyPAEEData] PAEE carregado:', {
           paeeId: paeeData?.id,

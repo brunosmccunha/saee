@@ -25,6 +25,11 @@ const Demands: React.FC = () => {
   const { hasAnyPermission, loading: permissionsLoading } = useUnifiedPermissions();
   const loading = alertsLoading || demandsLoading || permissionsLoading;
   
+  console.log('[Demands] demands carregadas na tela:', {
+    total: demands.length,
+    sample: demands[0]
+  });
+  
   // Verificar se é apenas docente (sem ser coordenador ou admin)
   const isOnlyTeacher = useMemo(() => {
     // Durante loading, retornar false para evitar flickering da aba PEI
