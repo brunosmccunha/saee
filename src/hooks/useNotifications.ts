@@ -103,21 +103,14 @@ export const useNotifications = (filters: NotificationFilters = { filter: 'all',
   const { data: unreadData } = useQuery({
     queryKey: ['notifications-unread-count'],
     queryFn: async () => {
-      const { data: userData } = await supabase.auth.getUser();
-      if (!userData.user?.email) return 0;
-
-      const { data: userRecord } = await supabase
-        .from('users')
-        .select('id')
-        .eq('email', userData.user.email)
-        .single();
-
-      if (!userRecord) return 0;
+      // ✅ Usar RPC get_current_user_id em vez de buscar por email
+      const { data: userId, error } = await supabase.rpc('get_current_user_id');
+      if (error || !userId) return 0;
 
       const { count } = await supabase
         .from('notifications')
         .select('*', { count: 'exact', head: true })
-        .eq('user_id', userRecord.id)
+        .eq('user_id', userId)
         .eq('read', false)
         .eq('archived', false);
 
@@ -132,16 +125,10 @@ export const useNotifications = (filters: NotificationFilters = { filter: 'all',
   // Real-time subscription
   useEffect(() => {
     const getUserId = async () => {
-      const { data: userData } = await supabase.auth.getUser();
-      if (!userData.user) return null;
-
-      const { data: userRecord } = await supabase
-        .from('users')
-        .select('id')
-        .eq('email', userData.user.email)
-        .single();
-
-      return userRecord?.id;
+      // ✅ Usar RPC get_current_user_id em vez de buscar por email
+      const { data: userId, error } = await supabase.rpc('get_current_user_id');
+      if (error || !userId) return null;
+      return userId;
     };
 
     let channel: ReturnType<typeof supabase.channel> | null = null;
@@ -218,21 +205,14 @@ export const useNotifications = (filters: NotificationFilters = { filter: 'all',
   };
 
   const markAllAsRead = async () => {
-    const { data: userData } = await supabase.auth.getUser();
-    if (!userData.user?.email) return;
-
-    const { data: userRecord } = await supabase
-      .from('users')
-      .select('id')
-      .eq('email', userData.user.email)
-      .single();
-
-    if (!userRecord) return;
+    // ✅ Usar RPC get_current_user_id em vez de buscar por email
+    const { data: userId, error } = await supabase.rpc('get_current_user_id');
+    if (error || !userId) return;
 
     await supabase
       .from('notifications')
       .update({ read: true })
-      .eq('user_id', userRecord.id)
+      .eq('user_id', userId)
       .eq('read', false)
       .eq('archived', false);
 
@@ -241,23 +221,16 @@ export const useNotifications = (filters: NotificationFilters = { filter: 'all',
   };
 
   const archiveNotification = async (notificationId: string) => {
-    const { data: userData } = await supabase.auth.getUser();
-    if (!userData.user?.email) return;
-
-    const { data: userRecord } = await supabase
-      .from('users')
-      .select('id')
-      .eq('email', userData.user.email)
-      .single();
-
-    if (!userRecord) return;
+    // ✅ Usar RPC get_current_user_id em vez de buscar por email
+    const { data: userId, error } = await supabase.rpc('get_current_user_id');
+    if (error || !userId) return;
 
     await supabase
       .from('notifications')
       .update({ 
         archived: true,
         archived_at: new Date().toISOString(),
-        archived_by: userRecord.id
+        archived_by: userId
       })
       .eq('id', notificationId);
 

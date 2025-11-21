@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from './use-toast';
+import type { User } from './useCurrentUserProfile';
 
 export const useStudentAuthorization = (studentId?: string) => {
   const { toast } = useToast();
@@ -16,23 +17,22 @@ export const useStudentAuthorization = (studentId?: string) => {
         return [];
       }
 
-      console.log('🔍 [useStudentAuthorization] Buscando dados do usuário:', user.email);
+      console.log('🔍 [useStudentAuthorization] Buscando dados do usuário via RPC');
 
-      const { data: currentUser } = await supabase
-        .from('users')
-        .select('id, type, birth_date')
-        .eq('email', user.email)
-        .single();
+      // ✅ Usar RPC get_own_user_profile_complete em vez de buscar por email
+      const result = await supabase.rpc('get_own_user_profile_complete' as any).maybeSingle();
+      const currentUser = result.data as User | null;
+      const profileError = result.error;
 
-      if (!currentUser) {
-        console.log('❌ [useStudentAuthorization] Usuário não encontrado no banco');
+      if (profileError || !currentUser) {
+        console.log('❌ [useStudentAuthorization] Erro ao buscar perfil:', profileError);
         return [];
       }
 
       console.log('✅ [useStudentAuthorization] Usuário atual:', {
         id: currentUser.id,
         type: currentUser.type,
-        email: user.email
+        email: currentUser.email
       });
 
       // CRÍTICO: Apenas Responsáveis e Estudantes podem ter autorizações pendentes
@@ -101,13 +101,12 @@ export const useStudentAuthorization = (studentId?: string) => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Usuário não autenticado');
 
-      const { data: userData } = await supabase
-        .from('users')
-        .select('id, birth_date')
-        .eq('email', user.email)
-        .single();
+      // ✅ Usar RPC get_own_user_profile_complete em vez de buscar por email
+      const result = await supabase.rpc('get_own_user_profile_complete' as any).maybeSingle();
+      const userData = result.data as User | null;
+      const profileError = result.error;
 
-      if (!userData) throw new Error('Usuário não encontrado');
+      if (profileError || !userData) throw new Error('Usuário não encontrado');
 
       const age = userData.birth_date 
         ? new Date().getFullYear() - new Date(userData.birth_date).getFullYear()
