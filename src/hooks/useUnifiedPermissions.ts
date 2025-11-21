@@ -1,16 +1,13 @@
-import React from 'react';
 import { PermissionType } from '@/types/permissionGroups';
-import { useUserPermissions } from './useUserPermissions';
-import { useAdministracaoGeralAdmin } from './permissionGroups/useAdministracaoGeralAdmin';
+import { useConsolidatedPermissions } from './useConsolidatedPermissions';
 
 /**
- * Hook unificado de permissões que implementa a regra fundamental:
+ * ✅ HOOK UNIFICADO DE PERMISSÕES (REFATORADO)
  * 
+ * Agora usa useConsolidatedPermissions internamente para melhor performance.
+ * 
+ * REGRA FUNDAMENTAL:
  * ✅ MEMBROS DA ADMINISTRAÇÃO GERAL TÊM ACESSO TOTAL A TUDO
- * 
- * Use este hook em TODOS os componentes ao invés de useUserPermissions().
- * Ele automaticamente retorna true para todas as verificações de permissão
- * se o usuário pertencer ao grupo "Administração Geral".
  * 
  * @example
  * ```tsx
@@ -22,51 +19,17 @@ import { useAdministracaoGeralAdmin } from './permissionGroups/useAdministracaoG
  * ```
  */
 export const useUnifiedPermissions = () => {
-  const { isAdmin: isAdministracaoGeral, loading: loadingAdmin } = useAdministracaoGeralAdmin();
   const { 
-    hasPermission: baseHasPermission, 
-    hasAnyPermission: baseHasAnyPermission,
+    hasPermission, 
+    hasAnyPermission, 
     permissions,
-    loading: loadingPerms 
-  } = useUserPermissions();
-
-  /**
-   * Verifica se o usuário tem uma permissão específica.
-   * Retorna TRUE automaticamente para membros da Administração Geral.
-   * Durante loading, retorna FALSE para segurança.
-   */
-  const hasPermission = (permission: PermissionType): boolean => {
-    const isLoading = loadingAdmin || loadingPerms;
-    
-    // Durante loading, retornar false (seguro)
-    if (isLoading) return false;
-    
-    // Admin geral tem acesso total
-    if (isAdministracaoGeral) return true;
-    
-    return baseHasPermission(permission);
-  };
-
-  /**
-   * Verifica se o usuário tem pelo menos uma das permissões listadas.
-   * Retorna TRUE automaticamente para membros da Administração Geral.
-   * Durante loading, retorna FALSE para segurança.
-   */
-  const hasAnyPermission = (permissionList: PermissionType[]): boolean => {
-    const isLoading = loadingAdmin || loadingPerms;
-    
-    // Durante loading, retornar false (seguro)
-    if (isLoading) return false;
-    
-    // Admin geral tem acesso total
-    if (isAdministracaoGeral) return true;
-    
-    return baseHasAnyPermission(permissionList);
-  };
+    isAdministracaoGeral,
+    loading 
+  } = useConsolidatedPermissions();
 
   return {
     permissions,
-    loading: loadingAdmin || loadingPerms, // Confiar nos timeouts dos hooks filhos
+    loading,
     hasPermission,
     hasAnyPermission,
     isAdministracaoGeral
