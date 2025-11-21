@@ -24,6 +24,7 @@ export const useUnifiedPermissions = () => {
     hasAnyPermission, 
     permissions,
     isAdministracaoGeral,
+    isSystemAdmin,
     loading 
   } = useConsolidatedPermissions();
 
@@ -32,6 +33,7 @@ export const useUnifiedPermissions = () => {
     loading,
     hasPermission,
     hasAnyPermission,
-    isAdministracaoGeral
+    isAdministracaoGeral,
+    isSystemAdmin
   };
 };
