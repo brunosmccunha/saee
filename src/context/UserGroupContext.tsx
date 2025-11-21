@@ -63,18 +63,13 @@ export const UserGroupProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       try {
         if (updateLoading) setLoading(true);
 
-        // ✅ OTIMIZAÇÃO 2: Query flat em vez de JOINs aninhados (elimina stack overflow)
+        // ✅ Usar auth.uid() para obter ID do usuário atual sem acessar tabela users
         console.log('📡 [UserGroupContext] Buscando dados do usuário...');
         
-        // Primeiro: buscar ID do usuário
-        const { data: userData, error: userError } = await supabase
-          .from('users')
-          .select('id')
-          .eq('email', user.email)
-          .single();
-
-        if (userError || !userData) {
-          console.error('❌ [UserGroupContext] Erro ao buscar usuário:', userError);
+        const { data: { user: authUser } } = await supabase.auth.getUser();
+        
+        if (!authUser) {
+          console.error('❌ [UserGroupContext] Usuário não autenticado');
           setUserGroupId(null);
           setIsAdmin(false);
           setIsGlobalAdmin(false);
@@ -82,7 +77,7 @@ export const UserGroupProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           return;
         }
 
-        // Segundo: buscar perfil e grupo
+        // Buscar perfil e grupo usando auth.uid()
         const { data: profileData, error: profileError } = await supabase
           .from('user_profiles')
           .select(`
@@ -93,7 +88,7 @@ export const UserGroupProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               groups (name)
             )
           `)
-          .eq('user_id', userData.id)
+          .eq('user_id', authUser.id)
           .limit(1)
           .maybeSingle();
 

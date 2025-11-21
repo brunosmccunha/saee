@@ -63,18 +63,18 @@ export const useDemands = () => {
       pei_id?: string;
       group_id?: string;
     }) => {
-      const { data: userData } = await supabase.auth.getUser();
-      const { data: userRecord } = await supabase
-        .from('users')
-        .select('id')
-        .eq('email', userData.user?.email)
-        .single();
+      // ✅ Usar RPC para obter ID do usuário atual
+      const { data: userId, error: userError } = await supabase.rpc('get_current_user_id');
+      
+      if (userError || !userId) {
+        throw new Error('Não foi possível identificar o usuário atual');
+      }
 
       const { data, error } = await supabase
         .from('demands')
         .insert({
           ...demandData,
-          created_by: userRecord?.id,
+          created_by: userId,
           status: 'Pendente'
         })
         .select()
