@@ -872,9 +872,84 @@ export const exportStudentCompleteReportToPDF = async (reportData: any) => {
               
               // RAIs
               if (pea.rai && pea.rai.length > 0) {
-                yPos += 2;
                 pea.rai.forEach((rai: any, raiIndex: number) => {
-                  yPos = addTextField(doc, `RAI ${raiIndex + 1}`, rai.status, yPos, 20);
+                  ({ yPos, pageNumber } = checkNewPage(doc, yPos, 40, pageNumber));
+                  
+                  // Título do RAI
+                  doc.setFontSize(9.5);
+                  doc.setFont('helvetica', 'bold');
+                  doc.setTextColor(46, 125, 50);
+                  doc.text(`RAI ${raiIndex + 1} - ${discipline.discipline?.name || 'N/A'}`, 22, yPos);
+                  yPos += 6;
+                  
+                  yPos = addTextField(doc, 'Status', rai.status, yPos, 22);
+                  yPos = addTextField(doc, 'Periodicidade', rai.periodicidade_avaliacao || 'Não especificada', yPos, 22);
+                  yPos = addDateField(doc, 'Criado em', rai.created_at, yPos, 22);
+                  
+                  yPos += 2;
+
+                  // Renderizar módulos do RAI se existirem
+                  if (rai.modules && rai.modules.length > 0) {
+                    const raiModule = rai.modules[0];
+                    const moduleData = raiModule.module_data || {};
+
+                    // Função auxiliar para mapear níveis de satisfação
+                    const mapSatisfactionLevel = (level: string) => {
+                      const levels: Record<string, string> = {
+                        'muito_satisfeito': 'Muito Satisfeito',
+                        'satisfeito': 'Satisfeito',
+                        'parcialmente_satisfeito': 'Parcialmente Satisfeito',
+                        'insatisfeito': 'Insatisfeito',
+                        'nao_se_aplica': 'Não se Aplica'
+                      };
+                      return levels[level] || level;
+                    };
+
+                    // Renderizar cada seção do RAI_MODULE_1_SECTIONS
+                    for (const [sectionTitle, fields] of Object.entries(RAI_MODULE_1_SECTIONS)) {
+                      // Verificar se há dados nesta seção
+                      const hasData = fields.some(field => {
+                        const value = moduleData[field.key];
+                        return value && value !== '' && (!Array.isArray(value) || value.length > 0);
+                      });
+
+                      if (!hasData) continue;
+
+                      ({ yPos, pageNumber } = checkNewPage(doc, yPos, 15, pageNumber));
+                      
+                      // Título da seção
+                      doc.setFont('helvetica', 'bold');
+                      doc.setFontSize(9);
+                      doc.setTextColor(59, 130, 246);
+                      doc.text(sectionTitle, 24, yPos);
+                      yPos += 6;
+
+                      // Renderizar campos da seção
+                      fields.forEach(field => {
+                        let value = moduleData[field.key];
+                        if (!value || value === '') return;
+
+                        // Mapear níveis de satisfação para labels legíveis
+                        if (field.key.startsWith('satisfacao_') || field.key.startsWith('habilidade_')) {
+                          value = mapSatisfactionLevel(value);
+                        }
+
+                        ({ yPos, pageNumber } = checkNewPage(doc, yPos, 12, pageNumber));
+                        
+                        if (field.type === 'array' && Array.isArray(value)) {
+                          yPos = addArrayField(doc, field.label, value, yPos, 26);
+                        } else if (field.type === 'textarea') {
+                          yPos = addTextareaField(doc, field.label, value, yPos, 26);
+                        } else {
+                          yPos = addTextField(doc, field.label, value.toString(), yPos, 26);
+                        }
+                      });
+
+                      yPos += 2;
+                    }
+                  }
+
+                  yPos += 4;
                 });
               }
               

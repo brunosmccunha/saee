@@ -54,7 +54,8 @@ export const useReports = () => {
                 teacher:users!peas_teacher_id_fkey(id, name),
                 rai:rais(
                   *,
-                  creator:users!rais_created_by_fkey(id, name, email)
+                  creator:users!rais_created_by_fkey(id, name, email),
+                  modules:rai_modules(*)
                 )
               )
             `)
