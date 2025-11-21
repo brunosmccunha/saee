@@ -19,7 +19,7 @@ export const useIsDocente = (peaId?: string, raiId?: string) => {
 
       // Verificar se é admin da Administração Geral
       const { data: isAdmin } = await supabase.rpc('is_system_admin', {
-        user_email: user.email
+        _user_email: user.email
       });
       
       setIsSystemAdmin(isAdmin || false);

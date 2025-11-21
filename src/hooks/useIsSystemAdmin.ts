@@ -42,7 +42,7 @@ export const useIsSystemAdmin = () => {
       const rpcStart = Date.now();
       
       const { data, error } = await supabase.rpc('is_system_admin', {
-        user_email: user.email
+        _user_email: user.email
       });
 
       const rpcTime = Date.now() - rpcStart;
