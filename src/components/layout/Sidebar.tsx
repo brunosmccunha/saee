@@ -15,7 +15,8 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
-  RefreshCw
+  RefreshCw,
+  Wrench
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useUnifiedPermissions } from '@/hooks/useUnifiedPermissions';
@@ -45,7 +46,7 @@ const navItems = [
 ];
 
 const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile = false }) => {
-  const { hasPermission, loading, isAdministracaoGeral } = useUnifiedPermissions();
+  const { hasPermission, loading, isAdministracaoGeral, isSystemAdmin } = useUnifiedPermissions();
   const { urgentes, vencidos } = useDeadlineAlerts();
   const totalAlertas = urgentes + vencidos;
   
@@ -135,6 +136,26 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
                 ))}
               </ul>
             </nav>
+
+            {/* Diagnostic link for mobile - only admins */}
+            {(isAdministracaoGeral || isSystemAdmin) && (
+              <div className="px-2 pb-3 border-t pt-3">
+                <NavLink
+                  to="/diagnostico-permissoes"
+                  onClick={handleNavClick}
+                  className={({ isActive }) => cn(
+                    "flex items-center gap-x-3 py-2.5 sm:py-3 px-3 rounded-md text-sm font-medium transition-colors",
+                    isActive 
+                      ? "bg-brasil-green text-white" 
+                      : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
+                  )}
+                >
+                  <Wrench size={18} className="sm:hidden" />
+                  <Wrench size={20} className="hidden sm:block" />
+                  <span className="text-sm sm:text-base">Diagnóstico</span>
+                </NavLink>
+              </div>
+            )}
           </div>
         </aside>
       </>
@@ -172,6 +193,25 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
             </li>
           ))}
         </ul>
+
+        {/* Diagnostic link for desktop - only admins */}
+        {(isAdministracaoGeral || isSystemAdmin) && (
+          <div className="mt-4 pt-4 border-t">
+            <NavLink
+              to="/diagnostico-permissoes"
+              className={({ isActive }) => cn(
+                "flex items-center py-2 px-3 rounded-md text-sm font-medium transition-colors",
+                collapsed ? "gap-x-0 justify-center" : "gap-x-2",
+                isActive 
+                  ? "bg-brasil-green text-white" 
+                  : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
+              )}
+            >
+              <Wrench size={20} />
+              {!collapsed && <span className="text-sm md:text-base">Diagnóstico</span>}
+            </NavLink>
+          </div>
+        )}
       </nav>
 
       <div className="mt-auto p-2 border-t">
