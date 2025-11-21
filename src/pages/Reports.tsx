@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
-import { FileDown, Download, BarChart3, History, Eye, Info } from 'lucide-react';
+import { FileDown, Download, BarChart3, Eye, Info } from 'lucide-react';
 import { StudentDocumentSelector } from '@/components/reports/StudentDocumentSelector';
 import { useToast } from '@/hooks/use-toast';
 import { usePAEEs } from '@/hooks/usePAEEs';
@@ -22,9 +22,7 @@ import { useRAIs } from '@/hooks/useRAIs';
 import { supabase } from '@/integrations/supabase/client';
 import { exportPAEEToPDF, exportPEIToPDF, exportPEAToPDF, exportRAIToPDF } from '@/utils/pdfExport';
 import { StatisticsOverview } from '@/components/reports/StatisticsOverview';
-import { AuditLogViewer } from '@/components/audit/AuditLogViewer';
 import { PDFPreviewDialog } from '@/components/reports/PDFPreviewDialog';
-import { DisciplineRemovalHistory } from '@/components/peis/DisciplineRemovalHistory';
 import jsPDF from 'jspdf';
 import { useSearchParams } from 'react-router-dom';
 import { LoadingWithProgress } from '@/components/ui/loading-with-progress';
@@ -401,7 +399,7 @@ const Reports: React.FC = () => {
         </div>
 
         <Tabs defaultValue={defaultTab} className="space-y-6">
-          <TabsList className={`grid w-full ${canViewStats ? 'grid-cols-4' : 'grid-cols-3'}`}>
+          <TabsList className={`grid w-full ${canViewStats ? 'grid-cols-2' : 'grid-cols-1'}`}>
             <TabsTrigger value="export">
               <FileDown className="h-4 w-4 mr-2" />
               Exportar Documentos
@@ -411,18 +409,6 @@ const Reports: React.FC = () => {
               <TabsTrigger value="stats">
                 <BarChart3 className="h-4 w-4 mr-2" />
                 Relatórios Estatísticos
-              </TabsTrigger>
-            )}
-            
-            <TabsTrigger value="audit">
-              <History className="h-4 w-4 mr-2" />
-              Auditoria
-            </TabsTrigger>
-
-            {canViewStats && (
-              <TabsTrigger value="historico">
-                <History className="h-4 w-4 mr-2" />
-                Histórico de Remoções
               </TabsTrigger>
             )}
           </TabsList>
@@ -579,16 +565,6 @@ const Reports: React.FC = () => {
         {canViewStats && (
           <TabsContent value="stats" className="space-y-6">
             <StatisticsOverview />
-          </TabsContent>
-        )}
-
-        <TabsContent value="audit">
-          <AuditLogViewer />
-        </TabsContent>
-
-        {canViewStats && (
-          <TabsContent value="historico">
-            <DisciplineRemovalHistory />
           </TabsContent>
         )}
         </Tabs>
