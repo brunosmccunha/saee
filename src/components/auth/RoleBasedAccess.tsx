@@ -7,6 +7,7 @@ interface RoleBasedAccessProps {
   requiredPermission?: PermissionType;
   requiredPermissions?: PermissionType[];
   requireAll?: boolean;
+  requiresAdminOrAdminGeral?: boolean;
   fallback?: React.ReactNode;
 }
 
@@ -15,12 +16,21 @@ export const RoleBasedAccess: React.FC<RoleBasedAccessProps> = ({
   requiredPermission,
   requiredPermissions,
   requireAll = false,
+  requiresAdminOrAdminGeral = false,
   fallback = null
 }) => {
-  const { hasPermission, hasAnyPermission, loading } = useUnifiedPermissions();
+  const { hasPermission, hasAnyPermission, isSystemAdmin, isAdministracaoGeral, loading } = useUnifiedPermissions();
 
   // ✅ Mostrar fallback durante loading
   if (loading) return <>{fallback}</>;
+
+  // Verificar se requer admin
+  if (requiresAdminOrAdminGeral) {
+    if (!isSystemAdmin && !isAdministracaoGeral) {
+      return <>{fallback}</>;
+    }
+    return <>{children}</>;
+  }
 
   // Se nenhuma permissão foi especificada, mostrar conteúdo
   if (!requiredPermission && (!requiredPermissions || requiredPermissions.length === 0)) {

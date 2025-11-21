@@ -155,7 +155,7 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
                   <span className="text-sm sm:text-base">Diagnóstico</span>
                 </NavLink>
                 <NavLink
-                  to="/auditoria-permissoes"
+                  to="/auditoria"
                   onClick={handleNavClick}
                   className={({ isActive }) => cn(
                     "flex items-center gap-x-3 py-2.5 sm:py-3 px-3 rounded-md text-sm font-medium transition-colors",
@@ -225,7 +225,7 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
               {!collapsed && <span className="text-sm md:text-base">Diagnóstico</span>}
             </NavLink>
             <NavLink
-              to="/auditoria-permissoes"
+              to="/auditoria"
               className={({ isActive }) => cn(
                 "flex items-center py-2 px-3 rounded-md text-sm font-medium transition-colors",
                 collapsed ? "gap-x-0 justify-center" : "gap-x-2",

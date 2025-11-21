@@ -43,6 +43,7 @@ import ActivateAccount from "./pages/ActivateAccount";
 import ManageActivationCodes from "./pages/ManageActivationCodes";
 import PermissionDiagnostics from "./pages/PermissionDiagnostics";
 import PermissionsAuditReport from "./pages/PermissionsAuditReport";
+import AuditCenter from "./pages/AuditCenter";
 import { NotificationPanel } from "@/components/layout/NotificationPanel";
 import MainLayout from "./components/layout/MainLayout";
 import { RoleBasedAccess } from "@/components/auth/RoleBasedAccess";
@@ -115,14 +116,25 @@ const AppContent = () => {
       
       <Route path="/usuarios" element={<ErrorBoundary><ProtectedRoute><Users /></ProtectedRoute></ErrorBoundary>} />
       <Route path="/user-audit" element={<ErrorBoundary><ProtectedRoute><UserAudit /></ProtectedRoute></ErrorBoundary>} />
-      <Route path="/diagnostico-permissoes" element={<ErrorBoundary><ProtectedRoute><PermissionDiagnostics /></ProtectedRoute></ErrorBoundary>} />
       <Route 
-        path="/auditoria-permissoes" 
+        path="/diagnostico-permissoes" 
         element={
           <ErrorBoundary>
             <ProtectedRoute>
-              <RoleBasedAccess requiredPermission="view_user">
-                <PermissionsAuditReport />
+              <RoleBasedAccess requiresAdminOrAdminGeral={true}>
+                <PermissionDiagnostics />
+              </RoleBasedAccess>
+            </ProtectedRoute>
+          </ErrorBoundary>
+        } 
+      />
+      <Route 
+        path="/auditoria" 
+        element={
+          <ErrorBoundary>
+            <ProtectedRoute>
+              <RoleBasedAccess requiresAdminOrAdminGeral={true}>
+                <AuditCenter />
               </RoleBasedAccess>
             </ProtectedRoute>
           </ErrorBoundary>
