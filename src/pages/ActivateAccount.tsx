@@ -67,11 +67,17 @@ const ActivateAccount: React.FC = () => {
         return;
       }
 
-      const validationResult = validation[0];
+      // TypeScript fix: garantir tipo correto da resposta RPC
+      // A função retorna array de objetos com várias assinaturas possíveis
+      const validationResult = Array.isArray(validation) && validation.length > 0 
+        ? validation[0] 
+        : null;
 
-      if (!validationResult.is_valid) {
+      if (!validationResult || !('is_valid' in validationResult) || !validationResult.is_valid) {
         // Mensagens de erro mais claras
-        let errorMessage = validationResult.error_message;
+        const errorMessage = validationResult && 'error_message' in validationResult
+          ? validationResult.error_message
+          : 'Código inválido';
         
         if (errorMessage.includes('já foi utilizado')) {
           // Código já usado = conta já foi ativada, redirecionar para login
@@ -83,12 +89,13 @@ const ActivateAccount: React.FC = () => {
           }, 2000);
           return;
         } else if (errorMessage.includes('expirado')) {
-          errorMessage = '⏰ Este código expirou. Solicite um novo código ao administrador.';
+          setError('⏰ Este código expirou. Solicite um novo código ao administrador.');
         } else if (errorMessage.includes('não encontrado')) {
-          errorMessage = '🔍 Código inválido. Verifique se digitou corretamente ou solicite um novo código.';
+          setError('🔍 Código inválido. Verifique se digitou corretamente ou solicite um novo código.');
+        } else {
+          setError(errorMessage);
         }
         
-        setError(errorMessage);
         return;
       }
 

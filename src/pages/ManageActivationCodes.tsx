@@ -17,15 +17,17 @@ import { LoadingWithProgress } from '@/components/ui/loading-with-progress';
 // ✅ SEGURANÇA: Interface atualizada para usar activation_codes_safe_list
 interface ActivationCode {
   id: string;
-  code_preview: string; // Ofuscado: ***-1234
+  code_hash: string; // Hash SHA-256 do código
   status: 'used' | 'expired' | 'pending'; // Calculado automaticamente na view
   user_id: string;
   user_email: string | null;
   user_name: string | null;
+  user_identifier: string | null;
   expires_at: string;
   used_at: string | null;
   created_at: string;
   created_by: string;
+  created_by_name: string | null;
   creator_email: string | null;
 }
 
@@ -53,8 +55,11 @@ const ManageActivationCodes: React.FC = () => {
 
       if (error) throw error;
 
-      // TypeScript fix: garantir que status seja do tipo correto
-      const typedData = (data || []) as ActivationCode[];
+      // TypeScript fix: mapear para o tipo correto
+      const typedData = (data || []).map(item => ({
+        ...item,
+        status: item.status as 'used' | 'expired' | 'pending'
+      }));
       setCodes(typedData);
       setFilteredCodes(typedData);
     } catch (error: any) {
@@ -75,9 +80,10 @@ const ManageActivationCodes: React.FC = () => {
     // Filtro por busca
     if (search) {
       filtered = filtered.filter(code =>
-        code.code_preview.toLowerCase().includes(search.toLowerCase()) ||
+        code.code_hash?.toLowerCase().includes(search.toLowerCase()) ||
         code.user_email?.toLowerCase().includes(search.toLowerCase()) ||
-        code.user_name?.toLowerCase().includes(search.toLowerCase())
+        code.user_name?.toLowerCase().includes(search.toLowerCase()) ||
+        code.user_identifier?.toLowerCase().includes(search.toLowerCase())
       );
     }
 
@@ -104,15 +110,16 @@ const ManageActivationCodes: React.FC = () => {
     return <Badge variant="outline"><Clock className="w-3 h-3 mr-1" />Pendente</Badge>;
   };
 
-  // ✅ SEGURANÇA: Exportar com códigos ofuscados (sem link de ativação)
+  // ✅ SEGURANÇA: Exportar com hashes ofuscados (primeiros 8 chars)
   const exportToCSV = () => {
-    const csvHeader = 'Código,Email,Nome,Status,Criado em,Expira em,Usado em\n';
+    const csvHeader = 'Código (Hash),Email,Nome,Identificador,Status,Criado em,Expira em,Usado em\n';
     const csvRows = filteredCodes.map(code => {
       const statusLabel = code.status === 'used' ? 'Usado' : 
                          code.status === 'expired' ? 'Expirado' : 'Pendente';
       const usedAt = code.used_at ? format(new Date(code.used_at), 'dd/MM/yyyy HH:mm', { locale: ptBR }) : '-';
+      const hashPreview = code.code_hash ? `${code.code_hash.substring(0, 8)}...` : 'N/A';
       
-      return `${code.code_preview},"${code.user_email}","${code.user_name}",${statusLabel},${format(new Date(code.created_at), 'dd/MM/yyyy HH:mm', { locale: ptBR })},${format(new Date(code.expires_at), 'dd/MM/yyyy HH:mm', { locale: ptBR })},${usedAt}`;
+      return `${hashPreview},"${code.user_email}","${code.user_name}","${code.user_identifier}",${statusLabel},${format(new Date(code.created_at), 'dd/MM/yyyy HH:mm', { locale: ptBR })},${format(new Date(code.expires_at), 'dd/MM/yyyy HH:mm', { locale: ptBR })},${usedAt}`;
     }).join('\n');
 
     const csvContent = csvHeader + csvRows;
@@ -298,7 +305,7 @@ const ManageActivationCodes: React.FC = () => {
                 <TableBody>
                   {filteredCodes.map((code) => (
                     <TableRow key={code.id}>
-                      <TableCell className="font-mono font-bold">{code.code_preview}</TableCell>
+                      <TableCell className="font-mono text-xs">{code.code_hash ? `${code.code_hash.substring(0, 12)}...` : 'N/A'}</TableCell>
                       <TableCell>{code.user_name}</TableCell>
                       <TableCell>{code.user_email}</TableCell>
                       <TableCell>{getStatusBadge(code)}</TableCell>
