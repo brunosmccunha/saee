@@ -53,20 +53,21 @@ export const useRAIModule = (raiId: string) => {
         email: user?.email
       });
 
-      // Query 1: Módulo RAI
-      const { data: moduleData, error: moduleError } = await supabase
-        .from('rai_modules')
-        .select('*')
-        .eq('rai_id', raiId)
-        .eq('module_number', 1)
-        .abortSignal(abortControllerRef.current.signal)
-        .maybeSingle();
+      // Query 1: Módulo RAI via RPC SECURITY DEFINER (raw query)
+      const { data: moduleRows, error: moduleError } = await supabase
+        .rpc('get_rai_module_full_by_id', { p_rai_id: raiId })
+        .abortSignal(abortControllerRef.current.signal) as { data: any[] | null, error: any };
 
-      console.log('[useRAIModule] 🔍 Query rai_modules result:', {
-        found: !!moduleData,
+      // Como é RETURNS TABLE, vem como array
+      const moduleRow = moduleRows && moduleRows.length > 0 ? moduleRows[0] : null;
+
+      console.log('[useRAIModule] 🔍 RPC get_rai_module_full_by_id result:', {
+        found: !!moduleRow,
         error: moduleError,
         raiId,
-        moduleId: moduleData?.id
+        moduleDataKeys: moduleRow?.module_data ? Object.keys(moduleRow.module_data) : [],
+        hasSkillsData: moduleRow?.module_data ? 
+          Object.keys(moduleRow.module_data).some(k => k.startsWith('habilidade_')) : false
       });
 
       if (moduleError && moduleError.code !== 'PGRST116') throw moduleError;
@@ -138,16 +139,16 @@ export const useRAIModule = (raiId: string) => {
         return;
       }
 
-      // Construir objeto RAIModule otimizado
+      // Construir objeto RAIModule otimizado (agora com dados do RPC)
       const raiModule: RAIModule = {
-        id: moduleData?.id || '',
+        id: `${raiId}-1`, // ID composto pois RPC não retorna id da tabela
         rai_id: raiId,
         module_number: 1,
-        module_data: (moduleData?.module_data || {}) as RAIModuleData,
-        completed: moduleData?.completed || false,
-        last_updated_by: moduleData?.last_updated_by || null,
-        created_at: moduleData?.created_at || new Date().toISOString(),
-        updated_at: moduleData?.updated_at || new Date().toISOString(),
+        module_data: (moduleRow?.module_data || {}) as RAIModuleData,
+        completed: moduleRow?.completed || false,
+        last_updated_by: moduleRow?.last_updated_by || null,
+        created_at: moduleRow?.created_at || new Date().toISOString(),
+        updated_at: moduleRow?.updated_at || new Date().toISOString(),
         rai: {
           id: raiFullData.rai_id,
           status: raiFullData.rai_status,
