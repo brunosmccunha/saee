@@ -3,6 +3,8 @@ import { useState, useEffect } from 'react';
 import { useLazyPAEEData } from '@/hooks/useLazyPAEEData';
 import { useLazyModuleData } from '@/hooks/useLazyModuleData';
 import { useLazyTabData } from '@/hooks/useLazyTabData';
+import { useAuth } from '@/context/AuthContext';
+import { useUnifiedPermissions } from '@/hooks/useUnifiedPermissions';
 import MainLayout from '@/components/layout/MainLayout';
 import { ConsolidatedHeader } from '@/components/consolidated/ConsolidatedHeader';
 import { ConsolidatedSection } from '@/components/consolidated/ConsolidatedSection';
@@ -32,6 +34,8 @@ export default function PAEEConsolidatedView() {
   const { paee_id } = useParams();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
+  const { user } = useAuth();
+  const { isSystemAdmin, isAdministracaoGeral } = useUnifiedPermissions();
   const [activeTab, setActiveTab] = useState('paee');
   const [paeeModulesLoading, setPaeeModulesLoading] = useState(false);
   const [paeeModulesData, setPaeeModulesData] = useState<Record<number, any>>({});
@@ -1878,14 +1882,17 @@ export default function PAEEConsolidatedView() {
                             <Eye className="h-4 w-4 mr-2" />
                             Ver PEI Consolidado
                           </Button>
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            onClick={() => navigate(`/pei-modules/${pei.id}`)}
-                          >
-                            <Pencil className="h-4 w-4 mr-2" />
-                            Editar Módulos
-                          </Button>
+                          {/* ✅ Só mostrar "Editar Módulos" para coordenadores ou admins */}
+                          {(pei.coordinator_id === user?.id || isAdministracaoGeral || isSystemAdmin) && (
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => navigate(`/pei-modules/${pei.id}`)}
+                            >
+                              <Pencil className="h-4 w-4 mr-2" />
+                              Editar Módulos
+                            </Button>
+                          )}
                         </div>
                       </div>
                     </CardContent>
