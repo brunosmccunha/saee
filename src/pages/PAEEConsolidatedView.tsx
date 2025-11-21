@@ -2001,133 +2001,49 @@ export default function PAEEConsolidatedView() {
                     const nameB = b.pea?.pei_discipline?.discipline?.name || '';
                     return nameA.localeCompare(nameB);
                   })
-                  .map((rai) => {
-                    const raiModule = raiModules?.[rai.id];
-                    
-                    return (
-                      <Card key={rai.id}>
-                        <CardHeader>
-                          <div className="flex items-center justify-between">
-                            <CardTitle className="flex items-center gap-2">
-                              <ClipboardList className="h-5 w-5" />
-                              {rai.pea?.pei_discipline?.discipline?.name || 'Disciplina não especificada'}
-                            </CardTitle>
-                            <Badge variant={getStatusVariant(rai.status)}>
-                              {getStatusLabel(rai.status)}
-                            </Badge>
+                  .map((rai) => (
+                    <Card key={rai.id}>
+                      <CardHeader>
+                        <div className="flex items-center justify-between">
+                          <CardTitle className="flex items-center gap-2">
+                            <ClipboardList className="h-5 w-5" />
+                            {rai.pea?.pei_discipline?.discipline?.name || 'Disciplina não especificada'}
+                          </CardTitle>
+                          <Badge variant={getStatusVariant(rai.status)}>
+                            {getStatusLabel(rai.status)}
+                          </Badge>
+                        </div>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="space-y-3">
+                          <div>
+                            <strong>Professor:</strong> {rai.pea?.teacher?.name || 'Não atribuído'}
                           </div>
-                        </CardHeader>
-                        <CardContent>
-                          <div className="space-y-4">
-                            <div>
-                              <strong>Professor:</strong> {rai.pea?.teacher?.name || 'Não atribuído'}
-                            </div>
-                            <div>
-                              <strong>Curso:</strong> {rai.pea?.pei_discipline?.pei?.course?.name || 'N/A'}
-                            </div>
-                            
-                            {raiModule && (
-                              <div className="border-t pt-4 mt-4 space-y-4">
-                                <h4 className="font-semibold">Dados do Relatório</h4>
-                                
-                                {/* Níveis de Satisfação */}
-                                <div className="space-y-2">
-                                  <h5 className="font-medium text-sm text-muted-foreground">Níveis de Satisfação</h5>
-                                  <div className="grid gap-2">
-                                    {raiModule.satisfacao_objetivos && (
-                                      <div><strong>Alcance dos Objetivos:</strong> {getLevelLabel(raiModule.satisfacao_objetivos)}</div>
-                                    )}
-                                    {raiModule.satisfacao_metodologia && (
-                                      <div><strong>Adequação da Metodologia:</strong> {getLevelLabel(raiModule.satisfacao_metodologia)}</div>
-                                    )}
-                                    {raiModule.satisfacao_recursos && (
-                                      <div><strong>Adequação dos Recursos:</strong> {getLevelLabel(raiModule.satisfacao_recursos)}</div>
-                                    )}
-                                  </div>
-                                </div>
-                                
-                                {/* Relatos */}
-                                {raiModule.relato_avancos && (
-                                  <div>
-                                    <strong>Avanços na Aprendizagem:</strong>
-                                    <p className="whitespace-pre-wrap text-sm mt-1 bg-muted p-3 rounded">{raiModule.relato_avancos}</p>
-                                  </div>
-                                )}
-                                
-                                {raiModule.relato_dificuldades && (
-                                  <div>
-                                    <strong>Dificuldades Encontradas:</strong>
-                                    <p className="whitespace-pre-wrap text-sm mt-1 bg-muted p-3 rounded">{raiModule.relato_dificuldades}</p>
-                                  </div>
-                                )}
-                                
-                                {/* Habilidades Observadas */}
-                                <div className="space-y-2">
-                                  <h5 className="font-medium text-sm text-muted-foreground">Habilidades Observadas</h5>
-                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
-                                    {raiModule.habilidade_atencao && (
-                                      <div><strong>Atenção/Concentração:</strong> {getLevelLabel(raiModule.habilidade_atencao)}</div>
-                                    )}
-                                    {raiModule.habilidade_criatividade && (
-                                      <div><strong>Criatividade:</strong> {getLevelLabel(raiModule.habilidade_criatividade)}</div>
-                                    )}
-                                    {raiModule.habilidade_organizacao && (
-                                      <div><strong>Organização:</strong> {getLevelLabel(raiModule.habilidade_organizacao)}</div>
-                                    )}
-                                    {raiModule.habilidade_autonomia && (
-                                      <div><strong>Autonomia:</strong> {getLevelLabel(raiModule.habilidade_autonomia)}</div>
-                                    )}
-                                    {raiModule.habilidade_proatividade && (
-                                      <div><strong>Proatividade:</strong> {getLevelLabel(raiModule.habilidade_proatividade)}</div>
-                                    )}
-                                    {raiModule.habilidade_frustracao && (
-                                      <div><strong>Tolerância à Frustração:</strong> {getLevelLabel(raiModule.habilidade_frustracao)}</div>
-                                    )}
-                                    {raiModule.habilidade_empatia && (
-                                      <div><strong>Empatia:</strong> {getLevelLabel(raiModule.habilidade_empatia)}</div>
-                                    )}
-                                    {raiModule.habilidade_autoestima && (
-                                      <div><strong>Autoestima:</strong> {getLevelLabel(raiModule.habilidade_autoestima)}</div>
-                                    )}
-                                    {raiModule.habilidade_etica && (
-                                      <div><strong>Ética:</strong> {getLevelLabel(raiModule.habilidade_etica)}</div>
-                                    )}
-                                  </div>
-                                </div>
-                                
-                                {/* Considerações Finais */}
-                                {raiModule.consideracoes_finais && (
-                                  <div>
-                                    <strong>Considerações Finais:</strong>
-                                    <p className="whitespace-pre-wrap text-sm mt-1 bg-muted p-3 rounded">{raiModule.consideracoes_finais}</p>
-                                  </div>
-                                )}
-                              </div>
-                            )}
-                            
-                            <div className="flex gap-2 pt-4">
-                              <Button 
-                                variant="outline" 
-                                size="sm"
-                                onClick={() => navigate(`/rai-consolidated/${rai.id}`)}
-                              >
-                                <Eye className="h-4 w-4 mr-2" />
-                                Ver RAI Consolidado
-                              </Button>
-                              <Button 
-                                variant="outline" 
-                                size="sm"
-                                onClick={() => navigate(`/rai-modules/${rai.id}`)}
-                              >
-                                <Pencil className="h-4 w-4 mr-2" />
-                                Editar
-                              </Button>
-                            </div>
+                          <div>
+                            <strong>Curso:</strong> {rai.pea?.pei_discipline?.pei?.course?.name || 'N/A'}
                           </div>
-                        </CardContent>
-                      </Card>
-                    );
-                  })
+                          <div className="flex gap-2 pt-2">
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => navigate(`/rai-consolidated/${rai.id}`)}
+                            >
+                              <Eye className="h-4 w-4 mr-2" />
+                              Ver RAI Consolidado
+                            </Button>
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => navigate(`/rai-modules/${rai.id}`)}
+                            >
+                              <Pencil className="h-4 w-4 mr-2" />
+                              Editar
+                            </Button>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))
               ) : (
                 <Card>
                   <CardContent className="p-8 text-center">
