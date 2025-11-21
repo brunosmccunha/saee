@@ -8,12 +8,13 @@ import { Button } from '@/components/ui/button';
 interface TreeNodeProps {
   node: HierarchyNode;
   level?: number;
+  nodeIndex?: number;
   onNodeClick?: (node: HierarchyNode) => void;
 }
 
-const TreeNodeComponent: React.FC<TreeNodeProps> = ({ node, level = 0, onNodeClick }) => {
-  // Iniciar colapsado por padrão (exceto primeiro período)
-  const [isExpanded, setIsExpanded] = useState(level === 0 && node.type === 'period');
+const TreeNodeComponent: React.FC<TreeNodeProps> = ({ node, level = 0, nodeIndex = 0, onNodeClick }) => {
+  // Iniciar expandido apenas o primeiro período do nível 0
+  const [isExpanded, setIsExpanded] = useState(level === 0 && node.type === 'period' && nodeIndex === 0);
 
   const getIcon = () => {
     switch (node.type) {
@@ -112,11 +113,12 @@ const TreeNodeComponent: React.FC<TreeNodeProps> = ({ node, level = 0, onNodeCli
 
       {hasChildren && isExpanded && (
         <div className="mt-1">
-          {node.children!.map((child) => (
+          {node.children!.map((child, idx) => (
             <TreeNode
               key={child.id}
               node={child}
               level={level + 1}
+              nodeIndex={idx}
               onNodeClick={onNodeClick}
             />
           ))}

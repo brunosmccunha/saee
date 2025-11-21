@@ -189,8 +189,8 @@ export const CourseHierarchyDialog: React.FC<CourseHierarchyDialogProps> = ({
                     </Button>
                   </div>
                   {hierarchyData.length > 0 ? (
-                    hierarchyData.map((node) => (
-                      <TreeNode key={node.id} node={node} />
+                    hierarchyData.map((node, index) => (
+                      <TreeNode key={node.id} node={node} nodeIndex={index} />
                     ))
                   ) : (
                     <div className="border rounded-lg p-8 text-center text-muted-foreground">
