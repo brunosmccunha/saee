@@ -141,6 +141,28 @@ export const usePermissionsAuditReport = () => {
     }
   };
 
+  const syncAllMissingCaches = async () => {
+    setSyncing(true);
+    try {
+      const { data, error } = await supabase.rpc('sync_missing_user_cache');
+
+      if (error) throw error;
+
+      toast.success(
+        data && typeof data === 'number'
+          ? `Cache sincronizado para ${data} usuário(s)`
+          : 'Cache sincronizado com sucesso'
+      );
+
+      await fetchFullReport();
+    } catch (error) {
+      console.error('Erro ao sincronizar cache em lote:', error);
+      toast.error('Erro ao sincronizar cache em lote');
+    } finally {
+      setSyncing(false);
+    }
+  };
+
   const exportToCSV = () => {
     if (report.length === 0) {
       toast.error('Nenhum dado para exportar');
@@ -227,6 +249,7 @@ export const usePermissionsAuditReport = () => {
     fetchFullReport,
     fetchInconsistencies,
     syncUserCache,
+    syncAllMissingCaches,
     exportToCSV,
     exportToJSON
   };
