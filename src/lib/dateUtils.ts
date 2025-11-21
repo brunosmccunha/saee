@@ -58,13 +58,18 @@ export const parseDateBR = (dateString: string): string => {
  * @returns String formatada no padrão brasileiro com hora local do Brasil
  */
 export const formatDateTimeBR = (utcDate: string | Date): string => {
-  if (!utcDate) return '';
+  if (!utcDate) return 'Data não disponível';
   
   try {
     // Converte para timezone brasileiro - força parsing como UTC adicionando 'Z' se necessário
     const date = typeof utcDate === 'string' 
       ? new Date(utcDate.endsWith('Z') ? utcDate : utcDate + 'Z')
       : utcDate;
+    
+    // Verifica se a data é válida
+    if (isNaN(date.getTime())) {
+      return 'Data inválida';
+    }
     
     // Formata diretamente no timezone brasileiro
     return formatInTimeZone(
@@ -75,7 +80,7 @@ export const formatDateTimeBR = (utcDate: string | Date): string => {
     );
   } catch (error) {
     console.error('Erro ao formatar data:', error);
-    return '';
+    return 'Data não disponível';
   }
 };
 
