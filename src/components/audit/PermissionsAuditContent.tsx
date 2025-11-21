@@ -27,6 +27,7 @@ export function PermissionsAuditContent() {
     errorMessage,
     fetchFullReport,
     syncUserCache,
+    syncAllMissingCaches,
     exportToCSV,
     exportToJSON
   } = usePermissionsAuditReport();
@@ -133,24 +134,39 @@ export function PermissionsAuditContent() {
         <div className="flex gap-2">
           <Button
             variant="outline"
+            size="sm"
             onClick={() => fetchFullReport()}
             disabled={loading}
           >
             <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
             Atualizar
           </Button>
+
           <Button
             variant="outline"
+            size="sm"
+            onClick={syncAllMissingCaches}
+            disabled={syncing || stats.missingCache === 0}
+          >
+            <RefreshCw className={`h-4 w-4 mr-2 ${syncing ? 'animate-spin' : ''}`} />
+            Sincronizar usuários sem cache
+          </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
             onClick={exportToCSV}
-            disabled={report.length === 0}
+            disabled={loading || report.length === 0}
           >
             <Download className="h-4 w-4 mr-2" />
             CSV
           </Button>
+
           <Button
             variant="outline"
+            size="sm"
             onClick={exportToJSON}
-            disabled={report.length === 0}
+            disabled={loading || report.length === 0}
           >
             <FileJson className="h-4 w-4 mr-2" />
             JSON
