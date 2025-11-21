@@ -3698,8 +3698,10 @@ export type Database = {
           created_at: string | null
           created_by: string | null
           created_by_name: string | null
+          creator_email: string | null
           expires_at: string | null
           id: string | null
+          status: string | null
           used_at: string | null
           user_email: string | null
           user_id: string | null
@@ -5923,6 +5925,19 @@ export type Database = {
               is_valid: boolean
               user_email: string
               user_id: string
+            }[]
+          }
+        | {
+            Args: { p_code_hash: string }
+            Returns: {
+              code_id: string
+              error_message: string
+              expires_at: string
+              is_valid: boolean
+              user_email: string
+              user_id: string
+              user_identifier: string
+              user_name: string
             }[]
           }
         | {
