@@ -6718,26 +6718,16 @@ export type Database = {
         }[]
       }
       get_user_permissions_audit_report: {
-        Args: { p_group_id?: string; p_user_id?: string }
+        Args: { filter_group_id?: string; filter_user_id?: string }
         Returns: {
-          actual_is_clai_admin: boolean
-          actual_is_group_admin: boolean
-          actual_is_system_admin: boolean
-          actual_roles: Database["public"]["Enums"]["app_role"][]
-          cache_admin_mismatch: boolean
-          cache_role_mismatch: boolean
-          cache_updated_at: string
-          cached_is_clai_admin: boolean
-          cached_is_group_admin: boolean
-          cached_is_system_admin: boolean
-          cached_roles: Database["public"]["Enums"]["app_role"][]
-          group_count: number
-          groups: Json
-          has_cache_inconsistency: boolean
-          missing_cache_entry: boolean
-          orphan_profiles: boolean
-          profile_count: number
-          profiles: Json
+          actual_permissions: Json
+          actual_roles: Json
+          cached_permissions: Json
+          cached_roles: Json
+          flags: Json
+          groups_data: Json
+          profiles_data: Json
+          stats: Json
           user_email: string
           user_id: string
           user_name: string
