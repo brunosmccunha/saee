@@ -5646,6 +5646,10 @@ export type Database = {
           updated_count: number
         }[]
       }
+      user_belongs_to_course: {
+        Args: { _course_id: string; _user_id: string }
+        Returns: boolean
+      }
       user_belongs_to_group: {
         Args: { _group_id: string; _user_id: string }
         Returns: boolean
@@ -5806,6 +5810,10 @@ export type Database = {
       }
       user_is_teacher_in_course: {
         Args: { p_course_id: string; p_user_id: string }
+        Returns: boolean
+      }
+      user_is_teacher_of_student: {
+        Args: { _student_id: string; _teacher_id: string }
         Returns: boolean
       }
       validar_periodicidade_hierarquica: {
