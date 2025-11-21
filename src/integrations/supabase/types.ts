@@ -6943,6 +6943,10 @@ export type Database = {
         Args: { _discipline_id: string; _user_id: string }
         Returns: boolean
       }
+      user_can_view_course_discipline: {
+        Args: { cd_id: string }
+        Returns: boolean
+      }
       user_can_view_demand: {
         Args: { demand_id: string; user_email: string }
         Returns: boolean
@@ -7011,6 +7015,10 @@ export type Database = {
         | { Args: { _rai_id: string; _user_email: string }; Returns: boolean }
       user_can_view_sensitive_data: {
         Args: { target_user_id: string }
+        Returns: boolean
+      }
+      user_can_view_user_discipline: {
+        Args: { ud_id: string }
         Returns: boolean
       }
       user_has_dependencies: { Args: { user_uuid: string }; Returns: Json }
