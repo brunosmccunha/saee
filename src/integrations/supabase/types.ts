@@ -4959,6 +4959,15 @@ export type Database = {
         }[]
       }
       get_current_auth_context: { Args: never; Returns: Json }
+      get_current_user_basic: {
+        Args: never
+        Returns: {
+          email: string
+          id: string
+          name: string
+          type: string
+        }[]
+      }
       get_current_user_email: { Args: never; Returns: string }
       get_current_user_id: { Args: never; Returns: string }
       get_dashboard_stats:
