@@ -375,7 +375,78 @@ export default function RAIConsolidatedView() {
           {hasSkillsData && (
             <ConsolidatedSection id="habilidades" title="Observação das Habilidades Cognitivas/Socioemocionais" icon={Brain}>
               <div className="grid md:grid-cols-2 gap-3">
-...
+                {moduleData.habilidade_atencao && (
+                  <div className="flex items-center justify-between p-3 border rounded-lg">
+                    <span className="font-medium">Atenção e Concentração</span>
+                    <Badge className={getLevelColor(moduleData.habilidade_atencao)}>
+                      {getLevelLabel(moduleData.habilidade_atencao)}
+                    </Badge>
+                  </div>
+                )}
+                {moduleData.habilidade_criatividade && (
+                  <div className="flex items-center justify-between p-3 border rounded-lg">
+                    <span className="font-medium">Criatividade</span>
+                    <Badge className={getLevelColor(moduleData.habilidade_criatividade)}>
+                      {getLevelLabel(moduleData.habilidade_criatividade)}
+                    </Badge>
+                  </div>
+                )}
+                {moduleData.habilidade_organizacao && (
+                  <div className="flex items-center justify-between p-3 border rounded-lg">
+                    <span className="font-medium">Organização</span>
+                    <Badge className={getLevelColor(moduleData.habilidade_organizacao)}>
+                      {getLevelLabel(moduleData.habilidade_organizacao)}
+                    </Badge>
+                  </div>
+                )}
+                {moduleData.habilidade_autonomia && (
+                  <div className="flex items-center justify-between p-3 border rounded-lg">
+                    <span className="font-medium">Autonomia</span>
+                    <Badge className={getLevelColor(moduleData.habilidade_autonomia)}>
+                      {getLevelLabel(moduleData.habilidade_autonomia)}
+                    </Badge>
+                  </div>
+                )}
+                {moduleData.habilidade_proatividade && (
+                  <div className="flex items-center justify-between p-3 border rounded-lg">
+                    <span className="font-medium">Proatividade</span>
+                    <Badge className={getLevelColor(moduleData.habilidade_proatividade)}>
+                      {getLevelLabel(moduleData.habilidade_proatividade)}
+                    </Badge>
+                  </div>
+                )}
+                {moduleData.habilidade_frustracao && (
+                  <div className="flex items-center justify-between p-3 border rounded-lg">
+                    <span className="font-medium">Gestão de Frustração</span>
+                    <Badge className={getLevelColor(moduleData.habilidade_frustracao)}>
+                      {getLevelLabel(moduleData.habilidade_frustracao)}
+                    </Badge>
+                  </div>
+                )}
+                {moduleData.habilidade_empatia && (
+                  <div className="flex items-center justify-between p-3 border rounded-lg">
+                    <span className="font-medium">Empatia</span>
+                    <Badge className={getLevelColor(moduleData.habilidade_empatia)}>
+                      {getLevelLabel(moduleData.habilidade_empatia)}
+                    </Badge>
+                  </div>
+                )}
+                {moduleData.habilidade_autoestima && (
+                  <div className="flex items-center justify-between p-3 border rounded-lg">
+                    <span className="font-medium">Autoestima</span>
+                    <Badge className={getLevelColor(moduleData.habilidade_autoestima)}>
+                      {getLevelLabel(moduleData.habilidade_autoestima)}
+                    </Badge>
+                  </div>
+                )}
+                {moduleData.habilidade_etica && (
+                  <div className="flex items-center justify-between p-3 border rounded-lg">
+                    <span className="font-medium">Ética e Responsabilidade</span>
+                    <Badge className={getLevelColor(moduleData.habilidade_etica)}>
+                      {getLevelLabel(moduleData.habilidade_etica)}
+                    </Badge>
+                  </div>
+                )}
               </div>
             </ConsolidatedSection>
           )}
