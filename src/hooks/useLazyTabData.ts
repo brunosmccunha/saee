@@ -88,48 +88,49 @@ export const useLazyTabData = () => {
       return data.peas;
     }
     
-    console.log('🔄 Carregando PEAs diretamente...');
+    console.log('🔄 Carregando PEAs via RPC...');
     setData(prev => ({ ...prev, loadingTab: 'peas' }));
     
     try {
-      // ✅ NOVA ABORDAGEM: Buscar PEAs diretamente com joins Supabase
       const { data: peasData, error } = await supabase
-        .from('peas')
-        .select(`
-          id, 
-          status, 
-          pei_discipline_id, 
-          teacher_id,
-          teacher:users!peas_teacher_id_fkey(id, name, email),
-          pei_discipline:pei_disciplines(
-            id,
-            discipline:disciplines(id, name),
-            pei:peis(
-              id,
-              paee_id,
-              course:courses(id, name)
-            )
-          )
-        `)
-        .eq('pei_discipline.pei.paee_id', paeeId);
+        .rpc('get_peas_by_paee_id', { p_paee_id: paeeId });
       
       if (error) throw error;
 
-      // Filtrar apenas PEAs que realmente pertencem ao PAEE (pois o Supabase não garante filtragem correta em nested relations)
-      const filteredPeas = (peasData || []).filter(pea => 
-        pea.pei_discipline?.pei?.paee_id === paeeId
-      );
+      // Transformar dados RPC no formato esperado pela interface
+      const formattedPeas = (peasData || []).map(row => ({
+        id: row.pea_id,
+        status: row.pea_status,
+        teacher_id: row.pea_teacher_id,
+        pei_discipline_id: row.pea_pei_discipline_id,
+        created_at: row.pea_created_at,
+        updated_at: row.pea_updated_at,
+        periodicidade_avaliacao: row.pea_periodicidade_avaliacao,
+        prazo_conclusao: row.pea_prazo_conclusao,
+        teacher: row.teacher_id ? {
+          id: row.teacher_id,
+          name: row.teacher_name,
+          email: row.teacher_email
+        } : null,
+        pei_discipline: {
+          id: row.pea_pei_discipline_id,
+          discipline: row.discipline_id ? {
+            id: row.discipline_id,
+            name: row.discipline_name
+          } : null,
+          pei: {
+            id: row.pei_id,
+            course: row.course_id ? {
+              id: row.course_id,
+              name: row.course_name
+            } : null
+          }
+        }
+      }));
       
-      console.log(`✅ ${filteredPeas.length} PEAs carregados diretamente`);
-      console.log('📊 [loadPEAs] Estrutura dos PEAs:', {
-        count: filteredPeas.length,
-        sample: filteredPeas[0],
-        hasDiscipline: !!filteredPeas[0]?.pei_discipline?.discipline,
-        hasCourse: !!filteredPeas[0]?.pei_discipline?.pei?.course
-      });
-      
-      setData(prev => ({ ...prev, peas: filteredPeas, loadingTab: null }));
-      return filteredPeas;
+      console.log(`✅ ${formattedPeas.length} PEAs carregados via RPC`);
+      setData(prev => ({ ...prev, peas: formattedPeas, loadingTab: null }));
+      return formattedPeas;
     } catch (error: any) {
       console.error('❌ Erro ao carregar PEAs:', error);
       toast({
@@ -137,7 +138,7 @@ export const useLazyTabData = () => {
         title: "Erro ao carregar PEAs",
         description: error.message
       });
-      setData(prev => ({ ...prev, loadingTab: null }));
+      setData(prev => ({ ...prev, peas: [], loadingTab: null }));
       return [];
     }
   };
@@ -148,107 +149,85 @@ export const useLazyTabData = () => {
       return data.rais;
     }
     
-    const startTime = performance.now();
-    console.log('🔄 Iniciando carregamento de RAIs diretamente...');
-    console.log('📍 PAEE ID:', paeeId);
+    console.log('🔄 Carregando RAIs via RPC...');
     setData(prev => ({ ...prev, loadingTab: 'rais' }));
     
     try {
-      // ✅ NOVA ABORDAGEM: Buscar RAIs diretamente com joins Supabase
-      const queryStart = performance.now();
-      const { data: raisData, error: raisError } = await supabase
-        .from('rais')
-        .select(`
-          id, 
-          status, 
-          pea_id, 
-          prazo_conclusao, 
-          created_at,
-          pea:peas(
-            id,
-            teacher:users!peas_teacher_id_fkey(id, name, email),
-            pei_discipline:pei_disciplines(
-              id,
-              discipline:disciplines(id, name),
-              pei:peis(
-                id,
-                paee_id,
-                course:courses(name)
-              )
-            )
-          )
-        `)
-        .eq('pea.pei_discipline.pei.paee_id', paeeId);
+      const { data: raisData, error } = await supabase
+        .rpc('get_rais_by_paee_id', { p_paee_id: paeeId });
       
-      const queryTime = performance.now() - queryStart;
-      console.log(`⏱️ Query RAIs levou ${queryTime.toFixed(0)}ms`);
-      
-      if (raisError) {
-        console.error('❌ Erro na query RAIs:', raisError);
-        throw raisError;
-      }
-      
-      // Filtrar apenas RAIs que realmente pertencem ao PAEE
-      const filteredRais = (raisData || []).filter(rai => 
-        rai.pea?.pei_discipline?.pei?.paee_id === paeeId
-      );
-      
-      if (filteredRais.length === 0) {
-        console.log('ℹ️ Nenhum RAI encontrado');
-        setData(prev => ({ ...prev, rais: [], loadingTab: null }));
-        return [];
-      }
-      
-      // Buscar módulos dos RAIs via RPC SECURITY DEFINER
+      if (error) throw error;
+
+      // Transformar dados RPC no formato esperado pela interface
+      const formattedRais = (raisData || []).map(row => ({
+        id: row.rai_id,
+        status: row.rai_status,
+        pea_id: row.rai_pea_id,
+        prazo_conclusao: row.rai_prazo_conclusao,
+        created_at: row.rai_created_at,
+        pea: {
+          id: row.rai_pea_id,
+          teacher_id: row.teacher_id,
+          pei_discipline_id: row.pea_pei_discipline_id,
+          teacher: row.teacher_id ? {
+            id: row.teacher_id,
+            name: row.teacher_name,
+            email: row.teacher_email
+          } : null,
+          pei_discipline: {
+            id: row.pea_pei_discipline_id,
+            discipline: row.discipline_id ? {
+              id: row.discipline_id,
+              name: row.discipline_name
+            } : null,
+            pei: {
+              id: row.pei_id,
+              paee_id: paeeId,
+              course: {
+                name: row.course_name
+              }
+            }
+          }
+        }
+      }));
+
+      // Buscar módulos dos RAIs usando RPC existente
       const modulesMap: Record<string, any> = {};
-      
       await Promise.all(
-        filteredRais.map(async (rai) => {
+        formattedRais.map(async (rai) => {
           try {
             const { data: moduleRows, error: moduleError } = await supabase
               .rpc('get_rai_module_full_by_id', { p_rai_id: rai.id });
-
-            // RPC retorna array (RETURNS TABLE)
+            
             const moduleRow = moduleRows && moduleRows.length > 0 ? moduleRows[0] : null;
-
-            if (moduleError) {
-              console.warn(`⚠️ [loadRAIs] Erro ao buscar módulo do RAI ${rai.id}:`, moduleError);
-            } else if (moduleRow?.module_data) {
+            if (moduleRow?.module_data) {
               modulesMap[rai.id] = moduleRow.module_data;
             }
           } catch (err) {
-            console.error(`❌ [loadRAIs] Exceção ao buscar módulo do RAI ${rai.id}:`, err);
+            console.error(`❌ Erro ao buscar módulo do RAI ${rai.id}:`, err);
           }
         })
       );
-
-      console.log('[loadRAIs] 📊 Módulos RAI carregados via RPC:', {
-        count: Object.keys(modulesMap).length,
-        raiIds: filteredRais.map(r => r.id),
-        modulesWithData: Object.keys(modulesMap)
-      });
       
-      const totalTime = performance.now() - startTime;
-      console.log(`✅ ${filteredRais.length} RAIs carregados em ${totalTime.toFixed(0)}ms`);
-      console.log(`✅ ${Object.keys(modulesMap).length} módulos RAI carregados via RPC`);
+      console.log(`✅ ${formattedRais.length} RAIs carregados via RPC`);
+      console.log(`✅ ${Object.keys(modulesMap).length} módulos RAI carregados`);
       
       setData(prev => ({ 
         ...prev, 
-        rais: filteredRais, 
+        rais: formattedRais, 
         raiModules: modulesMap,
         loadingTab: null 
       }));
       
-      return filteredRais;
+      return formattedRais;
     } catch (error: any) {
-      const totalTime = performance.now() - startTime;
-      console.error(`❌ Erro ao carregar RAIs após ${totalTime.toFixed(0)}ms:`, error);
+      console.error('❌ Erro ao carregar RAIs:', error);
       toast({
         variant: "destructive",
         title: "Erro ao carregar RAIs",
         description: error.message
       });
-      setData(prev => ({ ...prev, loadingTab: null }));
+      setData(prev => ({ ...prev, rais: [], loadingTab: null }));
       return [];
     }
   };
