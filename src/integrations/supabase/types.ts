@@ -5552,10 +5552,9 @@ export type Database = {
       }
       hash_activation_code: { Args: { p_code: string }; Returns: string }
       is_admin_by_any_method: { Args: { p_user_id: string }; Returns: boolean }
-      is_administracao_geral_admin: {
-        Args: { user_email: string }
-        Returns: boolean
-      }
+      is_administracao_geral_admin:
+        | { Args: { _user_id: string }; Returns: boolean }
+        | { Args: { user_email: string }; Returns: boolean }
       is_administracao_geral_member: { Args: never; Returns: boolean }
       is_coordinator_of_student: {
         Args: { student_id: string }
