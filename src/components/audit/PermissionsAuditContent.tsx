@@ -192,19 +192,18 @@ export function PermissionsAuditContent() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto -mx-6 px-6">
-            <div className="rounded-md border min-w-max">
-              <Table>
+          <div className="rounded-md border">
+            <Table className="w-full table-auto">
               <TableHeader>
                 <TableRow>
-                  <TableHead>Usuário</TableHead>
-                  <TableHead>Tipo</TableHead>
-                  <TableHead>Grupos</TableHead>
-                  <TableHead>Perfis</TableHead>
-                  <TableHead>Roles</TableHead>
-                  <TableHead>
+                  <TableHead className="min-w-[180px]">Usuário</TableHead>
+                  <TableHead className="w-24">Tipo</TableHead>
+                  <TableHead className="w-32">Grupos</TableHead>
+                  <TableHead className="w-32">Perfis</TableHead>
+                  <TableHead className="w-28">Roles</TableHead>
+                  <TableHead className="w-32">
                     <div className="flex items-center gap-2">
-                      <span>Admin Flags</span>
+                      <span className="text-xs">Admin</span>
                       <div className="flex gap-1 text-xs text-muted-foreground">
                         <span title="Sistema">S</span>
                         <span title="CLAI">C</span>
@@ -212,8 +211,8 @@ export function PermissionsAuditContent() {
                       </div>
                     </div>
                   </TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Ações</TableHead>
+                  <TableHead className="w-28">Status</TableHead>
+                  <TableHead className="w-24">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -242,8 +241,7 @@ export function PermissionsAuditContent() {
                   ))
                 )}
               </TableBody>
-              </Table>
-            </div>
+            </Table>
           </div>
         </CardContent>
       </Card>

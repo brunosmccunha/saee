@@ -57,14 +57,14 @@ export const PermissionAuditRow = ({
       
       <TableCell>
         <div className="flex flex-wrap gap-1">
-          {user.groups?.slice(0, 2).map((group) => (
+          {user.groups?.slice(0, 1).map((group) => (
             <Badge key={group.id} variant="secondary" className="text-xs">
               {group.name}
             </Badge>
           ))}
-          {user.group_count > 2 && (
+          {user.group_count > 1 && (
             <Badge variant="outline" className="text-xs">
-              +{user.group_count - 2}
+              +{user.group_count - 1}
             </Badge>
           )}
         </div>
@@ -72,14 +72,14 @@ export const PermissionAuditRow = ({
       
       <TableCell>
         <div className="flex flex-wrap gap-1">
-          {user.profiles?.slice(0, 2).map((profile) => (
+          {user.profiles?.slice(0, 1).map((profile) => (
             <Badge key={profile.id} variant="outline" className="text-xs">
               {profile.name}
             </Badge>
           ))}
-          {user.profile_count > 2 && (
+          {user.profile_count > 1 && (
             <Badge variant="outline" className="text-xs">
-              +{user.profile_count - 2}
+              +{user.profile_count - 1}
             </Badge>
           )}
         </div>
@@ -99,7 +99,7 @@ export const PermissionAuditRow = ({
       </TableCell>
       
       <TableCell>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           {getAdminBadge(user.actual_is_system_admin)}
           {getAdminBadge(user.actual_is_clai_admin)}
           {getAdminBadge(user.actual_is_group_admin)}
