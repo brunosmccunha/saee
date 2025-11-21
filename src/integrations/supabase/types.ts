@@ -3833,6 +3833,28 @@ export type Database = {
           responsible_id: string | null
           type: string | null
         }
+        Insert: {
+          birth_date?: string | null
+          created_at?: string | null
+          email?: string | null
+          force_password_change?: boolean | null
+          id?: string | null
+          identifier?: string | null
+          name?: string | null
+          responsible_id?: string | null
+          type?: string | null
+        }
+        Update: {
+          birth_date?: string | null
+          created_at?: string | null
+          email?: string | null
+          force_password_change?: boolean | null
+          id?: string | null
+          identifier?: string | null
+          name?: string | null
+          responsible_id?: string | null
+          type?: string | null
+        }
         Relationships: [
           {
             foreignKeyName: "users_responsible_id_fkey"
@@ -4528,28 +4550,20 @@ export type Database = {
       }
       students_with_paee_safe_list: {
         Row: {
-          authorization_status: string | null
           birth_date: string | null
           created_at: string | null
           email: string | null
           force_password_change: boolean | null
-          group_id: string | null
           id: string | null
           identifier: string | null
           name: string | null
+          paee_created_at: string | null
           paee_id: string | null
           paee_status: string | null
           responsible_id: string | null
           type: string | null
         }
         Relationships: [
-          {
-            foreignKeyName: "paees_group_id_fkey"
-            columns: ["group_id"]
-            isOneToOne: false
-            referencedRelation: "groups"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "users_responsible_id_fkey"
             columns: ["responsible_id"]
