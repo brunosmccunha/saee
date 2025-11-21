@@ -73,8 +73,8 @@ export const usePermissionsAuditReport = () => {
       console.log('🔍 Buscando relatório completo de auditoria de permissões...');
       
       const { data, error } = await supabase.rpc('get_user_permissions_audit_report', {
-        p_user_id: filters?.userId || null,
-        p_group_id: filters?.groupId || null
+        filter_user_id: filters?.userId || null,
+        filter_group_id: filters?.groupId || null
       });
 
       if (error) {
