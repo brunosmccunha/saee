@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
 import { Search } from 'lucide-react';
 import { parseISO } from 'date-fns';
+import { useActiveStudents } from '@/hooks/useActiveStudents';
 
 interface MinorStudentSelectorProps {
   value: string[];
@@ -19,47 +19,36 @@ export const MinorStudentSelector: React.FC<MinorStudentSelectorProps> = ({
   className
 }) => {
   const [minorStudents, setMinorStudents] = useState<Array<{ id: string; name: string; identifier: string; age: number }>>([]);
-  const [loading, setLoading] = useState(true);
   const [studentSearch, setStudentSearch] = useState('');
+  const { data: students, isLoading: loading } = useActiveStudents();
 
   useEffect(() => {
-    fetchMinorStudents();
-  }, []);
-
-  const fetchMinorStudents = async () => {
-    setLoading(true);
-    try {
-      const { data, error } = await supabase
-        .from('users')
-        .select('id, name, identifier, birth_date')
-        .eq('type', 'Estudante')
-        .not('birth_date', 'is', null);
-
-      if (error) throw error;
-
-      if (data) {
-        const today = new Date();
-        const minors = data
-          .map(student => {
-            if (!student.birth_date) return null;
-            const birth = parseISO(student.birth_date);
-            let age = today.getFullYear() - birth.getFullYear();
-            const monthDiff = today.getMonth() - birth.getMonth();
-            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
-              age--;
-            }
-            return age < 18 ? { ...student, age } : null;
-          })
-          .filter((s): s is NonNullable<typeof s> => s !== null);
-
-        setMinorStudents(minors);
-      }
-    } catch (error) {
-      console.error('Erro ao carregar estudantes menores:', error);
-    } finally {
-      setLoading(false);
+    if (!students) {
+      setMinorStudents([]);
+      return;
     }
-  };
+
+    const today = new Date();
+    const minors = students
+      .map(student => {
+        if (!student.birth_date) return null;
+        const birth = parseISO(student.birth_date);
+        let age = today.getFullYear() - birth.getFullYear();
+        const monthDiff = today.getMonth() - birth.getMonth();
+        if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+          age--;
+        }
+        return age < 18 ? { 
+          id: student.id,
+          name: student.name,
+          identifier: student.identifier || '',
+          age 
+        } : null;
+      })
+      .filter((s): s is NonNullable<typeof s> => s !== null);
+
+    setMinorStudents(minors);
+  }, [students]);
 
   const handleToggle = (studentId: string) => {
     const newValue = value.includes(studentId)
