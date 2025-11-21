@@ -10,11 +10,12 @@ import { AdminFlagBadge } from '@/components/diagnostics/AdminFlagBadge';
 import { PermissionCategoryCard } from '@/components/diagnostics/PermissionCategoryCard';
 import { PermissionTestPanel } from '@/components/diagnostics/PermissionTestPanel';
 import { LoadingWithProgress } from '@/components/ui/loading-with-progress';
-import { AlertCircle, Copy, LayoutDashboard, Users, GraduationCap, BookOpen, Shield, FileText, ClipboardList, Settings, User, RefreshCw } from 'lucide-react';
+import { AlertCircle, Copy, LayoutDashboard, Users, GraduationCap, BookOpen, Shield, FileText, ClipboardList, Settings, User, RefreshCw, ExternalLink } from 'lucide-react';
 import { PermissionType } from '@/types/permissionGroups';
 import { toast } from '@/hooks/use-toast';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 
 export default function PermissionDiagnostics() {
   const queryClient = useQueryClient();
@@ -188,21 +189,43 @@ export default function PermissionDiagnostics() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold">Diagnóstico de Permissões</h1>
+            <h1 className="text-3xl font-bold">Minhas Permissões</h1>
             <p className="text-muted-foreground mt-1">
-              Análise completa das permissões e acessos do usuário atual
+              Visualize suas permissões, perfis e níveis de acesso
             </p>
           </div>
-          <Button
-            onClick={forceRefreshPermissions}
-            disabled={isRefreshing}
-            variant="outline"
-            className="gap-2"
-          >
-            <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-            {isRefreshing ? 'Atualizando...' : 'Forçar Atualização'}
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              asChild
+              variant="default"
+              className="gap-2"
+            >
+              <Link to="/auditoria?tab=permissions">
+                <Shield className="h-4 w-4" />
+                Ver Todos os Usuários
+                <ExternalLink className="h-3 w-3" />
+              </Link>
+            </Button>
+            <Button
+              onClick={forceRefreshPermissions}
+              disabled={isRefreshing}
+              variant="outline"
+              className="gap-2"
+            >
+              <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+              {isRefreshing ? 'Atualizando...' : 'Forçar Atualização'}
+            </Button>
+          </div>
         </div>
+
+        {/* Info Alert */}
+        <Alert>
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            Esta página mostra <strong>apenas suas permissões pessoais</strong>. Para auditar permissões de todos os usuários do sistema, 
+            acesse a <Link to="/auditoria?tab=permissions" className="font-semibold underline hover:text-primary">Central de Auditoria</Link>.
+          </AlertDescription>
+        </Alert>
 
         {/* User Info */}
         <Card>

@@ -62,9 +62,9 @@ export function PermissionsAuditContent() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold">Auditoria de Permissões</h2>
+          <h2 className="text-2xl font-bold">Auditoria de Permissões - Todos os Usuários</h2>
           <p className="text-muted-foreground">
-            Análise detalhada de grupos, perfis e cache de permissões por usuário
+            Análise completa de grupos, perfis e cache de permissões de <strong>todos os usuários</strong> do sistema
           </p>
         </div>
         <div className="flex gap-2">
