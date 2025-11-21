@@ -32,17 +32,11 @@ export const useNotifications = (filters: NotificationFilters = { filter: 'all',
   const { data: paginatedData, isLoading: loading, refetch } = useQuery({
     queryKey: ['notifications', filters],
     queryFn: async () => {
-      const { data: userData } = await supabase.auth.getUser();
-      if (!userData.user?.email) return { notifications: [], totalCount: 0 };
+      // ✅ Usar auth.uid() via RPC em vez de acessar users diretamente
+      const { data: userId, error: userError } = await supabase.rpc('get_current_user_id');
 
-      const { data: userRecord, error: userError } = await supabase
-        .from('users')
-        .select('id')
-        .eq('email', userData.user.email)
-        .single();
-
-      if (userError || !userRecord) {
-        console.warn('Erro ao buscar usuário para notificações:', userError);
+      if (userError || !userId) {
+        console.warn('Erro ao buscar user_id atual:', userError);
         return { notifications: [], totalCount: 0 };
       }
 
@@ -50,7 +44,7 @@ export const useNotifications = (filters: NotificationFilters = { filter: 'all',
       let query = supabase
         .from('notifications')
         .select('*', { count: 'exact' })
-        .eq('user_id', userRecord.id);
+        .eq('user_id', userId);
 
       // Aplicar filtros
       switch (filters.filter) {
