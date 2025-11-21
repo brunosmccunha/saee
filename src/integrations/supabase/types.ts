@@ -3591,6 +3591,33 @@ export type Database = {
           },
         ]
       }
+      user_roles_cache: {
+        Row: {
+          is_clai_admin: boolean | null
+          is_group_admin: boolean | null
+          is_system_admin: boolean | null
+          roles: Database["public"]["Enums"]["app_role"][]
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          is_clai_admin?: boolean | null
+          is_group_admin?: boolean | null
+          is_system_admin?: boolean | null
+          roles?: Database["public"]["Enums"]["app_role"][]
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          is_clai_admin?: boolean | null
+          is_group_admin?: boolean | null
+          is_system_admin?: boolean | null
+          roles?: Database["public"]["Enums"]["app_role"][]
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       users: {
         Row: {
           birth_date: string | null
@@ -5555,7 +5582,7 @@ export type Database = {
         Args: { p_pea_id: string; p_user_id: string }
         Returns: boolean
       }
-      is_system_admin: { Args: { user_email: string }; Returns: boolean }
+      is_system_admin: { Args: { _user_email: string }; Returns: boolean }
       is_teacher_of_course: {
         Args: { _course_id: string; _user_id: string }
         Returns: boolean
