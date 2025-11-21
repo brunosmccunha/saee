@@ -40,18 +40,16 @@ const fetchDashboardStats = async (userId?: string): Promise<Omit<DashboardStats
   }
 
   try {
-    // FASE 1: Detectar tipo de usuário para chamar RPC apropriado
-    const { data: userData, error: userError } = await supabase
-      .from('users')
-      .select('type')
-      .eq('id', userId)
-      .single();
+    // ✅ Usar RPC para obter tipo de usuário (evita acesso direto a users)
+    const { data: profileData, error: profileError } = await supabase
+      .rpc('get_own_user_profile_complete' as any)
+      .maybeSingle();
 
-    if (userError) {
-      console.error('❌ [useDashboardStats] Erro ao buscar tipo de usuário:', userError);
+    if (profileError) {
+      console.error('❌ [useDashboardStats] Erro ao buscar perfil de usuário:', profileError);
     }
 
-    const userType = userData?.type;
+    const userType = (profileData as any)?.type;
     console.log('📊 [useDashboardStats] Tipo de usuário:', userType);
 
     // Escolher RPC baseado no tipo de usuário
