@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Plus, Users, RefreshCw, AlertTriangle, KeyRound } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Link } from 'react-router-dom';
-import { useIsSystemAdmin } from '@/hooks/useIsSystemAdmin';
+import { useUnifiedPermissions } from '@/hooks/useUnifiedPermissions';
 
 interface UsersHeaderProps {
   onAddClick: () => void;
@@ -23,7 +23,7 @@ export const UsersHeader: React.FC<UsersHeaderProps> = ({
   onManageCodesClick
 }) => {
   const isMobile = useIsMobile();
-  const { isAdmin, loading } = useIsSystemAdmin();
+  const { isSystemAdmin, loading } = useUnifiedPermissions();
 
   return (
     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -34,7 +34,7 @@ export const UsersHeader: React.FC<UsersHeaderProps> = ({
         </p>
       </div>
       <div className={`flex gap-2 ${isMobile ? 'w-full flex-col' : ''}`}>
-        {!loading && isAdmin && desynchronizedCount > 0 && onRecoverClick && (
+        {!loading && isSystemAdmin && desynchronizedCount > 0 && onRecoverClick && (
           <Button 
             onClick={onRecoverClick}
             variant="destructive"
@@ -46,7 +46,7 @@ export const UsersHeader: React.FC<UsersHeaderProps> = ({
             <Badge variant="secondary" className="ml-2">{desynchronizedCount}</Badge>
           </Button>
         )}
-        {!loading && isAdmin && (
+        {!loading && isSystemAdmin && (
           <>
             <Link to="/gerenciar-codigos-ativacao">
               <Button 

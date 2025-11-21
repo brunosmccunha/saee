@@ -4,26 +4,28 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { AlertTriangle } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useUnifiedPermissions } from '@/hooks/useUnifiedPermissions';
 
 export const OrphanUsersAlert = () => {
   const [orphanCount, setOrphanCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  const { isSystemAdmin, loading: permsLoading } = useUnifiedPermissions();
 
   useEffect(() => {
-    checkOrphanUsers();
-  }, []);
+    if (!permsLoading) {
+      checkOrphanUsers();
+    }
+  }, [permsLoading]);
 
   const checkOrphanUsers = async () => {
     try {
-      // Verificar se usuário tem permissão de admin
-      const { data: isAdmin } = await supabase.rpc('is_system_admin');
-      
-      if (!isAdmin) {
+      // ✅ Usar isSystemAdmin do hook unificado
+      if (!isSystemAdmin) {
         setLoading(false);
         return;
       }
 
-      // Chamar edge function apenas para verificar órfãos (modo diagnóstico)
+      // Chamar edge function apenas para verificar órfãos
       const { data, error } = await supabase.functions.invoke('sync-users-auth', {
         body: {}
       });

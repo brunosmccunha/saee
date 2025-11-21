@@ -9,8 +9,16 @@ Este arquivo rastreia quais componentes já foram refatorados para seguir os nov
 - [x] `DeletePeriodDialog.tsx` - Usa `ConfirmActionDialog`
 - [x] `DeletePAEEDialog.tsx` - Usa `ConfirmActionDialog`
 
-### Permissões
-- [x] `DisciplineRemovalHistory.tsx` - Usa `useUnifiedPermissions`
+### Sistema de Permissões Unificado ⭐
+- [x] `useIsSystemAdmin.ts` → **Deprecated** (wrapper de `useUnifiedPermissions`)
+- [x] `useAdministracaoGeralAdmin.ts` → **Deprecated** (wrapper de `useUnifiedPermissions`)
+- [x] `useIsDocente.ts` → Refatorado para usar `useUnifiedPermissions`
+- [x] `OrphanUsersAlert.tsx` → Usa `useUnifiedPermissions`
+- [x] `useGroups.ts` → Usa `useUnifiedPermissions` internamente
+- [x] `useProfiles.ts` → Usa `useUnifiedPermissions` internamente
+- [x] `UsersHeader.tsx` → Usa `useUnifiedPermissions`
+- [x] `Sidebar.tsx` → Usa `useUnifiedPermissions`
+- [x] `ProfilesTab.tsx` → Usa `useUnifiedPermissions`
 
 ## ⚠️ Componentes Pendentes de Refatoração
 
@@ -26,15 +34,30 @@ Este arquivo rastreia quais componentes já foram refatorados para seguir os nov
 - [ ] `ConfirmDeleteDialog.tsx` (genérico UI)
 - [ ] `ResetUserPasswordDialog.tsx`
 
-### Permissões (trocar useUserPermissions por useUnifiedPermissions)
-- [ ] `ProfilesTab.tsx`
-- [ ] `UsersTab.tsx`
-- [ ] `GroupsList.tsx`
-- [ ] `UsersTable.tsx`
-- [ ] `CoursesTable.tsx`
-- [ ] `DisciplinesTable.tsx`
-- [ ] `RoleBasedAccess.tsx` (pode precisar de adaptação)
-- [ ] Todos os componentes de formulários que verificam permissões
+### Hook Padrão de Permissões
+✅ **SEMPRE** use `useUnifiedPermissions()` para verificações de permissão
+
+```typescript
+const { 
+  hasPermission, 
+  hasAnyPermission, 
+  isSystemAdmin, 
+  isAdministracaoGeral,
+  loading 
+} = useUnifiedPermissions();
+```
+
+### Hooks Deprecated (não usar mais)
+- ⚠️ `useIsSystemAdmin()` → Use `useUnifiedPermissions().isSystemAdmin`
+- ⚠️ `useAdministracaoGeralAdmin()` → Use `useUnifiedPermissions().isAdministracaoGeral`
+- ⚠️ `useUserPermissions()` → Use `useUnifiedPermissions()`
+
+### Componentes Pendentes de Refatoração
+- [ ] `UsersTab.tsx` (se usar hooks antigos)
+- [ ] `GroupsList.tsx` (se usar hooks antigos)
+- [ ] `UsersTable.tsx` (se usar hooks antigos)
+- [ ] `CoursesTable.tsx` (se usar hooks antigos)
+- [ ] `DisciplinesTable.tsx` (se usar hooks antigos)
 
 ## 📝 Notas de Refatoração
 

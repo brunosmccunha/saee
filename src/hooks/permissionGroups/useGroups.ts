@@ -4,12 +4,14 @@ import { supabase } from '@/integrations/supabase/client';
 import { Group } from '@/types/permissionGroups';
 import { UseGroupsReturn } from '@/types/permissionGroupsHelpers';
 import { useUserGroup } from '@/context/UserGroupContext';
+import { useUnifiedPermissions } from '../useUnifiedPermissions';
 
 export const useGroups = (): UseGroupsReturn => {
   const [groups, setGroups] = useState<Group[]>([]);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
   const { userGroupId, isGlobalAdmin, loading: contextLoading } = useUserGroup();
+  const { isAdministracaoGeral } = useUnifiedPermissions();
 
   // Fetch all groups
   const fetchGroups = async () => {
@@ -183,12 +185,6 @@ export const useGroups = (): UseGroupsReturn => {
         throw fetchError;
       }
       
-      // Verificar se usuário é admin da Administração Geral
-      const { data: { user } } = await supabase.auth.getUser();
-      const { data: isAdminGeral } = await supabase.rpc('is_administracao_geral_admin', {
-        user_email: user?.email || ''
-      });
-      
       // Se o grupo é "Administração Geral", não pode ser excluído (nem mesmo por admins)
       if (group?.name === 'Administração Geral') {
         toast({
@@ -200,7 +196,7 @@ export const useGroups = (): UseGroupsReturn => {
       }
       
       // Se o grupo está protegido E o usuário NÃO é admin da Administração Geral, bloquear
-      if (group?.is_protected && !isAdminGeral) {
+      if (group?.is_protected && !isAdministracaoGeral) {
         toast({
           variant: "destructive",
           title: "Grupo protegido",
@@ -259,12 +255,6 @@ export const useGroups = (): UseGroupsReturn => {
   // Delete multiple groups
   const deleteMultipleGroups = async (groupIds: string[]) => {
     try {
-      // Verificar se usuário é admin da Administração Geral
-      const { data: { user } } = await supabase.auth.getUser();
-      const { data: isAdminGeral } = await supabase.rpc('is_administracao_geral_admin', {
-        user_email: user?.email || ''
-      });
-      
       // Buscar informações dos grupos
       const { data: groups, error: fetchError } = await supabase
         .from('groups')
@@ -290,7 +280,7 @@ export const useGroups = (): UseGroupsReturn => {
           if (g.name === 'Administração Geral') return false;
           
           // Se é admin da Administração Geral, pode deletar qualquer outro grupo
-          if (isAdminGeral) return true;
+          if (isAdministracaoGeral) return true;
           
           // Se não é admin, só pode deletar grupos não protegidos
           return !g.is_protected;
@@ -300,7 +290,7 @@ export const useGroups = (): UseGroupsReturn => {
       // Grupos bloqueados (protegidos + não admin)
       const blockedGroups = groups?.filter(g => 
         g.name === 'Administração Geral' || 
-        (g.is_protected && !isAdminGeral)
+        (g.is_protected && !isAdministracaoGeral)
       ) || [];
       
       // Notificar sobre grupos bloqueados
