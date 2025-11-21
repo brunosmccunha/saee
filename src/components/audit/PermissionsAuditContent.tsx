@@ -192,8 +192,9 @@ export function PermissionsAuditContent() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border">
-            <Table>
+          <div className="overflow-x-auto -mx-6 px-6">
+            <div className="rounded-md border min-w-max">
+              <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Usuário</TableHead>
@@ -241,7 +242,8 @@ export function PermissionsAuditContent() {
                   ))
                 )}
               </TableBody>
-            </Table>
+              </Table>
+            </div>
           </div>
         </CardContent>
       </Card>
