@@ -5820,45 +5820,16 @@ export type Database = {
           name: string | null
           type: string | null
         }
-        Insert: {
-          birth_date?: string | null
-          email?: string | null
-          id?: string | null
-          identifier?: string | null
-          name?: string | null
-          type?: string | null
-        }
-        Update: {
-          birth_date?: string | null
-          email?: string | null
-          id?: string | null
-          identifier?: string | null
-          name?: string | null
-          type?: string | null
-        }
         Relationships: []
       }
       view_active_teachers: {
         Row: {
+          birth_date: string | null
           email: string | null
           id: string | null
           identifier: string | null
           name: string | null
           type: string | null
-        }
-        Insert: {
-          email?: string | null
-          id?: string | null
-          identifier?: string | null
-          name?: string | null
-          type?: string | null
-        }
-        Update: {
-          email?: string | null
-          id?: string | null
-          identifier?: string | null
-          name?: string | null
-          type?: string | null
         }
         Relationships: []
       }
