@@ -16,7 +16,8 @@ import {
   ChevronLeft,
   ChevronRight,
   RefreshCw,
-  Wrench
+  Wrench,
+  Shield
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useUnifiedPermissions } from '@/hooks/useUnifiedPermissions';
@@ -136,9 +137,9 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
               </ul>
             </nav>
 
-            {/* Diagnostic link for mobile - only admins */}
+            {/* Admin links for mobile */}
             {(isAdministracaoGeral || isSystemAdmin) && (
-              <div className="px-2 pb-3 border-t pt-3">
+              <div className="px-2 pb-3 border-t pt-3 space-y-1">
                 <NavLink
                   to="/diagnostico-permissoes"
                   onClick={handleNavClick}
@@ -152,6 +153,20 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
                   <Wrench size={18} className="sm:hidden" />
                   <Wrench size={20} className="hidden sm:block" />
                   <span className="text-sm sm:text-base">Diagnóstico</span>
+                </NavLink>
+                <NavLink
+                  to="/auditoria-permissoes"
+                  onClick={handleNavClick}
+                  className={({ isActive }) => cn(
+                    "flex items-center gap-x-3 py-2.5 sm:py-3 px-3 rounded-md text-sm font-medium transition-colors",
+                    isActive 
+                      ? "bg-brasil-green text-white" 
+                      : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
+                  )}
+                >
+                  <Shield size={18} className="sm:hidden" />
+                  <Shield size={20} className="hidden sm:block" />
+                  <span className="text-sm sm:text-base">Auditoria</span>
                 </NavLink>
               </div>
             )}
@@ -193,9 +208,9 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
           ))}
         </ul>
 
-        {/* Diagnostic link for desktop - only admins */}
+        {/* Admin links for desktop */}
         {(isAdministracaoGeral || isSystemAdmin) && (
-          <div className="mt-4 pt-4 border-t">
+          <div className="mt-4 pt-4 border-t space-y-1">
             <NavLink
               to="/diagnostico-permissoes"
               className={({ isActive }) => cn(
@@ -208,6 +223,19 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed = false, onToggle, isMobile
             >
               <Wrench size={20} />
               {!collapsed && <span className="text-sm md:text-base">Diagnóstico</span>}
+            </NavLink>
+            <NavLink
+              to="/auditoria-permissoes"
+              className={({ isActive }) => cn(
+                "flex items-center py-2 px-3 rounded-md text-sm font-medium transition-colors",
+                collapsed ? "gap-x-0 justify-center" : "gap-x-2",
+                isActive 
+                  ? "bg-brasil-green text-white" 
+                  : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
+              )}
+            >
+              <Shield size={20} />
+              {!collapsed && <span className="text-sm md:text-base">Auditoria</span>}
             </NavLink>
           </div>
         )}

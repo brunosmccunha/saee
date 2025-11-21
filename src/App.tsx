@@ -42,8 +42,10 @@ import PAEEConsolidatedView from "./pages/PAEEConsolidatedView";
 import ActivateAccount from "./pages/ActivateAccount";
 import ManageActivationCodes from "./pages/ManageActivationCodes";
 import PermissionDiagnostics from "./pages/PermissionDiagnostics";
+import PermissionsAuditReport from "./pages/PermissionsAuditReport";
 import { NotificationPanel } from "@/components/layout/NotificationPanel";
 import MainLayout from "./components/layout/MainLayout";
+import { RoleBasedAccess } from "@/components/auth/RoleBasedAccess";
 
 
 // Componente interno para detectar mudanças de rota
@@ -114,6 +116,18 @@ const AppContent = () => {
       <Route path="/usuarios" element={<ErrorBoundary><ProtectedRoute><Users /></ProtectedRoute></ErrorBoundary>} />
       <Route path="/user-audit" element={<ErrorBoundary><ProtectedRoute><UserAudit /></ProtectedRoute></ErrorBoundary>} />
       <Route path="/diagnostico-permissoes" element={<ErrorBoundary><ProtectedRoute><PermissionDiagnostics /></ProtectedRoute></ErrorBoundary>} />
+      <Route 
+        path="/auditoria-permissoes" 
+        element={
+          <ErrorBoundary>
+            <ProtectedRoute>
+              <RoleBasedAccess requiredPermission="view_user">
+                <PermissionsAuditReport />
+              </RoleBasedAccess>
+            </ProtectedRoute>
+          </ErrorBoundary>
+        } 
+      />
       <Route path="/user-id-sync" element={<ErrorBoundary><ProtectedRoute><UserIDSync /></ProtectedRoute></ErrorBoundary>} />
       <Route path="/gerenciar-codigos-ativacao" element={<ErrorBoundary><ProtectedRoute><ManageActivationCodes /></ProtectedRoute></ErrorBoundary>} />
       <Route path="/grupos-permissao" element={<ErrorBoundary><ProtectedRoute><PermissionGroups /></ProtectedRoute></ErrorBoundary>} />

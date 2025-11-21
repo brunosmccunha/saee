@@ -4897,6 +4897,17 @@ export type Database = {
             Returns: Json
           }
       delete_pei: { Args: { pei_id_param: string }; Returns: Json }
+      detect_permission_inconsistencies: {
+        Args: never
+        Returns: {
+          description: string
+          inconsistency_type: string
+          severity: string
+          user_email: string
+          user_id: string
+          user_name: string
+        }[]
+      }
       discipline_has_course_dependencies: {
         Args: { discipline_uuid: string }
         Returns: boolean
@@ -5529,6 +5540,33 @@ export type Database = {
           permission: string
         }[]
       }
+      get_user_permissions_audit_report: {
+        Args: { filter_group_id?: string; filter_user_id?: string }
+        Returns: {
+          actual_is_clai_admin: boolean
+          actual_is_group_admin: boolean
+          actual_is_system_admin: boolean
+          actual_roles: string[]
+          cache_admin_mismatch: boolean
+          cache_role_mismatch: boolean
+          cache_updated_at: string
+          cached_is_clai_admin: boolean
+          cached_is_group_admin: boolean
+          cached_is_system_admin: boolean
+          cached_roles: string[]
+          group_count: number
+          groups: Json
+          has_cache_inconsistency: boolean
+          missing_cache_entry: boolean
+          orphan_profiles: boolean
+          profile_count: number
+          profiles: Json
+          user_email: string
+          user_id: string
+          user_name: string
+          user_type: string
+        }[]
+      }
       get_visible_user_ids: {
         Args: { viewer_id: string }
         Returns: {
@@ -5629,6 +5667,7 @@ export type Database = {
       }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
+      sync_user_cache: { Args: { target_user_id: string }; Returns: undefined }
       test_paee_insert_permission: {
         Args: { _group_id: string; _user_id: string }
         Returns: {
