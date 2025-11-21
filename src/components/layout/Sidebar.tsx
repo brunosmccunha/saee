@@ -24,7 +24,6 @@ import { MENU_PERMISSIONS } from '@/types/permissionGroups';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDeadlineAlerts } from '@/hooks/useDeadlineAlerts';
 import { Badge } from '@/components/ui/badge';
-import { useIsSystemAdmin } from '@/hooks/useIsSystemAdmin';
 
 interface SidebarProps {
   collapsed?: boolean;

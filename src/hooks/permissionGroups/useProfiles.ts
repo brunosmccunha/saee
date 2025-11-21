@@ -6,6 +6,7 @@ import { Profile } from '@/types/permissionGroups';
 import { UseProfilesReturn } from '@/types/permissionGroupsHelpers';
 import { usePermissions } from './usePermissions';
 import { DEFAULT_PERMISSIONS } from '@/constants/defaultPermissions';
+import { useUnifiedPermissions } from '../useUnifiedPermissions';
 
 export const useProfiles = (): UseProfilesReturn => {
   const [profiles, setProfiles] = useState<Profile[]>([]);
@@ -13,6 +14,7 @@ export const useProfiles = (): UseProfilesReturn => {
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
   const { fetchPermissions } = usePermissions();
+  const { isAdministracaoGeral } = useUnifiedPermissions();
 
   // Fetch profiles for a specific group
   const fetchProfiles = async (groupId: string) => {
@@ -150,17 +152,13 @@ export const useProfiles = (): UseProfilesReturn => {
         .eq('id', id)
         .single();
       
-      if (profile?.is_system_profile) {
-        const isAdminGeralAdmin = await checkIsAdministracaoGeralAdmin();
-        
-        if (!isAdminGeralAdmin) {
-          toast({
-            variant: "destructive",
-            title: "Perfil protegido",
-            description: `O perfil "${profile.name}" só pode ser editado por administradores da Administração Geral`,
-          });
-          return null;
-        }
+      if (profile?.is_system_profile && !isAdministracaoGeral) {
+        toast({
+          variant: "destructive",
+          title: "Perfil protegido",
+          description: `O perfil "${profile.name}" só pode ser editado por administradores da Administração Geral`,
+        });
+        return null;
       }
       
       const { data, error } = await supabase
@@ -192,18 +190,6 @@ export const useProfiles = (): UseProfilesReturn => {
     }
   };
 
-  // Check if is admin from Administração Geral
-  const checkIsAdministracaoGeralAdmin = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user?.email) return false;
-    
-    const { data } = await supabase.rpc('is_administracao_geral_admin', {
-      user_email: user.email
-    });
-    
-    return data || false;
-  };
-
   // Delete a profile
   const deleteProfile = async (id: string) => {
     try {
@@ -216,17 +202,13 @@ export const useProfiles = (): UseProfilesReturn => {
         .eq('id', id)
         .single();
       
-      if (profile?.is_system_profile) {
-        const isAdminGeralAdmin = await checkIsAdministracaoGeralAdmin();
-        
-        if (!isAdminGeralAdmin) {
-          toast({
-            variant: "destructive",
-            title: "Perfil protegido",
-            description: `O perfil "${profile.name}" só pode ser excluído por administradores da Administração Geral`,
-          });
-          return { success: false, groupId: null };
-        }
+      if (profile?.is_system_profile && !isAdministracaoGeral) {
+        toast({
+          variant: "destructive",
+          title: "Perfil protegido",
+          description: `O perfil "${profile.name}" só pode ser excluído por administradores da Administração Geral`,
+        });
+        return { success: false, groupId: null };
       }
       
       // Check if profile has users
@@ -301,7 +283,6 @@ export const useProfiles = (): UseProfilesReturn => {
     try {
       console.log('Excluindo múltiplos perfis:', profileIds);
       
-      const isAdminGeralAdmin = await checkIsAdministracaoGeralAdmin();
       let successCount = 0;
       let blockedBySystem = 0;
       let blockedByUsers = 0;
@@ -320,7 +301,7 @@ export const useProfiles = (): UseProfilesReturn => {
         }
         
         // Check system profile protection
-        if (profile?.is_system_profile && !isAdminGeralAdmin) {
+        if (profile?.is_system_profile && !isAdministracaoGeral) {
           blockedBySystem++;
           continue;
         }

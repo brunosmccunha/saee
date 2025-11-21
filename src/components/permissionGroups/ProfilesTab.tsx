@@ -7,7 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Trash, Settings, Users, CheckSquare } from 'lucide-react';
 import { Profile } from '@/types/permissionGroups';
-import { useAdministracaoGeralAdmin } from '@/hooks/permissionGroups/useAdministracaoGeralAdmin';
+import { useUnifiedPermissions } from '@/hooks/useUnifiedPermissions';
 
 interface ProfilesTabProps {
   profiles: Profile[];
@@ -34,13 +34,13 @@ const ProfilesTab: React.FC<ProfilesTabProps> = ({
   const [isMultiSelectMode, setIsMultiSelectMode] = useState(false);
   const [selectedProfileIds, setSelectedProfileIds] = useState<string[]>([]);
   const [showMultiDeleteDialog, setShowMultiDeleteDialog] = useState(false);
-  const { isAdmin } = useAdministracaoGeralAdmin();
+  const { isAdministracaoGeral } = useUnifiedPermissions();
 
   const handleDeleteClick = (profile: Profile, e: React.MouseEvent) => {
     e.stopPropagation();
     
     // Se é perfil de sistema e usuário não é admin da Administração Geral, não permite
-    if (profile.is_system_profile && !isAdmin) {
+    if (profile.is_system_profile && !isAdministracaoGeral) {
       return;
     }
     
@@ -72,12 +72,12 @@ const ProfilesTab: React.FC<ProfilesTabProps> = ({
 
   const canSelectProfile = (profile: Profile) => {
     if (!profile.is_system_profile) return true;
-    return isAdmin;
+    return isAdministracaoGeral;
   };
 
   // Filtrar perfis selecionáveis
   const selectableProfiles = profiles.filter(p => 
-    isAdmin ? true : !p.is_system_profile
+    isAdministracaoGeral ? true : !p.is_system_profile
   );
 
   return (

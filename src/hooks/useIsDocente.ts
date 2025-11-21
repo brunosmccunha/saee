@@ -1,36 +1,30 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
+import { useUnifiedPermissions } from './useUnifiedPermissions';
 
 export const useIsDocente = (peaId?: string, raiId?: string) => {
   const { user } = useAuth();
+  const { isSystemAdmin, loading: permsLoading } = useUnifiedPermissions();
   const [isDocente, setIsDocente] = useState(false);
-  const [isSystemAdmin, setIsSystemAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const checkPermission = async () => {
       if (!user?.email) {
         setIsDocente(false);
-        setIsSystemAdmin(false);
         setLoading(false);
         return;
       }
 
-      // Verificar se é admin da Administração Geral
-      const { data: isAdmin } = await supabase.rpc('is_system_admin', {
-        _user_email: user.email
-      });
-      
-      setIsSystemAdmin(isAdmin || false);
-      
-      if (isAdmin) {
-        setIsDocente(true); // Admin pode editar tudo
+      // ✅ Usar isSystemAdmin do hook unificado
+      if (isSystemAdmin) {
+        setIsDocente(true);
         setLoading(false);
         return;
       }
 
-      // Verificar se é docente da disciplina
+      // ✅ Manter apenas queries específicas de PEA/RAI
       if (peaId) {
         const { data: pea } = await supabase
           .from('peas')
@@ -52,8 +46,15 @@ export const useIsDocente = (peaId?: string, raiId?: string) => {
       setLoading(false);
     };
 
-    checkPermission();
-  }, [user, peaId, raiId]);
+    if (!permsLoading) {
+      checkPermission();
+    }
+  }, [user, peaId, raiId, isSystemAdmin, permsLoading]);
 
-  return { isDocente, isSystemAdmin, canEdit: isDocente, loading };
+  return { 
+    isDocente, 
+    isSystemAdmin, 
+    canEdit: isDocente, 
+    loading: loading || permsLoading 
+  };
 };
