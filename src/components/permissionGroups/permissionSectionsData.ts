@@ -11,6 +11,7 @@ export const permissionSections: PermissionSectionData[] = [
       { value: "menu_users", label: "Usuários" },
       { value: "menu_groups", label: "Grupos de Permissão" },
       { value: "menu_courses", label: "Cursos" },
+      { value: "menu_disciplines", label: "Disciplinas" },
       { value: "menu_reports", label: "Relatórios" },
       { value: "menu_demands", label: "Demandas e Prazos" },
       { value: "menu_settings", label: "Configurações" }
