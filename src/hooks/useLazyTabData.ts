@@ -191,33 +191,13 @@ export const useLazyTabData = () => {
         }
       }));
 
-      // Buscar módulos dos RAIs usando RPC existente
-      const modulesMap: Record<string, any> = {};
-      await Promise.all(
-        formattedRais.map(async (rai) => {
-          try {
-            const { data: moduleRows, error: moduleError } = await supabase
-              .rpc('get_rai_module_full_by_id', { p_rai_id: rai.id });
-            
-            const moduleRow = moduleRows && moduleRows.length > 0 ? moduleRows[0] : null;
-            if (moduleRow?.module_data) {
-              modulesMap[rai.id] = moduleRow.module_data;
-            }
-          } catch (err) {
-            console.error(`❌ Erro ao buscar módulo do RAI ${rai.id}:`, err);
-          }
-        })
-      );
-      
-      console.log(`✅ ${formattedRais.length} RAIs carregados via RPC`);
-      console.log(`✅ ${Object.keys(modulesMap).length} módulos RAI carregados`);
-      
-      setData(prev => ({ 
-        ...prev, 
-        rais: formattedRais, 
-        raiModules: modulesMap,
-        loadingTab: null 
-      }));
+    console.log(`✅ ${formattedRais.length} RAIs carregados via RPC`);
+    
+    setData(prev => ({ 
+      ...prev, 
+      rais: formattedRais,
+      loadingTab: null 
+    }));
       
       return formattedRais;
     } catch (error: any) {
