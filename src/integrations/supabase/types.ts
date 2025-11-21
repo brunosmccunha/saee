@@ -124,6 +124,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "activation_codes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activation_codes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activation_codes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "activation_codes_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
@@ -177,6 +198,27 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activation_codes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activation_codes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activation_codes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
             referencedColumns: ["id"]
           },
         ]
@@ -427,6 +469,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "courses_coordenador_id_fkey"
+            columns: ["coordenador_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "courses_coordenador_id_fkey"
+            columns: ["coordenador_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "courses_coordenador_id_fkey"
+            columns: ["coordenador_id"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "courses_group_id_fkey"
             columns: ["group_id"]
             isOneToOne: false
@@ -530,6 +593,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "deadline_alerts_coordenador_id_fkey"
+            columns: ["coordenador_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deadline_alerts_coordenador_id_fkey"
+            columns: ["coordenador_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deadline_alerts_coordenador_id_fkey"
+            columns: ["coordenador_id"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "deadline_alerts_responsavel_id_fkey"
             columns: ["responsavel_id"]
             isOneToOne: false
@@ -583,6 +667,27 @@ export type Database = {
             columns: ["responsavel_id"]
             isOneToOne: false
             referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deadline_alerts_responsavel_id_fkey"
+            columns: ["responsavel_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deadline_alerts_responsavel_id_fkey"
+            columns: ["responsavel_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deadline_alerts_responsavel_id_fkey"
+            columns: ["responsavel_id"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
             referencedColumns: ["id"]
           },
         ]
@@ -694,6 +799,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "demands_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demands_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demands_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "demands_created_by_fkey"
             columns: ["created_by"]
             isOneToOne: false
@@ -747,6 +873,27 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demands_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demands_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demands_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
             referencedColumns: ["id"]
           },
           {
@@ -909,6 +1056,27 @@ export type Database = {
             referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "document_comments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_comments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_comments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       groups: {
@@ -1020,6 +1188,27 @@ export type Database = {
             referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "module_edit_history_editor_id_fkey"
+            columns: ["editor_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "module_edit_history_editor_id_fkey"
+            columns: ["editor_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "module_edit_history_editor_id_fkey"
+            columns: ["editor_id"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       notifications: {
@@ -1126,6 +1315,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "notifications_archived_by_fkey"
+            columns: ["archived_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_archived_by_fkey"
+            columns: ["archived_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_archived_by_fkey"
+            columns: ["archived_by"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "notifications_comment_id_fkey"
             columns: ["comment_id"]
             isOneToOne: false
@@ -1186,6 +1396,27 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
             referencedColumns: ["id"]
           },
         ]
@@ -1333,6 +1564,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "paee_authorization_history_authorized_by_fkey"
+            columns: ["authorized_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paee_authorization_history_authorized_by_fkey"
+            columns: ["authorized_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paee_authorization_history_authorized_by_fkey"
+            columns: ["authorized_by"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "paee_authorization_history_paee_id_fkey"
             columns: ["paee_id"]
             isOneToOne: false
@@ -1461,6 +1713,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "paee_authorization_requests_cancelled_by_fkey"
+            columns: ["cancelled_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paee_authorization_requests_cancelled_by_fkey"
+            columns: ["cancelled_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paee_authorization_requests_cancelled_by_fkey"
+            columns: ["cancelled_by"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "paee_authorization_requests_confirmed_by_fkey"
             columns: ["confirmed_by"]
             isOneToOne: false
@@ -1514,6 +1787,27 @@ export type Database = {
             columns: ["confirmed_by"]
             isOneToOne: false
             referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paee_authorization_requests_confirmed_by_fkey"
+            columns: ["confirmed_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paee_authorization_requests_confirmed_by_fkey"
+            columns: ["confirmed_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paee_authorization_requests_confirmed_by_fkey"
+            columns: ["confirmed_by"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
             referencedColumns: ["id"]
           },
           {
@@ -1587,6 +1881,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "paee_authorization_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paee_authorization_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paee_authorization_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "paee_authorization_requests_responded_by_fkey"
             columns: ["responded_by"]
             isOneToOne: false
@@ -1640,6 +1955,27 @@ export type Database = {
             columns: ["responded_by"]
             isOneToOne: false
             referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paee_authorization_requests_responded_by_fkey"
+            columns: ["responded_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paee_authorization_requests_responded_by_fkey"
+            columns: ["responded_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paee_authorization_requests_responded_by_fkey"
+            columns: ["responded_by"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
             referencedColumns: ["id"]
           },
         ]
@@ -1730,6 +2066,27 @@ export type Database = {
             columns: ["last_updated_by"]
             isOneToOne: false
             referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paee_modules_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paee_modules_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paee_modules_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
             referencedColumns: ["id"]
           },
           {
@@ -1846,6 +2203,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "paees_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paees_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paees_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "paees_group_id_fkey"
             columns: ["group_id"]
             isOneToOne: false
@@ -1906,6 +2284,27 @@ export type Database = {
             columns: ["student_id"]
             isOneToOne: true
             referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paees_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paees_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paees_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "view_responsibles"
             referencedColumns: ["id"]
           },
         ]
@@ -1998,6 +2397,27 @@ export type Database = {
             referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "password_recovery_requests_handled_by_fkey"
+            columns: ["handled_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "password_recovery_requests_handled_by_fkey"
+            columns: ["handled_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "password_recovery_requests_handled_by_fkey"
+            columns: ["handled_by"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       pea_modules: {
@@ -2086,6 +2506,27 @@ export type Database = {
             columns: ["last_updated_by"]
             isOneToOne: false
             referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pea_modules_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pea_modules_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pea_modules_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
             referencedColumns: ["id"]
           },
           {
@@ -2217,6 +2658,27 @@ export type Database = {
             referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "pea_rai_comments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pea_rai_comments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pea_rai_comments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       peas: {
@@ -2320,6 +2782,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "peas_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peas_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peas_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "peas_pei_discipline_id_fkey"
             columns: ["pei_discipline_id"]
             isOneToOne: true
@@ -2387,6 +2870,27 @@ export type Database = {
             columns: ["teacher_id"]
             isOneToOne: false
             referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peas_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peas_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peas_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
             referencedColumns: ["id"]
           },
         ]
@@ -2516,6 +3020,27 @@ export type Database = {
             referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "pei_discipline_removal_log_removed_by_fkey"
+            columns: ["removed_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pei_discipline_removal_log_removed_by_fkey"
+            columns: ["removed_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pei_discipline_removal_log_removed_by_fkey"
+            columns: ["removed_by"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       pei_disciplines: {
@@ -2601,6 +3126,27 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pei_disciplines_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pei_disciplines_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pei_disciplines_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
             referencedColumns: ["id"]
           },
           {
@@ -2712,6 +3258,27 @@ export type Database = {
             columns: ["last_updated_by"]
             isOneToOne: false
             referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pei_modules_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pei_modules_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pei_modules_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
             referencedColumns: ["id"]
           },
           {
@@ -2850,6 +3417,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "peis_coordinator_id_fkey"
+            columns: ["coordinator_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peis_coordinator_id_fkey"
+            columns: ["coordinator_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peis_coordinator_id_fkey"
+            columns: ["coordinator_id"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "peis_course_id_fkey"
             columns: ["course_id"]
             isOneToOne: false
@@ -2917,6 +3505,27 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peis_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peis_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peis_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
             referencedColumns: ["id"]
           },
           {
@@ -3118,6 +3727,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "rai_modules_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rai_modules_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rai_modules_last_updated_by_fkey"
+            columns: ["last_updated_by"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "rai_modules_rai_id_fkey"
             columns: ["rai_id"]
             isOneToOne: false
@@ -3222,6 +3852,27 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rais_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rais_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rais_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
             referencedColumns: ["id"]
           },
           {
@@ -3365,6 +4016,27 @@ export type Database = {
             referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "user_bonds_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_bonds_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_bonds_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       user_disciplines: {
@@ -3469,6 +4141,27 @@ export type Database = {
             referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "user_disciplines_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_disciplines_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_disciplines_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       user_profiles: {
@@ -3552,6 +4245,27 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_profiles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_profiles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_profiles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
             referencedColumns: ["id"]
           },
         ]
@@ -3715,6 +4429,27 @@ export type Database = {
             referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
+            referencedColumns: ["id"]
+          },
         ]
       }
     }
@@ -3793,6 +4528,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "activation_codes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activation_codes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activation_codes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "activation_codes_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
@@ -3846,6 +4602,27 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activation_codes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activation_codes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activation_codes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
             referencedColumns: ["id"]
           },
         ]
@@ -3941,6 +4718,27 @@ export type Database = {
             referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       deadline_alerts_enriched: {
@@ -4021,6 +4819,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "deadline_alerts_coordenador_id_fkey"
+            columns: ["coordenador_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deadline_alerts_coordenador_id_fkey"
+            columns: ["coordenador_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deadline_alerts_coordenador_id_fkey"
+            columns: ["coordenador_id"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "deadline_alerts_responsavel_id_fkey"
             columns: ["responsavel_id"]
             isOneToOne: false
@@ -4074,6 +4893,27 @@ export type Database = {
             columns: ["responsavel_id"]
             isOneToOne: false
             referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deadline_alerts_responsavel_id_fkey"
+            columns: ["responsavel_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deadline_alerts_responsavel_id_fkey"
+            columns: ["responsavel_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deadline_alerts_responsavel_id_fkey"
+            columns: ["responsavel_id"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
             referencedColumns: ["id"]
           },
         ]
@@ -4169,6 +5009,27 @@ export type Database = {
             referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       module_contributors_safe_list: {
@@ -4238,6 +5099,27 @@ export type Database = {
             columns: ["responsible_id"]
             isOneToOne: false
             referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
             referencedColumns: ["id"]
           },
         ]
@@ -4328,6 +5210,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "paees_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paees_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paees_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "view_responsibles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "peas_teacher_id_fkey"
             columns: ["teacher_id"]
             isOneToOne: false
@@ -4381,6 +5284,27 @@ export type Database = {
             columns: ["teacher_id"]
             isOneToOne: false
             referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peas_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peas_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peas_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
             referencedColumns: ["id"]
           },
           {
@@ -4517,6 +5441,27 @@ export type Database = {
             referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       teachers_safe_list: {
@@ -4610,6 +5555,27 @@ export type Database = {
             referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       users_pending_activation: {
@@ -4682,6 +5648,27 @@ export type Database = {
             columns: ["responsible_id"]
             isOneToOne: false
             referencedRelation: "users_safe_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
             referencedColumns: ["id"]
           },
         ]
@@ -4777,7 +5764,103 @@ export type Database = {
             referencedRelation: "users_safe_list"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "view_active_teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "users_responsible_id_fkey"
+            columns: ["responsible_id"]
+            isOneToOne: false
+            referencedRelation: "view_responsibles"
+            referencedColumns: ["id"]
+          },
         ]
+      }
+      view_active_students: {
+        Row: {
+          birth_date: string | null
+          email: string | null
+          id: string | null
+          identifier: string | null
+          name: string | null
+          type: string | null
+        }
+        Insert: {
+          birth_date?: string | null
+          email?: string | null
+          id?: string | null
+          identifier?: string | null
+          name?: string | null
+          type?: string | null
+        }
+        Update: {
+          birth_date?: string | null
+          email?: string | null
+          id?: string | null
+          identifier?: string | null
+          name?: string | null
+          type?: string | null
+        }
+        Relationships: []
+      }
+      view_active_teachers: {
+        Row: {
+          email: string | null
+          id: string | null
+          identifier: string | null
+          name: string | null
+          type: string | null
+        }
+        Insert: {
+          email?: string | null
+          id?: string | null
+          identifier?: string | null
+          name?: string | null
+          type?: string | null
+        }
+        Update: {
+          email?: string | null
+          id?: string | null
+          identifier?: string | null
+          name?: string | null
+          type?: string | null
+        }
+        Relationships: []
+      }
+      view_responsibles: {
+        Row: {
+          email: string | null
+          id: string | null
+          identifier: string | null
+          name: string | null
+          type: string | null
+        }
+        Insert: {
+          email?: string | null
+          id?: string | null
+          identifier?: string | null
+          name?: string | null
+          type?: string | null
+        }
+        Update: {
+          email?: string | null
+          id?: string | null
+          identifier?: string | null
+          name?: string | null
+          type?: string | null
+        }
+        Relationships: []
       }
     }
     Functions: {
@@ -5552,28 +6635,31 @@ export type Database = {
       get_user_permissions_audit_report: {
         Args: { filter_group_id?: string; filter_user_id?: string }
         Returns: {
-          actual_is_clai_admin: boolean
-          actual_is_group_admin: boolean
+          actual_is_administracao_geral: boolean
           actual_is_system_admin: boolean
-          actual_roles: string[]
-          cache_admin_mismatch: boolean
-          cache_role_mismatch: boolean
-          cache_updated_at: string
-          cached_is_clai_admin: boolean
-          cached_is_group_admin: boolean
+          actual_permissions: string[]
+          cached_is_administracao_geral: boolean
           cached_is_system_admin: boolean
-          cached_roles: string[]
+          cached_permissions: string[]
           group_count: number
-          groups: Json
-          has_cache_inconsistency: boolean
-          missing_cache_entry: boolean
-          orphan_profiles: boolean
+          has_admin_flag_mismatch: boolean
+          has_permission_mismatch: boolean
+          missing_cache: boolean
           profile_count: number
-          profiles: Json
           user_email: string
           user_id: string
           user_name: string
           user_type: string
+        }[]
+      }
+      get_users_by_ids: {
+        Args: { user_ids: string[] }
+        Returns: {
+          email: string
+          id: string
+          identifier: string
+          name: string
+          type: string
         }[]
       }
       get_visible_user_ids: {

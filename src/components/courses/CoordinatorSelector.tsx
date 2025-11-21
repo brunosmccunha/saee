@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { useActiveTeachers } from "@/hooks/useActiveTeachers";
 
 interface CoordinatorSelectorProps {
   groupId: string | null;
@@ -18,60 +19,50 @@ interface Coordinator {
 
 const CoordinatorSelector = ({ groupId, value, onChange, disabled }: CoordinatorSelectorProps) => {
   const [coordinators, setCoordinators] = useState<Coordinator[]>([]);
-  const [loading, setLoading] = useState(false);
+  const { data: allTeachers, isLoading: loadingTeachers } = useActiveTeachers();
 
   useEffect(() => {
-    const fetchCoordinators = async () => {
-      if (!groupId || groupId === 'none') {
+    const filterCoordinators = async () => {
+      if (!groupId || groupId === 'none' || !allTeachers) {
         setCoordinators([]);
         return;
       }
 
-      setLoading(true);
       try {
-        const { data, error } = await supabase
-          .from('users')
+        // Filtrar apenas docentes que são coordenadores do grupo especificado
+        const teacherIds = allTeachers.map(t => t.id);
+        
+        const { data: coordProfiles, error } = await supabase
+          .from('user_profiles')
           .select(`
-            id,
-            name,
-            email,
-            user_bonds!user_bonds_user_id_fkey!inner(type),
-            user_profiles!inner(
-              profiles!inner(
-                name,
-                group_id
-              )
+            user_id,
+            profiles!inner(
+              name,
+              group_id
             )
           `)
-          .eq('user_bonds.type', 'Docente')
-          .eq('user_profiles.profiles.name', 'Coordenadores de Cursos')
-          .eq('user_profiles.profiles.group_id', groupId);
+          .in('user_id', teacherIds)
+          .eq('profiles.name', 'Coordenadores de Cursos')
+          .eq('profiles.group_id', groupId);
 
         if (error) throw error;
 
-        // Processar dados para remover duplicatas (usuário pode ter múltiplos perfis)
-        const uniqueCoordinators = data?.reduce((acc: Coordinator[], current) => {
-          if (!acc.find(c => c.id === current.id)) {
-            acc.push({
-              id: current.id,
-              name: current.name,
-              email: current.email
-            });
-          }
-          return acc;
-        }, []) || [];
-
-        setCoordinators(uniqueCoordinators);
+        const coordIds = new Set(coordProfiles?.map(p => p.user_id) || []);
+        const filtered = allTeachers.filter(t => coordIds.has(t.id));
+        
+        setCoordinators(filtered.map(t => ({
+          id: t.id,
+          name: t.name,
+          email: t.email
+        })));
       } catch (error) {
-        console.error('Erro ao buscar coordenadores:', error);
+        console.error('Erro ao filtrar coordenadores:', error);
         setCoordinators([]);
-      } finally {
-        setLoading(false);
       }
     };
 
-    fetchCoordinators();
-  }, [groupId]);
+    filterCoordinators();
+  }, [groupId, allTeachers]);
 
   return (
     <div className="space-y-2">
@@ -79,11 +70,11 @@ const CoordinatorSelector = ({ groupId, value, onChange, disabled }: Coordinator
       <Select
         value={value || "none"}
         onValueChange={(val) => onChange(val === "none" ? null : val)}
-        disabled={disabled || loading || !groupId || groupId === 'none'}
+        disabled={disabled || loadingTeachers || !groupId || groupId === 'none'}
       >
         <SelectTrigger id="coordenador">
           <SelectValue placeholder={
-            loading 
+            loadingTeachers 
               ? "Carregando..." 
               : !groupId || groupId === 'none'
                 ? "Selecione um grupo primeiro"
@@ -101,7 +92,7 @@ const CoordinatorSelector = ({ groupId, value, onChange, disabled }: Coordinator
           ))}
         </SelectContent>
       </Select>
-      {groupId && groupId !== 'none' && coordinators.length === 0 && !loading && (
+      {groupId && groupId !== 'none' && coordinators.length === 0 && !loadingTeachers && (
         <p className="text-sm text-muted-foreground">
           Nenhum docente encontrado no perfil "Coordenadores de Cursos" deste grupo.
         </p>
