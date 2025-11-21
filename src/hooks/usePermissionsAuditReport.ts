@@ -73,10 +73,18 @@ export const usePermissionsAuditReport = () => {
         filter_group_id: filters?.groupId || null
       });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Erro na RPC:', error);
+        throw error;
+      }
 
-      setReport((data || []) as unknown as UserPermissionAudit[]);
-      return (data || []) as unknown as UserPermissionAudit[];
+      // A função agora retorna JSONB, então data já é um array
+      const reportData = Array.isArray(data) ? data : (data as any) || [];
+      
+      console.log('Dados recebidos da auditoria:', reportData);
+      
+      setReport(reportData as UserPermissionAudit[]);
+      return reportData as UserPermissionAudit[];
     } catch (error) {
       console.error('Erro ao buscar relatório de auditoria:', error);
       toast.error('Erro ao buscar relatório de auditoria');
