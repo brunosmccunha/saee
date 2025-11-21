@@ -10,11 +10,16 @@ import { AdminFlagBadge } from '@/components/diagnostics/AdminFlagBadge';
 import { PermissionCategoryCard } from '@/components/diagnostics/PermissionCategoryCard';
 import { PermissionTestPanel } from '@/components/diagnostics/PermissionTestPanel';
 import { LoadingWithProgress } from '@/components/ui/loading-with-progress';
-import { AlertCircle, Copy, LayoutDashboard, Users, GraduationCap, BookOpen, Shield, FileText, ClipboardList, Settings, User } from 'lucide-react';
+import { AlertCircle, Copy, LayoutDashboard, Users, GraduationCap, BookOpen, Shield, FileText, ClipboardList, Settings, User, RefreshCw } from 'lucide-react';
 import { PermissionType } from '@/types/permissionGroups';
 import { toast } from '@/hooks/use-toast';
+import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 
 export default function PermissionDiagnostics() {
+  const queryClient = useQueryClient();
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  
   const {
     user,
     profileData,
@@ -33,6 +38,35 @@ export default function PermissionDiagnostics() {
       title: 'Copiado!',
       description: 'Dados copiados para a área de transferência'
     });
+  };
+
+  const forceRefreshPermissions = async () => {
+    setIsRefreshing(true);
+    try {
+      console.log('🔄 [PermissionDiagnostics] Forçando atualização de permissões');
+      
+      // Invalidar todos os caches relacionados a permissões
+      await queryClient.invalidateQueries({ queryKey: ['consolidated-permissions'] });
+      await queryClient.invalidateQueries({ queryKey: ['user-diagnostic-profiles'] });
+      await queryClient.invalidateQueries({ queryKey: ['diagnostic-rpc-data'] });
+      
+      // Forçar refetch imediato
+      await queryClient.refetchQueries({ queryKey: ['consolidated-permissions'] });
+      
+      toast({
+        title: 'Permissões Atualizadas',
+        description: 'Cache de permissões foi limpo e recarregado com sucesso.'
+      });
+    } catch (error) {
+      console.error('❌ [PermissionDiagnostics] Erro ao atualizar permissões:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Erro',
+        description: 'Falha ao atualizar permissões. Tente novamente.'
+      });
+    } finally {
+      setIsRefreshing(false);
+    }
   };
 
   if (loading) {
@@ -152,11 +186,22 @@ export default function PermissionDiagnostics() {
     <MainLayout>
       <div className="container mx-auto py-6 space-y-6 max-w-7xl">
         {/* Header */}
-        <div>
-          <h1 className="text-3xl font-bold">Diagnóstico de Permissões</h1>
-          <p className="text-muted-foreground mt-1">
-            Análise completa das permissões e acessos do usuário atual
-          </p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold">Diagnóstico de Permissões</h1>
+            <p className="text-muted-foreground mt-1">
+              Análise completa das permissões e acessos do usuário atual
+            </p>
+          </div>
+          <Button
+            onClick={forceRefreshPermissions}
+            disabled={isRefreshing}
+            variant="outline"
+            className="gap-2"
+          >
+            <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+            {isRefreshing ? 'Atualizando...' : 'Forçar Atualização'}
+          </Button>
         </div>
 
         {/* User Info */}
