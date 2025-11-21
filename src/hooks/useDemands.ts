@@ -41,6 +41,13 @@ export const useDemands = () => {
       const { data, error } = await supabase
         .rpc('get_demands_enriched', { user_email: user.email });
 
+      console.log('[useDemands] Resultado RPC get_demands_enriched:', {
+        email: user.email,
+        error: error?.message,
+        rows: data?.length,
+        sample: data?.[0]
+      });
+
       if (error) throw error;
 
       return (data || []) as Demand[];

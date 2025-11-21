@@ -249,6 +249,9 @@ const Courses: React.FC = () => {
       // Agrupar disciplinas únicas (sem duplicação por turno), filtrando apenas ativas
       const uniqueDisciplines = new Map();
       period.disciplines?.forEach((cd: any) => {
+        // Adicionar null check para evitar erro "Cannot read properties of null (reading 'id')"
+        if (!cd.discipline) return;
+        
         // Filtrar disciplinas inativas no período
         if (cd.active !== false && !uniqueDisciplines.has(cd.discipline.id)) {
           uniqueDisciplines.set(cd.discipline.id, {
