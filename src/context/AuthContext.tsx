@@ -532,7 +532,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // ✅ Invalidar cache de permissões consolidadas após login
       await queryClient.invalidateQueries({ queryKey: ['consolidated-permissions'] });
       await queryClient.invalidateQueries({ queryKey: ['user-permissions'] });
-      console.log('🔄 [AuthContext.signIn] Cache de permissões invalidado');
+      await queryClient.invalidateQueries({ queryKey: ['user-group'] });
+      console.log('🔄 [AuthContext.signIn] Cache de permissões e grupos invalidado');
 
       // 3. Get the new session (now we have a JWT)
       const { data: { session: newSession } } = await supabase.auth.getSession();
@@ -553,27 +554,37 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .single();
 
       if (userError) {
-        logger.error('❌ [AuthContext.signIn] Erro ao buscar usuário:', {
-          error: userError.message,
-          code: userError.code
+        logger.warn('⚠️ [AuthContext.signIn] Erro ao buscar dados do usuário:', userError);
+        console.error('❌ Erro detalhado ao buscar usuário:', {
+          code: userError.code,
+          message: userError.message,
+          details: userError.details,
+          hint: userError.hint,
+          user_id: newSession!.user.id,
+          email: newSession!.user.email
         });
         
-        // ✅ NÃO fazer signOut - apenas alertar e continuar com defaults
+        // ✅ Só mostrar toast se for erro crítico (registro não encontrado)
+        // Erros de RLS após correção não devem aparecer aqui
+        if (userError.code === 'PGRST116') {
+          toast({
+            variant: 'destructive',
+            title: 'Erro',
+            description: 'Usuário não encontrado no sistema. Contate o administrador.'
+          });
+          setLoading(false);
+          return;
+        }
+        
+        // ✅ Para outros erros, continuar com defaults (provavelmente RLS)
         logger.warn('⚠️ [AuthContext.signIn] Continuando login com valores padrão');
         setSession(newSession);
         setUser(newSession?.user ?? null);
-        setUserId(newSession!.user.id); // Usar ID do auth
-        setForcePasswordChange(false); // Assumir que não precisa trocar senha
+        setUserId(newSession!.user.id);
+        setForcePasswordChange(false);
         SessionLock.lock(newSession!.user.email!);
-        
-        toast({
-          variant: "destructive",
-          title: "Aviso",
-          description: "Algumas configurações podem não estar disponíveis. Contate o administrador se persistir."
-        });
-        
         setLoading(false);
-        return; // ✅ Retornar sem lançar erro
+        return;
       }
 
       if (!userData) {
