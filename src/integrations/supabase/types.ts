@@ -5941,6 +5941,10 @@ export type Database = {
         Args: { target_profile_id: string }
         Returns: undefined
       }
+      array_equals_unordered: {
+        Args: { arr1: string[]; arr2: string[] }
+        Returns: boolean
+      }
       bond_is_in_use: {
         Args: {
           p_bond_identifier: string
