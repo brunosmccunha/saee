@@ -5555,9 +5555,7 @@ export type Database = {
         Args: { p_pea_id: string; p_user_id: string }
         Returns: boolean
       }
-      is_system_admin:
-        | { Args: { _user_id: string }; Returns: boolean }
-        | { Args: { user_email: string }; Returns: boolean }
+      is_system_admin: { Args: { user_email: string }; Returns: boolean }
       is_teacher_of_course: {
         Args: { _course_id: string; _user_id: string }
         Returns: boolean
