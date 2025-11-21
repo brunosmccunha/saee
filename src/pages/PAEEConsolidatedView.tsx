@@ -1958,14 +1958,16 @@ export default function PAEEConsolidatedView() {
                             <Eye className="h-4 w-4 mr-2" />
                             Ver PEA Consolidado
                           </Button>
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            onClick={() => navigate(`/pea-modules/${pea.id}`)}
-                          >
-                            <Pencil className="h-4 w-4 mr-2" />
-                            Editar
-                          </Button>
+                          {(isAdministracaoGeral || pea.teacher_id === user?.id) && (
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => navigate(`/pea-modules/${pea.id}`)}
+                            >
+                              <Pencil className="h-4 w-4 mr-2" />
+                              Editar
+                            </Button>
+                          )}
                         </div>
                       </div>
                     </CardContent>
@@ -2031,14 +2033,16 @@ export default function PAEEConsolidatedView() {
                               <Eye className="h-4 w-4 mr-2" />
                               Ver RAI Consolidado
                             </Button>
-                            <Button 
-                              variant="outline" 
-                              size="sm"
-                              onClick={() => navigate(`/rai-modules/${rai.id}`)}
-                            >
-                              <Pencil className="h-4 w-4 mr-2" />
-                              Editar
-                            </Button>
+                            {(isAdministracaoGeral || rai.pea?.teacher_id === user?.id) && (
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => navigate(`/rai-modules/${rai.id}`)}
+                              >
+                                <Pencil className="h-4 w-4 mr-2" />
+                                Editar
+                              </Button>
+                            )}
                           </div>
                         </div>
                       </CardContent>
