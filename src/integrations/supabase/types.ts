@@ -4164,6 +4164,30 @@ export type Database = {
           },
         ]
       }
+      user_permissions_cache: {
+        Row: {
+          is_administracao_geral: boolean | null
+          is_system_admin: boolean | null
+          permissions: string[] | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          is_administracao_geral?: boolean | null
+          is_system_admin?: boolean | null
+          permissions?: string[] | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          is_administracao_geral?: boolean | null
+          is_system_admin?: boolean | null
+          permissions?: string[] | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_profiles: {
         Row: {
           created_at: string
@@ -6632,26 +6656,46 @@ export type Database = {
           permission: string
         }[]
       }
-      get_user_permissions_audit_report: {
-        Args: { filter_group_id?: string; filter_user_id?: string }
-        Returns: {
-          actual_is_administracao_geral: boolean
-          actual_is_system_admin: boolean
-          actual_permissions: string[]
-          cached_is_administracao_geral: boolean
-          cached_is_system_admin: boolean
-          cached_permissions: string[]
-          group_count: number
-          has_admin_flag_mismatch: boolean
-          has_permission_mismatch: boolean
-          missing_cache: boolean
-          profile_count: number
-          user_email: string
-          user_id: string
-          user_name: string
-          user_type: string
-        }[]
-      }
+      get_user_permissions_audit_report:
+        | {
+            Args: { p_search?: string; p_user_id?: string }
+            Returns: {
+              actual_is_administracao_geral: boolean
+              actual_is_system_admin: boolean
+              actual_permissions: string[]
+              cached_is_administracao_geral: boolean
+              cached_is_system_admin: boolean
+              cached_permissions: string[]
+              group_count: number
+              has_inconsistency: boolean
+              missing_cache: boolean
+              profile_count: number
+              user_email: string
+              user_id: string
+              user_name: string
+              user_type: string
+            }[]
+          }
+        | {
+            Args: { filter_group_id?: string; filter_user_id?: string }
+            Returns: {
+              actual_is_administracao_geral: boolean
+              actual_is_system_admin: boolean
+              actual_permissions: string[]
+              cached_is_administracao_geral: boolean
+              cached_is_system_admin: boolean
+              cached_permissions: string[]
+              group_count: number
+              has_admin_flag_mismatch: boolean
+              has_permission_mismatch: boolean
+              missing_cache: boolean
+              profile_count: number
+              user_email: string
+              user_id: string
+              user_name: string
+              user_type: string
+            }[]
+          }
       get_users_by_ids: {
         Args: { user_ids: string[] }
         Returns: {
