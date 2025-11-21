@@ -6718,7 +6718,7 @@ export type Database = {
         }[]
       }
       get_user_permissions_audit_report: {
-        Args: { filter_group_id?: string; filter_user_id?: string }
+        Args: { p_group_id?: string; p_user_id?: string }
         Returns: Json
       }
       get_users_by_ids: {

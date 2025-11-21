@@ -61,33 +61,41 @@ export const usePermissionsAuditReport = () => {
   const [inconsistencies, setInconsistencies] = useState<PermissionInconsistency[]>([]);
   const [loading, setLoading] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const fetchFullReport = async (filters?: {
     userId?: string;
     groupId?: string;
   }) => {
     setLoading(true);
+    setErrorMessage(null);
     try {
+      console.log('🔍 Buscando relatório completo de auditoria de permissões...');
+      
       const { data, error } = await supabase.rpc('get_user_permissions_audit_report', {
-        filter_user_id: filters?.userId || null,
-        filter_group_id: filters?.groupId || null
+        p_user_id: filters?.userId || null,
+        p_group_id: filters?.groupId || null
       });
 
       if (error) {
-        console.error('Erro na RPC:', error);
+        console.error('❌ Erro ao buscar relatório:', error);
+        const errorMsg = error.message || 'Erro ao carregar relatório de auditoria';
+        setErrorMessage(errorMsg);
+        toast.error(errorMsg);
         throw error;
       }
 
-      // A função agora retorna JSONB, então data já é um array
-      const reportData = Array.isArray(data) ? data : (data as any) || [];
+      console.log('✅ Relatório recebido:', data);
       
-      console.log('Dados recebidos da auditoria:', reportData);
+      // Parse do JSONB retornado
+      const reportData = Array.isArray(data) ? data : [];
       
-      setReport(reportData as UserPermissionAudit[]);
-      return reportData as UserPermissionAudit[];
+      console.log('📊 Total de usuários no relatório:', reportData.length);
+      
+      setReport(reportData as unknown as UserPermissionAudit[]);
+      return reportData as unknown as UserPermissionAudit[];
     } catch (error) {
-      console.error('Erro ao buscar relatório de auditoria:', error);
-      toast.error('Erro ao buscar relatório de auditoria');
+      console.error('Erro ao buscar relatório:', error);
       return [];
     } finally {
       setLoading(false);
@@ -215,6 +223,7 @@ export const usePermissionsAuditReport = () => {
     inconsistencies,
     loading,
     syncing,
+    errorMessage,
     fetchFullReport,
     fetchInconsistencies,
     syncUserCache,

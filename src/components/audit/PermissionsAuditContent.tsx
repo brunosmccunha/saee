@@ -6,7 +6,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { usePermissionsAuditReport, UserPermissionAudit } from '@/hooks/usePermissionsAuditReport';
 import { PermissionAuditRow } from '@/components/audit/PermissionAuditRow';
 import { PermissionAuditDetails } from '@/components/audit/PermissionAuditDetails';
-import { Download, FileJson, RefreshCw, Search, AlertTriangle, Users, CheckCircle2, XCircle, ArrowUpDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Download, FileJson, RefreshCw, Search, AlertTriangle, Users, CheckCircle2, XCircle, ArrowUpDown, ChevronLeft, ChevronRight, AlertCircle } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -23,6 +24,7 @@ export function PermissionsAuditContent() {
     report,
     loading,
     syncing,
+    errorMessage,
     fetchFullReport,
     syncUserCache,
     exportToCSV,
@@ -155,6 +157,17 @@ export function PermissionsAuditContent() {
           </Button>
         </div>
       </div>
+
+      {/* Error Alert */}
+      {errorMessage && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Erro ao carregar relatório</AlertTitle>
+          <AlertDescription>
+            {errorMessage}
+          </AlertDescription>
+        </Alert>
+      )}
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -343,6 +356,13 @@ export function PermissionsAuditContent() {
                     <TableCell colSpan={8} className="text-center py-8">
                       <RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2" />
                       <p className="text-muted-foreground">Carregando relatório...</p>
+                    </TableCell>
+                  </TableRow>
+                ) : errorMessage ? (
+                  <TableRow>
+                    <TableCell colSpan={8} className="text-center py-8">
+                      <AlertTriangle className="h-6 w-6 text-destructive mx-auto mb-2" />
+                      <p className="text-destructive font-medium">{errorMessage}</p>
                     </TableCell>
                   </TableRow>
                 ) : sortedReport.length === 0 ? (

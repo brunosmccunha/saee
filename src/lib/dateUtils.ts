@@ -61,9 +61,9 @@ export const formatDateTimeBR = (utcDate: string | Date): string => {
   if (!utcDate) return 'Data não disponível';
   
   try {
-    // Converte para timezone brasileiro - força parsing como UTC adicionando 'Z' se necessário
+    // Converte para Date - deixa o JS interpretar o ISO do Supabase
     const date = typeof utcDate === 'string' 
-      ? new Date(utcDate.endsWith('Z') ? utcDate : utcDate + 'Z')
+      ? new Date(utcDate)
       : utcDate;
     
     // Verifica se a data é válida
