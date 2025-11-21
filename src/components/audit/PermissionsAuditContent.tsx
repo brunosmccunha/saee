@@ -6,9 +6,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { usePermissionsAuditReport, UserPermissionAudit } from '@/hooks/usePermissionsAuditReport';
 import { PermissionAuditRow } from '@/components/audit/PermissionAuditRow';
 import { PermissionAuditDetails } from '@/components/audit/PermissionAuditDetails';
-import { Download, FileJson, RefreshCw, Search, AlertTriangle, Users, CheckCircle2, XCircle } from 'lucide-react';
+import { Download, FileJson, RefreshCw, Search, AlertTriangle, Users, CheckCircle2, XCircle, ArrowUpDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
+type SortField = 'name' | 'email' | 'type' | 'status';
+type SortDirection = 'asc' | 'desc';
 
 /**
  * Conteúdo compartilhado da Auditoria de Permissões
@@ -29,10 +33,32 @@ export function PermissionsAuditContent() {
   const [showOnlyInconsistencies, setShowOnlyInconsistencies] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserPermissionAudit | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  
+  // Paginação
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+  
+  // Ordenação
+  const [sortField, setSortField] = useState<SortField>('name');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
 
   useEffect(() => {
     fetchFullReport();
   }, []);
+
+  // Resetar para primeira página quando filtros mudarem
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, showOnlyInconsistencies]);
+
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+  };
 
   const filteredReport = report.filter(user => {
     const matchesSearch = 
@@ -44,6 +70,41 @@ export function PermissionsAuditContent() {
     
     return matchesSearch && matchesInconsistencyFilter;
   });
+
+  // Ordenar dados
+  const sortedReport = [...filteredReport].sort((a, b) => {
+    let compareA: string | number = '';
+    let compareB: string | number = '';
+    
+    switch (sortField) {
+      case 'name':
+        compareA = a.user_name.toLowerCase();
+        compareB = b.user_name.toLowerCase();
+        break;
+      case 'email':
+        compareA = a.user_email.toLowerCase();
+        compareB = b.user_email.toLowerCase();
+        break;
+      case 'type':
+        compareA = a.user_type.toLowerCase();
+        compareB = b.user_type.toLowerCase();
+        break;
+      case 'status':
+        compareA = a.has_cache_inconsistency ? 1 : 0;
+        compareB = b.has_cache_inconsistency ? 1 : 0;
+        break;
+    }
+    
+    if (compareA < compareB) return sortDirection === 'asc' ? -1 : 1;
+    if (compareA > compareB) return sortDirection === 'asc' ? 1 : -1;
+    return 0;
+  });
+
+  // Paginar dados
+  const totalPages = Math.ceil(sortedReport.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedReport = sortedReport.slice(startIndex, endIndex);
 
   const stats = {
     total: report.length,
@@ -186,18 +247,67 @@ export function PermissionsAuditContent() {
       {/* Table */}
       <Card>
         <CardHeader>
-          <CardTitle>Relatório Completo</CardTitle>
-          <CardDescription>
-            {filteredReport.length} de {report.length} usuário(s)
-          </CardDescription>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle>Relatório Completo</CardTitle>
+              <CardDescription>
+                Mostrando {startIndex + 1}-{Math.min(endIndex, sortedReport.length)} de {sortedReport.length} usuário(s)
+                {sortedReport.length !== report.length && ` (filtrado de ${report.length} total)`}
+              </CardDescription>
+            </div>
+            <div className="flex items-center gap-2">
+              <Label className="text-sm text-muted-foreground">Itens por página:</Label>
+              <Select
+                value={itemsPerPage.toString()}
+                onValueChange={(value) => {
+                  setItemsPerPage(Number(value));
+                  setCurrentPage(1);
+                }}
+              >
+                <SelectTrigger className="w-20">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="10">10</SelectItem>
+                  <SelectItem value="25">25</SelectItem>
+                  <SelectItem value="50">50</SelectItem>
+                  <SelectItem value="100">100</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           <div className="rounded-md border">
             <Table className="w-full table-auto">
               <TableHeader>
                 <TableRow>
-                  <TableHead className="min-w-[180px]">Usuário</TableHead>
-                  <TableHead className="w-24">Tipo</TableHead>
+                  <TableHead className="min-w-[180px]">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 px-2 hover:bg-transparent"
+                      onClick={() => handleSort('name')}
+                    >
+                      <span>Usuário</span>
+                      {sortField === 'name' && (
+                        <ArrowUpDown className={`ml-1 h-3 w-3 ${sortDirection === 'desc' ? 'rotate-180' : ''}`} />
+                      )}
+                    </Button>
+                  </TableHead>
+                  <TableHead className="w-24">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 px-2 hover:bg-transparent"
+                      onClick={() => handleSort('type')}
+                    >
+                      <span>Tipo</span>
+                      {sortField === 'type' && (
+                        <ArrowUpDown className={`ml-1 h-3 w-3 ${sortDirection === 'desc' ? 'rotate-180' : ''}`} />
+                      )}
+                    </Button>
+                  </TableHead>
                   <TableHead className="w-32">Grupos</TableHead>
                   <TableHead className="w-32">Perfis</TableHead>
                   <TableHead className="w-28">Roles</TableHead>
@@ -211,7 +321,19 @@ export function PermissionsAuditContent() {
                       </div>
                     </div>
                   </TableHead>
-                  <TableHead className="w-28">Status</TableHead>
+                  <TableHead className="w-28">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 px-2 hover:bg-transparent"
+                      onClick={() => handleSort('status')}
+                    >
+                      <span>Status</span>
+                      {sortField === 'status' && (
+                        <ArrowUpDown className={`ml-1 h-3 w-3 ${sortDirection === 'desc' ? 'rotate-180' : ''}`} />
+                      )}
+                    </Button>
+                  </TableHead>
                   <TableHead className="w-24">Ações</TableHead>
                 </TableRow>
               </TableHeader>
@@ -223,14 +345,14 @@ export function PermissionsAuditContent() {
                       <p className="text-muted-foreground">Carregando relatório...</p>
                     </TableCell>
                   </TableRow>
-                ) : filteredReport.length === 0 ? (
+                ) : sortedReport.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={8} className="text-center py-8">
                       <p className="text-muted-foreground">Nenhum usuário encontrado</p>
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredReport.map((user) => (
+                  paginatedReport.map((user) => (
                     <PermissionAuditRow
                       key={user.user_id}
                       user={user}
@@ -243,6 +365,75 @@ export function PermissionsAuditContent() {
               </TableBody>
             </Table>
           </div>
+          
+          {/* Paginação */}
+          {sortedReport.length > 0 && totalPages > 1 && (
+            <div className="flex items-center justify-between px-2 py-4">
+              <div className="text-sm text-muted-foreground">
+                Página {currentPage} de {totalPages}
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(1)}
+                  disabled={currentPage === 1}
+                >
+                  Primeira
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => setCurrentPage(currentPage - 1)}
+                  disabled={currentPage === 1}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <div className="flex items-center gap-1">
+                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                    let pageNum;
+                    if (totalPages <= 5) {
+                      pageNum = i + 1;
+                    } else if (currentPage <= 3) {
+                      pageNum = i + 1;
+                    } else if (currentPage >= totalPages - 2) {
+                      pageNum = totalPages - 4 + i;
+                    } else {
+                      pageNum = currentPage - 2 + i;
+                    }
+                    
+                    return (
+                      <Button
+                        key={pageNum}
+                        variant={currentPage === pageNum ? "default" : "outline"}
+                        size="icon"
+                        className="w-8 h-8"
+                        onClick={() => setCurrentPage(pageNum)}
+                      >
+                        {pageNum}
+                      </Button>
+                    );
+                  })}
+                </div>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => setCurrentPage(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(totalPages)}
+                  disabled={currentPage === totalPages}
+                >
+                  Última
+                </Button>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 
