@@ -6407,6 +6407,8 @@ export type Database = {
           pea_teacher_id: string
           pea_updated_at: string
           pei_id: string
+          school_semester: string
+          school_year: number
           teacher_email: string
           teacher_id: string
           teacher_name: string
@@ -6642,6 +6644,8 @@ export type Database = {
           rai_pea_id: string
           rai_prazo_conclusao: string
           rai_status: string
+          school_semester: string
+          school_year: number
           teacher_email: string
           teacher_id: string
           teacher_name: string

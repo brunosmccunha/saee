@@ -120,6 +120,8 @@ export const useLazyTabData = () => {
             } : null,
             pei: {
               id: row.pei_id,
+              school_year: row.school_year,
+              school_semester: row.school_semester,
               course: row.course_id ? {
                 id: row.course_id,
                 name: row.course_name
@@ -183,6 +185,8 @@ export const useLazyTabData = () => {
             pei: {
               id: row.pei_id,
               paee_id: paeeId,
+              school_year: row.school_year,
+              school_semester: row.school_semester,
               course: {
                 name: row.course_name
               }

@@ -47,7 +47,20 @@ export default function PAEEConsolidatedView() {
   const { peis, peas, rais, raiModules, loadingTab, loadPEIs, loadPEAs, loadRAIs } = useLazyTabData();
   
   
-  // Carregar dados quando trocar de aba
+  // Pré-carregar PEAs e RAIs automaticamente ao abrir a página
+  useEffect(() => {
+    if (!paee_id) return;
+    
+    console.log('🚀 [PAEEConsolidatedView] Pré-carregando PEAs e RAIs...');
+    Promise.all([
+      loadPEAs(paee_id),
+      loadRAIs(paee_id)
+    ]).then(() => {
+      console.log('✅ [PAEEConsolidatedView] PEAs e RAIs pré-carregados');
+    });
+  }, [paee_id]);
+
+  // Carregar dados quando trocar de aba (apenas PAEE e PEIs)
   useEffect(() => {
     if (!paee_id) {
       console.log('⚠️ [PAEEConsolidatedView] paee_id não encontrado');
@@ -99,16 +112,8 @@ export default function PAEEConsolidatedView() {
     if (activeTab === 'peis' && !peis) {
       console.log('🔄 [PAEEConsolidatedView] Iniciando carregamento de PEIs...');
       loadPEIs(paee_id);
-    } else if (activeTab === 'peas' && !peas) {
-      console.log('🔄 [PAEEConsolidatedView] Iniciando carregamento de PEAs...');
-      loadPEAs(paee_id);
-    } else if (activeTab === 'rais' && !rais) {
-      console.log('🔄 [PAEEConsolidatedView] Iniciando carregamento de RAIs...');
-      loadRAIs(paee_id);
-    } else {
-      console.log('ℹ️ [PAEEConsolidatedView] Dados já carregados para esta aba');
     }
-  }, [activeTab, paee_id]); // ✅ REMOVIDO handleModuleExpand para evitar loop infinito
+  }, [activeTab, paee_id]);
 
   if (loading) {
     console.log('⏳ [PAEEConsolidatedView] Aguardando carregamento inicial...');
@@ -282,16 +287,16 @@ export default function PAEEConsolidatedView() {
           <TabsList className="grid w-full grid-cols-4 mb-6">
             <TabsTrigger value="paee">PAEE</TabsTrigger>
             <TabsTrigger value="peis">
-              PEIs ({peis?.length ?? counts.peis})
-              {loadingTab === 'peis' && <Loader2 className="h-3 w-3 animate-spin ml-2" />}
+              PEIs {peis ? `(${peis.length})` : loadingTab === 'peis' ? '' : '...'}
+              {!peis && <Loader2 className="h-3 w-3 animate-spin ml-2" />}
             </TabsTrigger>
             <TabsTrigger value="peas">
-              PEAs {peas ? `(${peas.length})` : loadingTab === 'peas' ? '...' : `(${counts.peas})`}
-              {loadingTab === 'peas' && <Loader2 className="h-3 w-3 animate-spin ml-2" />}
+              PEAs {peas ? `(${peas.length})` : loadingTab === 'peas' ? '' : '...'}
+              {!peas && <Loader2 className="h-3 w-3 animate-spin ml-2" />}
             </TabsTrigger>
             <TabsTrigger value="rais">
-              RAIs {rais ? `(${rais.length})` : loadingTab === 'rais' ? '...' : `(${counts.rais})`}
-              {loadingTab === 'rais' && <Loader2 className="h-3 w-3 animate-spin ml-2" />}
+              RAIs {rais ? `(${rais.length})` : loadingTab === 'rais' ? '' : '...'}
+              {!rais && <Loader2 className="h-3 w-3 animate-spin ml-2" />}
             </TabsTrigger>
           </TabsList>
 
@@ -1951,6 +1956,9 @@ export default function PAEEConsolidatedView() {
                             <div>
                               <strong>Curso:</strong> {pea.pei_discipline?.pei?.course?.name || 'N/A'}
                             </div>
+                            <div>
+                              <strong>Ano Letivo:</strong> {pea.pei_discipline?.pei?.school_year || 'N/A'} - {pea.pei_discipline?.pei?.school_semester || 'N/A'}
+                            </div>
                             <div className="flex gap-2 pt-2">
                               <Button 
                                 variant="outline" 
@@ -2047,6 +2055,9 @@ export default function PAEEConsolidatedView() {
                             </div>
                             <div>
                               <strong>Curso:</strong> {rai.pea?.pei_discipline?.pei?.course?.name || 'N/A'}
+                            </div>
+                            <div>
+                              <strong>Ano Letivo:</strong> {rai.pea?.pei_discipline?.pei?.school_year || 'N/A'} - {rai.pea?.pei_discipline?.pei?.school_semester || 'N/A'}
                             </div>
                             <div className="flex gap-2 pt-2">
                               <Button 
