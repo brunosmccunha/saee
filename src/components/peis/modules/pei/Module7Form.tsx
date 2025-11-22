@@ -15,19 +15,26 @@ interface Module7FormProps {
   peiId: string;
 }
 
+const defaultValues = {
+  estrategias_universalistas: [],
+  estrategias_outro: '',
+  condicoes_acessibilidade: [],
+  condicoes_acessibilidade_outro: '',
+  testes_avaliativos_docente: '',
+  testes_avaliativos_docente_anexos: [],
+  testes_avaliativos_aee: '',
+  testes_avaliativos_aee_anexos: []
+};
+
 export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave, peiId }) => {
   const form = useForm({
-    defaultValues: data || {
-      estrategias_universalistas: [],
-      estrategias_outro: '',
-      condicoes_acessibilidade: [],
-      condicoes_acessibilidade_outro: '',
-      testes_avaliativos_docente: '',
-      testes_avaliativos_docente_anexos: [],
-      testes_avaliativos_aee: '',
-      testes_avaliativos_aee_anexos: []
-    }
+    defaultValues: data || defaultValues
   });
+
+  // Sincronizar form quando data mudar
+  useEffect(() => {
+    form.reset(data && Object.keys(data).length > 0 ? data : defaultValues);
+  }, [data, form]);
 
   useEffect(() => {
     const subscription = form.watch((value) => {

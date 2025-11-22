@@ -17,6 +17,10 @@ interface Module8FormProps {
   peiId: string;
 }
 
+const defaultValues = {
+  disciplinas_selecionadas: []
+};
+
 export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId }) => {
   const [disciplines, setDisciplines] = useState<any[]>([]);
   const [selectedPeriod, setSelectedPeriod] = useState<string>("");
@@ -24,10 +28,13 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
   const { toast } = useToast();
 
   const form = useForm({
-    defaultValues: data || {
-      disciplinas_selecionadas: []
-    }
+    defaultValues: data || defaultValues
   });
+
+  // Sincronizar form quando data mudar
+  useEffect(() => {
+    form.reset(data && Object.keys(data).length > 0 ? data : defaultValues);
+  }, [data, form]);
 
   useEffect(() => {
     const subscription = form.watch((value) => {

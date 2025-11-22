@@ -58,11 +58,32 @@ export default function PEIConsolidatedView() {
     const fetchPEIInfo = async () => {
       if (!pei_id) return;
 
+      let cancelled = false;
+      let safetyTimeout: ReturnType<typeof setTimeout> | null = null;
+
       try {
+        // Safety timeout de 30s
+        safetyTimeout = setTimeout(() => {
+          console.warn('⚠️ [PEIConsolidatedView] get_pei_full_data_by_id demorou mais de 30s');
+          if (!cancelled) {
+            setLoading(false);
+            toast({
+              variant: "destructive",
+              title: "Demora ao carregar PEI",
+              description: "O servidor demorou demais para responder. Você pode tentar novamente."
+            });
+          }
+        }, 30000);
+
         // Usar RPC SECURITY DEFINER para evitar timeout de RLS
         const { data, error } = await supabase
           .rpc('get_pei_full_data_by_id', { p_pei_id: pei_id })
           .single();
+
+        // Limpar safety timeout
+        if (safetyTimeout) clearTimeout(safetyTimeout);
+
+        if (cancelled) return;
 
         if (error) {
           console.error('Error fetching PEI:', error);
@@ -85,6 +106,7 @@ export default function PEIConsolidatedView() {
         
         setPeiInfo(data);
       } catch (error: any) {
+        if (cancelled) return;
         console.error('Error fetching PEI:', error);
         toast({
           variant: "destructive",
@@ -92,8 +114,15 @@ export default function PEIConsolidatedView() {
           description: "Não foi possível carregar o PEI. Tente novamente."
         });
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
+
+      return () => {
+        cancelled = true;
+        if (safetyTimeout) clearTimeout(safetyTimeout);
+      };
     };
 
     fetchPEIInfo();
@@ -104,10 +133,32 @@ export default function PEIConsolidatedView() {
     const fetchPEIModules = async () => {
       if (!pei_id) return;
 
+      let cancelled = false;
+      let safetyTimeout: ReturnType<typeof setTimeout> | null = null;
+
       try {
         setModulesLoading(true);
+        
+        // Safety timeout de 30s
+        safetyTimeout = setTimeout(() => {
+          console.warn('⚠️ [PEIConsolidatedView] get_pei_modules_secure demorou mais de 30s');
+          if (!cancelled) {
+            setModulesLoading(false);
+            toast({
+              variant: "destructive",
+              title: "Demora ao carregar módulos",
+              description: "O servidor demorou demais para responder. Você pode tentar novamente."
+            });
+          }
+        }, 30000);
+
         const { data, error } = await supabase
           .rpc('get_pei_modules_secure', { p_pei_id: pei_id });
+
+        // Limpar safety timeout
+        if (safetyTimeout) clearTimeout(safetyTimeout);
+
+        if (cancelled) return;
 
         if (error) throw error;
 
@@ -122,6 +173,7 @@ export default function PEIConsolidatedView() {
 
         setModules({ modules: modulesObj });
       } catch (error: any) {
+        if (cancelled) return;
         console.error('Error fetching PEI modules:', error);
         toast({
           variant: "destructive",
@@ -129,8 +181,15 @@ export default function PEIConsolidatedView() {
           description: error.message
         });
       } finally {
-        setModulesLoading(false);
+        if (!cancelled) {
+          setModulesLoading(false);
+        }
       }
+
+      return () => {
+        cancelled = true;
+        if (safetyTimeout) clearTimeout(safetyTimeout);
+      };
     };
 
     fetchPEIModules();

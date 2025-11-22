@@ -15,84 +15,91 @@ interface Module11FormProps {
   onSave: (data: any) => void;
 }
 
+const defaultValues = {
+  // Aba 1
+  adequacoes_organizacionais_necessidade: '',
+  adequacoes_organizacionais_tipos: [],
+  adequacoes_organizacionais_outros: '',
+  
+  // Aba 2
+  objetivos_diferenciacoes: '',
+  objetivos_tipos: [],
+  objetivos_tipos_outros: '',
+  objetivos_pontos_contemplados: [],
+  objetivos_pontos_outros: '',
+  objetivo_original: '',
+  objetivo_alterado: '',
+  meta_curto_prazo: '',
+  meta_medio_prazo: '',
+  meta_longo_prazo: '',
+  
+  // Aba 3
+  conteudo_modificacoes: '',
+  conteudo_tipos: [],
+  conteudo_tipos_outros: '',
+  conteudo_original_alterado: '',
+  metodologia_diferenciacoes: '',
+  metodologia_tipos: [],
+  metodologia_tipos_outros: '',
+  
+  // Aba 4
+  reforcos_frequencia: '',
+  reforcos_tipos: [],
+  reforcos_tipos_outros: '',
+  suportes_orientacao_verbal_por: '',
+  suportes_dica_visual_por: '',
+  suportes_ajuda_fisica_por: '',
+  suportes_outro: '',
+  
+  // Aba 5
+  estrategias_escrita: [],
+  estrategias_escrita_outro: '',
+  
+  // Aba 6
+  recursos_comunicacao: [],
+  
+  // Aba 7
+  materiais_alteracoes: '',
+  materiais_tipos: [],
+  materiais_outros: '',
+  materiais_frequencia: '',
+  materiais_procedencia: '',
+  recursos_existentes: [],
+  recursos_existentes_outros: '',
+  recursos_necessarios_novos: '',
+  recursos_necessarios_qual: '',
+  recursos_justificativa: '',
+  recursos_como_obter: '',
+  recursos_treinamento: '',
+  
+  // Aba 8
+  avaliacao_frequencia_estudante: '',
+  avaliacao_frequencia_outros: '',
+  avaliacao_desempenho: '',
+  avaliacao_desempenho_outros: '',
+  avaliacao_alteracoes: [],
+  avaliacao_alteracoes_outros: '',
+  avaliacao_escritas_modificacoes: [],
+  avaliacao_escritas_outros: '',
+  
+  // Aba 9
+  servicos_extraclasse: [],
+  servicos_extraclasse_outros: '',
+  
+  // Aba 10
+  periodicidade_avaliacao: '',
+  dias_aviso_antecipado: 7
+};
+
 export const Module11Form: React.FC<Module11FormProps> = ({ data, onSave }) => {
   const form = useForm({
-    defaultValues: data || {
-      // Aba 1
-      adequacoes_organizacionais_necessidade: '',
-      adequacoes_organizacionais_tipos: [],
-      adequacoes_organizacionais_outros: '',
-      
-      // Aba 2
-      objetivos_diferenciacoes: '',
-      objetivos_tipos: [],
-      objetivos_tipos_outros: '',
-      objetivos_pontos_contemplados: [],
-      objetivos_pontos_outros: '',
-      objetivo_original: '',
-      objetivo_alterado: '',
-      meta_curto_prazo: '',
-      meta_medio_prazo: '',
-      meta_longo_prazo: '',
-      
-      // Aba 3
-      conteudo_modificacoes: '',
-      conteudo_tipos: [],
-      conteudo_tipos_outros: '',
-      conteudo_original_alterado: '',
-      metodologia_diferenciacoes: '',
-      metodologia_tipos: [],
-      metodologia_tipos_outros: '',
-      
-      // Aba 4
-      reforcos_frequencia: '',
-      reforcos_tipos: [],
-      reforcos_tipos_outros: '',
-      suportes_orientacao_verbal_por: '',
-      suportes_dica_visual_por: '',
-      suportes_ajuda_fisica_por: '',
-      suportes_outro: '',
-      
-      // Aba 5
-      estrategias_escrita: [],
-      estrategias_escrita_outro: '',
-      
-      // Aba 6
-      recursos_comunicacao: [],
-      
-      // Aba 7
-      materiais_alteracoes: '',
-      materiais_tipos: [],
-      materiais_outros: '',
-      materiais_frequencia: '',
-      materiais_procedencia: '',
-      recursos_existentes: [],
-      recursos_existentes_outros: '',
-      recursos_necessarios_novos: '',
-      recursos_necessarios_qual: '',
-      recursos_justificativa: '',
-      recursos_como_obter: '',
-      recursos_treinamento: '',
-      
-      // Aba 8
-      avaliacao_frequencia_estudante: '',
-      avaliacao_frequencia_outros: '',
-      avaliacao_desempenho: '',
-      avaliacao_desempenho_outros: '',
-      avaliacao_alteracoes: [],
-      avaliacao_alteracoes_outros: '',
-      avaliacao_escritas_modificacoes: [],
-      avaliacao_escritas_outros: '',
-      
-      // Aba 9
-      servicos_extraclasse: [],
-      servicos_extraclasse_outros: '',
-      
-      // Aba 10
-      periodicidade_avaliacao: '',
-      dias_aviso_antecipado: 7
-    }
+    defaultValues: data || defaultValues
   });
+
+  // Sincronizar form quando data mudar
+  useEffect(() => {
+    form.reset(data && Object.keys(data).length > 0 ? data : defaultValues);
+  }, [data, form]);
 
   useEffect(() => {
     const subscription = form.watch((value) => {
