@@ -41,40 +41,44 @@ export const useDemands = () => {
       const { data, error } = await supabase
         .rpc('get_demands_enriched', { user_email: user.email });
 
-      console.log('[useDemands] Resultado RPC get_demands_enriched:', {
-        email: user.email,
-        error: error?.message,
-        rows: data?.length,
-        sample: data?.[0]
-      });
-
       if (error) throw error;
 
-      // Mapear campos da RPC para interface Demand
-      const mappedDemands: Demand[] = (data || []).map((item: any) => ({
-        id: item.id,
-        title: item.title,
-        description: item.description,
-        status: item.status as any,
-        priority: item.priority as any,
-        due_date: item.due_date,
-        created_at: item.created_at,
-        updated_at: item.updated_at,
-        completed_at: item.completed_at,
-        created_by: item.created_by_id,
-        assigned_to: item.assigned_to_id,
-        paee_id: item.paee_id,
-        pei_id: item.pei_id,
-        group_id: item.group_id,
-        // Campos enriquecidos
-        created_by_name: item.created_by_name,
-        created_by_email: item.created_by_email,
-        assigned_to_name: item.assigned_to_name,
-        assigned_to_email: item.assigned_to_email,
-        group_name: item.group_name
+      const demands: Demand[] = (data || []).map((row: any) => ({
+        id: row.id,
+        title: row.title,
+        description: row.description,
+        status: row.status,
+        priority: row.priority,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+        due_date: row.due_date,
+        completed_at: row.completed_at,
+        group_id: row.group_id,
+        paee_id: row.paee_id,
+        pei_id: row.pei_id,
+        created_by: row.created_by,
+        assigned_to: row.assigned_to,
+        creator: row.creator_name ? { 
+          name: row.creator_name, 
+          email: row.creator_email 
+        } : undefined,
+        assigned: row.assigned_name ? { 
+          name: row.assigned_name, 
+          email: row.assigned_email 
+        } : undefined,
+        student: row.student_name ? { 
+          name: row.student_name, 
+          identifier: row.student_identifier 
+        } : undefined,
+        course: row.course_name ? { 
+          name: row.course_name 
+        } : undefined,
+        group: row.group_name ? { 
+          name: row.group_name 
+        } : undefined,
       }));
 
-      return mappedDemands;
+      return demands;
     },
     enabled: !!user?.email,
     staleTime: 5 * 60 * 1000,     // Cache por 5 min

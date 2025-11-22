@@ -48,11 +48,11 @@ export const useLazyPAEEData = (paeeId: string | undefined) => {
 
         // Buscar dados do estudante via view segura
         console.log('👤 [useLazyPAEEData] Buscando dados do estudante via view segura...');
-        const { data: studentData, error: studentError } = await supabase
-          .from('students_with_paee_safe_list')
-          .select('id, name, identifier, email, birth_date')
-          .eq('id', paeeRecord.student_id)
-          .maybeSingle();
+    const { data: studentData, error: studentError } = await supabase
+      .from('students_with_paee_safe_list')
+      .select('id, name, identifier, email, birth_date')
+      .eq('id', paeeRecord.student_id)
+      .single();
 
         if (studentError) {
           console.error('❌ [useLazyPAEEData] Erro ao carregar estudante:', studentError);

@@ -243,22 +243,14 @@ const Courses: React.FC = () => {
   const buildHierarchyNodes = (hierarchy: any): HierarchyNode[] => {
     if (!hierarchy?.periods) return [];
 
-    console.log('[Courses] buildHierarchyNodes input:', {
-      periodsCount: hierarchy?.periods?.length,
-      samplePeriod: hierarchy?.periods?.[0]
-    });
-
-    return (hierarchy.periods || [])
-      .filter((period: any) => !!period && period.id)
-      .map((period: any) => {
+    return hierarchy.periods.map((period: any) => {
         const courseTurnos = selectedCourse?.turnos || [];
         
         // Agrupar disciplinas únicas (sem duplicação por turno), filtrando apenas ativas
         const uniqueDisciplines = new Map();
         
-        (period.disciplines || [])
-          .filter((cd: any) => !!cd && !!cd.discipline && cd.discipline.id)
-          .forEach((cd: any) => {
+        period.disciplines?.forEach((cd: any) => {
+          if (!cd.discipline) return;
         
         // Filtrar disciplinas inativas no período
         if (cd.active !== false && !uniqueDisciplines.has(cd.discipline.id)) {
