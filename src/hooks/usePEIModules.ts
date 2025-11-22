@@ -59,15 +59,21 @@ export const usePEIModules = (peiId: string) => {
     }
   }, [peiId, toast]);
 
-  const saveModule = useCallback(async (moduleNumber: number, moduleData: any, completed: boolean = false) => {
+  const saveModule = useCallback(async (
+    moduleNumber: number, 
+    moduleData: any, 
+    completed: boolean = false,
+    silent: boolean = true
+  ) => {
     console.log('[usePEIModules] Saving module:', {
       moduleNumber,
       moduleData,
       completed,
+      silent,
       peiId
     });
     
-    setSaving(true);
+    if (!silent) setSaving(true);
     
     
     try {
@@ -193,7 +199,7 @@ export const usePEIModules = (peiId: string) => {
       });
       return null;
     } finally {
-      setSaving(false);
+      if (!silent) setSaving(false);
     }
   }, [peiId, fetchModules, toast]);
 

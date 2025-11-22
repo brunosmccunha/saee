@@ -36,6 +36,7 @@ export const Module7Form: React.FC<Module7FormProps> = ({ data, onSave, peiId })
     form.reset(data && Object.keys(data).length > 0 ? data : defaultValues);
   }, [data, form]);
 
+  // Notificar o componente pai sobre mudanças (não salva automaticamente)
   useEffect(() => {
     const subscription = form.watch((value) => {
       onSave(value);
