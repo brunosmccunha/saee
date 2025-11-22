@@ -112,20 +112,20 @@ export const useLazyTabData = () => {
           name: row.teacher_name,
           email: row.teacher_email
         } : null,
-        pei_discipline: {
-          id: row.pea_pei_discipline_id,
-          discipline: row.discipline_id ? {
-            id: row.discipline_id,
-            name: row.discipline_name
-          } : null,
-          pei: {
-            id: row.pei_id,
-            course: row.course_id ? {
-              id: row.course_id,
-              name: row.course_name
-            } : null
+          pei_discipline: {
+            id: row.pea_pei_discipline_id,
+            discipline: row.discipline_id ? {
+              id: row.discipline_id,
+              name: row.discipline_name
+            } : null,
+            pei: {
+              id: row.pei_id,
+              course: row.course_id ? {
+                id: row.course_id,
+                name: row.course_name
+              } : null
+            }
           }
-        }
       }));
       
       console.log(`✅ ${formattedPeas.length} PEAs carregados via RPC`);
