@@ -27,10 +27,7 @@ export const usePEIModules = (peiId: string) => {
       const startTime = performance.now();
       
       const { data, error } = await supabase
-        .from('pei_modules')
-        .select('*')
-        .eq('pei_id', peiId)
-        .order('module_number');
+        .rpc('get_pei_modules_secure', { p_pei_id: peiId });
 
       console.log(`⏱️ [usePEIModules] Módulos carregados em ${(performance.now() - startTime).toFixed(0)}ms`);
 
