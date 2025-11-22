@@ -12,21 +12,28 @@ interface Module9FormProps {
   onSave: (data: any) => void;
 }
 
+const defaultValues = {
+  equipe_docente: [],
+  equipe_docente_outro: '',
+  equipe_gestao: [],
+  equipe_gestao_outro: '',
+  equipe_multidisciplinar: [],
+  equipe_multidisciplinar_outro: '',
+  equipe_apoio: [],
+  equipe_apoio_outro: '',
+  familia_responsaveis: [],
+  familia_responsaveis_outros: ''
+};
+
 export const Module9Form: React.FC<Module9FormProps> = ({ data, onSave }) => {
   const form = useForm({
-    defaultValues: data || {
-      equipe_docente: [],
-      equipe_docente_outro: '',
-      equipe_gestao: [],
-      equipe_gestao_outro: '',
-      equipe_multidisciplinar: [],
-      equipe_multidisciplinar_outro: '',
-      equipe_apoio: [],
-      equipe_apoio_outro: '',
-      familia_responsaveis: [],
-      familia_responsaveis_outros: ''
-    }
+    defaultValues: data || defaultValues
   });
+
+  // Sincronizar form quando data mudar
+  useEffect(() => {
+    form.reset(data && Object.keys(data).length > 0 ? data : defaultValues);
+  }, [data, form]);
 
   useEffect(() => {
     const subscription = form.watch((value) => {

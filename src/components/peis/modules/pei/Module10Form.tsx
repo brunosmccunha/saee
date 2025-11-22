@@ -15,17 +15,24 @@ interface Module10FormProps {
   onSave: (data: any) => void;
 }
 
+const defaultValues = {
+  turma: '',
+  participacao_sala: '',
+  participacao_sala_outros: '',
+  interacao_estudantes: [],
+  interacao_estudantes_outros: '',
+  caracteristicas_estudante: []
+};
+
 export const Module10Form: React.FC<Module10FormProps> = ({ data, onSave }) => {
   const form = useForm({
-    defaultValues: data || {
-      turma: '',
-      participacao_sala: '',
-      participacao_sala_outros: '',
-      interacao_estudantes: [],
-      interacao_estudantes_outros: '',
-      caracteristicas_estudante: []
-    }
+    defaultValues: data || defaultValues
   });
+
+  // Sincronizar form quando data mudar
+  useEffect(() => {
+    form.reset(data && Object.keys(data).length > 0 ? data : defaultValues);
+  }, [data, form]);
 
   useEffect(() => {
     const subscription = form.watch((value) => {
