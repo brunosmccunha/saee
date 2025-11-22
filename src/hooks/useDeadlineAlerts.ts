@@ -63,6 +63,12 @@ export const useDeadlineAlerts = () => {
         const { data, error } = await supabase
           .rpc('get_user_deadline_alerts');
 
+        console.log('[useDeadlineAlerts] Resultado RPC get_user_deadline_alerts:', {
+          error: error?.message,
+          rows: data?.length,
+          sample: data?.[0]
+        });
+
         console.log('🔍 [useDeadlineAlerts] DEBUG Alertas RPC:', {
           total: data?.length || 0,
           userEmail: user.email,
@@ -87,7 +93,7 @@ export const useDeadlineAlerts = () => {
           return true;
         });
 
-        return validAlerts.map((alert: any) => ({
+        const transformedAlerts = validAlerts.map((alert: any) => ({
           ...alert,
           estudante: alert.estudante_nome ? {
             id: '',
@@ -103,6 +109,13 @@ export const useDeadlineAlerts = () => {
             name: alert.responsavel_nome
           } : undefined
         }));
+
+        console.log('[useDeadlineAlerts] alertas transformados:', {
+          total: transformedAlerts.length,
+          sample: transformedAlerts[0]
+        });
+
+        return transformedAlerts;
       } catch (error: any) {
         console.warn('Erro ao carregar alertas:', error);
         toast({
