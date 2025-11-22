@@ -11,6 +11,7 @@ import { ConsolidatedSection } from '@/components/consolidated/ConsolidatedSecti
 import { TableOfContents } from '@/components/consolidated/TableOfContents';
 import { SignatureSection } from '@/components/consolidated/SignatureSection';
 import { CommentsSection } from '@/components/peis/modules/CommentsSection';
+import { PaginatedSearchableList } from '@/components/consolidated/PaginatedSearchableList';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -285,11 +286,11 @@ export default function PAEEConsolidatedView() {
               {loadingTab === 'peis' && <Loader2 className="h-3 w-3 animate-spin ml-2" />}
             </TabsTrigger>
             <TabsTrigger value="peas">
-              PEAs ({peas?.length ?? counts.peas})
+              PEAs {peas ? `(${peas.length})` : loadingTab === 'peas' ? '...' : `(${counts.peas})`}
               {loadingTab === 'peas' && <Loader2 className="h-3 w-3 animate-spin ml-2" />}
             </TabsTrigger>
             <TabsTrigger value="rais">
-              RAIs ({rais?.length ?? counts.rais})
+              RAIs {rais ? `(${rais.length})` : loadingTab === 'rais' ? '...' : `(${counts.rais})`}
               {loadingTab === 'rais' && <Loader2 className="h-3 w-3 animate-spin ml-2" />}
             </TabsTrigger>
           </TabsList>
@@ -1922,64 +1923,86 @@ export default function PAEEConsolidatedView() {
             ) : (
               <div className="space-y-6">
                 {peas && peas.length > 0 ? (
-                  [...peas]
-                  .sort((a, b) => {
-                    const nameA = a.pei_discipline?.discipline?.name || '';
-                    const nameB = b.pei_discipline?.discipline?.name || '';
-                    return nameA.localeCompare(nameB);
-                  })
-                  .map((pea) => (
-                  <Card key={pea.id}>
-                    <CardHeader>
-                      <div className="flex items-center justify-between">
-                        <CardTitle className="flex items-center gap-2">
-                          <FileText className="h-5 w-5" />
-                          {pea.pei_discipline?.discipline?.name || 'Disciplina não especificada'}
-                        </CardTitle>
-                        <Badge variant={getStatusVariant(pea.status)}>
-                          {getStatusLabel(pea.status)}
-                        </Badge>
-                      </div>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="space-y-3">
-                        <div>
-                          <strong>Professor:</strong> {pea.teacher?.name || 'Não atribuído'}
-                        </div>
-                        <div>
-                          <strong>Curso:</strong> {pea.pei_discipline?.pei?.course?.name || 'N/A'}
-                        </div>
-                        <div className="flex gap-2 pt-2">
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            onClick={() => navigate(`/pea-consolidated/${pea.id}`)}
-                          >
-                            <Eye className="h-4 w-4 mr-2" />
-                            Ver PEA Consolidado
-                          </Button>
-                          {(isAdministracaoGeral || pea.teacher_id === user?.id) && (
-                            <Button 
-                              variant="outline" 
-                              size="sm"
-                              onClick={() => navigate(`/pea-modules/${pea.id}`)}
-                            >
-                              <Pencil className="h-4 w-4 mr-2" />
-                              Editar
-                            </Button>
-                          )}
-                        </div>
-                      </div>
+                  <PaginatedSearchableList
+                    items={peas}
+                    searchFields={(pea) => [
+                      pea.pei_discipline?.discipline?.name || '',
+                      pea.teacher?.name || '',
+                      pea.pei_discipline?.pei?.course?.name || ''
+                    ]}
+                    renderItem={(pea) => (
+                      <Card key={pea.id}>
+                        <CardHeader>
+                          <div className="flex items-center justify-between">
+                            <CardTitle className="flex items-center gap-2">
+                              <FileText className="h-5 w-5" />
+                              {pea.pei_discipline?.discipline?.name || 'Disciplina não especificada'}
+                            </CardTitle>
+                            <Badge variant={getStatusVariant(pea.status)}>
+                              {getStatusLabel(pea.status)}
+                            </Badge>
+                          </div>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="space-y-3">
+                            <div>
+                              <strong>Professor:</strong> {pea.teacher?.name || 'Não atribuído'}
+                            </div>
+                            <div>
+                              <strong>Curso:</strong> {pea.pei_discipline?.pei?.course?.name || 'N/A'}
+                            </div>
+                            <div className="flex gap-2 pt-2">
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => navigate(`/pea-consolidated/${pea.id}`)}
+                              >
+                                <Eye className="h-4 w-4 mr-2" />
+                                Ver PEA Consolidado
+                              </Button>
+                              {(isAdministracaoGeral || pea.teacher_id === user?.id) && (
+                                <Button 
+                                  variant="outline" 
+                                  size="sm"
+                                  onClick={() => navigate(`/pea-modules/${pea.id}`)}
+                                >
+                                  <Pencil className="h-4 w-4 mr-2" />
+                                  Editar
+                                </Button>
+                              )}
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    )}
+                    sortOptions={[
+                      {
+                        label: 'Disciplina (A-Z)',
+                        value: 'discipline-asc',
+                        sortFn: (a, b) => (a.pei_discipline?.discipline?.name || '').localeCompare(b.pei_discipline?.discipline?.name || '')
+                      },
+                      {
+                        label: 'Professor (A-Z)',
+                        value: 'teacher-asc',
+                        sortFn: (a, b) => (a.teacher?.name || '').localeCompare(b.teacher?.name || '')
+                      },
+                      {
+                        label: 'Status',
+                        value: 'status',
+                        sortFn: (a, b) => a.status.localeCompare(b.status)
+                      }
+                    ]}
+                    itemsPerPage={10}
+                    searchPlaceholder="Buscar por disciplina, professor ou curso..."
+                    emptyMessage="Nenhum PEA encontrado para este PAEE"
+                  />
+                ) : (
+                  <Card>
+                    <CardContent className="p-8 text-center">
+                      <p className="text-muted-foreground">Nenhum PEA encontrado para este PAEE</p>
                     </CardContent>
                   </Card>
-                ))
-              ) : (
-                <Card>
-                  <CardContent className="p-8 text-center">
-                    <p className="text-muted-foreground">Nenhum PEA encontrado para este PAEE</p>
-                  </CardContent>
-                </Card>
-              )}
+                )}
 
                 {/* Comentários */}
                 {paee_id && <CommentsSection type="paee" id={paee_id} />}
@@ -1997,64 +2020,86 @@ export default function PAEEConsolidatedView() {
             ) : (
               <div className="space-y-6">
                 {rais && rais.length > 0 ? (
-                  [...rais]
-                  .sort((a, b) => {
-                    const nameA = a.pea?.pei_discipline?.discipline?.name || '';
-                    const nameB = b.pea?.pei_discipline?.discipline?.name || '';
-                    return nameA.localeCompare(nameB);
-                  })
-                  .map((rai) => (
-                    <Card key={rai.id}>
-                      <CardHeader>
-                        <div className="flex items-center justify-between">
-                          <CardTitle className="flex items-center gap-2">
-                            <ClipboardList className="h-5 w-5" />
-                            {rai.pea?.pei_discipline?.discipline?.name || 'Disciplina não especificada'}
-                          </CardTitle>
-                          <Badge variant={getStatusVariant(rai.status)}>
-                            {getStatusLabel(rai.status)}
-                          </Badge>
-                        </div>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="space-y-3">
-                          <div>
-                            <strong>Professor:</strong> {rai.pea?.teacher?.name || 'Não atribuído'}
+                  <PaginatedSearchableList
+                    items={rais}
+                    searchFields={(rai) => [
+                      rai.pea?.pei_discipline?.discipline?.name || '',
+                      rai.pea?.teacher?.name || '',
+                      rai.pea?.pei_discipline?.pei?.course?.name || ''
+                    ]}
+                    renderItem={(rai) => (
+                      <Card key={rai.id}>
+                        <CardHeader>
+                          <div className="flex items-center justify-between">
+                            <CardTitle className="flex items-center gap-2">
+                              <ClipboardList className="h-5 w-5" />
+                              {rai.pea?.pei_discipline?.discipline?.name || 'Disciplina não especificada'}
+                            </CardTitle>
+                            <Badge variant={getStatusVariant(rai.status)}>
+                              {getStatusLabel(rai.status)}
+                            </Badge>
                           </div>
-                          <div>
-                            <strong>Curso:</strong> {rai.pea?.pei_discipline?.pei?.course?.name || 'N/A'}
-                          </div>
-                          <div className="flex gap-2 pt-2">
-                            <Button 
-                              variant="outline" 
-                              size="sm"
-                              onClick={() => navigate(`/rai-consolidated/${rai.id}`)}
-                            >
-                              <Eye className="h-4 w-4 mr-2" />
-                              Ver RAI Consolidado
-                            </Button>
-                            {(isAdministracaoGeral || rai.pea?.teacher_id === user?.id) && (
+                        </CardHeader>
+                        <CardContent>
+                          <div className="space-y-3">
+                            <div>
+                              <strong>Professor:</strong> {rai.pea?.teacher?.name || 'Não atribuído'}
+                            </div>
+                            <div>
+                              <strong>Curso:</strong> {rai.pea?.pei_discipline?.pei?.course?.name || 'N/A'}
+                            </div>
+                            <div className="flex gap-2 pt-2">
                               <Button 
                                 variant="outline" 
                                 size="sm"
-                                onClick={() => navigate(`/rai-modules/${rai.id}`)}
+                                onClick={() => navigate(`/rai-consolidated/${rai.id}`)}
                               >
-                                <Pencil className="h-4 w-4 mr-2" />
-                                Editar
+                                <Eye className="h-4 w-4 mr-2" />
+                                Ver RAI Consolidado
                               </Button>
-                            )}
+                              {(isAdministracaoGeral || rai.pea?.teacher_id === user?.id) && (
+                                <Button 
+                                  variant="outline" 
+                                  size="sm"
+                                  onClick={() => navigate(`/rai-modules/${rai.id}`)}
+                                >
+                                  <Pencil className="h-4 w-4 mr-2" />
+                                  Editar
+                                </Button>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))
-              ) : (
-                <Card>
-                  <CardContent className="p-8 text-center">
-                    <p className="text-muted-foreground">Nenhum RAI encontrado para este PAEE</p>
-                  </CardContent>
-                </Card>
-              )}
+                        </CardContent>
+                      </Card>
+                    )}
+                    sortOptions={[
+                      {
+                        label: 'Disciplina (A-Z)',
+                        value: 'discipline-asc',
+                        sortFn: (a, b) => (a.pea?.pei_discipline?.discipline?.name || '').localeCompare(b.pea?.pei_discipline?.discipline?.name || '')
+                      },
+                      {
+                        label: 'Professor (A-Z)',
+                        value: 'teacher-asc',
+                        sortFn: (a, b) => (a.pea?.teacher?.name || '').localeCompare(b.pea?.teacher?.name || '')
+                      },
+                      {
+                        label: 'Status',
+                        value: 'status',
+                        sortFn: (a, b) => a.status.localeCompare(b.status)
+                      }
+                    ]}
+                    itemsPerPage={10}
+                    searchPlaceholder="Buscar por disciplina, professor ou curso..."
+                    emptyMessage="Nenhum RAI encontrado para este PAEE"
+                  />
+                ) : (
+                  <Card>
+                    <CardContent className="p-8 text-center">
+                      <p className="text-muted-foreground">Nenhum RAI encontrado para este PAEE</p>
+                    </CardContent>
+                  </Card>
+                )}
 
                 {/* Comentários */}
                 {paee_id && <CommentsSection type="paee" id={paee_id} />}
