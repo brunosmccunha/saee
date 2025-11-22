@@ -50,7 +50,31 @@ export const useDemands = () => {
 
       if (error) throw error;
 
-      return (data || []) as Demand[];
+      // Mapear campos da RPC para interface Demand
+      const mappedDemands: Demand[] = (data || []).map((item: any) => ({
+        id: item.id,
+        title: item.title,
+        description: item.description,
+        status: item.status as any,
+        priority: item.priority as any,
+        due_date: item.due_date,
+        created_at: item.created_at,
+        updated_at: item.updated_at,
+        completed_at: item.completed_at,
+        created_by: item.created_by_id,
+        assigned_to: item.assigned_to_id,
+        paee_id: item.paee_id,
+        pei_id: item.pei_id,
+        group_id: item.group_id,
+        // Campos enriquecidos
+        created_by_name: item.created_by_name,
+        created_by_email: item.created_by_email,
+        assigned_to_name: item.assigned_to_name,
+        assigned_to_email: item.assigned_to_email,
+        group_name: item.group_name
+      }));
+
+      return mappedDemands;
     },
     enabled: !!user?.email,
     staleTime: 5 * 60 * 1000,     // Cache por 5 min

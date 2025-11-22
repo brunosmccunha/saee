@@ -52,7 +52,7 @@ export const useLazyPAEEData = (paeeId: string | undefined) => {
           .from('students_with_paee_safe_list')
           .select('id, name, identifier, email, birth_date')
           .eq('id', paeeRecord.student_id)
-          .single();
+          .maybeSingle();
 
         if (studentError) {
           console.error('❌ [useLazyPAEEData] Erro ao carregar estudante:', studentError);

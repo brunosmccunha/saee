@@ -6188,24 +6188,23 @@ export type Database = {
       get_demands_enriched: {
         Args: { user_email: string }
         Returns: {
-          assigned_to: string
+          assigned_to_email: string
+          assigned_to_id: string
           assigned_to_name: string
           completed_at: string
           created_at: string
-          created_by: string
+          created_by_email: string
+          created_by_id: string
           created_by_name: string
           description: string
           due_date: string
           group_id: string
+          group_name: string
           id: string
           paee_id: string
-          paee_student_identifier: string
-          paee_student_name: string
-          pei_course_name: string
           pei_id: string
-          pei_turno: string
-          priority: Database["public"]["Enums"]["demand_priority"]
-          status: Database["public"]["Enums"]["demand_status"]
+          priority: string
+          status: string
           title: string
           updated_at: string
         }[]
@@ -6695,23 +6694,16 @@ export type Database = {
       get_user_deadline_alerts: {
         Args: never
         Returns: {
+          atualizado_em: string
           coordenador_id: string
-          curso_id: string
-          curso_nome: string
+          criado_em: string
           dias_ate_vencimento: number
-          disciplina_nome: string
-          estudante_id: string
-          estudante_identifier: string
-          estudante_nome: string
           id: string
-          periodo: number
           prazo_vencimento: string
           registro_id: string
           responsavel_id: string
-          responsavel_nome: string
           status: string
           tipo: string
-          turno: string
         }[]
       }
       get_user_disciplines_optimized: {
@@ -6947,10 +6939,13 @@ export type Database = {
         Args: { cd_id: string }
         Returns: boolean
       }
-      user_can_view_demand: {
-        Args: { demand_id: string; user_email: string }
+      user_can_view_deadline_alert: {
+        Args: { _alert_id: string }
         Returns: boolean
       }
+      user_can_view_demand:
+        | { Args: { demand_id: string; user_email: string }; Returns: boolean }
+        | { Args: { _demand_id: string }; Returns: boolean }
       user_can_view_discipline: {
         Args: { p_discipline_id: string; p_user_email: string }
         Returns: boolean
@@ -7015,6 +7010,10 @@ export type Database = {
         | { Args: { _rai_id: string; _user_email: string }; Returns: boolean }
       user_can_view_sensitive_data: {
         Args: { target_user_id: string }
+        Returns: boolean
+      }
+      user_can_view_student_with_paee: {
+        Args: { _student_id: string }
         Returns: boolean
       }
       user_can_view_user_discipline: {
