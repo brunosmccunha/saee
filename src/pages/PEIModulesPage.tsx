@@ -41,6 +41,7 @@ const PEIModulesPage: React.FC = () => {
   const { pei_id } = useParams<{ pei_id: string }>();
   const navigate = useNavigate();
   const [currentModule, setCurrentModule] = useState(7);
+  const [pendingModuleData, setPendingModuleData] = useState<any>(null);
   const { modules, loading, saving, saveModule } = usePEIModules(pei_id!);
   const isMobile = useIsMobile();
   const [studentInfo, setStudentInfo] = useState<any>(null);
@@ -514,15 +515,20 @@ const PEIModulesPage: React.FC = () => {
   };
 
   const handleModuleChange = async (newModule: number) => {
-    // 1. Salvar módulo atual antes de trocar
-    const currentModuleData = modules?.modules[currentModule]?.data;
-    if (currentModuleData && Object.keys(currentModuleData).length > 0) {
-      await saveModule(currentModule, currentModuleData, false);
+    // Salvar dados pendentes do módulo atual antes de trocar
+    if (pendingModuleData) {
+      await saveModule(currentModule, pendingModuleData, false, true);
+      setPendingModuleData(null);
     }
     
-    // 2. Trocar de módulo
+    // Trocar de módulo
     setCurrentModule(newModule);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleModuleDataChange = (data: any) => {
+    // Armazena os dados em memória, não salva ainda
+    setPendingModuleData(data);
   };
 
   const handleNextModule = async () => {
@@ -554,29 +560,29 @@ const PEIModulesPage: React.FC = () => {
       case 7:
         return <Module7Form 
           data={moduleData} 
-          onSave={(data) => saveModule(currentModule, data, false)}
+          onSave={handleModuleDataChange}
           peiId={pei_id!}
         />;
       case 8:
         return <Module8Form 
           data={moduleData} 
-          onSave={(data) => saveModule(currentModule, data, false)}
+          onSave={handleModuleDataChange}
           peiId={pei_id!}
         />;
       case 9:
         return <Module9Form 
           data={moduleData} 
-          onSave={(data) => saveModule(currentModule, data, false)}
+          onSave={handleModuleDataChange}
         />;
       case 10:
         return <Module10Form 
           data={moduleData} 
-          onSave={(data) => saveModule(currentModule, data, false)}
+          onSave={handleModuleDataChange}
         />;
       case 11:
         return <Module11Form 
           data={moduleData} 
-          onSave={(data) => saveModule(currentModule, data, false)}
+          onSave={handleModuleDataChange}
         />;
       default:
         return <div>Módulo não encontrado</div>;
