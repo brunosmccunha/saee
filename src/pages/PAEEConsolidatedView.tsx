@@ -47,16 +47,17 @@ export default function PAEEConsolidatedView() {
   const { peis, peas, rais, raiModules, loadingTab, loadPEIs, loadPEAs, loadRAIs } = useLazyTabData();
   
   
-  // Pré-carregar PEAs e RAIs automaticamente ao abrir a página
+  // Pré-carregar PEIs, PEAs e RAIs automaticamente ao abrir a página
   useEffect(() => {
     if (!paee_id) return;
     
-    console.log('🚀 [PAEEConsolidatedView] Pré-carregando PEAs e RAIs...');
+    console.log('🚀 [PAEEConsolidatedView] Pré-carregando PEIs, PEAs e RAIs...');
     Promise.all([
+      loadPEIs(paee_id),
       loadPEAs(paee_id),
       loadRAIs(paee_id)
     ]).then(() => {
-      console.log('✅ [PAEEConsolidatedView] PEAs e RAIs pré-carregados');
+      console.log('✅ [PAEEConsolidatedView] PEIs, PEAs e RAIs pré-carregados');
     });
   }, [paee_id]);
 
@@ -109,10 +110,7 @@ export default function PAEEConsolidatedView() {
       setPaeeModulesData({});
     }
     
-    if (activeTab === 'peis' && !peis) {
-      console.log('🔄 [PAEEConsolidatedView] Iniciando carregamento de PEIs...');
-      loadPEIs(paee_id);
-    }
+    // PEIs agora são pré-carregados no useEffect de paee_id
   }, [activeTab, paee_id]);
 
   if (loading) {
