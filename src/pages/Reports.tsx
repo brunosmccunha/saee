@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
-import { FileDown, Download, BarChart3, Info } from 'lucide-react';
+import { FileDown, Download, BarChart3, Info, Printer } from 'lucide-react';
 import { StudentDocumentSelector } from '@/components/reports/StudentDocumentSelector';
 import { useToast } from '@/hooks/use-toast';
 import { usePAEEs } from '@/hooks/usePAEEs';
@@ -316,14 +316,30 @@ const Reports: React.FC = () => {
           break;
       }
       
-      // Abrir preview nativo do navegador em nova aba
-      const pdfBlob = doc.output('blob');
-      const pdfUrl = URL.createObjectURL(pdfBlob);
-      window.open(pdfUrl, '_blank');
+      // Gerar PDF como data URL (base64)
+      const pdfDataUrl = doc.output('dataurlstring');
+      
+      // Criar iframe oculto para impressão
+      const iframe = document.createElement('iframe');
+      iframe.style.display = 'none';
+      iframe.src = pdfDataUrl;
+      document.body.appendChild(iframe);
+      
+      // Aguardar carregamento e abrir diálogo de impressão
+      iframe.onload = () => {
+        setTimeout(() => {
+          iframe.contentWindow?.print();
+          
+          // Remover iframe após impressão (ou cancelamento)
+          setTimeout(() => {
+            document.body.removeChild(iframe);
+          }, 1000);
+        }, 250);
+      };
       
       toast({
-        title: 'PDF aberto',
-        description: 'O documento foi aberto em uma nova aba. Você pode visualizar e salvar de lá.'
+        title: 'Diálogo de impressão aberto',
+        description: 'Use a opção "Salvar como PDF" no destino para salvar o documento.'
       });
     } catch (error: any) {
       toast({
@@ -411,13 +427,13 @@ const Reports: React.FC = () => {
                 )}
                 
                 <div className="flex justify-end">
-                  <Button
-                    onClick={handleExportPDF}
-                    disabled={!documentData || loading}
-                  >
-                    <Download className="mr-2 h-4 w-4" />
-                    Exportar PDF
-                  </Button>
+              <Button
+                onClick={handleExportPDF}
+                disabled={!documentData || loading}
+              >
+                <Printer className="mr-2 h-4 w-4" />
+                Imprimir / Salvar PDF
+              </Button>
                 </div>
               </CardContent>
             </Card>
