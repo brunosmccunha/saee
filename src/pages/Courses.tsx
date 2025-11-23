@@ -159,18 +159,33 @@ const Courses: React.FC = () => {
   };
 
   const loadCourseHierarchy = async (courseId: string) => {
-    setNeedsFullData(true); // Ativa carregamento completo para hierarquia
+    console.log('🔍 [Courses] Carregando hierarquia:', { 
+      courseId, 
+      isGlobalAdmin 
+    });
+    
+    setNeedsFullData(true);
     setHierarchyLoading(true);
+    
     try {
-      // Uma única query - calcular stats localmente
       const hierarchy = await getFullCourseHierarchy(courseId);
-      const stats = calculateStatsFromHierarchy(hierarchy);
       
+      if (!hierarchy) {
+        throw new Error('Hierarquia retornou null');
+      }
+      
+      console.log('✅ [Courses] Hierarquia carregada:', {
+        courseId,
+        periodsCount: hierarchy.periods?.length || 0,
+        disciplinesCount: hierarchy.periods?.flatMap(p => p.disciplines || []).length || 0
+      });
+      
+      const stats = calculateStatsFromHierarchy(hierarchy);
       setHierarchyData(hierarchy);
       setCourseStats(stats);
       setShowHierarchy(true);
     } catch (error) {
-      console.error('Erro ao carregar hierarquia:', error);
+      console.error('❌ [Courses] Erro ao carregar hierarquia:', error);
       toast({
         variant: "destructive",
         title: "Erro ao carregar estrutura do curso",
@@ -241,27 +256,45 @@ const Courses: React.FC = () => {
   };
 
   const buildHierarchyNodes = (hierarchy: any): HierarchyNode[] => {
-    if (!hierarchy?.periods) return [];
+    // 1. Validar entrada
+    if (!hierarchy || !hierarchy.periods) {
+      console.warn('[Courses] Hierarquia inválida:', hierarchy);
+      return [];
+    }
 
     return hierarchy.periods.map((period: any) => {
+        // 2. Validação de período
+        if (!period) {
+          console.warn('[Courses] Período inválido ignorado');
+          return null;
+        }
+
         const courseTurnos = selectedCourse?.turnos || [];
         
-        // Agrupar disciplinas únicas (sem duplicação por turno), filtrando apenas ativas
+        // 3. Garantir que disciplines é um array
+        const disciplinesArray = Array.isArray(period.disciplines) 
+          ? period.disciplines 
+          : [];
+        
         const uniqueDisciplines = new Map();
         
-        period.disciplines?.forEach((cd: any) => {
-          if (!cd.discipline) return;
+        disciplinesArray.forEach((cd: any) => {
+          // 4. Validação robusta de cada disciplina
+          if (!cd?.discipline?.id) {
+            console.warn('[Courses] Disciplina sem ID ignorada:', cd);
+            return;
+          }
         
-        // Filtrar disciplinas inativas no período
-        if (cd.active !== false && !uniqueDisciplines.has(cd.discipline.id)) {
-          uniqueDisciplines.set(cd.discipline.id, {
-            ...cd.discipline,
-            courseDisciplineId: cd.id, // ID da relação course_disciplines
-            courseDisciplineActive: cd.active, // Status no período
-            teachers: cd.discipline.teachers || []
-          });
-        }
-      });
+          // Filtrar disciplinas inativas no período
+          if (cd.active !== false && !uniqueDisciplines.has(cd.discipline.id)) {
+            uniqueDisciplines.set(cd.discipline.id, {
+              ...cd.discipline,
+              courseDisciplineId: cd.id,
+              courseDisciplineActive: cd.active,
+              teachers: cd.discipline.teachers || []
+            });
+          }
+        });
       
       // Criar nós de disciplina com turnos como filhos
       const disciplineNodes = Array.from(uniqueDisciplines.values()).map((discipline: any) => {
@@ -678,6 +711,40 @@ const Courses: React.FC = () => {
     setTeacherBondsData(null);
   };
 
+  /**
+   * Busca o nome de uma disciplina de forma segura
+   * Protege contra dados incompletos, loading states e RLS filtering
+   * 
+   * @returns Nome da disciplina ou string vazia se não encontrada
+   */
+  const getCurrentDisciplineName = (): string => {
+    // 1. Validação de pré-requisitos
+    if (!hierarchyData?.periods || !selectedDisciplineId) {
+      return '';
+    }
+
+    // 2. Durante o loading, retornar vazio (evitar flash de dados incorretos)
+    if (hierarchyLoading) {
+      return '';
+    }
+
+    // 3. Busca defensiva com try-catch
+    try {
+      const allDisciplines = hierarchyData.periods.flatMap(
+        (p: any) => Array.isArray(p.disciplines) ? p.disciplines : []
+      );
+      
+      const found = allDisciplines.find(
+        (d: any) => d?.discipline?.id === selectedDisciplineId
+      );
+      
+      return found?.discipline?.name || '';
+    } catch (error) {
+      console.warn('[Courses] Erro ao buscar nome da disciplina:', error);
+      return '';
+    }
+  };
+
   return (
     <MainLayout>
       <div className="space-y-6 py-6">
@@ -812,7 +879,7 @@ const Courses: React.FC = () => {
       />
 
       <CourseHierarchyDialog
-        open={showHierarchy && selectedCourse !== null}
+        open={showHierarchy && selectedCourse !== null && !hierarchyLoading}
         onClose={() => {
           setShowHierarchy(false);
           setSelectedCourse(null);
@@ -865,9 +932,7 @@ const Courses: React.FC = () => {
           }
         }}
         pendingTeacherName={users.find(u => u.id === pendingTeacher?.teacherId)?.name || ''}
-        currentDisciplineName={hierarchyData?.periods
-          ?.flatMap((p: any) => p.disciplines || [])
-          .find((d: any) => d.discipline.id === selectedDisciplineId)?.discipline.name || ''}
+        currentDisciplineName={getCurrentDisciplineName()}
         availableTurnos={availableTurnos}
         currentTurno={selectedTurno || ''}
       />

@@ -109,6 +109,12 @@ export const useCourseDisciplines = () => {
 
   const getFullCourseHierarchy = async (courseId: string) => {
     try {
+      // 1. Validar entrada
+      if (!courseId) {
+        console.error('[useCourseDisciplines] courseId inválido');
+        return null;
+      }
+
       const { data, error } = await supabase
         .from('courses')
         .select(`
@@ -141,10 +147,26 @@ export const useCourseDisciplines = () => {
         .eq('id', courseId)
         .single();
 
-      if (error) throw error;
+      if (error) {
+        console.error('[useCourseDisciplines] Erro na query:', error);
+        throw error;
+      }
+
+      // 2. Validar estrutura retornada
+      if (!data) {
+        console.warn('[useCourseDisciplines] Dados vazios para courseId:', courseId);
+        return null;
+      }
+
+      // 3. Garantir estrutura mínima
+      if (!data.periods) {
+        console.warn('[useCourseDisciplines] Curso sem períodos:', courseId);
+        return { ...data, periods: [] };
+      }
+
       return data;
     } catch (error) {
-      console.error('Error fetching course hierarchy:', error);
+      console.error('[useCourseDisciplines] Erro crítico:', error);
       return null;
     }
   };
