@@ -34,6 +34,10 @@ export interface DeadlineAlert {
     id: string;
     name: string;
   };
+  coordenador?: {
+    id: string;
+    name: string;
+  };
 }
 
 export const useDeadlineAlerts = () => {
@@ -101,6 +105,10 @@ export const useDeadlineAlerts = () => {
           responsavel: alert.responsavel_nome ? {
             id: alert.responsavel_id,
             name: alert.responsavel_nome
+          } : undefined,
+          coordenador: alert.coordenador_nome ? {
+            id: alert.coordenador_id,
+            name: alert.coordenador_nome
           } : undefined
         }));
 
