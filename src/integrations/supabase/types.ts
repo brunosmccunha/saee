@@ -6875,6 +6875,30 @@ export type Database = {
       refresh_deadline_alerts: { Args: never; Returns: undefined }
       refresh_rai_full_data: { Args: never; Returns: undefined }
       refresh_recent_activity_summary: { Args: never; Returns: undefined }
+      save_pei_module_secure: {
+        Args: {
+          p_completed: boolean
+          p_module_data: Json
+          p_module_number: number
+          p_pei_id: string
+        }
+        Returns: {
+          completed: boolean
+          created_at: string
+          id: string
+          last_updated_by: string | null
+          module_data: Json
+          module_number: number
+          pei_id: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "pei_modules"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       search_users_by_name: {
         Args: { search_term: string }
         Returns: {
