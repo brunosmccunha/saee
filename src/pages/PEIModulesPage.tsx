@@ -150,6 +150,13 @@ const PEIModulesPage: React.FC = () => {
 
   const handleFinalizePEI = async () => {
     try {
+      // ✅ Salvar dados pendentes do módulo atual antes de finalizar
+      if (pendingModuleData && hasModuleChanges(currentModule, pendingModuleData)) {
+        console.log(`[PEI] Salvando módulo ${currentModule} antes de finalizar`);
+        await saveModule(currentModule, pendingModuleData, false, true);
+        setPendingModuleData(null);
+      }
+
       // 1. Buscar disciplinas selecionadas do Módulo 8 (IDs de disciplines, não pei_disciplines)
       const module8Data = modules?.modules[8]?.data;
       const rawSelectedIds = module8Data?.disciplinas_selecionadas || [];
@@ -357,6 +364,13 @@ const PEIModulesPage: React.FC = () => {
 
   const handleUpdatePEI = async () => {
     try {
+      // ✅ Salvar dados pendentes do módulo atual antes de atualizar
+      if (pendingModuleData && hasModuleChanges(currentModule, pendingModuleData)) {
+        console.log(`[PEI] Salvando módulo ${currentModule} antes de atualizar`);
+        await saveModule(currentModule, pendingModuleData, false, true);
+        setPendingModuleData(null);
+      }
+
       const module8Data = modules?.modules[8]?.data;
       const selectedDisciplineIds = (module8Data?.disciplinas_selecionadas || []).filter(
         (id: string) => id && typeof id === 'string' && id.trim().length > 0
@@ -514,12 +528,32 @@ const PEIModulesPage: React.FC = () => {
     }
   };
 
-  const handleModuleChange = async (newModule: number) => {
-    // Salvar dados pendentes do módulo atual antes de trocar
-    if (pendingModuleData) {
-      await saveModule(currentModule, pendingModuleData, false, true);
-      setPendingModuleData(null);
+  // ✅ Helper para detectar se realmente houve alteração nos dados
+  const hasModuleChanges = (moduleNumber: number, newData: any): boolean => {
+    if (!newData) return false;
+    
+    const savedData = modules?.modules[moduleNumber]?.data;
+    
+    // Se não existe dado salvo, qualquer dado novo é uma alteração
+    if (!savedData || Object.keys(savedData).length === 0) {
+      return Object.keys(newData).length > 0;
     }
+    
+    // Comparar JSON stringificado (ignora diferenças de ordem)
+    return JSON.stringify(savedData) !== JSON.stringify(newData);
+  };
+
+  const handleModuleChange = async (newModule: number) => {
+    // ✅ Só salvar se houver alterações REAIS
+    if (pendingModuleData && hasModuleChanges(currentModule, pendingModuleData)) {
+      console.log(`[PEI] Salvando módulo ${currentModule} (alterações detectadas)`);
+      await saveModule(currentModule, pendingModuleData, false, true);
+    } else if (pendingModuleData) {
+      console.log(`[PEI] Módulo ${currentModule} não modificado, pulando salvamento`);
+    }
+    
+    // Sempre limpar dados pendentes
+    setPendingModuleData(null);
     
     // Trocar de módulo
     setCurrentModule(newModule);
@@ -532,6 +566,7 @@ const PEIModulesPage: React.FC = () => {
   };
 
   const handleNextModule = async () => {
+    // ✅ handleModuleChange já verifica alterações
     await handleModuleChange(Math.min(11, currentModule + 1));
   };
 
