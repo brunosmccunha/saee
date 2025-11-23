@@ -217,6 +217,7 @@ const Help: React.FC = () => {
                   filteredFlows.map(flow => (
                     <FlowDiagram
                       key={flow.id}
+                      id={flow.id}
                       title={flow.title}
                       description={flow.description}
                       mermaidCode={flow.mermaidCode}

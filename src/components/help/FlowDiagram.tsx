@@ -9,6 +9,7 @@ import { useMermaid } from '@/hooks/useMermaid';
 import { useTheme } from '@/hooks/useTheme';
 
 interface FlowDiagramProps {
+  id?: string;
   title: string;
   description: string;
   mermaidCode: string;
@@ -22,6 +23,7 @@ interface FlowDiagramProps {
 }
 
 export const FlowDiagram: React.FC<FlowDiagramProps> = ({ 
+  id,
   title, 
   description, 
   mermaidCode,
@@ -106,7 +108,7 @@ export const FlowDiagram: React.FC<FlowDiagramProps> = ({
   }, [mermaidCode, theme, isFullscreen, renderDiagram, shouldRender, isReady, title]);
 
   return (
-    <Card ref={containerRef} id={title.toLowerCase().replace(/[^a-z0-9]+/g, '-')} className="hover:shadow-lg transition-shadow scroll-mt-6">
+    <Card ref={containerRef} id={id || title.toLowerCase().replace(/[^a-z0-9]+/g, '-')} className="hover:shadow-lg transition-shadow scroll-mt-6">
       <CardHeader>
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1">
