@@ -17,7 +17,7 @@ export const systemFlows: SystemFlow[] = [
   {
     id: 'paee-authorization-complete-flow',
     title: 'Fluxo Completo: Criação de PAEE com Autorização',
-    category: 'paee_pei',
+    category: 'students',
     description: 'Processo completo desde a criação do PAEE até a autorização final, incluindo validações e re-autorizações',
     mermaidCode: `
 graph TD
@@ -105,7 +105,7 @@ graph TD
     id: 'pei-periodicity-flow',
     title: 'Criação de PEI com Periodicidade e Alertas',
     description: 'Fluxo detalhado de como a periodicidade do PEI define prazos e gera alertas automáticos',
-    category: 'Gestão de Estudantes',
+    category: 'students',
     mermaidCode: `graph TD
     A[Criar PEI] --> B[Definir Coordenador]
     B --> C[Selecionar Curso e Período]
@@ -154,7 +154,7 @@ graph TD
     id: 'demands-monitoring-flow',
     title: 'Monitoramento de Demandas (Página Demandas)',
     description: 'Como funciona o sistema de alertas e acompanhamento de prazos',
-    category: 'Acompanhamento',
+    category: 'monitoring',
     mermaidCode: `graph TD
     A[Documento criado com periodicidade] --> B{Tipo de Documento?}
     B -->|PEI| C[Trigger criar_alerta_pei]
@@ -203,7 +203,7 @@ graph TD
     id: 'periodicity-hierarchy-flow',
     title: 'Hierarquia de Periodicidade (PEI → PEA → RAI)',
     description: 'Regras de validação e herança de periodicidades entre documentos',
-    category: 'Gestão de Estudantes',
+    category: 'students',
     mermaidCode: `graph TD
     A[PEI criado com periodicidade X] --> B{Validar Periodicidade}
     B -->|Mensal: 1 mês| C[próxima_avaliacao_em = hoje + 1 mês]
@@ -252,7 +252,7 @@ graph TD
     id: 'comments-collaboration-flow',
     title: 'Sistema de Comentários e Colaboração',
     description: 'Como funciona a comunicação entre usuários através de comentários em documentos',
-    category: 'Colaboração e Comunicação',
+    category: 'collaboration',
     mermaidCode: `graph TD
     A[Usuário acessa documento PEI/PEA/RAI/PAEE] --> B[Visualiza seção de comentários]
     B --> C[Clica em Adicionar Comentário]
@@ -297,7 +297,7 @@ graph TD
     id: "paee-pei-pea-rai-flow",
     title: "Fluxo Completo: PAEE → PEI → PEA → RAI",
     description: "Visão completa do processo desde a criação do PAEE até os relatórios de acompanhamento",
-    category: "Gestão de Estudantes",
+    category: "students",
     mermaidCode: `graph LR
     A[👤 Estudante NEE] --> B[✅ Criar PAEE]
     B --> C{🔑 Autorizar}
@@ -342,7 +342,7 @@ graph TD
     id: "paee-authorization-flow",
     title: "Fluxo de Autorização de PAEE",
     description: "Processo detalhado de autorização incluindo re-autorização aos 18 anos",
-    category: "Autorização e Permissões",
+    category: "permissions",
     mermaidCode: `graph TD
     A[👤 Criar PAEE] --> B{📅 Idade?}
     B -->|< 18| C[📧 Responsável]
@@ -388,7 +388,7 @@ graph TD
     id: "permission-groups-flow",
     title: "Fluxo de Permissões e Grupos",
     description: "Como funcionam os grupos de permissão e perfis de acesso no sistema",
-    category: "Autorização e Permissões",
+    category: "permissions",
     mermaidCode: `graph TD
     A[👨‍💼 Criar Grupo] --> B[🏢 Ex: Campus]
     B --> C[⚙️ 5 Perfis Padrão]
@@ -436,7 +436,7 @@ graph TD
     id: "course-management-flow",
     title: "Fluxo de Gestão de Cursos",
     description: "Processo de criação e gerenciamento da estrutura de cursos e disciplinas",
-    category: "Gestão Administrativa",
+    category: "management",
     mermaidCode: `graph TD
     A[➕ Criar Curso] --> B[📝 Dados básicos]
     B --> C[👤 Coordenador]
@@ -480,7 +480,7 @@ graph TD
     id: "deadline-alerts-flow",
     title: "Fluxo de Alertas e Prazos",
     description: "Como o sistema calcula e notifica sobre prazos de PEIs e RAIs",
-    category: "Acompanhamento",
+    category: "monitoring",
     mermaidCode: `graph TD
     A[📝 PEI criado] --> B{⏰ Periodicidade?}
     B -->|Mensal| C[30d]
@@ -527,7 +527,7 @@ graph TD
     id: "user-view-permissions-flow",
     title: "O que Cada Perfil Pode Fazer",
     description: "Resumo visual das permissões de visualização e ação por tipo de usuário",
-    category: "Acompanhamento",
+    category: "monitoring",
     mermaidCode: `graph TD
     A[🔐 Login] --> B{👤 Perfil?}
     B -->|Admin Geral| C[⭐ GLOBAL]
@@ -580,5 +580,164 @@ graph TD
         "NÃO pode criar PAEEs, NÃO pode ver disciplinas de outros professores"
       ]
     }
+  },
+  {
+    id: 'user-creation-flow',
+    title: 'Criação de Usuário com Código de Ativação',
+    description: 'Processo completo de criar usuário, gerar código de ativação e ativar conta',
+    category: 'management',
+    mermaidCode: `graph TD
+    A[Admin acessa Usuários] --> B[Adicionar Usuário]
+    B --> C[Preencher dados]
+    C --> D[Edge Function: create-user]
+    D --> E[Criar em users + auth.users]
+    E --> F[Sincronizar IDs]
+    F --> G[Gerar Código Ativação]
+    G --> H[Código expira em 7 dias]
+    H --> I[Usuário acessa /ativar-conta]
+    I --> J[Insere código + senha]
+    J --> K[Edge Function: activate-account]
+    K --> L[Validar código e senha]
+    L --> M[Ativar conta]
+    M --> N[Login automático]
+    N --> O[Conta ativada]
+    
+    style D fill:#4CAF50
+    style K fill:#4CAF50
+    style O fill:#2196F3`,
+    relatedTopics: ['user-create', 'activation-codes'],
+    legend: [
+      { color: '#4CAF50', label: 'Edge Functions' },
+      { color: '#2196F3', label: 'Conclusão' }
+    ]
+  },
+  {
+    id: 'responsible-linkage-flow',
+    title: 'Vinculação de Responsáveis a Estudantes Menores',
+    description: 'Como vincular responsáveis e validações de idade para autorizações',
+    category: 'management',
+    mermaidCode: `graph TD
+    A[Estudante < 18 anos] --> B[Obrigatório vincular responsável]
+    B --> C[Buscar ou criar responsável]
+    C --> D[Salvar em responsible_students]
+    D --> E[Validação: responsável > 18]
+    E --> F[Vínculo criado]
+    F --> G[Autorização PAEE vai para responsável]
+    G --> H[Estudante completa 18]
+    H --> I[Re-autorização necessária]
+    
+    style B fill:#ff9800
+    style G fill:#2196F3
+    style I fill:#9C27B0`,
+    relatedTopics: ['users-create', 'paee-authorization'],
+    legend: [
+      { color: '#ff9800', label: 'Obrigatoriedade' },
+      { color: '#2196F3', label: 'Autorização via Responsável' },
+      { color: '#9C27B0', label: 'Re-autorização' }
+    ]
+  },
+  {
+    id: 'audit-center-flow',
+    title: 'Central de Auditoria de Permissões',
+    description: 'Como visualizar e filtrar logs de alterações em permissões, perfis e grupos',
+    category: 'permissions',
+    mermaidCode: `graph TD
+    A[Admin acessa /auditoria] --> B[3 abas disponíveis]
+    B --> C[Permissões]
+    B --> D[Ações]
+    B --> E[Remoções]
+    C --> F[RPC: get_all_user_permissions_data]
+    F --> G[Visualizar permissões por usuário]
+    D --> H[Buscar em audit_logs]
+    H --> I[Histórico de alterações]
+    E --> J[pei_discipline_removal_logs]
+    J --> K[Histórico de remoções]
+    
+    style F fill:#4CAF50
+    style H fill:#4CAF50
+    style J fill:#4CAF50`,
+    relatedTopics: ['audit-center'],
+    legend: [
+      { color: '#4CAF50', label: 'RPCs/Queries' }
+    ]
+  },
+  {
+    id: 'permission-diagnostics-flow',
+    title: 'Diagnóstico e Testes de Permissões',
+    description: 'Como testar permissões de usuários e identificar problemas de acesso',
+    category: 'permissions',
+    mermaidCode: `graph TD
+    A[Admin acessa /diagnostico-permissoes] --> B[RPC: get_all_user_permissions_data]
+    B --> C[Listar usuários e permissões]
+    C --> D[Testar cada permissão]
+    D --> E{Tem permissão?}
+    E -->|Sim| F[Badge verde ✓]
+    E -->|Não| G[Badge vermelho ✗]
+    F --> H[OK]
+    G --> I[Identificar problema]
+    I --> J[Adicionar a perfil/grupo]
+    
+    style B fill:#4CAF50
+    style F fill:#4CAF50
+    style G fill:#f44336`,
+    relatedTopics: ['permission-diagnostics'],
+    legend: [
+      { color: '#4CAF50', label: 'Permissão OK' },
+      { color: '#f44336', label: 'Permissão faltante' }
+    ]
+  },
+  {
+    id: 'notifications-flow',
+    title: 'Sistema de Notificações',
+    description: 'Como notificações são criadas, enviadas e visualizadas pelos usuários',
+    category: 'collaboration',
+    mermaidCode: `graph TD
+    A[Evento no sistema] --> B[Trigger cria notificação]
+    B --> C[INSERT em notifications]
+    C --> D[Supabase Realtime]
+    D --> E[Cliente recebe evento]
+    E --> F[Sino atualiza badge]
+    F --> G[Usuário clica sino]
+    G --> H[NotificationPanel]
+    H --> I[Clicar notificação]
+    I --> J[Marcar como lida]
+    J --> K[Redirecionar para documento]
+    
+    style B fill:#4CAF50
+    style D fill:#2196F3
+    style K fill:#ff9800`,
+    relatedTopics: ['notifications'],
+    legend: [
+      { color: '#4CAF50', label: 'Triggers' },
+      { color: '#2196F3', label: 'Real-time' },
+      { color: '#ff9800', label: 'Navegação' }
+    ]
+  },
+  {
+    id: 'reauthorization-18-flow',
+    title: 'Re-autorização ao Completar 18 Anos',
+    description: 'Processo automático de solicitar re-autorização quando estudante atinge maioridade',
+    category: 'permissions',
+    mermaidCode: `graph TD
+    A[Estudante < 18 com PAEE] --> B[Responsável autorizou]
+    B --> C[Sistema monitora idade]
+    C --> D[Estudante completa 18]
+    D --> E[Notificação para estudante]
+    E --> F[Estudante re-autoriza]
+    F --> G{Aceita?}
+    G -->|Sim| H[PAEE continua ativo]
+    G -->|Não| I[PAEE e PEIs inativos]
+    
+    style D fill:#ff9800
+    style H fill:#4CAF50
+    style I fill:#f44336`,
+    relatedTopics: ['paee-authorization'],
+    legend: [
+      { color: '#ff9800', label: 'Evento Re-autorização' },
+      { color: '#4CAF50', label: 'Aceita' },
+      { color: '#f44336', label: 'Recusa' }
+    ]
   }
 ];
+
+export type { SystemFlow };
