@@ -1,4 +1,5 @@
 import jsPDF from 'jspdf';
+import { formatTextField } from './pdfFieldFormatters';
 
 // Constantes de estilo compartilhadas
 export const PDF_STYLES = {
@@ -326,23 +327,23 @@ export const addTextField = (
   
   doc.setFontSize(8.5);
   
-  // Label em cinza
+  // Label em cinza com espaço após ":"
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(107, 114, 128);
-  doc.text(`${label}:`, indent, yPos);
+  doc.text(`${label}: `, indent, yPos); // Espaço após :
   
   // Valor em preto
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(0, 0, 0);
   
-  const labelWidth = doc.getTextWidth(`${label}:`);
+  const labelWidth = doc.getTextWidth(`${label}: `); // Incluir espaço no cálculo
   const maxWidth = 176 - indent; // Largura disponível
   const splitText = doc.splitTextToSize(value, maxWidth);
   
   if (splitText.length === 1 && labelWidth + doc.getTextWidth(value) < maxWidth) {
     // Cabe na mesma linha
-    doc.text(value, indent + labelWidth + 2, yPos);
-    return yPos + 3.5; // Espaçamento reduzido
+    doc.text(value, indent + labelWidth + 4, yPos); // Aumentar espaço de 2 para 4
+    return yPos + PDF_SPACING.afterField;
   } else {
     // Quebrar em nova linha logo abaixo do label
     doc.text(splitText, indent + 2, yPos + 3.2);
@@ -360,17 +361,20 @@ export const addTextareaField = (
   yPos: number,
   indent: number = 16
 ): number => {
+  // SEMPRE garantir que é string formatada
+  const valueText = formatTextField(value);
+  if (valueText === '-' || valueText === '') return yPos;
+  
   doc.setFontSize(8.5);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(107, 114, 128);
-  doc.text(`${label}:`, indent, yPos);
-  yPos += 5; // Espaço maior após label
+  doc.text(`${label}: `, indent, yPos); // Espaço após :
+  yPos += 5;
   
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(0, 0, 0);
-  const valueText = value || '-';
-  const maxWidth = 180 - indent; // Largura aumentada
-  const splitText = doc.splitTextToSize(valueText, maxWidth);
+  const maxWidth = 180 - indent;
+  const splitText = doc.splitTextToSize(valueText, maxWidth); // Usar valueText formatado
   
   // Limitar linhas por página para evitar cortes
   const maxLinesPerPage = 30;
@@ -424,11 +428,21 @@ export const addArrayField = (
   indent: number = 16
 ): number => {
   if (!values || values.length === 0) return yPos;
+  
+  // GARANTIR que todos são strings formatadas
+  const formattedValues = values
+    .map(v => {
+      if (v === null || v === undefined || v === '') return null;
+      return formatTextField(v);
+    })
+    .filter(v => v !== null && v !== '-');
+  
+  if (formattedValues.length === 0) return yPos;
 
   doc.setFontSize(8.5);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(107, 114, 128);
-  doc.text(`${label}:`, indent, yPos);
+  doc.text(`${label}: `, indent, yPos); // Espaço após :
   yPos += 5;
 
   doc.setFontSize(8.5);
@@ -436,7 +450,7 @@ export const addArrayField = (
   doc.setTextColor(31, 41, 55);
 
   const maxWidth = 176 - indent;
-  values.forEach((item, index) => {
+  formattedValues.forEach((item, index) => { // Usar formattedValues
     // Verificar espaço antes de cada item
     if (yPos > 268) {
       doc.addPage();
@@ -444,7 +458,7 @@ export const addArrayField = (
       doc.setFontSize(8.5);
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(107, 114, 128);
-      doc.text(`${label} (continuação):`, indent, yPos);
+      doc.text(`${label} (continuação): `, indent, yPos); // Espaço após :
       yPos += 5;
       doc.setFontSize(8.5);
       doc.setFont('helvetica', 'normal');
