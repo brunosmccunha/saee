@@ -299,6 +299,12 @@ const Reports: React.FC = () => {
     }
     
     try {
+      // Mostrar feedback de preparação
+      toast({
+        title: 'Preparando PDF...',
+        description: 'Gerando documento para impressão'
+      });
+
       let doc;
       
       switch (reportType) {
@@ -316,36 +322,112 @@ const Reports: React.FC = () => {
           break;
       }
       
-      // Gerar PDF como data URL (base64)
-      const pdfDataUrl = doc.output('dataurlstring');
+      console.log('📄 PDF gerado com sucesso');
       
-      // Criar iframe oculto para impressão
+      // ✅ Estratégia 1: Usar Blob URL (mais confiável que data URL)
+      const pdfBlob = doc.output('blob');
+      const blobUrl = URL.createObjectURL(pdfBlob);
+      
+      console.log('🔗 Blob URL criada:', blobUrl);
+      
+      // Criar iframe oculto
       const iframe = document.createElement('iframe');
-      iframe.style.display = 'none';
-      iframe.src = pdfDataUrl;
-      document.body.appendChild(iframe);
+      iframe.style.position = 'fixed';
+      iframe.style.top = '-9999px';
+      iframe.style.left = '-9999px';
+      iframe.style.width = '1px';
+      iframe.style.height = '1px';
+      iframe.src = blobUrl;
       
-      // Aguardar carregamento e abrir diálogo de impressão
-      iframe.onload = () => {
-        setTimeout(() => {
-          iframe.contentWindow?.print();
-          
-          // Remover iframe após impressão (ou cancelamento)
-          setTimeout(() => {
-            document.body.removeChild(iframe);
-          }, 1000);
-        }, 250);
+      let printAttempted = false;
+      let cleanupDone = false;
+      
+      const cleanup = () => {
+        if (cleanupDone) return;
+        cleanupDone = true;
+        
+        console.log('🧹 Limpando recursos...');
+        try {
+          document.body.removeChild(iframe);
+        } catch (e) {
+          console.warn('Erro ao remover iframe:', e);
+        }
+        
+        try {
+          URL.revokeObjectURL(blobUrl);
+        } catch (e) {
+          console.warn('Erro ao revogar blob URL:', e);
+        }
       };
       
-      toast({
-        title: 'Diálogo de impressão aberto',
-        description: 'Use a opção "Salvar como PDF" no destino para salvar o documento.'
-      });
+      // ✅ Estratégia 2 & 3: Tentar imprimir com fallbacks
+      const attemptPrint = () => {
+        if (printAttempted) return;
+        printAttempted = true;
+        
+        console.log('🖨️ Tentando abrir diálogo de impressão...');
+        
+        try {
+          // Verificar se o contentWindow está acessível
+          if (!iframe.contentWindow) {
+            console.error('❌ iframe.contentWindow não está disponível');
+            throw new Error('Impossível acessar o conteúdo do iframe');
+          }
+          
+          iframe.contentWindow.print();
+          
+          console.log('✅ Diálogo de impressão chamado com sucesso');
+          
+          toast({
+            title: 'Diálogo de impressão aberto',
+            description: 'Use a opção "Salvar como PDF" no destino para salvar o documento.'
+          });
+          
+          // Limpar após 2 segundos
+          setTimeout(cleanup, 2000);
+          
+        } catch (printError) {
+          console.error('❌ Erro ao chamar print():', printError);
+          
+          // ✅ Estratégia 4: Fallback para download direto
+          console.log('⬇️ Usando fallback: download direto');
+          
+          const filename = `${reportType}_${documentData.id}_${new Date().toISOString().split('T')[0]}.pdf`;
+          doc.save(filename);
+          
+          toast({
+            title: 'PDF baixado',
+            description: 'Não foi possível abrir o diálogo de impressão. O arquivo foi salvo diretamente.',
+            variant: 'default'
+          });
+          
+          cleanup();
+        }
+      };
+      
+      // Tentar com onload primeiro
+      iframe.onload = () => {
+        console.log('✅ iframe.onload disparado');
+        setTimeout(attemptPrint, 250);
+      };
+      
+      // Fallback: tentar mesmo sem onload após 1 segundo
+      setTimeout(() => {
+        if (!printAttempted) {
+          console.warn('⚠️ onload não disparou após 1s, tentando mesmo assim...');
+          attemptPrint();
+        }
+      }, 1000);
+      
+      document.body.appendChild(iframe);
+      console.log('📎 iframe adicionado ao DOM');
+      
     } catch (error: any) {
+      console.error('❌ Erro geral ao gerar PDF:', error);
       toast({
         variant: 'destructive',
         title: 'Erro ao gerar PDF',
-        description: error.message
+        description: error.message || 'Ocorreu um erro inesperado'
       });
     }
   };
