@@ -308,6 +308,12 @@ const Courses: React.FC = () => {
         
         // Distribuir docentes pelos turnos
         discipline.teachers?.forEach((teacher: any) => {
+          // Validar se teacher e teacher.user existem
+          if (!teacher || !teacher.user || !teacher.user.id) {
+            console.warn('[Courses] Docente sem dados de usuário ignorado:', teacher);
+            return;
+          }
+          
           const turno = teacher.turno || courseTurnos[0] || 'Todos';
           if (!teachersByShift[turno]) {
             teachersByShift[turno] = [];
@@ -332,16 +338,18 @@ const Courses: React.FC = () => {
             shift,
             count: teachers.length
           },
-          children: teachers.map((t: any) => ({
-            id: t.id,
-            type: 'teacher' as const,
-            label: t.user.name,
-            active: t.active,
-            metadata: {
-              role: t.role,
-              email: t.user.email,
-              turno: t.turno
-            },
+          children: teachers
+            .filter((t: any) => t?.user?.id)
+            .map((t: any) => ({
+              id: t.id,
+              type: 'teacher' as const,
+              label: t.user.name || 'Nome não disponível',
+              active: t.active,
+              metadata: {
+                role: t.role,
+                email: t.user.email || '',
+                turno: t.turno
+              },
             actions: [
               {
                 type: 'delete',
