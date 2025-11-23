@@ -703,6 +703,7 @@ export type Database = {
           group_id: string | null
           id: string
           paee_id: string | null
+          pea_id: string | null
           pei_id: string | null
           priority: Database["public"]["Enums"]["demand_priority"]
           status: Database["public"]["Enums"]["demand_status"]
@@ -719,6 +720,7 @@ export type Database = {
           group_id?: string | null
           id?: string
           paee_id?: string | null
+          pea_id?: string | null
           pei_id?: string | null
           priority?: Database["public"]["Enums"]["demand_priority"]
           status?: Database["public"]["Enums"]["demand_status"]
@@ -735,6 +737,7 @@ export type Database = {
           group_id?: string | null
           id?: string
           paee_id?: string | null
+          pea_id?: string | null
           pei_id?: string | null
           priority?: Database["public"]["Enums"]["demand_priority"]
           status?: Database["public"]["Enums"]["demand_status"]
@@ -916,6 +919,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "students_with_paee_safe_list"
             referencedColumns: ["paee_id"]
+          },
+          {
+            foreignKeyName: "demands_pea_id_fkey"
+            columns: ["pea_id"]
+            isOneToOne: false
+            referencedRelation: "peas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demands_pea_id_fkey"
+            columns: ["pea_id"]
+            isOneToOne: false
+            referencedRelation: "rai_full_data"
+            referencedColumns: ["pea_id_full"]
           },
           {
             foreignKeyName: "demands_pei_id_fkey"
