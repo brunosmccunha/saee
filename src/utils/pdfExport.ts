@@ -11,13 +11,15 @@ import {
   addDocumentMetadata,
   addFooter,
   checkNewPage,
-  PDF_STYLES
+  PDF_STYLES,
+  PDF_SPACING
 } from './pdfStyles';
 import {
   formatArrayField,
   formatDateField,
   formatBooleanField,
-  formatTextField
+  formatTextField,
+  hasValue
 } from './pdfFieldFormatters';
 import {
   PAEE_MODULE_1_STRUCTURE,
@@ -44,8 +46,8 @@ const addFieldFromDefinition = (
 ): number => {
   const value = data[field.key];
   
-  // Ignorar campos vazios
-  if (value === undefined || value === null || value === '') return yPos;
+  // Ignorar campos vazios usando hasValue
+  if (!hasValue(value)) return yPos;
   
   switch (field.type) {
     case 'date':
@@ -103,7 +105,7 @@ const renderResponsaveis = (doc: jsPDF, responsaveis: any[], yPos: number): numb
 // EXPORTAR PAEE
 // ===========================
 
-export const exportPAEEToPDF = (paeeData: any, previewMode: boolean = false): jsPDF => {
+export const exportPAEEToPDF = (paeeData: any): jsPDF => {
   const doc = new jsPDF();
   let pageNumber = 1;
   
@@ -118,13 +120,12 @@ export const exportPAEEToPDF = (paeeData: any, previewMode: boolean = false): js
   
   // Dados do Estudante
   yPos = addSectionHeader(doc, 'Dados do Estudante', yPos);
+  yPos += PDF_SPACING.afterSection;
   
   if (paeeData.student) {
     yPos = addTextField(doc, 'Nome', paeeData.student.name, yPos);
     yPos = addTextField(doc, 'Identificador', paeeData.student.identifier || 'N/A', yPos);
   }
-  
-  yPos += 2;
   
   // Metadados do Documento
   ({ yPos, pageNumber } = checkNewPage(doc, yPos, 40, pageNumber));
@@ -135,7 +136,7 @@ export const exportPAEEToPDF = (paeeData: any, previewMode: boolean = false): js
     updatedAt: paeeData.updated_at
   }, yPos);
   
-  yPos += 4;
+  yPos += PDF_SPACING.betweenModules;
   
   // Módulos ordenados
   if (paeeData.modules && paeeData.modules.length > 0) {
@@ -148,6 +149,7 @@ export const exportPAEEToPDF = (paeeData: any, previewMode: boolean = false): js
       
       // Header do Módulo
       yPos = addSectionHeader(doc, `Módulo ${module.module_number}`, yPos);
+      yPos += PDF_SPACING.afterSection;
       
       const moduleData = module.module_data || {};
       
@@ -168,17 +170,13 @@ export const exportPAEEToPDF = (paeeData: any, previewMode: boolean = false): js
       // Módulo 3: Perfil Sociocultural (apenas seções com dados)
       else if (module.module_number === 3) {
         Object.entries(PAEE_MODULE_3_SECTIONS).forEach(([sectionTitle, fields]) => {
-          // VERIFICAR SE HÁ DADOS NESTA SEÇÃO
-          const hasData = fields.some(field => {
-            const value = filteredData[field.key];
-            return value !== undefined && value !== null && value !== '' && 
-                   (!Array.isArray(value) || value.length > 0);
-          });
+          const hasData = fields.some(field => hasValue(filteredData[field.key]));
           
           if (!hasData) return; // PULAR SEÇÃO VAZIA
           
           ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber));
           yPos = addSubsectionHeader(doc, sectionTitle, yPos);
+          yPos += PDF_SPACING.afterSubsection;
           
           fields.forEach(field => {
             ({ yPos, pageNumber } = checkNewPage(doc, yPos, 15, pageNumber));
@@ -191,31 +189,27 @@ export const exportPAEEToPDF = (paeeData: any, previewMode: boolean = false): js
             }
           });
           
-          yPos += 2;
+          yPos += PDF_SPACING.afterSubsection;
         });
       }
       
       // Módulo 4: Trajetória Escolar (apenas seções com dados)
       else if (module.module_number === 4) {
         Object.entries(PAEE_MODULE_4_SECTIONS).forEach(([sectionTitle, fields]) => {
-          // VERIFICAR SE HÁ DADOS NESTA SEÇÃO
-          const hasData = fields.some(field => {
-            const value = filteredData[field.key];
-            return value !== undefined && value !== null && value !== '' && 
-                   (!Array.isArray(value) || value.length > 0);
-          });
+          const hasData = fields.some(field => hasValue(filteredData[field.key]));
           
           if (!hasData) return; // PULAR SEÇÃO VAZIA
           
           ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber));
           yPos = addSubsectionHeader(doc, sectionTitle, yPos);
+          yPos += PDF_SPACING.afterSubsection;
           
           fields.forEach(field => {
             ({ yPos, pageNumber } = checkNewPage(doc, yPos, 15, pageNumber));
             yPos = addFieldFromDefinition(doc, field, filteredData, yPos);
           });
           
-          yPos += 2;
+          yPos += PDF_SPACING.afterSubsection;
         });
       }
       
@@ -239,7 +233,9 @@ export const exportPAEEToPDF = (paeeData: any, previewMode: boolean = false): js
       // Assinaturas
       if (moduleData.assinaturas && moduleData.assinaturas.length > 0) {
         ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber));
+        yPos += PDF_SPACING.beforeSignatures;
         yPos = addSubsectionHeader(doc, 'Assinaturas', yPos);
+        yPos += PDF_SPACING.afterSubsection;
         
         moduleData.assinaturas.forEach((assinatura: any, idx: number) => {
           ({ yPos, pageNumber } = checkNewPage(doc, yPos, 10, pageNumber));
@@ -249,7 +245,7 @@ export const exportPAEEToPDF = (paeeData: any, previewMode: boolean = false): js
           doc.text(`${idx + 1}. ${assinatura.user_name}`, 18, yPos);
           doc.setFont('helvetica', 'normal');
           doc.text(` - ${new Date(assinatura.signed_at).toLocaleDateString('pt-BR')}`, 80, yPos);
-          yPos += 4;
+          yPos += PDF_SPACING.betweenSignatures;
         });
         
         if (moduleData.data_conclusao) {
@@ -260,16 +256,12 @@ export const exportPAEEToPDF = (paeeData: any, previewMode: boolean = false): js
         }
       }
       
-      yPos += 4;
+      yPos += PDF_SPACING.betweenModules;
     });
   }
   
   // Rodapé final
   addFooter(doc, pageNumber);
-  
-  if (!previewMode) {
-    doc.save(`PAEE_${paeeData.student?.name || 'documento'}_${Date.now()}.pdf`);
-  }
   
   return doc;
 };
@@ -278,7 +270,7 @@ export const exportPAEEToPDF = (paeeData: any, previewMode: boolean = false): js
 // EXPORTAR PEI
 // ===========================
 
-export const exportPEIToPDF = async (peiData: any, previewMode: boolean = false): Promise<jsPDF> => {
+export const exportPEIToPDF = async (peiData: any): Promise<jsPDF> => {
   const doc = new jsPDF();
   let pageNumber = 1;
   
@@ -293,6 +285,7 @@ export const exportPEIToPDF = async (peiData: any, previewMode: boolean = false)
   
   // Informações do PEI
   yPos = addSectionHeader(doc, 'Informações do PEI', yPos);
+  yPos += PDF_SPACING.afterSection;
   
   if (peiData.paee?.student) {
     yPos = addTextField(doc, 'Estudante', peiData.paee.student.name, yPos);
@@ -306,8 +299,6 @@ export const exportPEIToPDF = async (peiData: any, previewMode: boolean = false)
     yPos = addTextField(doc, 'Turno', peiData.turno, yPos);
   }
   
-  yPos += 2;
-  
   // Metadados
   ({ yPos, pageNumber } = checkNewPage(doc, yPos, 40, pageNumber));
   yPos = addDocumentMetadata(doc, {
@@ -317,7 +308,7 @@ export const exportPEIToPDF = async (peiData: any, previewMode: boolean = false)
     updatedAt: peiData.updated_at
   }, yPos);
   
-  yPos += 4;
+  yPos += PDF_SPACING.betweenModules;
   
   // Módulos do PEI (7 a 11)
   if (peiData.modules && peiData.modules.length > 0) {
@@ -332,6 +323,8 @@ export const exportPEIToPDF = async (peiData: any, previewMode: boolean = false)
       ({ yPos, pageNumber } = checkNewPage(doc, yPos, 30, pageNumber));
       
       yPos = addSectionHeader(doc, `Módulo ${module.module_number}`, yPos);
+      yPos += PDF_SPACING.afterSection;
+      yPos += PDF_SPACING.afterSection;
       
       const moduleData = module.module_data || {};
       const structure = PEI_MODULE_STRUCTURES[module.module_number];
@@ -364,11 +357,7 @@ export const exportPEIToPDF = async (peiData: any, previewMode: boolean = false)
         // Renderizar seções
         Object.entries(sections).forEach(([sectionName, fields]) => {
           // Verificar se há dados nesta seção
-          const hasData = fields.some(field => {
-            const value = filteredData[field.key];
-            return value !== undefined && value !== null && value !== '' && 
-                   (!Array.isArray(value) || value.length > 0);
-          });
+          const hasData = fields.some(field => hasValue(filteredData[field.key]));
           
           if (!hasData) return; // Pular seção vazia
           
@@ -376,6 +365,7 @@ export const exportPEIToPDF = async (peiData: any, previewMode: boolean = false)
           
           if (sectionName !== 'Geral') {
             yPos = addSubsectionHeader(doc, sectionName, yPos);
+            yPos += PDF_SPACING.afterSubsection;
           }
           
           fields.forEach(field => {
@@ -383,7 +373,7 @@ export const exportPEIToPDF = async (peiData: any, previewMode: boolean = false)
             yPos = addFieldFromDefinition(doc, field, filteredData, yPos);
           });
           
-          yPos += 2;
+          yPos += PDF_SPACING.afterSubsection;
         });
       } else {
         // Renderizar campos genéricos
@@ -404,7 +394,9 @@ export const exportPEIToPDF = async (peiData: any, previewMode: boolean = false)
       // Assinaturas
       if (moduleData.assinaturas && moduleData.assinaturas.length > 0) {
         ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber));
+        yPos += PDF_SPACING.beforeSignatures;
         yPos = addSubsectionHeader(doc, 'Assinaturas', yPos);
+        yPos += PDF_SPACING.afterSubsection;
         
         moduleData.assinaturas.forEach((assinatura: any) => {
           ({ yPos, pageNumber } = checkNewPage(doc, yPos, 10, pageNumber));
@@ -416,7 +408,7 @@ export const exportPEIToPDF = async (peiData: any, previewMode: boolean = false)
           doc.text(`${assinatura.user_name} (${roleLabel})`, 18, yPos);
           yPos += 3.5;
           doc.text(`Data: ${signDate}`, 18, yPos);
-          yPos += 5;
+          yPos += PDF_SPACING.betweenSignatures;
         });
         
         if (moduleData.data_conclusao) {
@@ -427,7 +419,7 @@ export const exportPEIToPDF = async (peiData: any, previewMode: boolean = false)
         }
       }
       
-      yPos += 4;
+      yPos += PDF_SPACING.betweenModules;
     }
   }
   
@@ -458,10 +450,6 @@ export const exportPEIToPDF = async (peiData: any, previewMode: boolean = false)
   
   addFooter(doc, pageNumber);
   
-  if (!previewMode) {
-    doc.save(`PEI_${peiData.paee?.student?.name || 'documento'}_${Date.now()}.pdf`);
-  }
-  
   return doc;
 };
 
@@ -469,7 +457,7 @@ export const exportPEIToPDF = async (peiData: any, previewMode: boolean = false)
 // EXPORTAR PEA
 // ===========================
 
-export const exportPEAToPDF = (peaData: any, previewMode: boolean = false): jsPDF => {
+export const exportPEAToPDF = (peaData: any): jsPDF => {
   const doc = new jsPDF();
   let pageNumber = 1;
   
@@ -484,6 +472,7 @@ export const exportPEAToPDF = (peaData: any, previewMode: boolean = false): jsPD
   
   // Informações do PEA
   yPos = addSectionHeader(doc, 'Informações do PEA', yPos);
+  yPos += PDF_SPACING.afterSection;
   
   if (peaData.pei_discipline?.discipline) {
     yPos = addTextField(doc, 'Disciplina', peaData.pei_discipline.discipline.name, yPos);
@@ -512,7 +501,7 @@ export const exportPEAToPDF = (peaData: any, previewMode: boolean = false): jsPD
     updatedAt: peaData.updated_at
   }, yPos);
   
-  yPos += 4;
+  yPos += PDF_SPACING.betweenModules;
   
   // Conteúdo do PEA
   if (peaData.modules && peaData.modules.length > 0) {
@@ -565,10 +554,6 @@ export const exportPEAToPDF = (peaData: any, previewMode: boolean = false): jsPD
   
   addFooter(doc, pageNumber);
   
-  if (!previewMode) {
-    doc.save(`PEA_${peaData.pei_discipline?.discipline?.name || 'documento'}_${Date.now()}.pdf`);
-  }
-  
   return doc;
 };
 
@@ -576,7 +561,7 @@ export const exportPEAToPDF = (peaData: any, previewMode: boolean = false): jsPD
 // EXPORTAR RAI
 // ===========================
 
-export const exportRAIToPDF = (raiData: any, previewMode: boolean = false): jsPDF => {
+export const exportRAIToPDF = (raiData: any): jsPDF => {
   const doc = new jsPDF();
   let pageNumber = 1;
   
@@ -591,6 +576,7 @@ export const exportRAIToPDF = (raiData: any, previewMode: boolean = false): jsPD
   
   // Informações do RAI
   yPos = addSectionHeader(doc, 'Informações do RAI', yPos);
+  yPos += PDF_SPACING.afterSection;
   
   if (raiData.pea?.pei_discipline?.discipline) {
     yPos = addTextField(doc, 'Disciplina', raiData.pea.pei_discipline.discipline.name, yPos);
@@ -616,7 +602,7 @@ export const exportRAIToPDF = (raiData: any, previewMode: boolean = false): jsPD
     updatedAt: raiData.updated_at
   }, yPos);
   
-  yPos += 4;
+  yPos += PDF_SPACING.betweenModules;
   
   // Mapeamento de níveis de satisfação
   const satisfactionMap: Record<string, string> = {
@@ -722,9 +708,7 @@ export const exportRAIToPDF = (raiData: any, previewMode: boolean = false): jsPD
   
   addFooter(doc, pageNumber);
   
-  if (!previewMode) {
-    doc.save(`RAI_${raiData.pea?.pei_discipline?.discipline?.name || 'documento'}_${Date.now()}.pdf`);
-  }
+  addFooter(doc, pageNumber);
   
   return doc;
 };
@@ -946,10 +930,10 @@ export const exportStudentCompleteReportToPDF = async (reportData: any) => {
                       });
 
                       yPos += 2;
-                    }
-                  }
-
-                  yPos += 4;
+        }
+      }
+      
+      yPos += PDF_SPACING.betweenModules;
                 });
               }
               

@@ -48,6 +48,18 @@ export const PDF_STYLES = {
   }
 };
 
+// Constantes de espaçamento padronizadas para PDFs
+export const PDF_SPACING = {
+  afterHeader: 6,
+  afterSection: 8,
+  afterSubsection: 5,
+  afterField: 4.5,
+  afterTextarea: 6,
+  betweenModules: 10,
+  beforeSignatures: 8,
+  betweenSignatures: 4
+};
+
 export const SYSTEM_NAME = 'Sistema SAEE';
 
 /**
@@ -174,7 +186,7 @@ export const addField = (
 };
 
 /**
- * Verifica se precisa de nova página
+ * Verifica se precisa de nova página com margem de segurança aumentada
  */
 export const checkNewPage = (
   doc: jsPDF,
@@ -182,8 +194,8 @@ export const checkNewPage = (
   requiredSpace: number,
   pageNumber: number
 ): { yPos: number; pageNumber: number } => {
-  // Margem de segurança maior para evitar cortes
-  const safetyMargin = 45;
+  // Margem de segurança ainda maior para garantir que nada seja cortado
+  const safetyMargin = 50;
   if (yPos + requiredSpace + safetyMargin > 280) {
     addFooter(doc, pageNumber);
     doc.addPage();
@@ -300,7 +312,7 @@ export const addSubsectionHeader = (
 };
 
 /**
- * Adiciona campo de texto com label destacado
+ * Adiciona campo de texto com label destacado e melhor formatação
  */
 export const addTextField = (
   doc: jsPDF,
@@ -321,20 +333,24 @@ export const addTextField = (
   doc.setTextColor(0, 0, 0);
   const valueText = value || '-';
   const labelWidth = doc.getTextWidth(`${label}:`);
-  const maxWidth = 194 - indent - labelWidth - 3;
+  
+  // Melhor cálculo da largura disponível
+  const maxWidth = 180 - indent;
   const splitText = doc.splitTextToSize(valueText, maxWidth);
   
   if (splitText.length === 1) {
-    doc.text(splitText[0], indent + labelWidth + 2, yPos);
-    return yPos + 5;
+    // Valor cabe na mesma linha - adicionar espaço após label
+    doc.text(splitText[0], indent + labelWidth + 3, yPos);
+    return yPos + PDF_SPACING.afterField;
   } else {
-    doc.text(splitText, indent + 3, yPos + 3);
-    return yPos + (splitText.length * 4) + 1.5;
+    // Valor precisa de múltiplas linhas - quebrar abaixo do label
+    doc.text(splitText, indent + 3, yPos + 3.5);
+    return yPos + (splitText.length * 4.2) + 2;
   }
 };
 
 /**
- * Adiciona campo de textarea com estilo de card
+ * Adiciona campo de textarea com estilo de card melhorado
  */
 export const addTextareaField = (
   doc: jsPDF,
@@ -347,22 +363,21 @@ export const addTextareaField = (
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(107, 114, 128);
   doc.text(`${label}:`, indent, yPos);
-  yPos += 4.5;
+  yPos += 5; // Espaço maior após label
   
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(0, 0, 0);
   const valueText = value || '-';
-  const maxWidth = 178 - indent; // Aumentar largura
+  const maxWidth = 180 - indent; // Largura aumentada
   const splitText = doc.splitTextToSize(valueText, maxWidth);
   
   // Limitar linhas por página para evitar cortes
-  const maxLinesPerPage = 35;
+  const maxLinesPerPage = 30;
   const chunks = [];
   for (let i = 0; i < splitText.length; i += maxLinesPerPage) {
     chunks.push(splitText.slice(i, i + maxLinesPerPage));
   }
   
-  let totalHeight = 0;
   chunks.forEach((chunk, index) => {
     if (index > 0) {
       // Nova página para continuação
@@ -371,35 +386,34 @@ export const addTextareaField = (
       doc.setFontSize(8);
       doc.setTextColor(107, 114, 128);
       doc.text(`${label} (continuação):`, indent, yPos);
-      yPos += 4;
+      yPos += 5;
     }
     
-    const boxHeight = (chunk.length * 4.2) + 6; // Espaçamento melhor
+    const boxHeight = (chunk.length * 4.5) + 8; // Padding melhor
     const boxWidth = 182 - indent + 14;
     
     // Box com fundo muito claro e borda sutil
     doc.setFillColor(249, 250, 251); // gray-50
-    roundRect(doc, indent, yPos - 1.5, boxWidth, boxHeight, 2, 'F');
+    roundRect(doc, indent, yPos - 2, boxWidth, boxHeight, 2, 'F');
     
     doc.setDrawColor(229, 231, 235); // gray-200
     doc.setLineWidth(0.3);
-    roundRect(doc, indent, yPos - 1.5, boxWidth, boxHeight, 2, 'S');
+    roundRect(doc, indent, yPos - 2, boxWidth, boxHeight, 2, 'S');
     
-    // Texto
+    // Texto com espaçamento melhor
     doc.setFontSize(8.5);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(0, 0, 0);
-    doc.text(chunk, indent + 3, yPos + 1.5);
+    doc.text(chunk, indent + 4, yPos + 2);
     
-    totalHeight += boxHeight;
-    yPos += boxHeight + (index < chunks.length - 1 ? 0 : 2.5);
+    yPos += boxHeight + (index < chunks.length - 1 ? 0 : PDF_SPACING.afterTextarea);
   });
   
   return yPos;
 };
 
 /**
- * Adiciona campo de array (lista)
+ * Adiciona campo de array (lista) com formatação melhorada
  */
 export const addArrayField = (
   doc: jsPDF,
@@ -410,39 +424,43 @@ export const addArrayField = (
 ): number => {
   if (!values || values.length === 0) return yPos;
 
-  doc.setFontSize(8);
+  doc.setFontSize(8.5);
+  doc.setFont('helvetica', 'bold');
   doc.setTextColor(107, 114, 128);
-  doc.text(label, indent, yPos);
-  yPos += 4;
+  doc.text(`${label}:`, indent, yPos);
+  yPos += 5;
 
-  doc.setFontSize(9);
+  doc.setFontSize(8.5);
+  doc.setFont('helvetica', 'normal');
   doc.setTextColor(31, 41, 55);
 
-  const maxWidth = 178 - indent;
+  const maxWidth = 176 - indent;
   values.forEach((item, index) => {
     // Verificar espaço antes de cada item
-    if (yPos > 270) {
+    if (yPos > 268) {
       doc.addPage();
       yPos = 20;
-      doc.setFontSize(8);
+      doc.setFontSize(8.5);
+      doc.setFont('helvetica', 'bold');
       doc.setTextColor(107, 114, 128);
       doc.text(`${label} (continuação):`, indent, yPos);
-      yPos += 4;
-      doc.setFontSize(9);
+      yPos += 5;
+      doc.setFontSize(8.5);
+      doc.setFont('helvetica', 'normal');
       doc.setTextColor(31, 41, 55);
     }
     
-    // Bullet verde
+    // Bullet verde mais visível
     doc.setFillColor(46, 125, 50);
-    doc.circle(indent + 1.5, yPos - 1, 0.8, 'F');
+    doc.circle(indent + 2, yPos - 1.5, 1, 'F');
     
-    // Texto com quebra adequada
+    // Texto com quebra adequada e espaçamento melhor
     const splitText = doc.splitTextToSize(item, maxWidth);
-    doc.text(splitText, indent + 4, yPos);
-    yPos += (splitText.length * 4.2) + 1.5; // Espaçamento consistente
+    doc.text(splitText, indent + 5, yPos);
+    yPos += (splitText.length * 4.5) + 2; // Mais espaço entre itens
   });
 
-  return yPos + 3;
+  return yPos + PDF_SPACING.afterField;
 };
 
 /**
