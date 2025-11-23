@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
-import { FileDown, Download, BarChart3, Info, Printer } from 'lucide-react';
+import { FileDown, Download, BarChart3, Info } from 'lucide-react';
 import { StudentDocumentSelector } from '@/components/reports/StudentDocumentSelector';
 import { useToast } from '@/hooks/use-toast';
 import { usePAEEs } from '@/hooks/usePAEEs';
@@ -299,131 +299,37 @@ const Reports: React.FC = () => {
     }
     
     try {
-      // Mostrar feedback de preparação
-      toast({
-        title: 'Preparando PDF...',
-        description: 'Gerando documento para impressão'
-      });
-
       let doc;
+      let filename = '';
       
       switch (reportType) {
         case 'paees':
           doc = exportPAEEToPDF(documentData);
+          filename = `PAEE_${documentData.student?.name || 'documento'}_${new Date().toISOString().split('T')[0]}.pdf`;
           break;
         case 'peis':
           doc = await exportPEIToPDF(documentData);
+          filename = `PEI_${documentData.paee?.student?.name || 'documento'}_${new Date().toISOString().split('T')[0]}.pdf`;
           break;
         case 'peas':
           doc = exportPEAToPDF(documentData);
+          filename = `PEA_${documentData.pei_discipline?.discipline?.name || 'documento'}_${new Date().toISOString().split('T')[0]}.pdf`;
           break;
         case 'rais':
           doc = exportRAIToPDF(documentData);
+          filename = `RAI_${documentData.pea?.teacher?.name || 'documento'}_${new Date().toISOString().split('T')[0]}.pdf`;
           break;
       }
       
-      console.log('📄 PDF gerado com sucesso');
+      // Download direto
+      doc.save(filename);
       
-      // ✅ Estratégia 1: Usar Blob URL (mais confiável que data URL)
-      const pdfBlob = doc.output('blob');
-      const blobUrl = URL.createObjectURL(pdfBlob);
-      
-      console.log('🔗 Blob URL criada:', blobUrl);
-      
-      // Criar iframe oculto
-      const iframe = document.createElement('iframe');
-      iframe.style.position = 'fixed';
-      iframe.style.top = '-9999px';
-      iframe.style.left = '-9999px';
-      iframe.style.width = '1px';
-      iframe.style.height = '1px';
-      iframe.src = blobUrl;
-      
-      let printAttempted = false;
-      let cleanupDone = false;
-      
-      const cleanup = () => {
-        if (cleanupDone) return;
-        cleanupDone = true;
-        
-        console.log('🧹 Limpando recursos...');
-        try {
-          document.body.removeChild(iframe);
-        } catch (e) {
-          console.warn('Erro ao remover iframe:', e);
-        }
-        
-        try {
-          URL.revokeObjectURL(blobUrl);
-        } catch (e) {
-          console.warn('Erro ao revogar blob URL:', e);
-        }
-      };
-      
-      // ✅ Estratégia 2 & 3: Tentar imprimir com fallbacks
-      const attemptPrint = () => {
-        if (printAttempted) return;
-        printAttempted = true;
-        
-        console.log('🖨️ Tentando abrir diálogo de impressão...');
-        
-        try {
-          // Verificar se o contentWindow está acessível
-          if (!iframe.contentWindow) {
-            console.error('❌ iframe.contentWindow não está disponível');
-            throw new Error('Impossível acessar o conteúdo do iframe');
-          }
-          
-          iframe.contentWindow.print();
-          
-          console.log('✅ Diálogo de impressão chamado com sucesso');
-          
-          toast({
-            title: 'Diálogo de impressão aberto',
-            description: 'Use a opção "Salvar como PDF" no destino para salvar o documento.'
-          });
-          
-          // Limpar após 2 segundos
-          setTimeout(cleanup, 2000);
-          
-        } catch (printError) {
-          console.error('❌ Erro ao chamar print():', printError);
-          
-          // ✅ Estratégia 4: Fallback para download direto
-          console.log('⬇️ Usando fallback: download direto');
-          
-          const filename = `${reportType}_${documentData.id}_${new Date().toISOString().split('T')[0]}.pdf`;
-          doc.save(filename);
-          
-          toast({
-            title: 'PDF baixado',
-            description: 'Não foi possível abrir o diálogo de impressão. O arquivo foi salvo diretamente.',
-            variant: 'default'
-          });
-          
-          cleanup();
-        }
-      };
-      
-      // Tentar com onload primeiro
-      iframe.onload = () => {
-        console.log('✅ iframe.onload disparado');
-        setTimeout(attemptPrint, 250);
-      };
-      
-      // Fallback: tentar mesmo sem onload após 1 segundo
-      setTimeout(() => {
-        if (!printAttempted) {
-          console.warn('⚠️ onload não disparou após 1s, tentando mesmo assim...');
-          attemptPrint();
-        }
-      }, 1000);
-      
-      document.body.appendChild(iframe);
-      console.log('📎 iframe adicionado ao DOM');
-      
+      toast({
+        title: 'PDF baixado com sucesso',
+        description: `O arquivo ${filename} foi salvo em sua pasta de Downloads.`
+      });
     } catch (error: any) {
-      console.error('❌ Erro geral ao gerar PDF:', error);
+      console.error('Erro ao gerar PDF:', error);
       toast({
         variant: 'destructive',
         title: 'Erro ao gerar PDF',
@@ -513,8 +419,8 @@ const Reports: React.FC = () => {
                 onClick={handleExportPDF}
                 disabled={!documentData || loading}
               >
-                <Printer className="mr-2 h-4 w-4" />
-                Imprimir / Salvar PDF
+                <Download className="mr-2 h-4 w-4" />
+                Baixar PDF
               </Button>
                 </div>
               </CardContent>

@@ -48,16 +48,16 @@ export const PDF_STYLES = {
   }
 };
 
-// Constantes de espaçamento padronizadas para PDFs
+// Constantes de espaçamento padronizadas para PDFs (valores compactos)
 export const PDF_SPACING = {
-  afterHeader: 6,
-  afterSection: 8,
-  afterSubsection: 5,
-  afterField: 4.5,
-  afterTextarea: 6,
-  betweenModules: 10,
-  beforeSignatures: 8,
-  betweenSignatures: 4
+  afterHeader: 4,
+  afterSection: 5,
+  afterSubsection: 3,
+  afterField: 3.5,
+  afterTextarea: 4,
+  betweenModules: 7,
+  beforeSignatures: 6,
+  betweenSignatures: 3
 };
 
 export const SYSTEM_NAME = 'Sistema SAEE';
@@ -321,31 +321,32 @@ export const addTextField = (
   yPos: number,
   indent: number = 16
 ): number => {
+  // Pular campos vazios
+  if (!value || value === '-' || value === '') return yPos;
+  
   doc.setFontSize(8.5);
   
-  // Label discreta
+  // Label em cinza
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(107, 114, 128); // gray-500
+  doc.setTextColor(107, 114, 128);
   doc.text(`${label}:`, indent, yPos);
   
-  // Valor
+  // Valor em preto
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(0, 0, 0);
-  const valueText = value || '-';
+  
   const labelWidth = doc.getTextWidth(`${label}:`);
+  const maxWidth = 176 - indent; // Largura disponível
+  const splitText = doc.splitTextToSize(value, maxWidth);
   
-  // Melhor cálculo da largura disponível
-  const maxWidth = 180 - indent;
-  const splitText = doc.splitTextToSize(valueText, maxWidth);
-  
-  if (splitText.length === 1) {
-    // Valor cabe na mesma linha - adicionar espaço após label
-    doc.text(splitText[0], indent + labelWidth + 3, yPos);
-    return yPos + PDF_SPACING.afterField;
+  if (splitText.length === 1 && labelWidth + doc.getTextWidth(value) < maxWidth) {
+    // Cabe na mesma linha
+    doc.text(value, indent + labelWidth + 2, yPos);
+    return yPos + 3.5; // Espaçamento reduzido
   } else {
-    // Valor precisa de múltiplas linhas - quebrar abaixo do label
-    doc.text(splitText, indent + 3, yPos + 3.5);
-    return yPos + (splitText.length * 4.2) + 2;
+    // Quebrar em nova linha logo abaixo do label
+    doc.text(splitText, indent + 2, yPos + 3.2);
+    return yPos + (splitText.length * 3.8) + 1.5; // Mais compacto
   }
 };
 

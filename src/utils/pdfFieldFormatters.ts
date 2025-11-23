@@ -5,6 +5,17 @@
 // ===========================
 
 /**
+ * Converte chaves técnicas em labels humanizadas
+ * Exemplo: campo_exemplo → Campo Exemplo
+ */
+export const formatLabel = (key: string): string => {
+  return key
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (l) => l.toUpperCase())
+    .trim();
+};
+
+/**
  * Verifica se um valor é considerado "válido" para exibição
  */
 export const hasValue = (value: any): boolean => {
@@ -14,30 +25,61 @@ export const hasValue = (value: any): boolean => {
   return true;
 };
 
-export const formatArrayField = (value: any): string => {
-  if (!value) return '-';
-  if (!Array.isArray(value)) return String(value);
-  if (value.length === 0) return '-';
-  return value.join(', ');
+/**
+ * Formata campo de texto genérico com fallbacks robustos
+ */
+export const formatTextField = (value: any): string => {
+  // Tratar null, undefined, strings vazias
+  if (value === null || value === undefined || value === '') return '-';
+  
+  // Tratar booleanos que escaparam
+  if (value === true || value === 'true') return 'Sim';
+  if (value === false || value === 'false') return 'Não';
+  
+  // Converter para string e limpar espaços
+  const str = String(value).trim();
+  return str === '' ? '-' : str;
 };
 
-export const formatDateField = (value: string): string => {
+/**
+ * Formata arrays com filtro de valores vazios
+ */
+export const formatArrayField = (value: any): string => {
   if (!value) return '-';
+  if (!Array.isArray(value)) return formatTextField(value);
+  if (value.length === 0) return '-';
+  
+  // Filtrar itens vazios e formatar
+  const filtered = value
+    .map(item => formatTextField(item))
+    .filter(item => item !== '-');
+  
+  return filtered.length > 0 ? filtered.join(', ') : '-';
+};
+
+/**
+ * Formata datas com tratamento de erros
+ */
+export const formatDateField = (value: string): string => {
+  if (!value || value === '') return '-';
+  
   try {
-    return new Date(value).toLocaleDateString('pt-BR');
+    const date = new Date(value);
+    // Verificar se é data válida
+    if (isNaN(date.getTime())) return '-';
+    return date.toLocaleDateString('pt-BR');
   } catch {
-    return value;
+    return '-';
   }
 };
 
+/**
+ * Formata booleanos e variações
+ */
 export const formatBooleanField = (value: any): string => {
-  if (value === 'sim' || value === true) return 'Sim';
-  if (value === 'nao' || value === false) return 'Não';
-  return value || '-';
-};
-
-export const formatTextField = (value: any): string => {
-  if (!value || value === '') return '-';
+  if (value === null || value === undefined || value === '') return '-';
+  if (value === 'sim' || value === true || value === 'true') return 'Sim';
+  if (value === 'nao' || value === 'não' || value === false || value === 'false') return 'Não';
   return String(value);
 };
 

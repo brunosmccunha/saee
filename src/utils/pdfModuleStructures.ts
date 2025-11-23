@@ -31,12 +31,13 @@ export const PAEE_MODULE_1_STRUCTURE: FieldDefinition[] = [
   { key: 'email', label: 'E-mail', type: 'text' },
 ];
 
-// PAEE Módulo 2 - Autoconhecimento (estrutura para uso futuro)
+// PAEE Módulo 2 - Autoconhecimento
 export const PAEE_MODULE_2_SECTIONS: Record<string, FieldDefinition[]> = {
   'Informações Pessoais': [
     { key: 'nome_completo', label: 'Nome Completo', type: 'text' },
     { key: 'data_nascimento', label: 'Data de Nascimento', type: 'date' },
     { key: 'genero', label: 'Gênero', type: 'text' },
+    { key: 'genero_outro', label: 'Gênero (Outro)', type: 'text' },
   ],
   'Autoconhecimento': [
     { key: 'eu_sou', label: 'Eu sou', type: 'array' },
@@ -57,6 +58,30 @@ export const PAEE_MODULE_2_SECTIONS: Record<string, FieldDefinition[]> = {
   'Atividades Diárias': [
     { key: 'faco_sozinho', label: 'Faço sozinho(a)', type: 'array' },
     { key: 'faco_com_ajuda', label: 'Faço com ajuda', type: 'array' },
+  ],
+};
+
+// PAEE Módulo 5 - Perfil do Estudante
+export const PAEE_MODULE_5_SECTIONS: Record<string, FieldDefinition[]> = {
+  'Comunicação': [
+    { key: 'forma_comunicacao', label: 'Forma de Comunicação', type: 'array' },
+    { key: 'comunicacao_outro', label: 'Outra Forma', type: 'text' },
+  ],
+  'Locomoção': [
+    { key: 'locomocao_independente', label: 'Locomoção Independente', type: 'text' },
+    { key: 'usa_auxiliares', label: 'Usa Auxiliares de Locomoção', type: 'text' },
+  ],
+  'Mobilidade': [
+    { key: 'mobilidade_cadeira_rodas', label: 'Usa Cadeira de Rodas', type: 'text' },
+    { key: 'mobilidade_muletas', label: 'Usa Muletas', type: 'text' },
+  ],
+};
+
+// PAEE Módulo 6 - Complementação
+export const PAEE_MODULE_6_SECTIONS: Record<string, FieldDefinition[]> = {
+  'Informações Complementares': [
+    { key: 'observacoes_gerais', label: 'Observações Gerais', type: 'textarea' },
+    { key: 'necessidades_especiais', label: 'Necessidades Especiais', type: 'textarea' },
   ],
 };
 
