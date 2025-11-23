@@ -52,14 +52,15 @@ export const helpTopics: HelpTopic[] = [
       "  • Clique para ir direto ao documento relacionado"
     ],
     tips: [
-      "Os números nos cards de estatísticas são clicáveis e levam para a página específica",
+      "Os cards de estatísticas são CLICÁVEIS - clique neles para ir direto à página correspondente (Usuários, Cursos, etc.)",
       "Alertas de autorização aparecem APENAS para CLAIs e Administradores",
       "Alertas de prazos aparecem conforme seu perfil (coordenador vê todos, professor vê só seus PEAs)",
       "Alertas vermelhos indicam prazos vencidos ou muito próximos (< 3 dias)",
       "Alertas amarelos indicam prazos próximos (< 7 dias)",
       "Notificações ficam destacadas até você clicar nelas",
       "Use o sino no topo da página para ver TODAS as notificações",
-      "Dashboard é atualizado em tempo real quando outros usuários fazem alterações"
+      "Dashboard é atualizado em tempo real quando outros usuários fazem alterações",
+      "Card 'Códigos Pendentes' é clicável e leva direto para gerenciamento de códigos de ativação"
     ],
     keywords: ["dashboard", "visão geral", "estatísticas", "métricas", "alertas", "autorização", "prazos"],
   },
@@ -300,7 +301,8 @@ export const helpTopics: HelpTopic[] = [
       "Usuários devem trocar a senha no primeiro acesso (senha temporária)",
       "Estudantes menores sem responsável não podem ter PAEE criado",
       "CPF e Email devem ser únicos",
-      "Você pode vincular responsáveis depois em 'Gerenciar Vínculos'"
+      "Você pode vincular responsáveis depois em 'Gerenciar Vínculos'",
+      "Card no Dashboard mostra quantos códigos estão pendentes - clique para gerenciar"
     ],
     relatedTopics: ["user-bonds", "permission-groups", "paee-create", "activation-codes-overview", "batch-activation-codes"],
     keywords: ["usuário", "adicionar", "cadastrar", "senha", "código", "ativação"]
@@ -769,7 +771,7 @@ export const helpTopics: HelpTopic[] = [
       'Escolha entre os tipos de relatório disponíveis: Estatísticas Gerais, Por Curso, Por Docente ou Completo por Estudante',
       'Selecione os filtros desejados (ano letivo, curso, período, status)',
       'Visualize a prévia do relatório na tela',
-      'Clique em "Exportar PDF" para gerar o arquivo',
+      'Clique em "Baixar PDF" para gerar o arquivo',
       'Para relatórios completos de estudante, use a página de "Visualização Consolidada"'
     ],
     tips: [
@@ -815,7 +817,7 @@ export const helpTopics: HelpTopic[] = [
       'Clique no ícone de "olho" ou "Ver Detalhes" do PAEE',
       'Navegue pelas abas: PAEE, PEI, PEA ou RAI para ver documentos consolidados',
       'Use o índice lateral (sumário) para navegar rapidamente entre seções',
-      'Clique em "Exportar PDF" para gerar documento completo',
+      'Clique em "Baixar PDF" para gerar documento completo',
       'Escolha quais documentos incluir no PDF (PAEE, PEI, PEAs, RAIs)',
       'Aguarde a geração do PDF e faça o download'
     ],
@@ -831,6 +833,268 @@ export const helpTopics: HelpTopic[] = [
     ],
     relatedTopics: ['paee-create', 'pei-create', 'pdf-export', 'reports'],
     keywords: ['visualização consolidada', 'exportar pdf', 'documentos completos', 'índice', 'sumário']
+  },
+
+  // ============= NOVOS TUTORIAIS - AUDITORIA E CONFIGURAÇÕES =============
+  {
+    id: 'audit-center',
+    title: 'Central de Auditoria',
+    category: 'permissoes',
+    description: 'Acesse logs completos de todas as alterações em permissões, perfis e grupos do sistema.',
+    prerequisites: [
+      '✅ Perfil Administrador Geral ou Administrador do Sistema',
+      '✅ Acesso ao menu de Auditoria (/auditoria)'
+    ],
+    steps: [
+      'Acesse "Auditoria" no menu (visível apenas para admins)',
+      'Você verá 3 abas principais:',
+      '',
+      'ABA 1 - PERMISSÕES:',
+      '  • Veja todas as alterações em grupos, perfis e permissões',
+      '  • Tabela mostra: Ação, Usuário, Data/Hora, Detalhes',
+      '  • Filtre por tipo de ação (criação, edição, exclusão)',
+      '  • Filtre por período (últimos 7 dias, 30 dias, personalizado)',
+      '',
+      'ABA 2 - AÇÕES DO SISTEMA:',
+      '  • Veja log de TODAS as ações em TODAS as tabelas',
+      '  • Colunas: Ação, Tabela, Usuário, Email, Data, ID do Registro',
+      '  • Filtre por tabela específica (users, paees, peis, etc.)',
+      '  • Filtre por tipo de ação (INSERT, UPDATE, DELETE)',
+      '  • Busque por email do usuário que fez a ação',
+      '',
+      'ABA 3 - REMOÇÕES DE DISCIPLINAS:',
+      '  • Veja histórico de disciplinas removidas de PEIs',
+      '  • Informações: Estudante, Curso, Disciplina, Quem removeu, Quando',
+      '  • Útil para compliance e auditoria pedagógica',
+      '',
+      'EXPORTAÇÃO:',
+      '  • Clique em "Exportar CSV" em qualquer aba',
+      '  • Dados filtrados são exportados',
+      '  • Use para análises externas ou arquivamento'
+    ],
+    tips: [
+      'Apenas Administradores têm acesso à Central de Auditoria',
+      'Logs são permanentes e não podem ser deletados (compliance)',
+      'Use filtros para encontrar ações específicas rapidamente',
+      'Data/Hora está em fuso horário local do servidor',
+      'Útil para troubleshooting: "Quem alterou essa permissão?"',
+      'Histórico de remoções ajuda a entender mudanças curriculares'
+    ],
+    relatedTopics: ['permission-diagnostics', 'permission-groups', 'permission-profiles'],
+    keywords: ['auditoria', 'logs', 'histórico', 'alterações', 'compliance', 'rastreamento']
+  },
+
+  {
+    id: 'permission-diagnostics',
+    title: 'Diagnóstico de Permissões',
+    category: 'permissoes',
+    description: 'Ferramenta para testar e visualizar permissões de usuários em tempo real, identificando conflitos.',
+    prerequisites: [
+      '✅ Perfil Administrador do Sistema',
+      '✅ Acesso ao menu de Diagnóstico (/diagnostico-permissoes)'
+    ],
+    steps: [
+      'Acesse "Diagnóstico de Permissões" no menu',
+      '',
+      'SEÇÃO 1 - SELECIONAR USUÁRIO:',
+      '  • Digite nome ou email na busca',
+      '  • Selecione o usuário na lista',
+      '  • Sistema carrega perfis, grupos e permissões',
+      '',
+      'SEÇÃO 2 - INFORMAÇÕES DO USUÁRIO:',
+      '  • Veja badges indicando:',
+      '    - Se é Admin do Sistema (verde)',
+      '    - Se tem campo admin = true no banco',
+      '  • Veja todos os perfis do usuário',
+      '  • Veja todos os grupos que o usuário pertence',
+      '',
+      'SEÇÃO 3 - TESTE DE PERMISSÕES:',
+      '  8 categorias principais testadas:',
+      '  1️⃣ Gestão de Usuários (criar, editar, vincular)',
+      '  2️⃣ PAEE/PEI (criar, visualizar, editar módulos)',
+      '  3️⃣ PEA/RAI (criar, visualizar, editar)',
+      '  4️⃣ Cursos e Disciplinas (criar, editar, gerenciar)',
+      '  5️⃣ Autorizações (solicitar, responder)',
+      '  6️⃣ Relatórios (visualizar, exportar)',
+      '  7️⃣ Administração Geral (grupos, perfis, auditoria)',
+      '  8️⃣ Sistema (configurações avançadas)',
+      '',
+      'INTERPRETAÇÃO DOS RESULTADOS:',
+      '  ✅ Verde = Permissão concedida',
+      '  ❌ Vermelho = Permissão negada',
+      '  ⚠️ Amarelo = Parcial ou conflito',
+      '',
+      'AÇÕES DISPONÍVEIS:',
+      '  • Clique em "Atualizar" para recarregar permissões',
+      '  • Se houver problemas, vá para "Grupos de Permissão" e ajuste'
+    ],
+    tips: [
+      'Ferramenta essencial para troubleshooting de acesso',
+      'Se usuário relata "não consigo acessar X", use esta página',
+      'Admin do Sistema TEM SEMPRE todas as permissões (override)',
+      'Permissões são somadas: se usuário está em 2 perfis, acumula',
+      'Se usuário não aparece na busca, verifique se está ativo',
+      'Mudanças em perfis refletem IMEDIATAMENTE no diagnóstico'
+    ],
+    relatedTopics: ['permission-groups', 'permission-profiles', 'audit-center'],
+    keywords: ['diagnóstico', 'permissões', 'testar', 'troubleshooting', 'acesso', 'conflitos']
+  },
+
+  {
+    id: 'notifications',
+    title: 'Central de Notificações',
+    category: 'configuracoes',
+    description: 'Gerencie e visualize todas as notificações do sistema em um só lugar.',
+    prerequisites: [
+      '✅ Estar logado no sistema',
+      '✅ Ter notificações (criadas automaticamente pelo sistema)'
+    ],
+    steps: [
+      'ACESSO RÁPIDO:',
+      '  • Clique no ícone de sino (🔔) no topo da página',
+      '  • Badge vermelho indica número de notificações não lidas',
+      '  • Painel lateral abre com últimas 5 notificações',
+      '',
+      'ACESSO COMPLETO:',
+      '  • Clique em "Ver todas" no painel do sino OU',
+      '  • Navegue para /notifications manualmente',
+      '',
+      'TIPOS DE NOTIFICAÇÕES:',
+      '  • 📝 Comentário: alguém comentou em documento que você tem acesso',
+      '  • ⏰ Prazo: alerta de PEI/PEA/RAI próximo do vencimento',
+      '  • ✅ Autorização: solicitação de autorização de PAEE',
+      '  • 📚 Disciplina: atribuição ou remoção de disciplina',
+      '  • 👤 Usuário: criação, ativação ou mudança de perfil',
+      '  • 🎓 Curso: mudanças em cursos/períodos',
+      '',
+      'AÇÕES DISPONÍVEIS:',
+      '  • Marcar como lida: clique na notificação',
+      '  • Marcar todas como lidas: botão no topo',
+      '  • Acessar documento: clique no título da notificação',
+      '  • Filtrar: use filtros por tipo ou status (lida/não lida)',
+      '',
+      'NAVEGAÇÃO:',
+      '  • Notificações são ordenadas por mais recente',
+      '  • Não lidas aparecem em destaque',
+      '  • Paginação na parte inferior (10 por página)'
+    ],
+    tips: [
+      'Notificações são criadas automaticamente pelo sistema',
+      'Badge no sino atualiza em tempo real',
+      'Clicar na notificação te leva direto ao documento/página relacionada',
+      'Configure quais notificações receber em Configurações > Notificações',
+      'Notificações não lidas aparecem em negrito'
+    ],
+    relatedTopics: ['settings', 'dashboard-overview'],
+    keywords: ['notificações', 'sino', 'alertas', 'avisos', 'mensagens']
+  },
+
+  {
+    id: 'profile',
+    title: 'Visualizar e Editar Perfil',
+    category: 'configuracoes',
+    description: 'Veja e atualize suas informações pessoais, foto de perfil e dados de contato.',
+    prerequisites: [
+      '✅ Estar logado no sistema'
+    ],
+    steps: [
+      'ACESSAR PERFIL:',
+      '  • Clique no ícone de usuário no topo da página OU',
+      '  • Navegue para "Configurações" > aba "Perfil" OU',
+      '  • Acesse /perfil diretamente',
+      '',
+      'INFORMAÇÕES EXIBIDAS:',
+      '  • Foto de perfil (avatar)',
+      '  • Nome completo',
+      '  • Email',
+      '  • CPF/Identificador',
+      '  • Tipo de usuário (Estudante, Docente, etc.)',
+      '  • Data de nascimento',
+      '  • Grupos que você pertence',
+      '  • Perfis de permissão',
+      '',
+      'EDITAR PERFIL:',
+      '  • Clique em "Editar Perfil"',
+      '  • Atualize campos permitidos:',
+      '    - Foto (upload de imagem)',
+      '    - Telefone',
+      '    - Endereço',
+      '  • Campos bloqueados (só admin pode alterar):',
+      '    - Nome, Email, CPF, Tipo, Data de Nascimento',
+      '  • Clique em "Salvar Alterações"',
+      '',
+      'TROCAR SENHA:',
+      '  • Na aba "Conta" de Configurações',
+      '  • Digite senha atual',
+      '  • Digite nova senha (2x)',
+      '  • Clique em "Alterar Senha"'
+    ],
+    tips: [
+      'Foto de perfil aceita JPG, PNG e GIF (máx 2MB)',
+      'Email é usado para login - não pode ser duplicado',
+      'Se precisar alterar dados bloqueados, contate um administrador',
+      'Mantenha telefone atualizado para contatos importantes',
+      'Senha deve ter no mínimo 8 caracteres'
+    ],
+    relatedTopics: ['settings', 'notifications'],
+    keywords: ['perfil', 'editar', 'foto', 'dados pessoais', 'senha', 'avatar']
+  },
+
+  {
+    id: 'user-disciplines',
+    title: 'Gerenciar Disciplinas de Usuários (Estudantes PAEE)',
+    category: 'usuarios',
+    description: 'Adicione ou remova disciplinas vinculadas a estudantes PAEE diretamente na página de usuários.',
+    prerequisites: [
+      '✅ Perfil Coordenador, CLAI ou Administrador',
+      '✅ Estudante PAEE cadastrado',
+      '✅ PEI criado para o estudante',
+      '✅ Disciplinas cadastradas e vinculadas ao curso/período do PEI'
+    ],
+    steps: [
+      'Acesse "Usuários"',
+      'Localize o estudante PAEE',
+      'Clique em "Editar" (ícone de lápis)',
+      '',
+      'ABA "DISCIPLINAS":',
+      '  • Veja lista de disciplinas já vinculadas ao estudante',
+      '  • Para cada disciplina, veja:',
+      '    - Nome da disciplina',
+      '    - Papel (Titular ou Substituto)',
+      '    - Status (Ativo/Inativo)',
+      '    - Botão de remover (🗑️)',
+      '',
+      'ADICIONAR DISCIPLINA:',
+      '  • Clique em "Adicionar Disciplina"',
+      '  • Selecione a disciplina na lista (filtradas pelo curso/período do PEI)',
+      '  • Escolha o papel:',
+      '    - Titular: disciplina regular do curso',
+      '    - Substituto: disciplina temporária ou de reforço',
+      '  • Clique em "Adicionar"',
+      '  • Sistema cria PEA automaticamente',
+      '',
+      'REMOVER DISCIPLINA:',
+      '  • Clique no ícone de lixeira (🗑️)',
+      '  • Confirme a remoção',
+      '  • ⚠️ Só pode remover se não houver PEA/RAI preenchido',
+      '  • Remoção é registrada no log de auditoria',
+      '',
+      'VALIDAÇÕES:',
+      '  • Apenas usuários DOCENTES podem ter disciplinas atribuídas',
+      '  • Sistema verifica automaticamente se usuário tem vínculo ativo como docente',
+      '  • Se usuário não for docente, botão "Adicionar" fica desabilitado'
+    ],
+    tips: [
+      'Disciplinas só aparecem se estiverem no curso/período do PEI do estudante',
+      'Ao adicionar disciplina, PEA é criado automaticamente',
+      'Docente atribuído recebe notificação',
+      'Se precisar trocar professor, remova disciplina e adicione novamente com outro docente',
+      'Remoções ficam registradas em Auditoria > Remoções de Disciplinas',
+      'Para remover disciplina com PEA/RAI já criado, contate CLAI ou Admin',
+      'Sistema impede duplicatas: mesma disciplina não pode ser adicionada 2x'
+    ],
+    relatedTopics: ['pea-create', 'discipline-teachers', 'user-create', 'audit-center'],
+    keywords: ['disciplinas', 'estudante', 'paee', 'adicionar', 'remover', 'docente', 'pea']
   }
 ];
 
@@ -918,5 +1182,17 @@ export const glossary = [
   {
     term: 'Alerta de Autorização',
     definition: 'Notificação no dashboard indicando PAEEs que estão aguardando autorização do responsável ou estudante (Módulo 6). Visível apenas para CLAIs e Administradores.'
+  },
+  {
+    term: 'Central de Auditoria',
+    definition: 'Página do sistema que registra todas as alterações em permissões, perfis e grupos. Mostra quem fez o quê e quando, sendo essencial para compliance e troubleshooting. Acessível apenas para Administradores.'
+  },
+  {
+    term: 'Diagnóstico de Permissões',
+    definition: 'Ferramenta para administradores testarem e visualizarem permissões de usuários em tempo real, identificando conflitos e problemas de acesso. Útil para troubleshooting de "usuário não consegue acessar X".'
+  },
+  {
+    term: 'Notificações do Sistema',
+    definition: 'Avisos automáticos enviados aos usuários sobre eventos importantes (prazos, novas atribuições, autorizações, comentários). Acessíveis pelo sino (🔔) no topo da página ou em /notifications.'
   }
 ];
