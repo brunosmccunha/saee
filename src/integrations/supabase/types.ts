@@ -6701,19 +6701,24 @@ export type Database = {
       get_user_deadline_alerts: {
         Args: never
         Returns: {
+          atualizado_em: string
           coordenador_id: string
-          curso_id: string
+          coordenador_nome: string
+          criado_em: string
           curso_nome: string
           dias_ate_vencimento: number
-          estudante_id: string
+          disciplina_nome: string
           estudante_identifier: string
           estudante_nome: string
           id: string
+          periodo: string
           prazo_vencimento: string
           registro_id: string
           responsavel_id: string
+          responsavel_nome: string
           status: string
           tipo: string
+          turno: string
         }[]
       }
       get_user_disciplines_optimized: {

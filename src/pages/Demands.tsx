@@ -263,8 +263,15 @@ const Demands: React.FC = () => {
                       <div className="flex items-center gap-2">
                         <User className="h-4 w-4 text-muted-foreground" />
                         <div>
-                          <span className="text-muted-foreground">Responsável:</span>
-                          <span className="ml-2 font-medium">{alert.responsavel?.name || 'Não definido'}</span>
+                          <span className="text-muted-foreground">
+                            {alert.tipo === 'PEI' ? 'Criador:' : 'Docente:'}
+                          </span>
+                          <span className="ml-2 font-medium">
+                            {alert.tipo === 'PEI' 
+                              ? (alert.coordenador?.name || 'Não definido')
+                              : (alert.responsavel?.name || 'Não definido')
+                            }
+                          </span>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
@@ -322,8 +329,8 @@ const Demands: React.FC = () => {
                       <div className="grid grid-cols-2 gap-4 text-sm">
                         <div className="flex items-center gap-2">
                           <User className="h-4 w-4 text-muted-foreground" />
-                          <span className="text-muted-foreground">Coordenador:</span>
-                          <span className="ml-2 font-medium">{alert.responsavel?.name}</span>
+                          <span className="text-muted-foreground">Criador:</span>
+                          <span className="ml-2 font-medium">{alert.coordenador?.name || 'Não definido'}</span>
                         </div>
                         <div className="flex items-center gap-2">
                           <Calendar className="h-4 w-4 text-muted-foreground" />
