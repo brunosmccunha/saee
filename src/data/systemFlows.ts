@@ -739,5 +739,3 @@ graph TD
     ]
   }
 ];
-
-export type { SystemFlow };
