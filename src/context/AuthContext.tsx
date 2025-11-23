@@ -417,7 +417,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           return;
         }
         
-        await fetchUserData(session.user.id, session.user.email || '', 'onAuthStateChange');
+        // ✅ Rodar em background sem travar a UI
+        fetchUserData(session.user.id, session.user.email || '', 'onAuthStateChange');
       } else {
         logger.debug('🧹 [onAuthStateChange] Sem sessão - limpando estados');
         if (mounted) {
@@ -428,7 +429,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       
       logger.debug('✅ [onAuthStateChange] Processamento concluído, loading = false');
       if (mounted) {
-        setLoading(false);
+        setLoading(false); // ✅ Não depende mais da RPC
       }
     });
     
@@ -460,12 +461,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (session?.user) {
           // Limpar notificações órfãs ao fazer login
           cleanupOrphanNotifications();
-          await fetchUserData(session.user.id, session.user.email || '', 'getSession');
+          // ✅ Rodar em background sem travar a UI
+          fetchUserData(session.user.id, session.user.email || '', 'getSession');
+        } else {
+          if (mounted) {
+            setUserId(null);
+            setForcePasswordChange(false);
+          }
         }
         
         logger.debug('✅ [getSession] Processamento concluído, loading = false');
         if (mounted) {
-          setLoading(false);
+          setLoading(false); // ✅ Não espera mais a RPC
         }
       } catch (err: any) {
         logger.error('❌ [getSession] Exceção ao verificar sessão:', err);

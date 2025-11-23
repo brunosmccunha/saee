@@ -57,14 +57,13 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
     );
   }
 
-  // Se ainda está carregando, mostrar um estado de carregamento
+  // Se ainda está carregando, mostrar um estado de carregamento leve
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen gap-4">
-        <div className="animate-spin h-12 w-12 border-4 border-brasil-green border-t-transparent rounded-full"></div>
-        <div className="text-center">
-          <p className="text-lg font-medium text-brasil-green">Restaurando sua sessão...</p>
-          <p className="text-sm text-muted-foreground mt-1">Aguarde alguns instantes</p>
+      <div className="flex items-center justify-center min-h-screen bg-background">
+        <div className="text-center space-y-4">
+          <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+          <p className="text-sm text-muted-foreground">Restaurando sua sessão...</p>
         </div>
       </div>
     );
