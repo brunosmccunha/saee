@@ -6702,18 +6702,23 @@ export type Database = {
         Args: never
         Returns: {
           atualizado_em: string
+          coordenador_email: string
           coordenador_id: string
           coordenador_nome: string
           criado_em: string
+          curso_id: string
           curso_nome: string
           dias_ate_vencimento: number
+          disciplina_id: string
           disciplina_nome: string
+          estudante_id: string
           estudante_identifier: string
           estudante_nome: string
           id: string
-          periodo: string
+          periodo: number
           prazo_vencimento: string
           registro_id: string
+          responsavel_email: string
           responsavel_id: string
           responsavel_nome: string
           status: string
