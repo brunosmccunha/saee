@@ -6863,44 +6863,28 @@ export type Database = {
         Args: { p_duration_ms: number; p_metadata?: Json; p_operation: string }
         Returns: undefined
       }
-      manage_pei_disciplines_secure:
-        | {
-            Args: {
-              p_created_by: string
-              p_discipline_ids: string[]
-              p_pei_id: string
-            }
-            Returns: {
-              created_at: string
-              created_by: string | null
-              discipline_id: string
-              id: string
-              justification: string | null
-              needs_adaptation: boolean
-              pei_id: string
-            }[]
-            SetofOptions: {
-              from: "*"
-              to: "pei_disciplines"
-              isOneToOne: false
-              isSetofReturn: true
-            }
-          }
-        | {
-            Args: {
-              p_created_by: string
-              p_discipline_ids: string[]
-              p_pei_id: string
-            }
-            Returns: {
-              created_at: string
-              created_by: string
-              discipline_id: string
-              id: string
-              needs_adaptation: boolean
-              pei_id: string
-            }[]
-          }
+      manage_pei_disciplines_secure: {
+        Args: {
+          p_created_by: string
+          p_discipline_ids: string[]
+          p_pei_id: string
+        }
+        Returns: {
+          created_at: string
+          created_by: string | null
+          discipline_id: string
+          id: string
+          justification: string | null
+          needs_adaptation: boolean
+          pei_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "pei_disciplines"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       pei_has_dependencies: { Args: { pei_uuid: string }; Returns: Json }
       period_has_disciplines: {
         Args: { period_uuid: string }
