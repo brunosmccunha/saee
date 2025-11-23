@@ -1,43 +1,40 @@
 import { useState, useEffect } from 'react';
 
+/**
+ * @deprecated Este hook não é mais usado como bloqueador global.
+ * Mantido apenas para casos pontuais de operações pesadas.
+ */
 export const useProgressiveLoading = () => {
   const [progress, setProgress] = useState(0);
-  const [message, setMessage] = useState("Carregando dados...");
+  const [message, setMessage] = useState("Processando...");
 
   useEffect(() => {
     const startTime = Date.now();
     
     const interval = setInterval(() => {
-      const elapsed = (Date.now() - startTime) / 1000; // segundos
+      const elapsed = (Date.now() - startTime) / 1000;
       
       setProgress(prev => {
-        if (prev >= 95) return 95; // Never go above 95% automatically
+        if (prev >= 90) return 90;
         
-        // Progressive speed: fast -> medium -> slow
         let increment = 0;
-        if (prev < 60) {
-          increment = 2; // Fast: 0-60% in ~3s
-        } else if (prev < 85) {
-          increment = 0.5; // Medium: 60-85% in ~5s
+        if (prev < 50) {
+          increment = 3;
+        } else if (prev < 75) {
+          increment = 1;
         } else {
-          increment = 0.2; // Slow: 85-95% in ~12s
+          increment = 0.3;
         }
         
-        return Math.min(95, prev + increment);
+        return Math.min(90, prev + increment);
       });
       
-      // Update message based on elapsed time
-      if (elapsed < 5) {
-        setMessage("Carregando dados...");
-      } else if (elapsed < 10) {
-        setMessage("Buscando informações no servidor...");
-      } else if (elapsed < 15) {
-        setMessage("Isso está demorando um pouco mais que o normal...");
-      } else if (elapsed < 60) {
-        setMessage("Quase lá... aguarde mais um instante...");
+      if (elapsed < 3) {
+        setMessage("Processando...");
+      } else if (elapsed < 8) {
+        setMessage("Aguarde um momento...");
       } else {
-        // Timeout após 60 segundos
-        setMessage("⚠️ Carregamento está demorando muito. Tente recarregar a página.");
+        setMessage("Finalizando...");
       }
     }, 100);
 
