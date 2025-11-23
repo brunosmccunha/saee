@@ -19,12 +19,16 @@ import {
   formatDateField,
   formatBooleanField,
   formatTextField,
+  formatLabel,
   hasValue
 } from './pdfFieldFormatters';
 import {
   PAEE_MODULE_1_STRUCTURE,
+  PAEE_MODULE_2_SECTIONS,
   PAEE_MODULE_3_SECTIONS,
   PAEE_MODULE_4_SECTIONS,
+  PAEE_MODULE_5_SECTIONS,
+  PAEE_MODULE_6_SECTIONS,
   PEI_MODULE_STRUCTURES,
   PEA_MODULE_1_STRUCTURE,
   RAI_MODULE_1_SECTIONS,
@@ -167,6 +171,26 @@ export const exportPAEEToPDF = (paeeData: any): jsPDF => {
         });
       }
       
+      // Módulo 2: Autoconhecimento
+      else if (module.module_number === 2) {
+        Object.entries(PAEE_MODULE_2_SECTIONS).forEach(([sectionTitle, fields]) => {
+          const hasData = fields.some(field => hasValue(filteredData[field.key]));
+          
+          if (!hasData) return;
+          
+          ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber));
+          yPos = addSubsectionHeader(doc, sectionTitle, yPos);
+          yPos += PDF_SPACING.afterSubsection;
+          
+          fields.forEach(field => {
+            ({ yPos, pageNumber } = checkNewPage(doc, yPos, 15, pageNumber));
+            yPos = addFieldFromDefinition(doc, field, filteredData, yPos);
+          });
+          
+          yPos += PDF_SPACING.afterSubsection;
+        });
+      }
+      
       // Módulo 3: Perfil Sociocultural (apenas seções com dados)
       else if (module.module_number === 3) {
         Object.entries(PAEE_MODULE_3_SECTIONS).forEach(([sectionTitle, fields]) => {
@@ -213,19 +237,75 @@ export const exportPAEEToPDF = (paeeData: any): jsPDF => {
         });
       }
       
-      // Outros módulos: renderizar todos os campos
+      // Módulo 5: Perfil do Estudante
+      else if (module.module_number === 5) {
+        Object.entries(PAEE_MODULE_5_SECTIONS).forEach(([sectionTitle, fields]) => {
+          const hasData = fields.some(field => hasValue(filteredData[field.key]));
+          
+          if (!hasData) return;
+          
+          ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber));
+          yPos = addSubsectionHeader(doc, sectionTitle, yPos);
+          yPos += PDF_SPACING.afterSubsection;
+          
+          fields.forEach(field => {
+            ({ yPos, pageNumber } = checkNewPage(doc, yPos, 15, pageNumber));
+            yPos = addFieldFromDefinition(doc, field, filteredData, yPos);
+          });
+          
+          yPos += PDF_SPACING.afterSubsection;
+        });
+      }
+      
+      // Módulo 6: Complementação
+      else if (module.module_number === 6) {
+        Object.entries(PAEE_MODULE_6_SECTIONS).forEach(([sectionTitle, fields]) => {
+          const hasData = fields.some(field => hasValue(filteredData[field.key]));
+          
+          if (!hasData) return;
+          
+          ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber));
+          yPos = addSubsectionHeader(doc, sectionTitle, yPos);
+          yPos += PDF_SPACING.afterSubsection;
+          
+          fields.forEach(field => {
+            ({ yPos, pageNumber } = checkNewPage(doc, yPos, 15, pageNumber));
+            yPos = addFieldFromDefinition(doc, field, filteredData, yPos);
+          });
+          
+          yPos += PDF_SPACING.afterSubsection;
+        });
+      }
+      
+      // Outros módulos: renderizar com formatadores
       else {
         Object.entries(filteredData).forEach(([key, value]) => {
+          // Pular campos vazios
+          if (!hasValue(value)) return;
+          
           ({ yPos, pageNumber } = checkNewPage(doc, yPos, 15, pageNumber));
           
-          const label = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+          const label = formatLabel(key);
           
           if (Array.isArray(value)) {
-            yPos = addArrayField(doc, label, value, yPos);
-          } else if (typeof value === 'string' && value.length > 50) {
-            yPos = addTextareaField(doc, label, value, yPos);
+            const formattedArray = formatArrayField(value);
+            if (formattedArray !== '-') {
+              yPos = addArrayField(doc, label, value.map(v => formatTextField(v)), yPos);
+            }
+          } else if (key.includes('data') || key.includes('nascimento')) {
+            const formattedDate = formatDateField(String(value));
+            if (formattedDate !== '-') {
+              yPos = addTextField(doc, label, formattedDate, yPos);
+            }
+          } else if (typeof value === 'boolean') {
+            yPos = addTextField(doc, label, formatBooleanField(value), yPos);
+          } else if (typeof value === 'string' && value.length > 80) {
+            yPos = addTextareaField(doc, label, formatTextField(value), yPos);
           } else {
-            yPos = addTextField(doc, label, formatTextField(value), yPos);
+            const formattedValue = formatTextField(value);
+            if (formattedValue !== '-') {
+              yPos = addTextField(doc, label, formattedValue, yPos);
+            }
           }
         });
       }
