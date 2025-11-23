@@ -277,31 +277,44 @@ export const exportPAEEToPDF = (paeeData: any): jsPDF => {
         });
       }
       
-      // Outros módulos: renderizar com formatadores
+      // Outros módulos: renderizar com formatadores ROBUSTOS
       else {
         Object.entries(filteredData).forEach(([key, value]) => {
-          // Pular campos vazios
+          // SEMPRE aplicar hasValue primeiro
           if (!hasValue(value)) return;
           
           ({ yPos, pageNumber } = checkNewPage(doc, yPos, 15, pageNumber));
           
           const label = formatLabel(key);
           
+          // ARRAYS: formatar CADA item
           if (Array.isArray(value)) {
-            const formattedArray = formatArrayField(value);
-            if (formattedArray !== '-') {
-              yPos = addArrayField(doc, label, value.map(v => formatTextField(v)), yPos);
-            }
-          } else if (key.includes('data') || key.includes('nascimento')) {
+            const formattedItems = value
+              .map(item => formatTextField(item))
+              .filter(item => item !== '-');
+            
+            if (formattedItems.length === 0) return;
+            
+            yPos = addArrayField(doc, label, formattedItems, yPos);
+          }
+          // DATAS: detectar melhor (não só por 'data' no nome)
+          else if (key.includes('data') || key.includes('nascimento') || 
+                   (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value))) {
             const formattedDate = formatDateField(String(value));
             if (formattedDate !== '-') {
               yPos = addTextField(doc, label, formattedDate, yPos);
             }
-          } else if (typeof value === 'boolean') {
+          }
+          // BOOLEANOS
+          else if (typeof value === 'boolean' || value === 'true' || value === 'false') {
             yPos = addTextField(doc, label, formatBooleanField(value), yPos);
-          } else if (typeof value === 'string' && value.length > 80) {
+          }
+          // TEXTOS LONGOS
+          else if (typeof value === 'string' && value.length > 100) {
             yPos = addTextareaField(doc, label, formatTextField(value), yPos);
-          } else {
+          }
+          // TEXTOS CURTOS
+          else {
             const formattedValue = formatTextField(value);
             if (formattedValue !== '-') {
               yPos = addTextField(doc, label, formattedValue, yPos);
