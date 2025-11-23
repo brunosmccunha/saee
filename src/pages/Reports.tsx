@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
-import { FileDown, Download, BarChart3, Eye, Info } from 'lucide-react';
+import { FileDown, Download, BarChart3, Info } from 'lucide-react';
 import { StudentDocumentSelector } from '@/components/reports/StudentDocumentSelector';
 import { useToast } from '@/hooks/use-toast';
 import { usePAEEs } from '@/hooks/usePAEEs';
@@ -22,8 +22,6 @@ import { useRAIs } from '@/hooks/useRAIs';
 import { supabase } from '@/integrations/supabase/client';
 import { exportPAEEToPDF, exportPEIToPDF, exportPEAToPDF, exportRAIToPDF } from '@/utils/pdfExport';
 import { StatisticsOverview } from '@/components/reports/StatisticsOverview';
-import { PDFPreviewDialog } from '@/components/reports/PDFPreviewDialog';
-import jsPDF from 'jspdf';
 import { useSearchParams } from 'react-router-dom';
 import { LoadingWithProgress } from '@/components/ui/loading-with-progress';
 
@@ -36,7 +34,6 @@ const Reports: React.FC = () => {
   const [documentData, setDocumentData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [userType, setUserType] = useState<string | null>(null);
-  const [showPreview, setShowPreview] = useState(false);
   const { toast } = useToast();
   
   const { paees } = usePAEEs();
@@ -291,33 +288,6 @@ const Reports: React.FC = () => {
     }
   }, [selectedId]);
 
-  const generatePDFPreview = async (): Promise<jsPDF> => {
-    if (!documentData) {
-      throw new Error('Nenhum documento selecionado');
-    }
-    
-    let doc: jsPDF;
-    
-    switch (reportType) {
-      case 'paees':
-        doc = exportPAEEToPDF(documentData, true);
-        break;
-      case 'peis':
-        doc = await exportPEIToPDF(documentData, true);
-        break;
-      case 'peas':
-        doc = exportPEAToPDF(documentData, true);
-        break;
-      case 'rais':
-        doc = exportRAIToPDF(documentData, true);
-        break;
-      default:
-        throw new Error('Tipo de documento inválido');
-    }
-    
-    return doc;
-  };
-
   const handleExportPDF = async () => {
     if (!documentData) {
       toast({
@@ -329,27 +299,36 @@ const Reports: React.FC = () => {
     }
     
     try {
-      const doc = await generatePDFPreview();
+      let doc;
       
-      const filename = `${reportType.toUpperCase()}_${
-        documentData.student?.name || 
-        documentData.paee?.student?.name || 
-        documentData.pea?.pei_discipline?.pei?.paee?.student?.name || 
-        'documento'
-      }_${Date.now()}.pdf`;
+      switch (reportType) {
+        case 'paees':
+          doc = exportPAEEToPDF(documentData);
+          break;
+        case 'peis':
+          doc = await exportPEIToPDF(documentData);
+          break;
+        case 'peas':
+          doc = exportPEAToPDF(documentData);
+          break;
+        case 'rais':
+          doc = exportRAIToPDF(documentData);
+          break;
+      }
       
-      doc.save(filename);
-      
-      setShowPreview(false);
+      // Abrir preview nativo do navegador em nova aba
+      const pdfBlob = doc.output('blob');
+      const pdfUrl = URL.createObjectURL(pdfBlob);
+      window.open(pdfUrl, '_blank');
       
       toast({
-        title: 'PDF exportado',
-        description: 'O documento foi exportado com sucesso'
+        title: 'PDF aberto',
+        description: 'O documento foi aberto em uma nova aba. Você pode visualizar e salvar de lá.'
       });
     } catch (error: any) {
       toast({
         variant: 'destructive',
-        title: 'Erro ao exportar',
+        title: 'Erro ao gerar PDF',
         description: error.message
       });
     }
@@ -418,7 +397,7 @@ const Reports: React.FC = () => {
               <CardHeader>
                 <CardTitle>Exportar PDF</CardTitle>
                 <CardDescription>
-                  Visualize o PDF antes de exportar ou exporte diretamente
+                  Clique em "Exportar PDF" para visualizar o documento no navegador
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -431,16 +410,7 @@ const Reports: React.FC = () => {
                   </div>
                 )}
                 
-                <div className="flex justify-end gap-2">
-                  <Button
-                    onClick={() => setShowPreview(true)}
-                    disabled={!documentData || loading}
-                    variant="outline"
-                  >
-                    <Eye className="mr-2 h-4 w-4" />
-                    Visualizar PDF
-                  </Button>
-                  
+                <div className="flex justify-end">
                   <Button
                     onClick={handleExportPDF}
                     disabled={!documentData || loading}
@@ -570,15 +540,6 @@ const Reports: React.FC = () => {
         </Tabs>
       </div>
 
-      {documentData && (
-        <PDFPreviewDialog
-          open={showPreview}
-          onOpenChange={setShowPreview}
-          onConfirmExport={handleExportPDF}
-          generatePreview={generatePDFPreview}
-          documentType={reportType.toUpperCase()}
-        />
-      )}
     </MainLayout>
   );
 };

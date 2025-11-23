@@ -4,6 +4,16 @@
 // FORMATADORES GENÉRICOS
 // ===========================
 
+/**
+ * Verifica se um valor é considerado "válido" para exibição
+ */
+export const hasValue = (value: any): boolean => {
+  if (value === null || value === undefined || value === '') return false;
+  if (Array.isArray(value) && value.length === 0) return false;
+  if (typeof value === 'object' && Object.keys(value).length === 0) return false;
+  return true;
+};
+
 export const formatArrayField = (value: any): string => {
   if (!value) return '-';
   if (!Array.isArray(value)) return String(value);
