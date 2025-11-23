@@ -428,17 +428,12 @@ const PEIModulesPage: React.FC = () => {
         .single();
 
       if (newDisciplineIds.length > 0) {
-        const peiDisciplinesToCreate = newDisciplineIds.map((disciplineId: string) => ({
-          pei_id: pei_id,
-          discipline_id: disciplineId,
-          needs_adaptation: true,
-          created_by: currentUserData?.id
-        }));
-
         const { data: createdPeiDisciplines, error: createError } = await supabase
-          .from('pei_disciplines')
-          .insert(peiDisciplinesToCreate)
-          .select();
+          .rpc('manage_pei_disciplines_secure', {
+            p_pei_id: pei_id,
+            p_discipline_ids: newDisciplineIds,
+            p_created_by: currentUserData?.id
+          }) as { data: Array<{ id: string; discipline_id: string; pei_id: string; needs_adaptation: boolean; created_by: string }> | null; error: any };
 
         if (createError) throw createError;
 
