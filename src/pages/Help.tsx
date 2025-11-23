@@ -198,9 +198,9 @@ const Help: React.FC = () => {
             </div>
 
             {/* Layout com navegação lateral */}
-            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6">
               {/* Navegação lateral (apenas desktop) */}
-              <div className="lg:col-span-1">
+              <div>
                 <FlowNavigation
                   flows={systemFlows.map(flow => ({
                     id: flow.id,
@@ -212,7 +212,7 @@ const Help: React.FC = () => {
               </div>
 
               {/* Diagramas */}
-              <div className="lg:col-span-3 space-y-6">
+              <div className="space-y-6">
                 {filteredFlows.length > 0 ? (
                   filteredFlows.map(flow => (
                     <FlowDiagram
