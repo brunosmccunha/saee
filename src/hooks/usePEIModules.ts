@@ -1,6 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import type { Database } from '@/integrations/supabase/types';
+
+type PEIModule = Database['public']['Tables']['pei_modules']['Row'];
 
 interface PEIModulesData {
   pei_id: string;
@@ -111,27 +114,29 @@ export const usePEIModules = (peiId: string) => {
         };
       }
 
+      // ✅ Usar RPC segura em vez de upsert direto (bypassa RLS mantendo permissões)
       const { data, error } = await supabase
-        .from('pei_modules')
-        .upsert({
-          pei_id: peiId,
-          module_number: moduleNumber,
-          module_data: enrichedModuleData,
-          completed: completed,
-          last_updated_by: userRecord?.id
-        }, { onConflict: 'pei_id,module_number' })
-        .select()
+        .rpc('save_pei_module_secure', {
+          p_pei_id: peiId,
+          p_module_number: moduleNumber,
+          p_module_data: enrichedModuleData,
+          p_completed: completed
+        })
+        .returns<PEIModule>()
         .single();
 
       if (error) throw error;
+      if (!data) throw new Error('Erro ao salvar módulo: dados não retornados');
+
+      const savedModule = data as PEIModule;
 
       // 🆕 Registrar histórico de edição
       const changedFields = Object.keys(moduleData);
-      const { error: historyError } = await supabase
+      await supabase
         .from('module_edit_history')
         .insert({
           module_type: 'pei',
-          module_id: data.id,
+          module_id: savedModule.id,
           editor_id: userRecord?.id,
           fields_edited: {
             module_number: moduleNumber,
@@ -141,17 +146,13 @@ export const usePEIModules = (peiId: string) => {
           }
         });
 
-      if (historyError) {
-        console.warn('⚠️ Erro ao registrar histórico:', historyError);
-      }
-
       // Atualizar timestamp do PEI e marcar PEAs para revisão
       await supabase
         .from('peis')
         .update({ updated_at: new Date().toISOString() })
         .eq('id', peiId);
 
-      // Atualizar timestamp nos PEAs relacionados para notificar docentes
+      // ✅ Atualizar PEAs relacionados (não-bloqueante)
       const { data: peiDisciplines } = await supabase
         .from('pei_disciplines')
         .select('id')
@@ -159,23 +160,22 @@ export const usePEIModules = (peiId: string) => {
 
       if (peiDisciplines && peiDisciplines.length > 0) {
         const disciplineIds = peiDisciplines.map(d => d.id);
-        
-        // 🚀 BULK UPDATE - 1 única requisição SQL otimizada
-        const { data: result, error: bulkError } = await supabase
-          .rpc('update_peas_modules_bulk', {
-            p_discipline_ids: disciplineIds,
-            p_module_number: moduleNumber
-          });
-        
+
+        const { data: result, error: bulkError } = await supabase.rpc('update_peas_modules_bulk', {
+          p_discipline_ids: disciplineIds,
+          p_module_number: moduleNumber
+        });
+
         if (bulkError) {
-          console.error('[usePEIModules] Erro no bulk update:', bulkError);
-          throw bulkError;
+          console.warn('[usePEIModules] Erro no bulk update (não crítico):', bulkError);
+        } else {
+          console.log(`[usePEIModules] ${result?.[0]?.updated_count || 0} PEAs atualizados em bulk`);
         }
-        
-        console.log(`[usePEIModules] ${result?.[0]?.updated_count || 0} PEAs atualizados em bulk`);
+      } else {
+        console.log('[usePEIModules] PEI sem disciplinas, bulk update ignorado');
       }
 
-      console.log('[usePEIModules] Module saved successfully:', data);
+      console.log('[usePEIModules] Module saved successfully:', savedModule);
 
       // Atualizar estado local (padrão PAEE)
       setModules(prev => ({
@@ -190,7 +190,7 @@ export const usePEIModules = (peiId: string) => {
         }
       }));
       
-      return data;
+      return savedModule;
     } catch (error: any) {
       toast({
         variant: "destructive",
