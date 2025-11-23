@@ -390,10 +390,16 @@ const PEIModulesPage: React.FC = () => {
         .select('id, discipline_id')
         .eq('pei_id', pei_id);
 
-      const existingDisciplineIds = existingPeiDiscs?.map(d => d.discipline_id) || [];
+      console.log('[DEBUG] Existing pei_disciplines:', existingPeiDiscs);
+
+      const existingDisciplineIds = (existingPeiDiscs?.map(d => String(d.discipline_id)) || []);
+      console.log('[DEBUG] Existing discipline IDs:', existingDisciplineIds);
+      console.log('[DEBUG] Selected discipline IDs:', selectedDisciplineIds);
+
       const removedDisciplineIds = existingDisciplineIds.filter(
-        (id: string) => !selectedDisciplineIds.includes(id)
+        (id: string) => !selectedDisciplineIds.map(sid => String(sid)).includes(id)
       );
+      console.log('[DEBUG] Removed discipline IDs:', removedDisciplineIds);
 
       if (removedDisciplineIds.length > 0) {
         const removalInfo = await checkPEARAIBeforeRemoval(
@@ -416,9 +422,11 @@ const PEIModulesPage: React.FC = () => {
         });
       }
 
-      const newDisciplineIds = selectedDisciplineIds.filter(
-        (id: string) => !existingDisciplineIds.includes(id)
-      );
+      const newDisciplineIds = selectedDisciplineIds
+        .map(id => String(id))
+        .filter((id: string) => !existingDisciplineIds.includes(id));
+      
+      console.log('[DEBUG] New discipline IDs to insert:', newDisciplineIds);
 
       const { data: userData } = await supabase.auth.getUser();
       const { data: currentUserData } = await supabase
