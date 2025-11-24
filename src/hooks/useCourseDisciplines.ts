@@ -186,12 +186,11 @@ export const useCourseDisciplines = () => {
     }
 
     let totalDisciplines = 0;
-    let totalTeachers = 0;
     let activeDisciplines = 0;
-    let activeTeachers = 0;
     let disciplinesWithoutTeachers = 0;
 
     const uniqueTeachers = new Set();
+    const uniqueActiveTeachers = new Set(); // ✅ FIX: Set para professores ativos únicos
 
     hierarchy.periods.forEach((period: any) => {
       if (period.disciplines) {
@@ -204,8 +203,9 @@ export const useCourseDisciplines = () => {
               cd.discipline.teachers.forEach((t: any) => {
                 if (t.user) {
                   uniqueTeachers.add(t.user.id);
+                  // ✅ FIX: Adicionar ao Set em vez de incrementar contador
                   if (cd.discipline.active && t.active) {
-                    activeTeachers++;
+                    uniqueActiveTeachers.add(t.user.id);
                   }
                 }
               });
@@ -217,15 +217,13 @@ export const useCourseDisciplines = () => {
       }
     });
 
-    totalTeachers = uniqueTeachers.size;
-
     return {
       totalPeriods: hierarchy.periods.length,
       totalDisciplines,
-      totalTeachers,
+      totalTeachers: uniqueTeachers.size, // ✅ Total de professores únicos
       activePeriods: hierarchy.periods.filter((p: any) => p.active).length,
       activeDisciplines,
-      activeTeachers,
+      activeTeachers: uniqueActiveTeachers.size, // ✅ FIX: Professores ativos únicos
       disciplinesWithoutTeachers,
     };
   };
