@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { useLazyPAEEData } from '@/hooks/useLazyPAEEData';
 import { useLazyModuleData } from '@/hooks/useLazyModuleData';
 import { useLazyTabData } from '@/hooks/useLazyTabData';
+import { useAuthorizationData } from '@/hooks/useAuthorizationData';
 import { useAuth } from '@/context/AuthContext';
 import { useUnifiedPermissions } from '@/hooks/useUnifiedPermissions';
 import MainLayout from '@/components/layout/MainLayout';
@@ -45,6 +46,7 @@ export default function PAEEConsolidatedView() {
   const { paee, loading, counts } = useLazyPAEEData(paee_id);
   const { loadModule, moduleCache, loadingModules } = useLazyModuleData();
   const { peis, peas, rais, raiModules, loadingTab, loadPEIs, loadPEAs, loadRAIs } = useLazyTabData();
+  const { data: authorizationData, loading: authLoading } = useAuthorizationData(paee_id);
   
   
   // Pré-carregar PEIs, PEAs e RAIs automaticamente ao abrir a página
@@ -358,36 +360,21 @@ export default function PAEEConsolidatedView() {
                     {loadingModules.has(1) ? (
                       <Skeleton className="h-40" />
                     ) : (
-                      <div className="space-y-4">
-                        {/* PARTE 1: Dados fixos do PAEE/Estudante */}
-                        <div className="grid gap-4 p-4 bg-muted/30 rounded-lg">
-                          <div><strong>Instituição:</strong> IFPB</div>
-                          <div><strong>Nome:</strong> {paee.student?.name || 'Não informado'}</div>
-                          <div><strong>CPF:</strong> {formatCPF(paee.student?.identifier || '')}</div>
-                          <div><strong>Data de Nascimento:</strong> {formatDate(paee.student?.birth_date || '')}</div>
-                          <div><strong>Status PAEE:</strong> <Badge variant={getStatusVariant(paee.status)}>{paee.status}</Badge></div>
-                        </div>
-                        
-                        {/* PARTE 2: Dados do module_data */}
+                      <div className="space-y-4 p-4">
                         {(() => {
                           const data = getModuleData(1)?.module_data;
                           if (data && Object.keys(data).length > 0) {
                             return (
-                              <div className="border-t pt-4 px-4">
-                                <h4 className="font-semibold mb-3 text-sm text-muted-foreground">Informações Adicionais do Módulo</h4>
-                                <div className="grid grid-cols-2 gap-4">
-                                  {renderField("Ano de Ingresso", data.ano_ingresso)}
-                                  {renderField("Escolaridade Atual", data.escolaridade_atual)}
-                                  {renderField("Motivo do Encaminhamento", formatArray(data.motivo_encaminhamento))}
-                                  {renderField("Situação Acadêmica", data.situacao_academica)}
-                                </div>
+                              <div className="grid grid-cols-2 gap-4">
+                                {renderField("Ano de Ingresso", data.ano_ingresso)}
+                                {renderField("Escolaridade Atual", data.escolaridade_atual)}
+                                {renderField("Motivo do Encaminhamento", formatArray(data.motivo_encaminhamento))}
+                                {renderField("Situação Acadêmica", data.situacao_academica)}
                               </div>
                             );
                           } else {
                             return (
-                              <div className="px-4 pb-4">
-                                <p className="text-sm text-muted-foreground italic">Campos adicionais do módulo ainda não preenchidos</p>
-                              </div>
+                              <p className="text-sm text-muted-foreground italic">Módulo ainda não preenchido</p>
                             );
                           }
                         })()}
@@ -1766,222 +1753,125 @@ export default function PAEEConsolidatedView() {
                     </div>
                   </AccordionTrigger>
                   <AccordionContent>
-                    {(() => {
-                      const data = getModuleData(6)?.module_data;
-                      if (!data || Object.keys(data).length === 0) {
-                        return <p className="text-sm text-muted-foreground p-4">Módulo não preenchido</p>;
-                      }
-                      
-                      return (
-                        <Accordion type="single" collapsible className="w-full">
-                          {/* Desenvolvimento e Avanços */}
-                          {(data.registrou_desenvolvimento || data.dificuldades_facilidades_professores) && (
-                            <AccordionItem value="desenvolvimento">
-                              <AccordionTrigger>
-                                <div className="flex items-center">
-                                  <TrendingUp className="h-4 w-4 mr-2" />
-                                  Desenvolvimento e Avanços
-                                </div>
-                              </AccordionTrigger>
-                              <AccordionContent>
-                                <div className="space-y-3">
-                                  {renderField("Registrou desenvolvimento", data.registrou_desenvolvimento)}
-                                  {data.dificuldades_facilidades_professores && (
-                                    <div className="space-y-1">
-                                      <p className="text-sm font-medium text-muted-foreground">Dificuldades e facilidades observadas pelos professores</p>
-                                      <p className="text-sm whitespace-pre-wrap">{data.dificuldades_facilidades_professores}</p>
-                                    </div>
-                                  )}
-                                </div>
-                              </AccordionContent>
-                            </AccordionItem>
-                          )}
+                    {authLoading ? (
+                      <Skeleton className="h-40" />
+                    ) : (
+                      <div className="space-y-6 p-4">
+                        {authorizationData ? (
+                          <>
+                            {/* Status da Autorização */}
+                            <div className="space-y-4">
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm font-medium">Status:</span>
+                                <Badge variant={
+                                  authorizationData.authorized === true ? 'default' :
+                                  authorizationData.authorized === false ? 'destructive' :
+                                  authorizationData.requestStatus === 'pending' ? 'secondary' :
+                                  'outline'
+                                }>
+                                  {authorizationData.authorized === true ? 'Autorizado' :
+                                   authorizationData.authorized === false ? 'Não Autorizado' :
+                                   authorizationData.requestStatus === 'pending' ? 'Pendente' :
+                                   'Rascunho'}
+                                </Badge>
+                              </div>
 
-                          {/* Tecnologia Assistiva */}
-                          {(data.escola_dispunha_ta || data.teve_apoio_ta) && (
-                            <AccordionItem value="tecnologia">
-                              <AccordionTrigger>
-                                <div className="flex items-center">
-                                  <Accessibility className="h-4 w-4 mr-2" />
-                                  Tecnologia Assistiva
-                                  {getSectionBadge(data, ['escola_dispunha_ta', 'teve_apoio_ta', 'recurso_nao_adaptado'])}
-                                </div>
-                              </AccordionTrigger>
-                              <AccordionContent>
-                                <div className="grid grid-cols-2 gap-4">
-                                  {renderField("Escola dispunha de TA", data.escola_dispunha_ta)}
-                                  {renderField("Teve apoio de TA", data.teve_apoio_ta)}
-                                  {renderField("Recurso não adaptado", data.recurso_nao_adaptado)}
-                                  {renderField("Qual recurso não adaptado", data.recurso_nao_adaptado_qual)}
-                                  {renderField("Tecnologias assistivas relevantes", data.ta_relevantes)}
-                                </div>
-                              </AccordionContent>
-                            </AccordionItem>
-                          )}
-
-                          {/* Atividades em Sala */}
-                          {(data.mesmas_atividades || data.atividades_adaptadas) && (
-                            <AccordionItem value="atividades">
-                              <AccordionTrigger>
-                                <div className="flex items-center">
-                                  <ClipboardList className="h-4 w-4 mr-2" />
-                                  Atividades em Sala
-                                  {getSectionBadge(data, ['mesmas_atividades', 'atividades_adaptadas'])}
-                                </div>
-                              </AccordionTrigger>
-                              <AccordionContent>
-                                <div className="grid grid-cols-2 gap-4">
-                                  {renderField("Mesmas atividades que colegas", data.mesmas_atividades)}
-                                  {renderField("Motivo diferente", data.motivo_diferente)}
-                                  {renderField("Onde realizava", data.onde_realizava)}
-                                  {renderField("Atividades adaptadas", data.atividades_adaptadas)}
-                                </div>
-                              </AccordionContent>
-                            </AccordionItem>
-                          )}
-
-                          {/* Comportamento */}
-                          {(data.demonstrava_interesse || data.bom_relacionamento) && (
-                            <AccordionItem value="comportamento">
-                              <AccordionTrigger>
-                                <div className="flex items-center">
-                                  <Heart className="h-4 w-4 mr-2" />
-                                  Comportamento
-                                  {getSectionBadge(data, ['demonstrava_interesse', 'bom_relacionamento', 'participava_eventos'])}
-                                </div>
-                              </AccordionTrigger>
-                              <AccordionContent>
-                                <div className="grid grid-cols-2 gap-4">
-                                  {renderField("Demonstrava interesse", data.demonstrava_interesse)}
-                                  {renderField("Bom relacionamento com colegas", data.bom_relacionamento)}
-                                  {renderField("Participava de eventos", data.participava_eventos)}
-                                  {renderField("Compartilhava espaços", data.compartilhava_espacos)}
-                                  {renderField("Interesses e comportamento", data.interesses_comportamento)}
-                                </div>
-                              </AccordionContent>
-                            </AccordionItem>
-                          )}
-
-                          {/* Comunicação */}
-                          {(data.forma_comunicacao || data.linguagem_receptiva) && (
-                            <AccordionItem value="comunicacao">
-                              <AccordionTrigger>
-                                <div className="flex items-center">
-                                  <User className="h-4 w-4 mr-2" />
-                                  Comunicação
-                                  {getSectionBadge(data, ['forma_comunicacao', 'linguagem_receptiva', 'linguagem_expressiva'])}
-                                </div>
-                              </AccordionTrigger>
-                              <AccordionContent>
-                                <div className="grid grid-cols-2 gap-4">
-                                  {renderField("Forma de comunicação", formatArray(data.forma_comunicacao))}
-                                  {renderField("Linguagem receptiva", data.linguagem_receptiva)}
-                                  {renderField("Linguagem expressiva", data.linguagem_expressiva)}
-                                </div>
-                              </AccordionContent>
-                            </AccordionItem>
-                          )}
-
-                          {/* Avaliações */}
-                          {(data.precisava_prova_adaptada || data.adaptacoes_feitas) && (
-                            <AccordionItem value="avaliacoes">
-                              <AccordionTrigger>
-                                <div className="flex items-center">
-                                  <FileText className="h-4 w-4 mr-2" />
-                                  Avaliações
-                                  {getSectionBadge(data, ['precisava_prova_adaptada', 'adaptacoes_feitas'])}
-                                </div>
-                              </AccordionTrigger>
-                              <AccordionContent>
-                                <div className="grid grid-cols-2 gap-4">
-                                  {renderField("Precisava prova adaptada", data.precisava_prova_adaptada)}
-                                  {renderField("Adaptações feitas", data.adaptacoes_feitas)}
-                                  {renderField("Quais adaptações", data.adaptacoes_feitas_quais)}
-                                </div>
-                              </AccordionContent>
-                            </AccordionItem>
-                          )}
-
-                          {/* Desempenho Acadêmico */}
-                          {(data.disciplinas_desempenho || data.disciplinas_dificuldade) && (
-                            <AccordionItem value="desempenho">
-                              <AccordionTrigger>
-                                <div className="flex items-center">
-                                  <GraduationCap className="h-4 w-4 mr-2" />
-                                  Desempenho Acadêmico
-                                </div>
-                              </AccordionTrigger>
-                              <AccordionContent>
-                                <div className="space-y-3">
-                                  {data.disciplinas_desempenho && (
-                                    <div className="space-y-1">
-                                      <p className="text-sm font-medium text-muted-foreground">Disciplinas com melhor desempenho</p>
-                                      <p className="text-sm whitespace-pre-wrap">{data.disciplinas_desempenho}</p>
-                                    </div>
-                                  )}
-                                  {data.disciplinas_dificuldade && (
-                                    <div className="space-y-1">
-                                      <p className="text-sm font-medium text-muted-foreground">Disciplinas com dificuldade</p>
-                                      <p className="text-sm whitespace-pre-wrap">{data.disciplinas_dificuldade}</p>
-                                    </div>
-                                  )}
-                                </div>
-                              </AccordionContent>
-                            </AccordionItem>
-                          )}
-
-                          {/* Histórico Escolar */}
-                          {data.historico_escolar && (
-                            <AccordionItem value="historico">
-                              <AccordionTrigger>
-                                <div className="flex items-center">
-                                  <FileText className="h-4 w-4 mr-2" />
-                                  Histórico Escolar Detalhado
-                                </div>
-                              </AccordionTrigger>
-                              <AccordionContent>
-                                <div className="space-y-1">
-                                  <p className="text-sm whitespace-pre-wrap">{data.historico_escolar}</p>
-                                </div>
-                              </AccordionContent>
-                            </AccordionItem>
-                          )}
-
-                          {/* Relatórios e Família */}
-                          {(data.ha_relatorios_anteriores || data.envolvimento_familia) && (
-                            <AccordionItem value="relatorios">
-                              <AccordionTrigger>
-                                <div className="flex items-center">
-                                  <FileText className="h-4 w-4 mr-2" />
-                                  Relatórios e Família
-                                </div>
-                              </AccordionTrigger>
-                              <AccordionContent>
-                                <div className="space-y-3">
-                                  <div className="grid grid-cols-2 gap-4">
-                                    {renderField("Há relatórios anteriores", data.ha_relatorios_anteriores)}
-                                    {renderField("Informação relevante", data.informacao_relevante)}
-                                    {renderField("Responsável pelo preenchimento", data.responsavel_preenchimento)}
+                              {/* Informações do Autorizador */}
+                              {authorizationData.authorizerName && (
+                                <div className="grid grid-cols-2 gap-4 border-t pt-4">
+                                  <div className="space-y-1">
+                                    <p className="text-sm font-medium text-muted-foreground">Autorizador</p>
+                                    <p className="text-sm">{authorizationData.authorizerName}</p>
                                   </div>
-                                  {data.envolvimento_familia && (
+                                  {authorizationData.authorizerType && (
                                     <div className="space-y-1">
-                                      <p className="text-sm font-medium text-muted-foreground">Envolvimento da família</p>
-                                      <p className="text-sm whitespace-pre-wrap">{data.envolvimento_familia}</p>
+                                      <p className="text-sm font-medium text-muted-foreground">Tipo de Autorizador</p>
+                                      <p className="text-sm capitalize">{authorizationData.authorizerType.replace('_', ' ')}</p>
                                     </div>
                                   )}
-                                  {data.informacao_relevante_qual && (
+                                  {authorizationData.authorizerAgeAtTime !== null && (
                                     <div className="space-y-1">
-                                      <p className="text-sm font-medium text-muted-foreground">Qual informação relevante</p>
-                                      <p className="text-sm whitespace-pre-wrap">{data.informacao_relevante_qual}</p>
+                                      <p className="text-sm font-medium text-muted-foreground">Idade na Autorização</p>
+                                      <p className="text-sm">{authorizationData.authorizerAgeAtTime} anos</p>
+                                    </div>
+                                  )}
+                                  {authorizationData.authorizerWasMinor !== null && (
+                                    <div className="space-y-1">
+                                      <p className="text-sm font-medium text-muted-foreground">Menor de Idade</p>
+                                      <Badge variant={authorizationData.authorizerWasMinor ? 'secondary' : 'outline'}>
+                                        {authorizationData.authorizerWasMinor ? 'Sim' : 'Não'}
+                                      </Badge>
                                     </div>
                                   )}
                                 </div>
-                              </AccordionContent>
-                            </AccordionItem>
-                          )}
-                        </Accordion>
-                      );
-                    })()}
+                              )}
+
+                              {/* Datas */}
+                              <div className="grid grid-cols-2 gap-4 border-t pt-4">
+                                {authorizationData.requestedAt && (
+                                  <div className="space-y-1">
+                                    <p className="text-sm font-medium text-muted-foreground">Solicitado em</p>
+                                    <p className="text-sm">{formatDateFull(authorizationData.requestedAt)}</p>
+                                  </div>
+                                )}
+                                {authorizationData.respondedAt && (
+                                  <div className="space-y-1">
+                                    <p className="text-sm font-medium text-muted-foreground">Respondido em</p>
+                                    <p className="text-sm">{formatDateFull(authorizationData.respondedAt)}</p>
+                                  </div>
+                                )}
+                                {authorizationData.confirmedAt && (
+                                  <div className="space-y-1">
+                                    <p className="text-sm font-medium text-muted-foreground">Confirmado em</p>
+                                    <p className="text-sm">{formatDateFull(authorizationData.confirmedAt)}</p>
+                                  </div>
+                                )}
+                                {authorizationData.authorizationDate && !authorizationData.confirmedAt && (
+                                  <div className="space-y-1">
+                                    <p className="text-sm font-medium text-muted-foreground">Data de Autorização</p>
+                                    <p className="text-sm">{formatDateFull(authorizationData.authorizationDate)}</p>
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Observações */}
+                              {authorizationData.notes && (
+                                <div className="border-t pt-4">
+                                  <p className="text-sm font-medium text-muted-foreground mb-2">Observações</p>
+                                  <p className="text-sm whitespace-pre-wrap bg-muted/30 p-3 rounded-md">{authorizationData.notes}</p>
+                                </div>
+                              )}
+
+                              {/* Declaração de Recusa */}
+                              {authorizationData.refusalDeclarationData && (
+                                <div className="border-t pt-4">
+                                  <Alert>
+                                    <InfoIcon className="h-4 w-4" />
+                                    <AlertTitle>Declaração de Recusa</AlertTitle>
+                                    <AlertDescription className="mt-2 space-y-2">
+                                      {authorizationData.refusalDeclarationData.nome && (
+                                        <p><strong>Declarante:</strong> {authorizationData.refusalDeclarationData.nome}</p>
+                                      )}
+                                      {authorizationData.refusalDeclarationData.cpf && (
+                                        <p><strong>CPF:</strong> {formatCPF(authorizationData.refusalDeclarationData.cpf)}</p>
+                                      )}
+                                      {authorizationData.refusalDeclarationData.data && (
+                                        <p><strong>Data:</strong> {formatDate(authorizationData.refusalDeclarationData.data)}</p>
+                                      )}
+                                      {authorizationData.refusalDeclarationData.motivo && (
+                                        <p className="mt-2"><strong>Motivo:</strong> {authorizationData.refusalDeclarationData.motivo}</p>
+                                      )}
+                                    </AlertDescription>
+                                  </Alert>
+                                </div>
+                              )}
+                            </div>
+                          </>
+                        ) : (
+                          <p className="text-sm text-muted-foreground italic">Nenhum dado de autorização disponível</p>
+                        )}
+                      </div>
+                    )}
                   </AccordionContent>
                 </AccordionItem>
               </Accordion>
