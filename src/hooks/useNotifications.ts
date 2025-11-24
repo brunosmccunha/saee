@@ -22,6 +22,16 @@ interface Notification {
   document_type: string | null;
   document_id: string | null;
   comment_id: string | null;
+  metadata?: {
+    module_number?: number;
+    module_name?: string;
+    aggregated_notifications?: Array<{
+      module: number;
+      module_name: string;
+      timestamp: string;
+    }>;
+    changes_count?: number;
+  };
 }
 
 export const useNotifications = (filters: NotificationFilters = { filter: 'all', page: 1, pageSize: 50 }) => {

@@ -1,4 +1,4 @@
-import { Bell } from 'lucide-react';
+import { Bell, Layers } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -102,31 +102,55 @@ export function NotificationBell() {
               Nenhuma notificação
             </div>
           ) : (
-            notifications.map(notification => (
-              <DropdownMenuItem
-                key={notification.id}
-                onClick={() => handleNotificationClick(notification)}
-                className={`p-3 cursor-pointer ${!notification.read ? 'bg-muted/50' : ''}`}
-              >
-                <div className="flex flex-col gap-1 w-full">
-                  <div className="flex items-start justify-between">
-                    <p className="font-medium text-sm">{notification.title}</p>
-                    {!notification.read && (
-                      <div className="w-2 h-2 bg-primary rounded-full mt-1 shrink-0 ml-2" />
+            notifications.map(notification => {
+              const isAggregated = notification.metadata?.changes_count && notification.metadata.changes_count > 1;
+              
+              return (
+                <DropdownMenuItem
+                  key={notification.id}
+                  onClick={() => handleNotificationClick(notification)}
+                  className={`p-3 cursor-pointer ${!notification.read ? 'bg-muted/50' : ''}`}
+                >
+                  <div className="flex flex-col gap-1 w-full">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-medium text-sm flex-1">{notification.title}</p>
+                      {isAggregated && (
+                        <Badge variant="secondary" className="flex items-center gap-1 h-5 shrink-0">
+                          <Layers className="h-3 w-3" />
+                          <span className="text-xs">{notification.metadata.changes_count}</span>
+                        </Badge>
+                      )}
+                      {!notification.read && (
+                        <div className="w-2 h-2 bg-primary rounded-full mt-1 shrink-0" />
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground line-clamp-2">
+                      {notification.message}
+                    </p>
+                    {isAggregated && notification.metadata?.aggregated_notifications && (
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        {notification.metadata.aggregated_notifications.slice(0, 3).map((agg, idx) => (
+                          <Badge key={idx} variant="outline" className="text-xs px-2 py-0">
+                            Módulo {agg.module}
+                          </Badge>
+                        ))}
+                        {notification.metadata.aggregated_notifications.length > 3 && (
+                          <Badge variant="outline" className="text-xs px-2 py-0">
+                            +{notification.metadata.aggregated_notifications.length - 3}
+                          </Badge>
+                        )}
+                      </div>
                     )}
+                    <p className="text-xs text-muted-foreground">
+                      {formatDistanceToNow(new Date(notification.created_at), {
+                        addSuffix: true,
+                        locale: ptBR
+                      })}
+                    </p>
                   </div>
-                  <p className="text-xs text-muted-foreground line-clamp-2">
-                    {notification.message}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {formatDistanceToNow(new Date(notification.created_at), {
-                      addSuffix: true,
-                      locale: ptBR
-                    })}
-                  </p>
-                </div>
-              </DropdownMenuItem>
-            ))
+                </DropdownMenuItem>
+              );
+            })
           )}
         </ScrollArea>
         

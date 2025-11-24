@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bell, Archive, CheckCheck, Clock, Inbox } from 'lucide-react';
+import { Bell, Archive, CheckCheck, Clock, Inbox, Layers } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -143,70 +143,91 @@ export function NotificationPanel() {
               <>
                 <ScrollArea className="h-[500px]">
                   <div className="space-y-2">
-                    {notifications.map(notification => (
-                      <div
-                        key={notification.id}
-                        className={`p-4 rounded-lg border cursor-pointer hover:bg-muted/50 transition-colors ${
-                          !notification.read ? 'bg-muted/30 border-primary/30' : 'bg-background'
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-4">
-                          <div 
-                            className="flex-1"
-                            onClick={() => handleNotificationClick(notification)}
-                          >
-                            <div className="flex items-start gap-2">
-                              {!notification.read && (
-                                <div className="w-2 h-2 bg-primary rounded-full mt-2" />
-                              )}
-                              <div className="flex-1">
-                                <p className="font-medium text-sm mb-1">
-                                  {notification.title}
-                                </p>
-                                <p className="text-sm text-muted-foreground mb-2">
-                                  {notification.message}
-                                </p>
-                                <p className="text-xs text-muted-foreground">
-                                  {formatDistanceToNow(new Date(notification.created_at), {
-                                    addSuffix: true,
-                                    locale: ptBR
-                                  })}
-                                </p>
+                    {notifications.map(notification => {
+                      const isAggregated = notification.metadata?.changes_count && notification.metadata.changes_count > 1;
+                      
+                      return (
+                        <div
+                          key={notification.id}
+                          className={`p-4 rounded-lg border cursor-pointer hover:bg-muted/50 transition-colors ${
+                            !notification.read ? 'bg-muted/30 border-primary/30' : 'bg-background'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-4">
+                            <div 
+                              className="flex-1"
+                              onClick={() => handleNotificationClick(notification)}
+                            >
+                              <div className="flex items-start gap-2">
+                                {!notification.read && (
+                                  <div className="w-2 h-2 bg-primary rounded-full mt-2 shrink-0" />
+                                )}
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex items-center gap-2 flex-wrap mb-1">
+                                    <p className="font-medium text-sm">
+                                      {notification.title}
+                                    </p>
+                                    {isAggregated && (
+                                      <Badge variant="secondary" className="flex items-center gap-1 h-5">
+                                        <Layers className="h-3 w-3" />
+                                        <span className="text-xs">{notification.metadata.changes_count} mudanças</span>
+                                      </Badge>
+                                    )}
+                                  </div>
+                                  <p className="text-sm text-muted-foreground mb-2">
+                                    {notification.message}
+                                  </p>
+                                  {isAggregated && notification.metadata?.aggregated_notifications && (
+                                    <div className="flex flex-wrap gap-1 mb-2">
+                                      {notification.metadata.aggregated_notifications.map((agg, idx) => (
+                                        <Badge key={idx} variant="outline" className="text-xs px-2 py-0.5">
+                                          {agg.module_name || `Módulo ${agg.module}`}
+                                        </Badge>
+                                      ))}
+                                    </div>
+                                  )}
+                                  <p className="text-xs text-muted-foreground">
+                                    {formatDistanceToNow(new Date(notification.created_at), {
+                                      addSuffix: true,
+                                      locale: ptBR
+                                    })}
+                                  </p>
+                                </div>
                               </div>
                             </div>
-                          </div>
-                          
-                          <div className="flex flex-col gap-1">
-                            {filter !== 'archived' && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  archiveNotification(notification.id);
-                                }}
-                                title="Arquivar"
-                              >
-                                <Archive className="h-4 w-4" />
-                              </Button>
-                            )}
-                            {filter === 'archived' && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  unarchiveNotification(notification.id);
-                                }}
-                                title="Desarquivar"
-                              >
-                                <Inbox className="h-4 w-4" />
-                              </Button>
-                            )}
+                            
+                            <div className="flex flex-col gap-1 shrink-0">
+                              {filter !== 'archived' && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    archiveNotification(notification.id);
+                                  }}
+                                  title="Arquivar"
+                                >
+                                  <Archive className="h-4 w-4" />
+                                </Button>
+                              )}
+                              {filter === 'archived' && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    unarchiveNotification(notification.id);
+                                  }}
+                                  title="Desarquivar"
+                                >
+                                  <Inbox className="h-4 w-4" />
+                                </Button>
+                              )}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </ScrollArea>
 
