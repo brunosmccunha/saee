@@ -13,6 +13,7 @@ export const useLazyModuleData = () => {
 
   const loadModule = async (paeeId: string, moduleNumber: number) => {
     const cacheKey = `${paeeId}-${moduleNumber}`;
+    const allModulesKey = `${paeeId}-all`;
     
     // Se já está no cache, retorna do cache
     if (moduleCache[cacheKey]) {
@@ -20,33 +21,46 @@ export const useLazyModuleData = () => {
       return moduleCache[cacheKey];
     }
     
-    console.log(`🔄 Carregando módulo ${moduleNumber}...`);
+    console.log(`🔄 Carregando todos os módulos do PAEE ${paeeId}...`);
     setLoadingModules(prev => new Set(prev).add(moduleNumber));
     
     try {
-      const { data, error } = await supabase
-        .from('paee_modules')
-        .select('module_data, completed, updated_at')
-        .eq('paee_id', paeeId)
-        .eq('module_number', moduleNumber)
-        .maybeSingle();
+      // Se ainda não carregamos todos os módulos deste PAEE, carregar agora
+      if (!moduleCache[allModulesKey]) {
+        const { data: allModules, error } = await supabase
+          .rpc('get_paee_modules_secure', { p_paee_id: paeeId });
+        
+        if (error) throw error;
+        
+        // Cachear todos os módulos de uma vez
+        const newCache: ModuleCache = { [allModulesKey]: true };
+        allModules?.forEach((mod: any) => {
+          const key = `${paeeId}-${mod.module_number}`;
+          newCache[key] = {
+            module_data: mod.module_data,
+            completed: mod.completed,
+            updated_at: mod.updated_at
+          };
+          console.log(`✅ Módulo ${mod.module_number} cacheado:`, {
+            hasData: !!mod.module_data,
+            moduleDataKeys: mod.module_data ? Object.keys(mod.module_data) : [],
+            completed: mod.completed
+          });
+        });
+        
+        setModuleCache(prev => ({ ...prev, ...newCache }));
+      }
       
-      if (error) throw error;
-      
-      // ✅ DIAGNÓSTICO: Log detalhado do que foi carregado
-      console.log(`✅ Módulo ${moduleNumber} carregado:`, {
-        hasData: !!data,
-        hasModuleData: !!data?.module_data,
-        moduleDataKeys: data?.module_data ? Object.keys(data.module_data) : [],
-        completed: data?.completed
+      // Retornar módulo específico do cache
+      const moduleData = moduleCache[cacheKey];
+      console.log(`📦 Módulo ${moduleNumber} retornado do cache:`, {
+        hasData: !!moduleData,
+        hasModuleData: !!moduleData?.module_data
       });
       
-      // Armazenar no cache
-      setModuleCache(prev => ({ ...prev, [cacheKey]: data }));
-      
-      return data;
+      return moduleData || null;
     } catch (error: any) {
-      console.error(`❌ Erro ao carregar módulo ${moduleNumber}:`, error);
+      console.error(`❌ Erro ao carregar módulos:`, error);
       toast({
         variant: "destructive",
         title: `Erro ao carregar módulo ${moduleNumber}`,
