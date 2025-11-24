@@ -6768,6 +6768,12 @@ export type Database = {
           updated_at: string
         }[]
       }
+      get_user_enrolled_course_ids: {
+        Args: { _user_id: string }
+        Returns: {
+          course_id: string
+        }[]
+      }
       get_user_group_id: { Args: { user_email: string }; Returns: string }
       get_user_group_ids: {
         Args: { _user_id: string }
@@ -6818,6 +6824,12 @@ export type Database = {
           user_id: string
           user_name: string
           user_type: string
+        }[]
+      }
+      get_user_teaching_course_ids: {
+        Args: { _user_id: string }
+        Returns: {
+          course_id: string
         }[]
       }
       get_users_by_ids: {
