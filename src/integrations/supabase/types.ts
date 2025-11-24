@@ -1239,6 +1239,7 @@ export type Database = {
           document_type: string | null
           id: string
           message: string
+          metadata: Json | null
           read: boolean | null
           title: string
           type: string
@@ -1254,6 +1255,7 @@ export type Database = {
           document_type?: string | null
           id?: string
           message: string
+          metadata?: Json | null
           read?: boolean | null
           title: string
           type: string
@@ -1269,6 +1271,7 @@ export type Database = {
           document_type?: string | null
           id?: string
           message?: string
+          metadata?: Json | null
           read?: boolean | null
           title?: string
           type?: string
@@ -6265,6 +6268,10 @@ export type Database = {
           view_name: unknown
         }[]
       }
+      get_module_name: {
+        Args: { doc_type: string; module_num: number }
+        Returns: string
+      }
       get_own_user_profile: {
         Args: never
         Returns: {
@@ -7013,6 +7020,19 @@ export type Database = {
         Returns: {
           updated_count: number
         }[]
+      }
+      upsert_aggregated_notification: {
+        Args: {
+          p_document_id: string
+          p_document_type: string
+          p_message: string
+          p_module_name?: string
+          p_module_number?: number
+          p_title: string
+          p_type: string
+          p_user_id: string
+        }
+        Returns: string
       }
       user_belongs_to_course: {
         Args: { _course_id: string; _user_id: string }
