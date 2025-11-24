@@ -357,23 +357,42 @@ export default function PAEEConsolidatedView() {
                   <AccordionContent>
                     {loadingModules.has(1) ? (
                       <Skeleton className="h-40" />
-                    ) : (() => {
-                      const data = getModuleData(1)?.module_data;
-                      if (!data || Object.keys(data).length === 0) {
-                        return <p className="text-sm text-muted-foreground p-4">Módulo não preenchido</p>;
-                      }
-                      
-                      return (
-                        <div className="space-y-4 p-4">
-                          <div className="grid grid-cols-2 gap-4">
-                            {renderField("Ano de Ingresso", data.ano_ingresso)}
-                            {renderField("Escolaridade Atual", data.escolaridade_atual)}
-                            {renderField("Motivo do Encaminhamento", formatArray(data.motivo_encaminhamento))}
-                            {renderField("Situação Acadêmica", data.situacao_academica)}
-                          </div>
+                    ) : (
+                      <div className="space-y-4">
+                        {/* PARTE 1: Dados fixos do PAEE/Estudante */}
+                        <div className="grid gap-4 p-4 bg-muted/30 rounded-lg">
+                          <div><strong>Instituição:</strong> IFPB</div>
+                          <div><strong>Nome:</strong> {paee.student?.name || 'Não informado'}</div>
+                          <div><strong>CPF:</strong> {formatCPF(paee.student?.identifier || '')}</div>
+                          <div><strong>Data de Nascimento:</strong> {formatDate(paee.student?.birth_date || '')}</div>
+                          <div><strong>Status PAEE:</strong> <Badge variant={getStatusVariant(paee.status)}>{paee.status}</Badge></div>
                         </div>
-                      );
-                    })()}
+                        
+                        {/* PARTE 2: Dados do module_data */}
+                        {(() => {
+                          const data = getModuleData(1)?.module_data;
+                          if (data && Object.keys(data).length > 0) {
+                            return (
+                              <div className="border-t pt-4 px-4">
+                                <h4 className="font-semibold mb-3 text-sm text-muted-foreground">Informações Adicionais do Módulo</h4>
+                                <div className="grid grid-cols-2 gap-4">
+                                  {renderField("Ano de Ingresso", data.ano_ingresso)}
+                                  {renderField("Escolaridade Atual", data.escolaridade_atual)}
+                                  {renderField("Motivo do Encaminhamento", formatArray(data.motivo_encaminhamento))}
+                                  {renderField("Situação Acadêmica", data.situacao_academica)}
+                                </div>
+                              </div>
+                            );
+                          } else {
+                            return (
+                              <div className="px-4 pb-4">
+                                <p className="text-sm text-muted-foreground italic">Campos adicionais do módulo ainda não preenchidos</p>
+                              </div>
+                            );
+                          }
+                        })()}
+                      </div>
+                    )}
                   </AccordionContent>
                 </AccordionItem>
 
@@ -1748,117 +1767,219 @@ export default function PAEEConsolidatedView() {
                   </AccordionTrigger>
                   <AccordionContent>
                     {(() => {
-                      const moduleData = getModuleData(6)?.module_data;
-                      if (!moduleData) return <p className="text-muted-foreground p-4">Módulo não preenchido</p>;
+                      const data = getModuleData(6)?.module_data;
+                      if (!data || Object.keys(data).length === 0) {
+                        return <p className="text-sm text-muted-foreground p-4">Módulo não preenchido</p>;
+                      }
                       
                       return (
-                        <div className="space-y-6 pt-4">
-                          {/* Dados da Solicitação */}
-                          <div>
-                            <h4 className="font-semibold mb-3">Dados da Solicitação</h4>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                              <div>
-                                <p className="text-sm font-medium text-muted-foreground mb-1">Estudante</p>
-                                <p className="text-base">{paee?.student?.name || "Não informado"}</p>
-                              </div>
-                              <div>
-                                <p className="text-sm font-medium text-muted-foreground mb-1">Data de Criação</p>
-                                <p className="text-base">{formatDate(paee?.created_at)}</p>
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Status da Autorização */}
-                          <div>
-                            <h4 className="font-semibold mb-3">Status da Autorização</h4>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                              <div>
-                                <p className="text-sm font-medium text-muted-foreground mb-1">Status</p>
-                                <Badge variant={getStatusVariant(paee?.authorization_status || 'pendente')}>
-                                  {getStatusLabel(paee?.authorization_status || 'pendente')}
-                                </Badge>
-                              </div>
-                              {paee?.last_authorization_change && (
-                                <div>
-                                  <p className="text-sm font-medium text-muted-foreground mb-1">Última Alteração</p>
-                                  <p className="text-base">{formatDate(paee.last_authorization_change)}</p>
+                        <Accordion type="single" collapsible className="w-full">
+                          {/* Desenvolvimento e Avanços */}
+                          {(data.registrou_desenvolvimento || data.dificuldades_facilidades_professores) && (
+                            <AccordionItem value="desenvolvimento">
+                              <AccordionTrigger>
+                                <div className="flex items-center">
+                                  <TrendingUp className="h-4 w-4 mr-2" />
+                                  Desenvolvimento e Avanços
                                 </div>
-                              )}
-                            </div>
-                          </div>
-
-                          {/* Dados da Autorização (Dados internos do módulo 6) */}
-                          {(moduleData.nome_autorizador || moduleData.cpf_autorizador) && (
-                            <div>
-                              <h4 className="font-semibold mb-3">Dados do Autorizador</h4>
-                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                {moduleData.nome_autorizador && (
-                                  <div>
-                                    <p className="text-sm font-medium text-muted-foreground mb-1">Nome</p>
-                                    <p className="text-base">{renderFieldValue(moduleData.nome_autorizador)}</p>
-                                  </div>
-                                )}
-                                {moduleData.cpf_autorizador && (
-                                  <div>
-                                    <p className="text-sm font-medium text-muted-foreground mb-1">CPF</p>
-                                    <p className="text-base">{formatCPF(moduleData.cpf_autorizador)}</p>
-                                  </div>
-                                )}
-                                {moduleData.data_resposta && (
-                                  <div>
-                                    <p className="text-sm font-medium text-muted-foreground mb-1">Data da Resposta</p>
-                                    <p className="text-base">{formatDate(moduleData.data_resposta)}</p>
-                                  </div>
-                                )}
-                                {moduleData.assinatura_autorizador && (
-                                  <div className="md:col-span-2">
-                                    <p className="text-sm font-medium text-muted-foreground mb-1">Assinatura</p>
-                                    <div className="mt-2 border rounded-lg p-4 bg-background">
-                                      <img 
-                                        src={moduleData.assinatura_autorizador} 
-                                        alt="Assinatura" 
-                                        className="max-h-32 mx-auto"
-                                      />
-                                    </div>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          )}
-
-                          {/* Observações */}
-                          {moduleData.observacoes && (
-                            <div>
-                              <h4 className="font-semibold mb-3">Observações</h4>
-                              <div className="p-4 bg-muted/50 rounded-lg">
-                                <p className="text-base whitespace-pre-wrap">{formatText(moduleData.observacoes, 400)}</p>
-                              </div>
-                            </div>
-                          )}
-
-                          {/* Declaração de Recusa (se aplicável) */}
-                          {paee?.authorization_status === 'nao_autorizado' && paee?.refusal_declaration_data && (
-                            <div>
-                              <h4 className="font-semibold mb-3">Declaração de Recusa</h4>
-                              <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
+                              </AccordionTrigger>
+                              <AccordionContent>
                                 <div className="space-y-3">
-                                  {(paee.refusal_declaration_data as any).motivo_recusa && (
-                                    <div>
-                                      <p className="text-sm font-medium text-muted-foreground mb-1">Motivo da Recusa</p>
-                                      <p className="text-base">{formatText((paee.refusal_declaration_data as any).motivo_recusa, 300)}</p>
-                                    </div>
-                                  )}
-                                  {(paee.refusal_declaration_data as any).data_recusa && (
-                                    <div>
-                                      <p className="text-sm font-medium text-muted-foreground mb-1">Data da Recusa</p>
-                                      <p className="text-base">{formatDate((paee.refusal_declaration_data as any).data_recusa)}</p>
+                                  {renderField("Registrou desenvolvimento", data.registrou_desenvolvimento)}
+                                  {data.dificuldades_facilidades_professores && (
+                                    <div className="space-y-1">
+                                      <p className="text-sm font-medium text-muted-foreground">Dificuldades e facilidades observadas pelos professores</p>
+                                      <p className="text-sm whitespace-pre-wrap">{data.dificuldades_facilidades_professores}</p>
                                     </div>
                                   )}
                                 </div>
-                              </div>
-                            </div>
+                              </AccordionContent>
+                            </AccordionItem>
                           )}
-                        </div>
+
+                          {/* Tecnologia Assistiva */}
+                          {(data.escola_dispunha_ta || data.teve_apoio_ta) && (
+                            <AccordionItem value="tecnologia">
+                              <AccordionTrigger>
+                                <div className="flex items-center">
+                                  <Accessibility className="h-4 w-4 mr-2" />
+                                  Tecnologia Assistiva
+                                  {getSectionBadge(data, ['escola_dispunha_ta', 'teve_apoio_ta', 'recurso_nao_adaptado'])}
+                                </div>
+                              </AccordionTrigger>
+                              <AccordionContent>
+                                <div className="grid grid-cols-2 gap-4">
+                                  {renderField("Escola dispunha de TA", data.escola_dispunha_ta)}
+                                  {renderField("Teve apoio de TA", data.teve_apoio_ta)}
+                                  {renderField("Recurso não adaptado", data.recurso_nao_adaptado)}
+                                  {renderField("Qual recurso não adaptado", data.recurso_nao_adaptado_qual)}
+                                  {renderField("Tecnologias assistivas relevantes", data.ta_relevantes)}
+                                </div>
+                              </AccordionContent>
+                            </AccordionItem>
+                          )}
+
+                          {/* Atividades em Sala */}
+                          {(data.mesmas_atividades || data.atividades_adaptadas) && (
+                            <AccordionItem value="atividades">
+                              <AccordionTrigger>
+                                <div className="flex items-center">
+                                  <ClipboardList className="h-4 w-4 mr-2" />
+                                  Atividades em Sala
+                                  {getSectionBadge(data, ['mesmas_atividades', 'atividades_adaptadas'])}
+                                </div>
+                              </AccordionTrigger>
+                              <AccordionContent>
+                                <div className="grid grid-cols-2 gap-4">
+                                  {renderField("Mesmas atividades que colegas", data.mesmas_atividades)}
+                                  {renderField("Motivo diferente", data.motivo_diferente)}
+                                  {renderField("Onde realizava", data.onde_realizava)}
+                                  {renderField("Atividades adaptadas", data.atividades_adaptadas)}
+                                </div>
+                              </AccordionContent>
+                            </AccordionItem>
+                          )}
+
+                          {/* Comportamento */}
+                          {(data.demonstrava_interesse || data.bom_relacionamento) && (
+                            <AccordionItem value="comportamento">
+                              <AccordionTrigger>
+                                <div className="flex items-center">
+                                  <Heart className="h-4 w-4 mr-2" />
+                                  Comportamento
+                                  {getSectionBadge(data, ['demonstrava_interesse', 'bom_relacionamento', 'participava_eventos'])}
+                                </div>
+                              </AccordionTrigger>
+                              <AccordionContent>
+                                <div className="grid grid-cols-2 gap-4">
+                                  {renderField("Demonstrava interesse", data.demonstrava_interesse)}
+                                  {renderField("Bom relacionamento com colegas", data.bom_relacionamento)}
+                                  {renderField("Participava de eventos", data.participava_eventos)}
+                                  {renderField("Compartilhava espaços", data.compartilhava_espacos)}
+                                  {renderField("Interesses e comportamento", data.interesses_comportamento)}
+                                </div>
+                              </AccordionContent>
+                            </AccordionItem>
+                          )}
+
+                          {/* Comunicação */}
+                          {(data.forma_comunicacao || data.linguagem_receptiva) && (
+                            <AccordionItem value="comunicacao">
+                              <AccordionTrigger>
+                                <div className="flex items-center">
+                                  <User className="h-4 w-4 mr-2" />
+                                  Comunicação
+                                  {getSectionBadge(data, ['forma_comunicacao', 'linguagem_receptiva', 'linguagem_expressiva'])}
+                                </div>
+                              </AccordionTrigger>
+                              <AccordionContent>
+                                <div className="grid grid-cols-2 gap-4">
+                                  {renderField("Forma de comunicação", formatArray(data.forma_comunicacao))}
+                                  {renderField("Linguagem receptiva", data.linguagem_receptiva)}
+                                  {renderField("Linguagem expressiva", data.linguagem_expressiva)}
+                                </div>
+                              </AccordionContent>
+                            </AccordionItem>
+                          )}
+
+                          {/* Avaliações */}
+                          {(data.precisava_prova_adaptada || data.adaptacoes_feitas) && (
+                            <AccordionItem value="avaliacoes">
+                              <AccordionTrigger>
+                                <div className="flex items-center">
+                                  <FileText className="h-4 w-4 mr-2" />
+                                  Avaliações
+                                  {getSectionBadge(data, ['precisava_prova_adaptada', 'adaptacoes_feitas'])}
+                                </div>
+                              </AccordionTrigger>
+                              <AccordionContent>
+                                <div className="grid grid-cols-2 gap-4">
+                                  {renderField("Precisava prova adaptada", data.precisava_prova_adaptada)}
+                                  {renderField("Adaptações feitas", data.adaptacoes_feitas)}
+                                  {renderField("Quais adaptações", data.adaptacoes_feitas_quais)}
+                                </div>
+                              </AccordionContent>
+                            </AccordionItem>
+                          )}
+
+                          {/* Desempenho Acadêmico */}
+                          {(data.disciplinas_desempenho || data.disciplinas_dificuldade) && (
+                            <AccordionItem value="desempenho">
+                              <AccordionTrigger>
+                                <div className="flex items-center">
+                                  <GraduationCap className="h-4 w-4 mr-2" />
+                                  Desempenho Acadêmico
+                                </div>
+                              </AccordionTrigger>
+                              <AccordionContent>
+                                <div className="space-y-3">
+                                  {data.disciplinas_desempenho && (
+                                    <div className="space-y-1">
+                                      <p className="text-sm font-medium text-muted-foreground">Disciplinas com melhor desempenho</p>
+                                      <p className="text-sm whitespace-pre-wrap">{data.disciplinas_desempenho}</p>
+                                    </div>
+                                  )}
+                                  {data.disciplinas_dificuldade && (
+                                    <div className="space-y-1">
+                                      <p className="text-sm font-medium text-muted-foreground">Disciplinas com dificuldade</p>
+                                      <p className="text-sm whitespace-pre-wrap">{data.disciplinas_dificuldade}</p>
+                                    </div>
+                                  )}
+                                </div>
+                              </AccordionContent>
+                            </AccordionItem>
+                          )}
+
+                          {/* Histórico Escolar */}
+                          {data.historico_escolar && (
+                            <AccordionItem value="historico">
+                              <AccordionTrigger>
+                                <div className="flex items-center">
+                                  <FileText className="h-4 w-4 mr-2" />
+                                  Histórico Escolar Detalhado
+                                </div>
+                              </AccordionTrigger>
+                              <AccordionContent>
+                                <div className="space-y-1">
+                                  <p className="text-sm whitespace-pre-wrap">{data.historico_escolar}</p>
+                                </div>
+                              </AccordionContent>
+                            </AccordionItem>
+                          )}
+
+                          {/* Relatórios e Família */}
+                          {(data.ha_relatorios_anteriores || data.envolvimento_familia) && (
+                            <AccordionItem value="relatorios">
+                              <AccordionTrigger>
+                                <div className="flex items-center">
+                                  <FileText className="h-4 w-4 mr-2" />
+                                  Relatórios e Família
+                                </div>
+                              </AccordionTrigger>
+                              <AccordionContent>
+                                <div className="space-y-3">
+                                  <div className="grid grid-cols-2 gap-4">
+                                    {renderField("Há relatórios anteriores", data.ha_relatorios_anteriores)}
+                                    {renderField("Informação relevante", data.informacao_relevante)}
+                                    {renderField("Responsável pelo preenchimento", data.responsavel_preenchimento)}
+                                  </div>
+                                  {data.envolvimento_familia && (
+                                    <div className="space-y-1">
+                                      <p className="text-sm font-medium text-muted-foreground">Envolvimento da família</p>
+                                      <p className="text-sm whitespace-pre-wrap">{data.envolvimento_familia}</p>
+                                    </div>
+                                  )}
+                                  {data.informacao_relevante_qual && (
+                                    <div className="space-y-1">
+                                      <p className="text-sm font-medium text-muted-foreground">Qual informação relevante</p>
+                                      <p className="text-sm whitespace-pre-wrap">{data.informacao_relevante_qual}</p>
+                                    </div>
+                                  )}
+                                </div>
+                              </AccordionContent>
+                            </AccordionItem>
+                          )}
+                        </Accordion>
                       );
                     })()}
                   </AccordionContent>
