@@ -6853,8 +6853,16 @@ export type Database = {
         | { Args: { _user_id: string }; Returns: boolean }
         | { Args: { user_email: string }; Returns: boolean }
       is_administracao_geral_member: { Args: never; Returns: boolean }
+      is_coordinator_of_course: {
+        Args: { _course_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_coordinator_of_discipline: {
+        Args: { _coordinator_id: string; _discipline_id: string }
+        Returns: boolean
+      }
       is_coordinator_of_student: {
-        Args: { student_id: string }
+        Args: { _coordinator_id: string; _student_id: string }
         Returns: boolean
       }
       is_global_admin: { Args: { _email: string }; Returns: boolean }
