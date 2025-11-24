@@ -213,11 +213,47 @@ export default function PAEEConsolidatedView() {
 
   const formatDate = (date: string) => {
     if (!date) return "Não informado";
-    try {
-      return format(new Date(date), "dd/MM/yyyy", { locale: ptBR });
-    } catch (error) {
-      return date;
+    // Separa a data e cria objeto com valores locais para evitar mudança de fuso horário
+    const [year, month, day] = date.split('T')[0].split('-');
+    const localDate = new Date(Number(year), Number(month) - 1, Number(day));
+    return localDate.toLocaleDateString('pt-BR');
+  };
+
+  // ✅ Função auxiliar do Dialog para renderizar campos
+  const renderField = (label: string, value: any) => {
+    if (value === null || value === undefined || value === '' || value === false) return null;
+    
+    return (
+      <div className="space-y-1">
+        <p className="text-sm font-medium text-muted-foreground">{label}</p>
+        <p className="text-sm">{typeof value === 'boolean' ? 'Sim' : value}</p>
+      </div>
+    );
+  };
+
+  // ✅ Função auxiliar do Dialog para formatArray
+  const formatArray = (arr: any) => {
+    if (!arr) return "Não informado";
+    if (typeof arr === 'string') return arr;
+    if (Array.isArray(arr)) {
+      if (arr.length === 0) return "Não informado";
+      return arr.join(", ");
     }
+    return String(arr);
+  };
+
+  // ✅ Função auxiliar do Dialog para getSectionBadge
+  const getSectionBadge = (data: any, fields: string[]) => {
+    const filled = fields.filter(field => {
+      const value = data?.[field];
+      return value !== null && value !== undefined && value !== '' && value !== false;
+    }).length;
+    
+    if (filled === 0) return null;
+    if (filled === fields.length) {
+      return <Badge className="ml-2 bg-green-50 text-green-700 border-green-200 hover:bg-green-50 hover:text-green-700">{filled}/{fields.length}</Badge>;
+    }
+    return <Badge className="ml-2 bg-yellow-50 text-yellow-700 border-yellow-200 hover:bg-yellow-50 hover:text-yellow-700">{filled}/{fields.length}</Badge>;
   };
 
   const renderFieldValue = (value: any): React.ReactNode => {
@@ -321,29 +357,23 @@ export default function PAEEConsolidatedView() {
                   <AccordionContent>
                     {loadingModules.has(1) ? (
                       <Skeleton className="h-40" />
-                    ) : (
-                      <div className="grid gap-4 p-4">
-                        <div><strong>Instituição:</strong> Instituto Federal da Paraíba - IFPB</div>
-                        <div><strong>Nome:</strong> {paee.student?.name}</div>
-                        <div><strong>Matrícula:</strong> {paee.student?.identifier}</div>
-                        <div><strong>E-mail:</strong> {paee.student?.email}</div>
-                        <div><strong>Data de Nascimento:</strong> {paee.student?.birth_date}</div>
-                        
-                        {getModuleData(1)?.module_data ? (
-                          <>
-                            <div><strong>Ano de Ingresso:</strong> {renderFieldValue(getModuleData(1).module_data.ano_ingresso)}</div>
-                            <div><strong>Escolaridade Atual:</strong> {renderFieldValue(getModuleData(1).module_data.escolaridade_atual)}</div>
-                            <div><strong>Situação Acadêmica:</strong> {renderFieldValue(getModuleData(1).module_data.situacao_academica)}</div>
-                            <div><strong>Motivo do Encaminhamento:</strong> {renderFieldValue(getModuleData(1).module_data.motivo_encaminhamento)}</div>
-                            {getModuleData(1).module_data.motivo_outro && (
-                              <div><strong>Outro Motivo:</strong> {getModuleData(1).module_data.motivo_outro}</div>
-                            )}
-                          </>
-                        ) : (
-                          <div className="text-muted-foreground p-4">Nenhum dado adicional registrado para este módulo.</div>
-                        )}
-                      </div>
-                    )}
+                    ) : (() => {
+                      const data = getModuleData(1)?.module_data;
+                      if (!data || Object.keys(data).length === 0) {
+                        return <p className="text-sm text-muted-foreground p-4">Módulo não preenchido</p>;
+                      }
+                      
+                      return (
+                        <div className="space-y-4 p-4">
+                          <div className="grid grid-cols-2 gap-4">
+                            {renderField("Ano de Ingresso", data.ano_ingresso)}
+                            {renderField("Escolaridade Atual", data.escolaridade_atual)}
+                            {renderField("Motivo do Encaminhamento", formatArray(data.motivo_encaminhamento))}
+                            {renderField("Situação Acadêmica", data.situacao_academica)}
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </AccordionContent>
                 </AccordionItem>
 
