@@ -32,6 +32,8 @@ import { HierarchyNode, CourseStats } from '@/types/hierarchy';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { UserPlus, Users, ListPlus } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
+import { useUnifiedPermissions } from '@/hooks/useUnifiedPermissions';
 
 const Courses: React.FC = () => {
   // Estado para controlar quando carregar dados completos
@@ -64,6 +66,19 @@ const Courses: React.FC = () => {
   const { userGroupId, isGlobalAdmin } = useUserGroup();
   const { toast } = useToast();
   const { users } = useUsers();
+  const { user } = useAuth();
+  const { isSystemAdmin, isAdministracaoGeral } = useUnifiedPermissions();
+
+  // ✅ Função para verificar se usuário pode editar curso específico
+  const canEditCourse = (course: Course | null): boolean => {
+    if (!course || !user) return false;
+    
+    // Admin e Admin Geral podem editar tudo
+    if (isSystemAdmin || isAdministracaoGeral) return true;
+    
+    // Coordenador pode editar apenas seu curso
+    return user.id === course.coordenador_id;
+  };
   const [showCourseForm, setShowCourseForm] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
@@ -255,7 +270,7 @@ const Courses: React.FC = () => {
     }
   };
 
-  const buildHierarchyNodes = (hierarchy: any): HierarchyNode[] => {
+  const buildHierarchyNodes = (hierarchy: any, canEdit: boolean): HierarchyNode[] => {
     // 1. Validar entrada
     if (!hierarchy || !hierarchy.periods) {
       console.warn('[Courses] Hierarquia inválida:', hierarchy);
@@ -350,7 +365,7 @@ const Courses: React.FC = () => {
                 email: t.user.email || '',
                 turno: t.turno
               },
-            actions: [
+            actions: canEdit ? [
               {
                 type: 'delete',
                 label: 'Remover',
@@ -370,9 +385,9 @@ const Courses: React.FC = () => {
                   setShowDeleteTeacher(true);
                 }
               }
-            ]
+            ] : []
           })),
-          actions: [
+          actions: canEdit ? [
             {
               type: 'add',
               label: 'Adicionar docente',
@@ -382,7 +397,7 @@ const Courses: React.FC = () => {
                 setShowAddTeacher(true);
               }
             }
-          ]
+          ] : []
         }));
         
         return {
@@ -394,7 +409,7 @@ const Courses: React.FC = () => {
             count: discipline.teachers?.length || 0
           },
           children: shiftNodes,
-          actions: [
+          actions: canEdit ? [
             {
               type: 'toggle',
               label: discipline.courseDisciplineActive ? 'Desativar' : 'Ativar',
@@ -420,7 +435,7 @@ const Courses: React.FC = () => {
                 setShowDeleteDiscipline(true);
               }
             }
-          ]
+          ] : []
         };
       });
       
@@ -433,7 +448,7 @@ const Courses: React.FC = () => {
           count: uniqueDisciplines.size
         },
         children: disciplineNodes,
-        actions: [
+        actions: canEdit ? [
           {
             type: 'add',
             label: 'Adicionar disciplina',
@@ -460,7 +475,7 @@ const Courses: React.FC = () => {
               setShowDeletePeriod(true);
             }
           }
-        ]
+        ] : []
       };
     });
   };
@@ -893,7 +908,8 @@ const Courses: React.FC = () => {
           setSelectedCourse(null);
         }}
         course={selectedCourse}
-        hierarchyData={buildHierarchyNodes(hierarchyData)}
+        hierarchyData={buildHierarchyNodes(hierarchyData, canEditCourse(selectedCourse))}
+        canEdit={canEditCourse(selectedCourse)}
         courseStats={courseStats}
         loading={hierarchyLoading}
         showAddPeriod={showAddPeriod}

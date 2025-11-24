@@ -24,6 +24,7 @@ interface CourseHierarchyDialogProps {
   onClose: () => void;
   course: Course | null;
   hierarchyData: HierarchyNode[];
+  canEdit: boolean;
   courseStats: CourseStats | null;
   loading: boolean;
   
@@ -81,6 +82,7 @@ export const CourseHierarchyDialog: React.FC<CourseHierarchyDialogProps> = ({
   onClose,
   course,
   hierarchyData,
+  canEdit,
   courseStats,
   loading,
   showAddPeriod,
@@ -180,13 +182,15 @@ export const CourseHierarchyDialog: React.FC<CourseHierarchyDialogProps> = ({
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <h3 className="text-base font-semibold">Estrutura do Curso</h3>
-                    <Button
-                      onClick={() => setShowAddPeriod(true)}
-                      variant="outline"
-                      size="sm"
-                    >
-                      Adicionar Período
-                    </Button>
+                    {canEdit && (
+                      <Button
+                        onClick={() => setShowAddPeriod(true)}
+                        variant="outline"
+                        size="sm"
+                      >
+                        Adicionar Período
+                      </Button>
+                    )}
                   </div>
                   {hierarchyData.length > 0 ? (
                     hierarchyData.map((node, index) => (
