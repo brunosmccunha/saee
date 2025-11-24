@@ -7005,6 +7005,10 @@ export type Database = {
       show_trgm: { Args: { "": string }; Returns: string[] }
       sync_missing_user_cache: { Args: never; Returns: number }
       sync_user_cache: { Args: { target_user_id: string }; Returns: undefined }
+      teacher_has_pea_for_student: {
+        Args: { _student_id: string; _teacher_id: string }
+        Returns: boolean
+      }
       test_paee_insert_permission: {
         Args: { _group_id: string; _user_id: string }
         Returns: {
