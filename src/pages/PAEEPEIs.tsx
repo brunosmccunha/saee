@@ -280,8 +280,8 @@ const PAEEPEIs: React.FC = () => {
             });
             
             const totalPEAs = peas.length;
-            const emElaboracao = peas.filter((p: any) => p.status === 'Em elaboração').length;
-            const concluidos = peas.filter((p: any) => p.status === 'concluído').length;
+            const emElaboracao = peas.filter((p: any) => p.status?.toLowerCase() === 'em elaboração').length;
+            const concluidos = peas.filter((p: any) => p.status?.toLowerCase() === 'concluído').length;
 
             return (
               <Card key={pei.id} className="hover:shadow-md transition-shadow overflow-hidden">
@@ -369,17 +369,17 @@ const PAEEPEIs: React.FC = () => {
                     )}
 
                     {/* Dropdown Ver RAIs */}
-                    {peas.some((p: any) => (p.rais_count || 0) > 0) && (
+                    {peas.some((p: any) => (p.rais?.length || 0) > 0) && (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="outline" size="sm">
                             <Calendar className="mr-2 h-4 w-4" />
-                            Ver RAIs ({peas.filter((p: any) => (p.rais_count || 0) > 0).length})
+                            Ver RAIs ({peas.filter((p: any) => (p.rais?.length || 0) > 0).length})
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="start" className="w-80">
                           {peas
-                            .filter((p: any) => (p.rais_count || 0) > 0)
+                            .filter((p: any) => (p.rais?.length || 0) > 0)
                             .map((pea: any) => (
                               <DropdownMenuItem
                                 key={pea.id}
@@ -390,7 +390,7 @@ const PAEEPEIs: React.FC = () => {
                               >
                                 <span className="truncate">{pea.discipline?.name || 'Sem nome'}</span>
                                 <Badge variant="outline" className="shrink-0 text-xs">
-                                  {pea.rais_count} RAI{pea.rais_count > 1 ? 's' : ''}
+                                  {pea.rais?.length || 0} RAI{(pea.rais?.length || 0) > 1 ? 's' : ''}
                                 </Badge>
                               </DropdownMenuItem>
                             ))}
