@@ -90,7 +90,7 @@ const fetchPAEEData = async (paeeId?: string) => {
         peaId: pea.id,
         disciplineName: pea.discipline?.name,
         teacherName: pea.teacher?.name,
-        raisCount: pea.rais_count || 0
+        raisCount: pea.rais?.length || 0
       }))
     }))
   });
@@ -275,7 +275,7 @@ const PAEEPEIs: React.FC = () => {
                 disciplineName: p.discipline?.name,
                 teacherName: p.teacher?.name,
                 status: p.status,
-                raisCount: p.rais_count || 0
+                raisCount: p.rais?.length || 0
               }))
             });
             
@@ -290,10 +290,12 @@ const PAEEPEIs: React.FC = () => {
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-lg line-clamp-2">{pei.course?.name}</p>
                       <p className="text-sm text-muted-foreground">
-                        Período {pei.course_period?.period_number} · {pei.course_period?.period_type}
+                        {pei.course_period?.period_number 
+                          ? `Período ${pei.course_period.period_number} · ${pei.course_period.period_type}`
+                          : 'Período não definido'}
                       </p>
                       <p className="text-xs text-muted-foreground mt-1">
-                        Coordenador: {pei.coordinator?.name || 'Não atribuído'}
+                        Coordenador: {pei.course?.coordinator?.name || 'Não atribuído'}
                       </p>
                     </div>
                     <div className="flex flex-col gap-1 shrink-0">
@@ -381,18 +383,23 @@ const PAEEPEIs: React.FC = () => {
                           {peas
                             .filter((p: any) => (p.rais?.length || 0) > 0)
                             .map((pea: any) => (
-                              <DropdownMenuItem
-                                key={pea.id}
-                                onClick={() => navigate(`/rai-consolidated/${pea.id}`, {
-                                  state: { from: '/paee-peis/' + paee_id, peaId: pea.id }
-                                })}
-                                className="flex items-center justify-between gap-2 cursor-pointer"
-                              >
-                                <span className="truncate">{pea.discipline?.name || 'Sem nome'}</span>
-                                <Badge variant="outline" className="shrink-0 text-xs">
-                                  {pea.rais?.length || 0} RAI{(pea.rais?.length || 0) > 1 ? 's' : ''}
-                                </Badge>
-                              </DropdownMenuItem>
+                            <DropdownMenuItem
+                              key={pea.id}
+                              onClick={() => {
+                                const firstRai = pea.rais?.[0];
+                                if (firstRai) {
+                                  navigate(`/rai-consolidated/${firstRai.id}`, {
+                                    state: { from: '/paee-peis/' + paee_id, peaId: pea.id }
+                                  });
+                                }
+                              }}
+                              className="flex items-center justify-between gap-2 cursor-pointer"
+                            >
+                              <span className="truncate">{pea.discipline?.name || 'Sem nome'}</span>
+                              <Badge variant="outline" className="shrink-0 text-xs">
+                                {pea.rais?.length || 0} RAI{(pea.rais?.length || 0) > 1 ? 's' : ''}
+                              </Badge>
+                            </DropdownMenuItem>
                             ))}
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -455,17 +462,22 @@ const PAEEPEIs: React.FC = () => {
                                       Ver PEA
                                     </DropdownMenuItem>
                                     
-                                    {(pea.rais_count || 0) > 0 && (
+                                    {(pea.rais?.length || 0) > 0 && (
                                       <DropdownMenuItem 
-                                        onClick={() => navigate(`/rai-consolidated/${pea.id}`, {
-                                          state: { from: '/paee-peis/' + paee_id, peaId: pea.id }
-                                        })}
+                                        onClick={() => {
+                                          const firstRai = pea.rais?.[0];
+                                          if (firstRai) {
+                                            navigate(`/rai-consolidated/${firstRai.id}`, {
+                                              state: { from: '/paee-peis/' + paee_id, peaId: pea.id }
+                                            });
+                                          }
+                                        }}
                                         className="cursor-pointer"
                                       >
                                         <Calendar className="mr-2 h-4 w-4" />
                                         <span className="flex-1">Ver RAI</span>
                                         <Badge variant="outline" className="ml-2 text-xs">
-                                          {pea.rais_count}
+                                          {pea.rais?.length || 0}
                                         </Badge>
                                       </DropdownMenuItem>
                                     )}
