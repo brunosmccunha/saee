@@ -6493,7 +6493,6 @@ export type Database = {
         }[]
       }
       get_pei_with_peas_and_rais:
-        | { Args: { p_paee_id: string }; Returns: Json }
         | {
             Args: { p_paee_id: string; user_email: string }
             Returns: {
@@ -6518,6 +6517,7 @@ export type Database = {
               rai_status: string
             }[]
           }
+        | { Args: { p_paee_id: string }; Returns: Json }
       get_peis_with_relations: {
         Args: { p_paee_id?: string }
         Returns: {
