@@ -295,8 +295,23 @@ const PEIModulesPage: React.FC = () => {
         description: `${peasCreated} PEA(s) criado(s) para as disciplinas selecionadas.`
       });
 
-      // 6. Redirecionar para a tela de visualização do PEI
-      navigate(`/paee-peis/${studentInfo?.paeeId}`);
+      // 6. Redirecionar para a tela de visualização do PEI com fallback seguro
+      if (studentInfo?.paeeId) {
+        navigate(`/paee-peis/${studentInfo.paeeId}`);
+      } else {
+        // Buscar paeeId do banco se não estiver disponível
+        const { data: peiData } = await supabase
+          .from('peis')
+          .select('paee_id')
+          .eq('id', pei_id)
+          .single();
+        
+        if (peiData?.paee_id) {
+          navigate(`/paee-peis/${peiData.paee_id}`);
+        } else {
+          navigate('/peis'); // fallback final
+        }
+      }
 
     } catch (error: any) {
       console.error('Erro ao finalizar PEI:', error);
@@ -519,7 +534,23 @@ const PEIModulesPage: React.FC = () => {
         description: "Todos os PEAs foram marcados para revisão."
       });
 
-      navigate(`/paee-peis/${studentInfo?.paeeId}`);
+      // Redirecionar com fallback seguro
+      if (studentInfo?.paeeId) {
+        navigate(`/paee-peis/${studentInfo.paeeId}`);
+      } else {
+        // Buscar paeeId do banco se não estiver disponível
+        const { data: peiData } = await supabase
+          .from('peis')
+          .select('paee_id')
+          .eq('id', pei_id)
+          .single();
+        
+        if (peiData?.paee_id) {
+          navigate(`/paee-peis/${peiData.paee_id}`);
+        } else {
+          navigate('/peis'); // fallback final
+        }
+      }
 
     } catch (error: any) {
       console.error('Erro ao atualizar PEI:', error);
@@ -644,13 +675,19 @@ const PEIModulesPage: React.FC = () => {
         <div className="px-4">
           <div className="max-w-7xl mx-auto">
             <div className="flex items-center gap-4 py-4">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => navigate(`/paee-peis/${studentInfo?.paeeId}`)}
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => {
+                if (studentInfo?.paeeId) {
+                  navigate(`/paee-peis/${studentInfo.paeeId}`);
+                } else {
+                  navigate(-1); // fallback para página anterior
+                }
+              }}
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
               <div className="flex-1">
                 <h1 className="text-3xl font-bold">
                   Módulo {currentModule}: {getModuleTitle(currentModule)}
