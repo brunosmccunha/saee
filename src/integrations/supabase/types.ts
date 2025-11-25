@@ -6517,12 +6517,7 @@ export type Database = {
               rai_status: string
             }[]
           }
-        | {
-            Args: { p_paee_id: string }
-            Returns: {
-              peis: Json
-            }[]
-          }
+        | { Args: { p_paee_id: string }; Returns: Json }
       get_peis_with_relations: {
         Args: { p_paee_id?: string }
         Returns: {
