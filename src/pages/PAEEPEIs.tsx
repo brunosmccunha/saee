@@ -15,6 +15,32 @@ import { logger } from '@/lib/logger';
 import { getStatusLabel, getStatusVariant } from '@/lib/statusUtils';
 import { LoadingWithProgress } from '@/components/ui/loading-with-progress';
 
+// Utilitário para formatar exibição de períodos
+const formatPeriodDisplay = (pei: any): string => {
+  // Prioridade 1: Períodos calculados das disciplinas
+  if (pei.calculated_periods?.length > 0) {
+    const periods = pei.calculated_periods;
+    const periodType = periods[0].period_type;
+    const numbers = periods.map((p: any) => p.period_number).sort((a: number, b: number) => a - b);
+    
+    const suffix = periodType === 'year' ? 'Ano' : 'Período';
+    const suffixPlural = periodType === 'year' ? 'Anos' : 'Períodos';
+    
+    if (numbers.length === 1) {
+      return `${numbers[0]}º ${suffix}`;
+    }
+    return `${numbers.join('º e ')}º ${suffixPlural}`;
+  }
+  
+  // Fallback: Campo course_period original
+  if (pei.course_period) {
+    const suffix = pei.course_period.period_type === 'year' ? 'Ano' : 'Período';
+    return `${pei.course_period.period_number}º ${suffix}`;
+  }
+  
+  return 'Período não definido';
+};
+
 const fetchPAEEData = async (paeeId?: string) => {
   if (!paeeId) throw new Error('PAEE ID não fornecido');
 
@@ -30,7 +56,8 @@ const fetchPAEEData = async (paeeId?: string) => {
   // ✅ FASE 2: Usar RPC consolidada - 1 query ao invés de 6+ queries
   const { data: rpcData, error: rpcError } = await supabase
     .rpc('get_pei_with_peas_and_rais', {
-      p_paee_id: paeeId
+      p_paee_id: paeeId,
+      user_email: userEmail
     });
 
   if (rpcError) {
@@ -290,9 +317,7 @@ const PAEEPEIs: React.FC = () => {
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-lg line-clamp-2">{pei.course?.name}</p>
                       <p className="text-sm text-muted-foreground">
-                        {pei.course_period?.period_number 
-                          ? `${pei.course_period.period_number}º ${pei.course_period.period_type === 'year' ? 'Ano' : 'Período'}`
-                          : 'Período não definido'}
+                        {formatPeriodDisplay(pei)}
                       </p>
                       <p className="text-xs text-muted-foreground mt-1">
                         Coordenador: {pei.course?.coordinator?.name || 'Não atribuído'}
