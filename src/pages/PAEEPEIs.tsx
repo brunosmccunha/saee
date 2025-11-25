@@ -30,8 +30,7 @@ const fetchPAEEData = async (paeeId?: string) => {
   // ✅ FASE 2: Usar RPC consolidada - 1 query ao invés de 6+ queries
   const { data: rpcData, error: rpcError } = await supabase
     .rpc('get_pei_with_peas_and_rais', {
-      p_paee_id: paeeId,
-      user_email: userEmail
+      p_paee_id: paeeId
     });
 
   if (rpcError) {
@@ -39,7 +38,8 @@ const fetchPAEEData = async (paeeId?: string) => {
     throw rpcError;
   }
 
-  logger.debug(`✅ [PAEEPEIs] RPC retornou ${rpcData?.length || 0} linhas em ${(performance.now() - startTime).toFixed(0)}ms`);
+  const peis = (rpcData as any)?.peis || [];
+  logger.debug(`✅ [PAEEPEIs] RPC retornou ${peis.length} PEIs em ${(performance.now() - startTime).toFixed(0)}ms`);
 
   // Buscar dados básicos do PAEE
   const { data: paeeData, error: paeeError } = await supabase
@@ -76,95 +76,21 @@ const fetchPAEEData = async (paeeId?: string) => {
     student: studentData
   };
 
-  // Transformar dados da RPC em estrutura de PEIs com disciplinas, PEAs e RAIs
-  const peisMap = new Map<string, any>();
-  
-  (rpcData || []).forEach((row: any) => {
-    // Criar ou obter PEI
-    if (!peisMap.has(row.pei_id)) {
-      peisMap.set(row.pei_id, {
-        id: row.pei_id,
-        paee_id: paeeId,
-        status: row.pei_status,
-        turno: row.pei_turno,
-        course_id: row.pei_course_id,
-        created_at: row.pei_created_at,
-        updated_at: row.pei_updated_at,
-        course: {
-          id: row.pei_course_id,
-          name: row.pei_course_name
-        },
-        pei_disciplines: []
-      });
-    }
-
-    const pei = peisMap.get(row.pei_id);
-
-    // Adicionar disciplina se ainda não existe
-    if (row.pei_discipline_id) {
-      let discipline = pei.pei_disciplines.find((d: any) => d.id === row.pei_discipline_id);
-      
-      if (!discipline) {
-        discipline = {
-          id: row.pei_discipline_id,
-          pei_id: row.pei_id,
-          discipline_id: row.discipline_id,
-          discipline: {
-            id: row.discipline_id,
-            name: row.discipline_name,
-            description: row.discipline_description
-          },
-          peas: []
-        };
-        pei.pei_disciplines.push(discipline);
-      }
-
-      // Adicionar PEA se existe e ainda não foi adicionado
-      if (row.pea_id) {
-        let pea = discipline.peas.find((p: any) => p.id === row.pea_id);
-        
-        if (!pea) {
-          pea = {
-            id: row.pea_id,
-            pei_discipline_id: row.pei_discipline_id,
-            status: row.pea_status,
-            teacher_id: row.pea_teacher_id,
-            updated_at: row.pea_updated_at,
-            teacher: row.pea_teacher_id ? {
-              id: row.pea_teacher_id,
-              name: row.pea_teacher_name,
-              email: row.pea_teacher_email
-            } : null,
-            rais: []
-          };
-          discipline.peas.push(pea);
-        }
-
-        // Adicionar RAI se existe e ainda não foi adicionado
-        if (row.rai_id && !pea.rais.find((r: any) => r.id === row.rai_id)) {
-          pea.rais.push({
-            id: row.rai_id,
-            pea_id: row.pea_id,
-            status: row.rai_status
-          });
-        }
-      }
-    }
-  });
-
-  const enrichedPeis = Array.from(peisMap.values());
+  // Os dados já vêm estruturados da RPC, não precisa transformar
+  const enrichedPeis = peis;
 
   // Log consolidado dos dados montados
   console.log('✅ [PAEEPEIs] Dados consolidados:', {
     totalPEIs: enrichedPeis.length,
-    peiDetails: enrichedPeis.map(pei => ({
+    peiDetails: enrichedPeis.map((pei: any) => ({
       peiId: pei.id,
       courseName: pei.course?.name,
-      disciplinesCount: pei.pei_disciplines.length,
-      disciplines: pei.pei_disciplines.map((d: any) => ({
-        name: d.discipline?.name,
-        peasCount: d.peas.length,
-        raisCount: d.peas.reduce((acc: number, p: any) => acc + (p.rais?.length || 0), 0)
+      peasCount: pei.peas?.length || 0,
+      peas: pei.peas?.map((pea: any) => ({
+        peaId: pea.id,
+        disciplineName: pea.discipline?.name,
+        teacherName: pea.teacher?.name,
+        raisCount: pea.rais_count || 0
       }))
     }))
   });
@@ -172,14 +98,12 @@ const fetchPAEEData = async (paeeId?: string) => {
   // Determinar PEAs editáveis
   const editablePEAs: string[] = [];
   if (userEmail) {
-    enrichedPeis.forEach(pei => {
-      pei.pei_disciplines.forEach((d: any) => {
-        const peasArray = Array.isArray(d.peas) ? d.peas : [];
-        peasArray.forEach((pea: any) => {
-          if (pea?.teacher?.email === userEmail) {
-            editablePEAs.push(pea.id);
-          }
-        });
+    enrichedPeis.forEach((pei: any) => {
+      const peasArray = Array.isArray(pei.peas) ? pei.peas : [];
+      peasArray.forEach((pea: any) => {
+        if (pea?.teacher?.email === userEmail) {
+          editablePEAs.push(pea.id);
+        }
       });
     });
   }
@@ -338,38 +262,26 @@ const PAEEPEIs: React.FC = () => {
         </div>
 
         <div className="space-y-6">
-          {peis.map(pei => {
-            const peiDisciplines = (pei as any).pei_disciplines || [];
+          {peis.map((pei: any) => {
+            const peas = pei.peas || [];
             
             // 🔍 DEBUG COMPLETO: Verificar estrutura de dados no render
             console.log('🔍 [PAEEPEIs Render] Dados do PEI:', {
               peiId: pei.id,
               courseName: pei.course?.name,
-              disciplinesCount: peiDisciplines.length,
-              disciplinesRaw: peiDisciplines,
-              disciplinesWithPeas: peiDisciplines.filter((d: any) => {
-                const peasArray = Array.isArray(d.peas) ? d.peas : [];
-                return peasArray.length > 0;
-              }),
-              allPeas: peiDisciplines.flatMap((d: any) => Array.isArray(d.peas) ? d.peas : []),
-              allRais: peiDisciplines.flatMap((d: any) => {
-                const peasArray = Array.isArray(d.peas) ? d.peas : [];
-                return peasArray.flatMap((p: any) => Array.isArray(p.rais) ? p.rais : []);
-              })
+              peasCount: peas.length,
+              peas: peas.map((p: any) => ({
+                peaId: p.id,
+                disciplineName: p.discipline?.name,
+                teacherName: p.teacher?.name,
+                status: p.status,
+                raisCount: p.rais_count || 0
+              }))
             });
             
-            const totalPEAs = peiDisciplines.reduce((acc: number, disc: any) => {
-              const peasArray = Array.isArray(disc.peas) ? disc.peas : [];
-              return acc + peasArray.length;
-            }, 0);
-            const emElaboracao = peiDisciplines.reduce((acc: number, disc: any) => {
-              const peasArray = Array.isArray(disc.peas) ? disc.peas : [];
-              return acc + peasArray.filter((p: any) => p.status === 'Em elaboração').length;
-            }, 0);
-            const concluidos = peiDisciplines.reduce((acc: number, disc: any) => {
-              const peasArray = Array.isArray(disc.peas) ? disc.peas : [];
-              return acc + peasArray.filter((p: any) => p.status === 'concluído').length;
-            }, 0);
+            const totalPEAs = peas.length;
+            const emElaboracao = peas.filter((p: any) => p.status === 'Em elaboração').length;
+            const concluidos = peas.filter((p: any) => p.status === 'concluído').length;
 
             return (
               <Card key={pei.id} className="hover:shadow-md transition-shadow overflow-hidden">
@@ -378,10 +290,10 @@ const PAEEPEIs: React.FC = () => {
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-lg line-clamp-2">{pei.course?.name}</p>
                       <p className="text-sm text-muted-foreground">
-                        {pei.turno} · {pei.school_semester}
+                        Período {pei.course_period?.period_number} · {pei.course_period?.period_type}
                       </p>
                       <p className="text-xs text-muted-foreground mt-1">
-                        Coordenador: {pei.course?.coordenador?.name || 'Não atribuído'}
+                        Coordenador: {pei.coordinator?.name || 'Não atribuído'}
                       </p>
                     </div>
                     <div className="flex flex-col gap-1 shrink-0">
@@ -429,138 +341,59 @@ const PAEEPEIs: React.FC = () => {
                     </RoleBasedAccess>
 
                     {/* Dropdown Ver PEAs */}
-                    {(() => {
-                      const hasPeas = peiDisciplines.some((d: any) => {
-                        const peasArray = Array.isArray(d.peas) ? d.peas : [];
-                        return peasArray.length > 0;
-                      });
-                      console.log('🔍 [PAEEPEIs] Verificando botão Ver PEAs:', {
-                        peiId: pei.id,
-                        courseName: pei.course?.name,
-                        disciplinesCount: peiDisciplines.length,
-                        hasPeas,
-                        disciplinesWithPeas: peiDisciplines.filter((d: any) => {
-                          const peasArray = Array.isArray(d.peas) ? d.peas : [];
-                          return peasArray.length > 0;
-                        }).map((d: any) => ({
-                          disciplineId: d.id,
-                          name: d.discipline?.name,
-                          peasCount: Array.isArray(d.peas) ? d.peas.length : 0,
-                          peas: d.peas
-                        }))
-                      });
-                      return null;
-                    })()}
-                    
-                    {peiDisciplines.some((d: any) => {
-                      const peasArray = Array.isArray(d.peas) ? d.peas : [];
-                      return peasArray.length > 0;
-                    }) && (
+                    {peas.length > 0 && (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="outline" size="sm">
                             <FileText className="mr-2 h-4 w-4" />
-                            Ver PEAs ({peiDisciplines.filter((d: any) => {
-                              const peasArray = Array.isArray(d.peas) ? d.peas : [];
-                              return peasArray.length > 0;
-                            }).length})
+                            Ver PEAs ({peas.length})
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="start" className="w-80">
-                          {peiDisciplines
-                            .filter((d: any) => {
-                              const peasArray = Array.isArray(d.peas) ? d.peas : [];
-                              return peasArray.length > 0;
-                            })
-                            .map((discipline: any) => {
-                              const peasArray = Array.isArray(discipline.peas) ? discipline.peas : [];
-                              const pea = peasArray[0];
-                              if (!pea) return null;
-                              return (
-                                <DropdownMenuItem
-                                  key={discipline.id}
-                                  onClick={() => navigate(`/pea-consolidated/${pea.id}`, {
-                                    state: { from: '/paee-peis/' + paee_id }
-                                  })}
-                                  className="flex items-center justify-between gap-2 cursor-pointer"
-                                >
-                                  <span className="truncate">{discipline.discipline?.name || 'Sem nome'}</span>
-                                  <Badge variant={getStatusVariant(pea.status)} className="shrink-0 text-xs">
-                                    {getStatusLabel(pea.status)}
-                                  </Badge>
-                                </DropdownMenuItem>
-                              );
-                            })}
+                          {peas.map((pea: any) => (
+                            <DropdownMenuItem
+                              key={pea.id}
+                              onClick={() => navigate(`/pea-consolidated/${pea.id}`, {
+                                state: { from: '/paee-peis/' + paee_id }
+                              })}
+                              className="flex items-center justify-between gap-2 cursor-pointer"
+                            >
+                              <span className="truncate">{pea.discipline?.name || 'Sem nome'}</span>
+                              <Badge variant={getStatusVariant(pea.status)} className="shrink-0 text-xs">
+                                {getStatusLabel(pea.status)}
+                              </Badge>
+                            </DropdownMenuItem>
+                          ))}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     )}
 
                     {/* Dropdown Ver RAIs */}
-                    {(() => {
-                      const hasRais = peiDisciplines.some((d: any) => {
-                        const peasArray = Array.isArray(d.peas) ? d.peas : [];
-                        return peasArray.some((pea: any) => pea.rais && pea.rais.length > 0);
-                      });
-                      console.log('🔍 [PAEEPEIs] Verificando botão Ver RAIs:', {
-                        peiId: pei.id,
-                        courseName: pei.course?.name,
-                        hasRais,
-                        disciplinesWithRais: peiDisciplines.filter((d: any) => {
-                          const peasArray = Array.isArray(d.peas) ? d.peas : [];
-                          return peasArray.some((pea: any) => pea.rais && pea.rais.length > 0);
-                        }).map((d: any) => ({
-                          disciplineId: d.id,
-                          name: d.discipline?.name,
-                          peas: (Array.isArray(d.peas) ? d.peas : []).map((p: any) => ({
-                            peaId: p.id,
-                            raisCount: p.rais?.length || 0,
-                            rais: p.rais
-                          }))
-                        }))
-                      });
-                      return null;
-                    })()}
-                    {peiDisciplines.some((d: any) => {
-                      const peasArray = Array.isArray(d.peas) ? d.peas : [];
-                      return peasArray.some((pea: any) => pea.rais && pea.rais.length > 0);
-                    }) && (
+                    {peas.some((p: any) => (p.rais_count || 0) > 0) && (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="outline" size="sm">
                             <Calendar className="mr-2 h-4 w-4" />
-                            Ver RAIs ({
-                              peiDisciplines.filter((d: any) => {
-                                const peasArray = Array.isArray(d.peas) ? d.peas : [];
-                                return peasArray.some((pea: any) => pea.rais && pea.rais.length > 0);
-                              }).length
-                            })
+                            Ver RAIs ({peas.filter((p: any) => (p.rais_count || 0) > 0).length})
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="start" className="w-80">
-                          {peiDisciplines
-                            .filter((d: any) => {
-                              const peasArray = Array.isArray(d.peas) ? d.peas : [];
-                              return peasArray.some((pea: any) => pea.rais && pea.rais.length > 0);
-                            })
-                            .map((discipline: any) => {
-                              const peasArray = Array.isArray(discipline.peas) ? discipline.peas : [];
-                              const peaWithRai = peasArray.find((pea: any) => pea.rais && pea.rais.length > 0);
-                              const rai = peaWithRai?.rais[0];
-                              return (
-                                <DropdownMenuItem
-                                  key={discipline.id}
-                                  onClick={() => navigate(`/rai-consolidated/${rai.id}`, {
-                                    state: { from: '/paee-peis/' + paee_id }
-                                  })}
-                                  className="flex items-center justify-between gap-2 cursor-pointer"
-                                >
-                                  <span className="truncate">{discipline.discipline?.name || 'Sem nome'}</span>
-                                  <Badge variant={getStatusVariant(rai.status)} className="shrink-0 text-xs">
-                                    {getStatusLabel(rai.status)}
-                                  </Badge>
-                                </DropdownMenuItem>
-                              );
-                            })}
+                          {peas
+                            .filter((p: any) => (p.rais_count || 0) > 0)
+                            .map((pea: any) => (
+                              <DropdownMenuItem
+                                key={pea.id}
+                                onClick={() => navigate(`/rai-consolidated/${pea.id}`, {
+                                  state: { from: '/paee-peis/' + paee_id, peaId: pea.id }
+                                })}
+                                className="flex items-center justify-between gap-2 cursor-pointer"
+                              >
+                                <span className="truncate">{pea.discipline?.name || 'Sem nome'}</span>
+                                <Badge variant="outline" className="shrink-0 text-xs">
+                                  {pea.rais_count} RAI{pea.rais_count > 1 ? 's' : ''}
+                                </Badge>
+                              </DropdownMenuItem>
+                            ))}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     )}
@@ -573,86 +406,83 @@ const PAEEPEIs: React.FC = () => {
                         PEAs das Disciplinas ({emElaboracao} em elaboração, {concluidos} concluídos)
                       </p>
                       <div className="space-y-2">
-                        {peiDisciplines.map((disc: any) => {
-                          const peasArray = Array.isArray(disc.peas) ? disc.peas : [];
-                          if (peasArray.length === 0) return null;
-                          
-                          return peasArray.map((pea: any) => {
-                            const needsReview = pea.pei_updated_at && 
-                              new Date(pea.pei_updated_at) > new Date(pea.updated_at);
+                        {peas.map((pea: any) => {
+                          const needsReview = pei.updated_at && 
+                            new Date(pei.updated_at) > new Date(pea.updated_at);
 
-                            return (
-                              <div 
-                                key={pea.id} 
-                                className={`flex items-center justify-between p-2 rounded-md border ${
-                                  needsReview ? 'border-orange-500 bg-orange-50 dark:bg-orange-950/20' : 'bg-muted/50'
-                                }`}
-                              >
-                                <div className="flex-1 min-w-0">
-                                  <p className="text-sm font-medium truncate">
-                                    {disc.discipline?.name}
-                                  </p>
-                                  <p className="text-xs text-muted-foreground truncate">
-                                    Docente: {pea.teacher?.name || 'Não atribuído'}
-                                  </p>
-                                  <div className="flex gap-1 mt-1">
-                                    <Badge 
-                                      variant={pea.status === 'concluído' ? 'default' : 'secondary'}
-                                      className="text-xs"
-                                    >
-                                      {pea.status}
+                          return (
+                            <div 
+                              key={pea.id} 
+                              className={`flex items-center justify-between p-2 rounded-md border ${
+                                needsReview ? 'border-orange-500 bg-orange-50 dark:bg-orange-950/20' : 'bg-muted/50'
+                              }`}
+                            >
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium truncate">
+                                  {pea.discipline?.name}
+                                </p>
+                                <p className="text-xs text-muted-foreground truncate">
+                                  Docente: {pea.teacher?.name || 'Não atribuído'}
+                                </p>
+                                <div className="flex gap-1 mt-1">
+                                  <Badge 
+                                    variant={pea.status === 'concluído' ? 'default' : 'secondary'}
+                                    className="text-xs"
+                                  >
+                                    {pea.status}
+                                  </Badge>
+                                  {needsReview && (
+                                    <Badge variant="destructive" className="text-xs">
+                                      PEI atualizado
                                     </Badge>
-                                    {needsReview && (
-                                      <Badge variant="destructive" className="text-xs">
-                                        PEI atualizado
-                                      </Badge>
-                                    )}
-                                  </div>
-                                </div>
-                                <div className="flex gap-1 ml-2">
-                                  <DropdownMenu>
-                                    <DropdownMenuTrigger asChild>
-                                      <Button size="sm" variant="outline">
-                                        <Eye className="h-3 w-3 mr-1" />
-                                        Ver
-                                      </Button>
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end" className="w-48">
-                                      <DropdownMenuItem 
-                                        onClick={() => navigate(`/pea-consolidated/${pea.id}`)}
-                                        className="cursor-pointer"
-                                      >
-                                        <FileText className="mr-2 h-4 w-4" />
-                                        Ver PEA
-                                      </DropdownMenuItem>
-                                      
-                                      {pea.rais && pea.rais.length > 0 && (
-                                        <DropdownMenuItem 
-                                          onClick={() => navigate(`/rai-consolidated/${pea.rais[0].id}`)}
-                                          className="cursor-pointer"
-                                        >
-                                          <Calendar className="mr-2 h-4 w-4" />
-                                          <span className="flex-1">Ver RAI</span>
-                                          <Badge variant="outline" className="ml-2 text-xs">
-                                            {pea.rais[0].status}
-                                          </Badge>
-                                        </DropdownMenuItem>
-                                      )}
-                                    </DropdownMenuContent>
-                                  </DropdownMenu>
-                                  
-                                  {data?.editablePEAs?.includes(pea.id) && (
-                                    <Button
-                                      size="sm"
-                                      onClick={() => navigate(`/pea-modules/${pea.id}`)}
-                                    >
-                                      <Pencil className="h-3 w-3" />
-                                    </Button>
                                   )}
                                 </div>
                               </div>
-                            );
-                          });
+                              <div className="flex gap-1 ml-2">
+                                <DropdownMenu>
+                                  <DropdownMenuTrigger asChild>
+                                    <Button size="sm" variant="outline">
+                                      <Eye className="h-3 w-3 mr-1" />
+                                      Ver
+                                    </Button>
+                                  </DropdownMenuTrigger>
+                                  <DropdownMenuContent align="end" className="w-48">
+                                    <DropdownMenuItem 
+                                      onClick={() => navigate(`/pea-consolidated/${pea.id}`)}
+                                      className="cursor-pointer"
+                                    >
+                                      <FileText className="mr-2 h-4 w-4" />
+                                      Ver PEA
+                                    </DropdownMenuItem>
+                                    
+                                    {(pea.rais_count || 0) > 0 && (
+                                      <DropdownMenuItem 
+                                        onClick={() => navigate(`/rai-consolidated/${pea.id}`, {
+                                          state: { from: '/paee-peis/' + paee_id, peaId: pea.id }
+                                        })}
+                                        className="cursor-pointer"
+                                      >
+                                        <Calendar className="mr-2 h-4 w-4" />
+                                        <span className="flex-1">Ver RAI</span>
+                                        <Badge variant="outline" className="ml-2 text-xs">
+                                          {pea.rais_count}
+                                        </Badge>
+                                      </DropdownMenuItem>
+                                    )}
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
+                                
+                                {data?.editablePEAs?.includes(pea.id) && (
+                                  <Button
+                                    size="sm"
+                                    onClick={() => navigate(`/pea-modules/${pea.id}`)}
+                                  >
+                                    <Pencil className="h-3 w-3" />
+                                  </Button>
+                                )}
+                              </div>
+                            </div>
+                          );
                         })}
                       </div>
                     </div>
