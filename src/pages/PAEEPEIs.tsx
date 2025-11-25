@@ -15,6 +15,22 @@ import { logger } from '@/lib/logger';
 import { getStatusLabel, getStatusVariant } from '@/lib/statusUtils';
 import { LoadingWithProgress } from '@/components/ui/loading-with-progress';
 
+// Formatar períodos dinamicamente baseado nas disciplinas
+const formatPeriods = (periods: Array<{period_number: number, period_type: string}> | null) => {
+  if (!periods || periods.length === 0) return 'Período não definido';
+  
+  const typeLabel = periods[0].period_type === 'year' ? 'Ano' : 'Período';
+  
+  if (periods.length === 1) {
+    return `${periods[0].period_number}º ${typeLabel}`;
+  }
+  
+  // Múltiplos períodos: "1º e 2º Ano" ou "3º, 4º e 5º Período"
+  const numbers = periods.map(p => `${p.period_number}º`);
+  const last = numbers.pop();
+  return `${numbers.join(', ')} e ${last} ${typeLabel}`;
+};
+
 const fetchPAEEData = async (paeeId?: string) => {
   if (!paeeId) throw new Error('PAEE ID não fornecido');
 
@@ -290,9 +306,7 @@ const PAEEPEIs: React.FC = () => {
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-lg line-clamp-2">{pei.course?.name}</p>
                       <p className="text-sm text-muted-foreground">
-                        {pei.course_period?.period_number 
-                          ? `Período ${pei.course_period.period_number} · ${pei.course_period.period_type}`
-                          : 'Período não definido'}
+                        {formatPeriods(pei.periods)}
                       </p>
                       <p className="text-xs text-muted-foreground mt-1">
                         Coordenador: {pei.course?.coordinator?.name || 'Não atribuído'}
@@ -396,8 +410,8 @@ const PAEEPEIs: React.FC = () => {
                               className="flex items-center justify-between gap-2 cursor-pointer"
                             >
                               <span className="truncate">{pea.discipline?.name || 'Sem nome'}</span>
-                              <Badge variant="outline" className="shrink-0 text-xs">
-                                {pea.rais?.length || 0} RAI{(pea.rais?.length || 0) > 1 ? 's' : ''}
+                              <Badge variant={getStatusVariant(pea.rais?.[0]?.status || '')} className="shrink-0 text-xs">
+                                {getStatusLabel(pea.rais?.[0]?.status || 'Pendente')}
                               </Badge>
                             </DropdownMenuItem>
                             ))}
@@ -476,8 +490,8 @@ const PAEEPEIs: React.FC = () => {
                                       >
                                         <Calendar className="mr-2 h-4 w-4" />
                                         <span className="flex-1">Ver RAI</span>
-                                        <Badge variant="outline" className="ml-2 text-xs">
-                                          {pea.rais?.length || 0}
+                                        <Badge variant={getStatusVariant(pea.rais?.[0]?.status || '')} className="ml-2 text-xs">
+                                          {getStatusLabel(pea.rais?.[0]?.status || 'Pendente')}
                                         </Badge>
                                       </DropdownMenuItem>
                                     )}
