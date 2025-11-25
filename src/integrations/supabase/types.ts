@@ -6492,32 +6492,10 @@ export type Database = {
           updated_at: string
         }[]
       }
-      get_pei_with_peas_and_rais:
-        | {
-            Args: { p_paee_id: string; user_email: string }
-            Returns: {
-              discipline_description: string
-              discipline_id: string
-              discipline_name: string
-              pea_id: string
-              pea_status: string
-              pea_teacher_email: string
-              pea_teacher_id: string
-              pea_teacher_name: string
-              pea_updated_at: string
-              pei_course_id: string
-              pei_course_name: string
-              pei_created_at: string
-              pei_discipline_id: string
-              pei_id: string
-              pei_status: string
-              pei_turno: string
-              pei_updated_at: string
-              rai_id: string
-              rai_status: string
-            }[]
-          }
-        | { Args: { p_paee_id: string }; Returns: Json }
+      get_pei_with_peas_and_rais: {
+        Args: { p_paee_id: string; user_email: string }
+        Returns: Json
+      }
       get_peis_with_relations: {
         Args: { p_paee_id?: string }
         Returns: {
