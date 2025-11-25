@@ -15,22 +15,6 @@ import { logger } from '@/lib/logger';
 import { getStatusLabel, getStatusVariant } from '@/lib/statusUtils';
 import { LoadingWithProgress } from '@/components/ui/loading-with-progress';
 
-// Formatar períodos dinamicamente baseado nas disciplinas
-const formatPeriods = (periods: Array<{period_number: number, period_type: string}> | null) => {
-  if (!periods || periods.length === 0) return 'Período não definido';
-  
-  const typeLabel = periods[0].period_type === 'year' ? 'Ano' : 'Período';
-  
-  if (periods.length === 1) {
-    return `${periods[0].period_number}º ${typeLabel}`;
-  }
-  
-  // Múltiplos períodos: "1º e 2º Ano" ou "3º, 4º e 5º Período"
-  const numbers = periods.map(p => `${p.period_number}º`);
-  const last = numbers.pop();
-  return `${numbers.join(', ')} e ${last} ${typeLabel}`;
-};
-
 const fetchPAEEData = async (paeeId?: string) => {
   if (!paeeId) throw new Error('PAEE ID não fornecido');
 
@@ -306,7 +290,9 @@ const PAEEPEIs: React.FC = () => {
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-lg line-clamp-2">{pei.course?.name}</p>
                       <p className="text-sm text-muted-foreground">
-                        {formatPeriods(pei.periods)}
+                        {pei.course_period?.period_number 
+                          ? `${pei.course_period.period_number}º ${pei.course_period.period_type === 'year' ? 'Ano' : 'Período'}`
+                          : 'Período não definido'}
                       </p>
                       <p className="text-xs text-muted-foreground mt-1">
                         Coordenador: {pei.course?.coordinator?.name || 'Não atribuído'}
