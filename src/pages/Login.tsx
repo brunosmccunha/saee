@@ -33,15 +33,6 @@ const Login: React.FC = () => {
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
         <LoginForm />
-        
-        <div className="mt-4 text-center">
-          <Link 
-            to="/recuperar-senha" 
-            className="font-medium text-brasil-green hover:text-brasil-green/80"
-          >
-            Esqueceu sua senha?
-          </Link>
-        </div>
       </div>
     </div>
   );
