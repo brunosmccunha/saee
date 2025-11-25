@@ -146,6 +146,25 @@ const PAEEPEIs: React.FC = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  // Validar paee_id antes de usar
+  if (!paee_id || paee_id === 'undefined') {
+    return (
+      <MainLayout>
+        <div className="container mx-auto py-8">
+          <Button onClick={() => navigate(-1)} variant="outline" className="mb-6">
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Voltar
+          </Button>
+          <Card>
+            <CardContent className="pt-6 text-center">
+              <p className="text-muted-foreground">ID do PAEE inválido</p>
+            </CardContent>
+          </Card>
+        </div>
+      </MainLayout>
+    );
+  }
+
   const { data, isLoading: loading, error } = useQuery({
     queryKey: ['paee-peis', paee_id],
     queryFn: async () => {
