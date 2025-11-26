@@ -6984,6 +6984,15 @@ export type Database = {
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
       sync_missing_user_cache: { Args: never; Returns: number }
+      sync_pei_module8_disciplines: {
+        Args: {
+          p_discipline_ids: string[]
+          p_pei_id: string
+          p_removal_reason: string
+          p_removed_by: string
+        }
+        Returns: Json
+      }
       sync_user_cache: { Args: { target_user_id: string }; Returns: undefined }
       teacher_has_pea_for_student: {
         Args: { _student_id: string; _teacher_id: string }

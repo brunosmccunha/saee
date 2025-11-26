@@ -6,6 +6,8 @@ import { InfoIcon, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { usePEIDisciplineRemoval } from '@/hooks/usePEIDisciplineRemoval';
+import { ConfirmDisciplineRemovalDialog } from '@/components/peis/ConfirmDisciplineRemovalDialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -25,7 +27,12 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
   const [disciplines, setDisciplines] = useState<any[]>([]);
   const [selectedPeriod, setSelectedPeriod] = useState<string>("");
   const [disciplineToRemove, setDisciplineToRemove] = useState<{id: string, name: string} | null>(null);
+  const [savedDisciplineIds, setSavedDisciplineIds] = useState<string[]>([]);
+  const [pendingRemoval, setPendingRemoval] = useState<any[]>([]);
+  const [removalReason, setRemovalReason] = useState('');
+  const [removalDialogOpen, setRemovalDialogOpen] = useState(false);
   const { toast } = useToast();
+  const { checkPEARAIBeforeRemoval, checking } = usePEIDisciplineRemoval();
 
   const form = useForm({
     defaultValues: data || defaultValues
@@ -49,6 +56,19 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
     console.log('[Module8] Props data:', data);
     console.log('[Module8] Form values:', form.getValues());
   }, [data]);
+
+  // Buscar disciplinas já salvas no banco
+  useEffect(() => {
+    const fetchSavedDisciplines = async () => {
+      if (!peiId) return;
+      const { data } = await supabase
+        .from('pei_disciplines')
+        .select('discipline_id')
+        .eq('pei_id', peiId);
+      setSavedDisciplineIds(data?.map(d => d.discipline_id) || []);
+    };
+    fetchSavedDisciplines();
+  }, [peiId]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -111,6 +131,45 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
     fetchData();
   }, [peiId, toast]);
 
+  // Handler para verificar PEA/RAI antes de remover
+  const handleDisciplineToggle = async (disciplineId: string, checked: boolean) => {
+    // Se está DESMarcando uma disciplina JÁ SALVA no banco
+    if (!checked && savedDisciplineIds.includes(disciplineId)) {
+      const removalInfo = await checkPEARAIBeforeRemoval(peiId, [disciplineId]);
+      
+      // Se tem PEA ou RAI, mostrar dialog com justificativa
+      if (removalInfo.length > 0 && (removalInfo[0].hasPEA || removalInfo[0].hasRAI)) {
+        setPendingRemoval(removalInfo);
+        setRemovalDialogOpen(true);
+        return; // Não remove ainda - aguarda confirmação
+      }
+    }
+    
+    // Se não tem PEA/RAI ou é disciplina nova, pode alterar direto
+    const currentSelected = form.getValues('disciplinas_selecionadas') || [];
+    const newValue = checked
+      ? [...currentSelected, disciplineId]
+      : currentSelected.filter((id: string) => id !== disciplineId);
+    
+    form.setValue('disciplinas_selecionadas', newValue);
+  };
+
+  // Handler para confirmar remoção no dialog
+  const handleConfirmRemoval = () => {
+    const idsToRemove = pendingRemoval.map(p => p.disciplineId);
+    const currentSelected = form.getValues('disciplinas_selecionadas') || [];
+    const newValue = currentSelected.filter((id: string) => !idsToRemove.includes(id));
+    form.setValue('disciplinas_selecionadas', newValue);
+    
+    // Salvar motivo da remoção no form para enviar ao backend
+    form.setValue('removal_reason', removalReason);
+    
+    // Limpar estado
+    setRemovalDialogOpen(false);
+    setRemovalReason('');
+    setPendingRemoval([]);
+  };
+
   const periods = Array.from(new Set(disciplines.map(cd => cd.period?.period_number))).filter(Boolean).sort((a, b) => (a as number) - (b as number));
   const filteredDisciplines = selectedPeriod ? disciplines.filter(cd => cd.period?.period_number?.toString() === selectedPeriod) : disciplines;
   const selectedDisciplines = form.watch('disciplinas_selecionadas') || [];
@@ -151,9 +210,22 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => {
+                        onClick={async () => {
+                          const disciplineId = cd.discipline_id;
+                          
+                          if (savedDisciplineIds.includes(disciplineId)) {
+                            const removalInfo = await checkPEARAIBeforeRemoval(peiId, [disciplineId]);
+                            
+                            if (removalInfo.length > 0 && (removalInfo[0].hasPEA || removalInfo[0].hasRAI)) {
+                              setPendingRemoval(removalInfo);
+                              setRemovalDialogOpen(true);
+                              return;
+                            }
+                          }
+                          
+                          // Se não tem PEA/RAI, remover direto
                           setDisciplineToRemove({
-                            id: cd.discipline_id,
+                            id: disciplineId,
                             name: cd.discipline?.name || 'esta disciplina'
                           });
                         }}
@@ -205,17 +277,9 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
                       <div key={cd.id} className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-accent">
                         <Checkbox
                           checked={field.value?.includes(cd.discipline_id)}
-                          onCheckedChange={(checked) => {
-                            const disciplineId = cd.discipline_id;
-                            const newValue = checked
-                              ? [...(field.value || []), disciplineId]
-                              : (field.value || []).filter((id: string) => id !== disciplineId);
-                            
-                            console.log('[Module8] Discipline toggled:', cd.discipline?.name, disciplineId);
-                            console.log('[Module8] New selected IDs:', newValue);
-                            
-                            field.onChange(newValue);
-                          }}
+                          onCheckedChange={(checked) => 
+                            handleDisciplineToggle(cd.discipline_id, checked as boolean)
+                          }
                         />
                         <p className="font-medium">{cd.discipline?.name}</p>
                       </div>
@@ -260,6 +324,16 @@ export const Module8Form: React.FC<Module8FormProps> = ({ data, onSave, peiId })
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <ConfirmDisciplineRemovalDialog
+        open={removalDialogOpen}
+        onOpenChange={setRemovalDialogOpen}
+        disciplines={pendingRemoval}
+        removalReason={removalReason}
+        onRemovalReasonChange={setRemovalReason}
+        onConfirm={handleConfirmRemoval}
+        loading={checking}
+      />
     </Form>
   );
 };
