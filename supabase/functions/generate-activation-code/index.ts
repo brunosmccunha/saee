@@ -39,8 +39,9 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Verificar se é admin
-    const { data: isAdmin } = await supabase.rpc('is_system_admin', { user_email: user.email });
+    // ✅ Verificar se é admin usando a nova função unificada
+    const { data: permissionsData } = await supabase.rpc('get_all_user_permissions_data', { user_email: user.email });
+    const isAdmin = permissionsData?.is_system_admin || permissionsData?.is_administracao_geral;
     
     if (!isAdmin) {
       return new Response(

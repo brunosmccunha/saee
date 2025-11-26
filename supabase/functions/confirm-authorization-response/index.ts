@@ -40,10 +40,11 @@ serve(async (req) => {
     const permissions = permissionCheck?.map((p: any) => p.permission) || [];
     const hasEditPaee = permissions.includes('edit_paee');
 
-    // Verificar se é system admin
-    const { data: isAdmin } = await supabaseClient.rpc('is_system_admin', {
-      _user_id: userData.id
+    // ✅ Verificar se é system admin usando a nova função unificada
+    const { data: permissionsData } = await supabaseClient.rpc('get_all_user_permissions_data', {
+      user_email: user.email
     });
+    const isAdmin = permissionsData?.is_system_admin || permissionsData?.is_administracao_geral;
 
     if (!hasEditPaee && !isAdmin) {
       throw new Error('Insufficient permissions to confirm authorization');
