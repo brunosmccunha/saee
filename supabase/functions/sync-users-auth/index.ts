@@ -64,14 +64,24 @@ serve(async (req) => {
         throw new Error('Token inválido');
       }
 
-      // Verificar se é admin do sistema - CORREÇÃO: passar o email como parâmetro
-      const { data: isAdmin, error: adminError } = await supabaseAdmin.rpc('is_system_admin', {
+      // ✅ Verificar se é admin usando a nova função unificada
+      const { data: permissionsData, error: adminError } = await supabaseAdmin.rpc('get_all_user_permissions_data', {
         user_email: user.email
       });
       
-      if (adminError || !isAdmin) {
+      if (adminError) {
+        console.log('❌ [SYNC-USERS-AUTH] Erro ao verificar permissões:', adminError);
+        return new Response(
+          JSON.stringify({ error: 'Erro ao verificar permissões de administrador.' }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      // Verificar se é admin (ambas as flags são equivalentes agora)
+      const isAdmin = permissionsData?.is_system_admin || permissionsData?.is_administracao_geral;
+      
+      if (!isAdmin) {
         console.log('❌ [SYNC-USERS-AUTH] Acesso negado para:', user.email);
-        console.log('❌ [SYNC-USERS-AUTH] Erro da função is_system_admin:', adminError);
         return new Response(
           JSON.stringify({ error: 'Acesso negado. Apenas administradores do sistema podem executar esta função.' }),
           { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
