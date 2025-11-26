@@ -167,7 +167,25 @@ Deno.serve(async (req) => {
       },
     });
 
-    // Gerar CSV
+    // Combinar resultados de sucesso e falha em um único array
+    const allResults = [
+      ...results.map(r => ({
+        userId: r.userId,
+        userName: r.userName,
+        userEmail: r.userEmail,
+        code: r.code,
+        activationUrl: `${req.headers.get('origin')}/ativar-conta?code=${r.code}`,
+        expiresAt: r.expiresAt,
+      })),
+      ...errors.map(e => ({
+        userId: e.userId,
+        userName: e.userName,
+        userEmail: e.userEmail,
+        error: e.error,
+      }))
+    ];
+
+    // Gerar CSV apenas para os códigos gerados com sucesso
     const csvHeader = 'Email,Nome,Identificador,Código,Expira em,Link de Ativação\n';
     const csvRows = results.map(r => 
       `${r.userEmail},"${r.userName}",${r.identifier},${r.code},${new Date(r.expiresAt).toLocaleDateString('pt-BR')},"${req.headers.get('origin')}/ativar-conta?code=${r.code}"`
@@ -180,8 +198,7 @@ Deno.serve(async (req) => {
         total: userIds.length,
         generated: results.length,
         errors: errors.length,
-        results,
-        errors: errors.length > 0 ? errors : undefined,
+        results: allResults,
         csv: csvContent,
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
