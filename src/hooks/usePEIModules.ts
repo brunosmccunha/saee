@@ -87,6 +87,26 @@ export const usePEIModules = (peiId: string) => {
         .eq('email', userData.user?.email)
         .single();
 
+      // Se for módulo 8, sincronizar pei_disciplines
+      if (moduleNumber === 8 && moduleData.disciplinas_selecionadas) {
+        const { data: syncResult, error: syncError } = await supabase.rpc(
+          'sync_pei_module8_disciplines',
+          {
+            p_pei_id: peiId,
+            p_discipline_ids: moduleData.disciplinas_selecionadas,
+            p_removed_by: userRecord?.id,
+            p_removal_reason: moduleData.removal_reason || 'Remoção via módulo 8'
+          }
+        );
+
+        if (syncError) {
+          console.error('[usePEIModules] Sync error:', syncError);
+          throw syncError;
+        } else {
+          console.log('[usePEIModules] Sync result:', syncResult);
+        }
+      }
+
       let enrichedModuleData = { ...moduleData };
 
       if (completed && userRecord) {
@@ -131,20 +151,22 @@ export const usePEIModules = (peiId: string) => {
       const savedModule = data as PEIModule;
 
       // 🆕 Registrar histórico de edição
-      const changedFields = Object.keys(moduleData);
-      await supabase
-        .from('module_edit_history')
-        .insert({
-          module_type: 'pei',
-          module_id: savedModule.id,
-          editor_id: userRecord?.id,
-          fields_edited: {
-            module_number: moduleNumber,
-            completed,
-            fields_count: changedFields.length,
-            is_conclusion: completed
-          }
-        });
+      if (userRecord?.id) {
+        const changedFields = Object.keys(moduleData);
+        await supabase
+          .from('module_edit_history')
+          .insert({
+            module_type: 'pei',
+            module_id: savedModule.id,
+            editor_id: userRecord.id,
+            fields_edited: {
+              module_number: moduleNumber,
+              completed,
+              fields_count: changedFields.length,
+              is_conclusion: completed
+            }
+          });
+      }
 
       // Atualizar timestamp do PEI e marcar PEAs para revisão
       await supabase
