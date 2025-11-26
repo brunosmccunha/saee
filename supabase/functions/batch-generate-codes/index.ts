@@ -5,6 +5,16 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Função para fazer hash SHA-256
+async function hashCode(code: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(code);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(hashBuffer))
+    .map(b => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
 interface BatchGenerateRequest {
   userIds: string[];
   expiresInDays?: number;
@@ -104,12 +114,13 @@ Deno.serve(async (req) => {
         // Gerar código único
         const { data: codeData } = await supabase.rpc('generate_unique_activation_code');
         const code = codeData;
+        const codeHash = await hashCode(code);
 
         // Inserir código
         const { error: insertError } = await supabase
           .from('activation_codes')
           .insert({
-            code,
+            code_hash: codeHash,
             user_id: targetUser.id,
             expires_at: expiresAt.toISOString(),
             created_by: user.id,
