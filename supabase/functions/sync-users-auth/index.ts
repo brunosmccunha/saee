@@ -135,31 +135,56 @@ serve(async (req) => {
       failed_users: []
     };
 
-    // 2. Para cada usuário, verificar se existe no auth.users
+    // 2. Buscar TODOS os usuários do auth.users COM PAGINAÇÃO (ANTES DO LOOP)
+    console.log('🔍 [SYNC-USERS-AUTH] Buscando todos os usuários do Auth com paginação...');
+    const allAuthUsers: any[] = [];
+    let page = 1;
+    const perPage = 1000; // Máximo permitido pela API do Supabase
+    
+    while (true) {
+      const { data: authPageData, error: authListError } = await supabaseAdmin.auth.admin.listUsers({
+        page,
+        perPage
+      });
+      
+      if (authListError) {
+        console.error('❌ Erro ao listar usuários do Auth:', authListError);
+        throw authListError;
+      }
+      
+      allAuthUsers.push(...authPageData.users);
+      console.log(`📄 [SYNC-USERS-AUTH] Página ${page}: ${authPageData.users.length} usuários carregados`);
+      
+      // Se retornou menos que perPage, não há mais páginas
+      if (authPageData.users.length < perPage) break;
+      page++;
+    }
+    
+    console.log(`✅ [SYNC-USERS-AUTH] Total de usuários no Auth: ${allAuthUsers.length}`);
+    
+    // 3. Criar Set de emails para busca O(1) eficiente
+    const authEmailsSet = new Set(
+      allAuthUsers
+        .map(u => u.email?.toLowerCase())
+        .filter(email => email) // Remover nulls/undefined
+    );
+    
+    console.log(`📋 [SYNC-USERS-AUTH] Set de emails criado com ${authEmailsSet.size} emails únicos`);
+
+    // 4. Verificar cada usuário contra a lista completa de auth.users
     const orphanUsers = [];
     
     for (const user of allUsers) {
-      try {
-        // Tentar buscar usuário no auth.users pelo email
-        const { data: authUsers, error: authCheckError } = await supabaseAdmin.auth.admin.listUsers();
-        
-        if (authCheckError) {
-          console.error('❌ Erro ao listar usuários do Auth:', authCheckError);
-          continue;
-        }
+      const userEmailLower = user.email?.toLowerCase();
+      const existsInAuth = authEmailsSet.has(userEmailLower);
 
-        const existsInAuth = authUsers.users.some(authUser => authUser.email === user.email);
-
-        if (existsInAuth) {
-          result.users_in_auth++;
-          console.log(`✅ Usuário ${user.email} existe no Auth`);
-        } else {
-          orphanUsers.push(user);
-          result.orphan_users++;
-          console.log(`⚠️ Usuário órfão encontrado: ${user.email}`);
-        }
-      } catch (error) {
-        console.error(`❌ Erro ao verificar usuário ${user.email}:`, error);
+      if (existsInAuth) {
+        result.users_in_auth++;
+        console.log(`✅ Usuário ${user.email} existe no Auth`);
+      } else {
+        orphanUsers.push(user);
+        result.orphan_users++;
+        console.log(`⚠️ Usuário órfão encontrado: ${user.email} (NÃO está em ${authEmailsSet.size} emails do Auth)`);
       }
     }
 
