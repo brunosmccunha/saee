@@ -9,7 +9,7 @@ import {
   TableRow 
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { Eye, Pencil, Trash2, MoreHorizontal, ArrowUpDown, ArrowUp, ArrowDown, KeyRound } from 'lucide-react';
+import { Eye, Pencil, Trash2, MoreHorizontal, ArrowUpDown, ArrowUp, ArrowDown, KeyRound, QrCode } from 'lucide-react';
 import { User, UsersSorting } from '@/hooks/useUsers';
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
@@ -265,6 +265,17 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                     >
                       <KeyRound className="h-3 w-3" />
                     </Button>
+                    {onGenerateCode && (
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        className="h-8 w-8 p-0"
+                        onClick={() => onGenerateCode(user)}
+                        title="Gerar Código de Ativação"
+                      >
+                        <QrCode className="h-3 w-3" />
+                      </Button>
+                    )}
                     <Button 
                       variant="outline" 
                       size="sm"
