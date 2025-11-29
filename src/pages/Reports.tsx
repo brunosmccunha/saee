@@ -515,9 +515,9 @@ const Reports: React.FC = () => {
                     
                     <div className="flex items-center justify-between p-4 bg-muted rounded-md">
                       <div>
-                        <p className="font-medium">Pronto para exportar</p>
+                        <p className="font-medium">Pronto para baixar</p>
                         <p className="text-sm text-muted-foreground">
-                          Clique no botão "Exportar para PDF" para gerar o documento
+                          Clique no botão "Baixar PDF" abaixo para gerar o documento
                         </p>
                       </div>
                       <FileDown className="h-8 w-8 text-muted-foreground" />
