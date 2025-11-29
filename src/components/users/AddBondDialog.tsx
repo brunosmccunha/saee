@@ -16,7 +16,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Search } from 'lucide-react';
+import { Check, ChevronsUpDown } from 'lucide-react';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 
 interface AddBondDialogProps {
@@ -45,7 +48,7 @@ export const AddBondDialog: React.FC<AddBondDialogProps> = ({
   const [courses, setCourses] = useState<Course[]>([]);
   const [availableTurnos, setAvailableTurnos] = useState<string[]>([]);
   const [loadingCourses, setLoadingCourses] = useState(false);
-  const [courseSearch, setCourseSearch] = useState('');
+  const [courseOpen, setCourseOpen] = useState(false);
 
   useEffect(() => {
     if (type === 'Estudante') {
@@ -79,10 +82,6 @@ export const AddBondDialog: React.FC<AddBondDialogProps> = ({
     }
   };
 
-  const filteredCourses = courses.filter(c => 
-    c.name.toLowerCase().includes(courseSearch.toLowerCase())
-  );
-
   const handleSubmit = async () => {
     if (!type || !identifier) return;
     
@@ -102,7 +101,6 @@ export const AddBondDialog: React.FC<AddBondDialogProps> = ({
       setIdentifier('');
       setCourseId('');
       setTurno('');
-      setCourseSearch('');
       onOpenChange(false);
     }
   };
@@ -152,41 +150,52 @@ export const AddBondDialog: React.FC<AddBondDialogProps> = ({
             <>
               <div className="space-y-2">
                 <Label>Curso</Label>
-                <div className="relative">
-                  <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Buscar curso por nome..."
-                    value={courseSearch}
-                    onChange={(e) => setCourseSearch(e.target.value)}
-                    disabled={loadingCourses}
-                    className="pl-9 mb-2"
-                  />
-                </div>
-                <Select 
-                  value={courseId} 
-                  onValueChange={(value) => {
-                    setCourseId(value);
-                    setCourseSearch('');
-                  }} 
-                  disabled={loadingCourses}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder={loadingCourses ? "Carregando..." : "Selecione o curso"} />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-[300px]">
-                    {filteredCourses.length === 0 ? (
-                      <div className="py-6 text-center text-sm text-muted-foreground">
-                        {courseSearch ? 'Nenhum curso encontrado.' : 'Nenhum curso disponível.'}
-                      </div>
-                    ) : (
-                      filteredCourses.map((course) => (
-                        <SelectItem key={course.id} value={course.id}>
-                          {course.name}
-                        </SelectItem>
-                      ))
-                    )}
-                  </SelectContent>
-                </Select>
+                <Popover open={courseOpen} onOpenChange={setCourseOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={courseOpen}
+                      className="w-full justify-between"
+                      disabled={loadingCourses}
+                    >
+                      {loadingCourses
+                        ? "Carregando..."
+                        : courseId
+                          ? courses.find((c) => c.id === courseId)?.name
+                          : "Selecione o curso..."}
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-full p-0" align="start">
+                    <Command>
+                      <CommandInput placeholder="Buscar curso por nome..." />
+                      <CommandList>
+                        <CommandEmpty>Nenhum curso encontrado.</CommandEmpty>
+                        <CommandGroup>
+                          {courses.map((course) => (
+                            <CommandItem
+                              key={course.id}
+                              value={course.name}
+                              onSelect={() => {
+                                setCourseId(course.id);
+                                setCourseOpen(false);
+                              }}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  courseId === course.id ? "opacity-100" : "opacity-0"
+                                )}
+                              />
+                              {course.name}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
               </div>
 
               {courseId && availableTurnos.length > 0 && (
