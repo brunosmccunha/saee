@@ -40,7 +40,7 @@ export const PDF_STYLES = {
   },
   spacing: {
     sectionGap: 8,
-    fieldGap: 4.5,
+    fieldGap: 5.5,
     lineHeight: 4,
     marginLeft: 14,
     marginRight: 196,
@@ -325,29 +325,29 @@ export const addTextField = (
   // Pular campos vazios
   if (!value || value === '-' || value === '') return yPos;
   
-  doc.setFontSize(8.5);
+  doc.setFontSize(9);
   
-  // Label em cinza com espaço após ":"
+  // Label em cinza escuro e negrito mais forte
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(107, 114, 128);
-  doc.text(`${label}: `, indent, yPos); // Espaço após :
+  doc.setTextColor(75, 85, 99); // gray-600 mais escuro
+  doc.text(`${label}: `, indent, yPos);
   
   // Valor em preto
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(0, 0, 0);
   
-  const labelWidth = doc.getTextWidth(`${label}: `); // Incluir espaço no cálculo
-  const maxWidth = 176 - indent; // Largura disponível
+  const labelWidth = doc.getTextWidth(`${label}: `);
+  const maxWidth = 176 - indent;
   const splitText = doc.splitTextToSize(value, maxWidth);
   
   if (splitText.length === 1 && labelWidth + doc.getTextWidth(value) < maxWidth) {
     // Cabe na mesma linha
-    doc.text(value, indent + labelWidth + 4, yPos); // Aumentar espaço de 2 para 4
+    doc.text(value, indent + labelWidth + 5, yPos);
     return yPos + PDF_SPACING.afterField;
   } else {
     // Quebrar em nova linha logo abaixo do label
-    doc.text(splitText, indent + 2, yPos + 3.2);
-    return yPos + (splitText.length * 3.8) + 1.5; // Mais compacto
+    doc.text(splitText, indent + 2, yPos + 3.5);
+    return yPos + (splitText.length * 4) + 2;
   }
 };
 
