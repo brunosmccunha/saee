@@ -342,12 +342,12 @@ export const addTextField = (
   
   if (splitText.length === 1 && labelWidth + doc.getTextWidth(value) < maxWidth) {
     // Cabe na mesma linha
-    doc.text(value, indent + labelWidth + 5, yPos);
+    doc.text(value, indent + labelWidth + 8, yPos);
     return yPos + PDF_SPACING.afterField;
   } else {
     // Quebrar em nova linha logo abaixo do label
-    doc.text(splitText, indent + 2, yPos + 3.5);
-    return yPos + (splitText.length * 4) + 2;
+    doc.text(splitText, indent + 2, yPos + 5);
+    return yPos + (splitText.length * 4) + 3;
   }
 };
 
