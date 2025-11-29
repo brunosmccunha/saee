@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Download, Search, RefreshCw, AlertCircle, CheckCircle2, Clock, XCircle, ArrowLeft, Plus } from 'lucide-react';
+import { Search, RefreshCw, AlertCircle, CheckCircle2, Clock, XCircle, ArrowLeft, Plus, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
@@ -13,6 +13,7 @@ import { useNavigate } from 'react-router-dom';
 import MainLayout from '@/components/layout/MainLayout';
 import { BatchGenerateCodesDialog } from '@/components/users/BatchGenerateCodesDialog';
 import { LoadingWithProgress } from '@/components/ui/loading-with-progress';
+import { PAEEPagination } from '@/components/peis/PAEEPagination';
 
 // ✅ SEGURANÇA: Interface atualizada para usar activation_codes_safe_list
 interface ActivationCode {
@@ -38,6 +39,10 @@ const ManageActivationCodes: React.FC = () => {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'used' | 'expired'>('all');
   const [showBatchDialog, setShowBatchDialog] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [sortBy, setSortBy] = useState<'user_name' | 'user_email' | 'status' | 'created_at' | 'expires_at'>('created_at');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const navigate = useNavigate();
 
   const fetchCodes = async () => {
@@ -80,7 +85,6 @@ const ManageActivationCodes: React.FC = () => {
     // Filtro por busca
     if (search) {
       filtered = filtered.filter(code =>
-        code.code_hash?.toLowerCase().includes(search.toLowerCase()) ||
         code.user_email?.toLowerCase().includes(search.toLowerCase()) ||
         code.user_name?.toLowerCase().includes(search.toLowerCase()) ||
         code.user_identifier?.toLowerCase().includes(search.toLowerCase())
@@ -92,8 +96,32 @@ const ManageActivationCodes: React.FC = () => {
       filtered = filtered.filter(code => code.status === statusFilter);
     }
 
+    // Ordenação
+    filtered.sort((a, b) => {
+      let compareA: any = a[sortBy];
+      let compareB: any = b[sortBy];
+
+      // Tratamento especial para datas
+      if (sortBy === 'created_at' || sortBy === 'expires_at') {
+        compareA = new Date(compareA).getTime();
+        compareB = new Date(compareB).getTime();
+      }
+
+      // Tratamento para valores null/undefined
+      if (compareA == null && compareB == null) return 0;
+      if (compareA == null) return 1;
+      if (compareB == null) return -1;
+
+      if (sortOrder === 'asc') {
+        return compareA > compareB ? 1 : compareA < compareB ? -1 : 0;
+      } else {
+        return compareA < compareB ? 1 : compareA > compareB ? -1 : 0;
+      }
+    });
+
     setFilteredCodes(filtered);
-  }, [search, statusFilter, codes]);
+    setCurrentPage(1); // Reset para primeira página ao filtrar
+  }, [search, statusFilter, codes, sortBy, sortOrder]);
 
   const getStatusBadge = (code: ActivationCode) => {
     if (code.used_at) {
@@ -110,31 +138,18 @@ const ManageActivationCodes: React.FC = () => {
     return <Badge variant="outline"><Clock className="w-3 h-3 mr-1" />Pendente</Badge>;
   };
 
-  // ✅ SEGURANÇA: Exportar com hashes ofuscados (primeiros 8 chars)
-  const exportToCSV = () => {
-    const csvHeader = 'Código (Hash),Email,Nome,Identificador,Status,Criado em,Expira em,Usado em\n';
-    const csvRows = filteredCodes.map(code => {
-      const statusLabel = code.status === 'used' ? 'Usado' : 
-                         code.status === 'expired' ? 'Expirado' : 'Pendente';
-      const usedAt = code.used_at ? format(new Date(code.used_at), 'dd/MM/yyyy HH:mm', { locale: ptBR }) : '-';
-      const hashPreview = code.code_hash ? `${code.code_hash.substring(0, 8)}...` : 'N/A';
-      
-      return `${hashPreview},"${code.user_email}","${code.user_name}","${code.user_identifier}",${statusLabel},${format(new Date(code.created_at), 'dd/MM/yyyy HH:mm', { locale: ptBR })},${format(new Date(code.expires_at), 'dd/MM/yyyy HH:mm', { locale: ptBR })},${usedAt}`;
-    }).join('\n');
+  const handleSort = (column: typeof sortBy) => {
+    if (sortBy === column) {
+      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortBy(column);
+      setSortOrder('asc');
+    }
+  };
 
-    const csvContent = csvHeader + csvRows;
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    
-    link.setAttribute('href', url);
-    link.setAttribute('download', `codigos-ativacao-${format(new Date(), 'yyyy-MM-dd-HHmm')}.csv`);
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    
-    toast.success('CSV exportado com sucesso!');
+  const getSortIcon = (column: typeof sortBy) => {
+    if (sortBy !== column) return <ArrowUpDown className="h-4 w-4 ml-1" />;
+    return sortOrder === 'asc' ? <ArrowUp className="h-4 w-4 ml-1" /> : <ArrowDown className="h-4 w-4 ml-1" />;
   };
 
   // ✅ SEGURANÇA: Status já vem calculado da view
@@ -144,6 +159,10 @@ const ManageActivationCodes: React.FC = () => {
     used: codes.filter(c => c.status === 'used').length,
     expired: codes.filter(c => c.status === 'expired').length,
   };
+
+  // Paginação
+  const totalPages = Math.ceil(filteredCodes.length / pageSize);
+  const paginatedCodes = filteredCodes.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   if (loading) {
     return <LoadingWithProgress message="Carregando códigos de ativação" />;
@@ -217,7 +236,7 @@ const ManageActivationCodes: React.FC = () => {
               <div className="relative flex-1 max-w-sm">
                 <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Buscar por código, email ou nome..."
+                  placeholder="Buscar por email ou nome..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="pl-9"
@@ -270,10 +289,6 @@ const ManageActivationCodes: React.FC = () => {
                 <Plus className="w-4 h-4 mr-2" />
                 Gerar Códigos em Lote
               </Button>
-              <Button variant="outline" size="sm" onClick={exportToCSV} disabled={filteredCodes.length === 0}>
-                <Download className="w-4 h-4 mr-2" />
-                Exportar CSV
-              </Button>
             </div>
           </div>
         </CardHeader>
@@ -293,19 +308,57 @@ const ManageActivationCodes: React.FC = () => {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Código</TableHead>
-                    <TableHead>Usuário</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Criado em</TableHead>
-                    <TableHead>Expira em</TableHead>
+                    <TableHead 
+                      className="cursor-pointer hover:bg-muted/50" 
+                      onClick={() => handleSort('user_name')}
+                    >
+                      <div className="flex items-center">
+                        Usuário
+                        {getSortIcon('user_name')}
+                      </div>
+                    </TableHead>
+                    <TableHead 
+                      className="cursor-pointer hover:bg-muted/50" 
+                      onClick={() => handleSort('user_email')}
+                    >
+                      <div className="flex items-center">
+                        Email
+                        {getSortIcon('user_email')}
+                      </div>
+                    </TableHead>
+                    <TableHead 
+                      className="cursor-pointer hover:bg-muted/50" 
+                      onClick={() => handleSort('status')}
+                    >
+                      <div className="flex items-center">
+                        Status
+                        {getSortIcon('status')}
+                      </div>
+                    </TableHead>
+                    <TableHead 
+                      className="cursor-pointer hover:bg-muted/50" 
+                      onClick={() => handleSort('created_at')}
+                    >
+                      <div className="flex items-center">
+                        Criado em
+                        {getSortIcon('created_at')}
+                      </div>
+                    </TableHead>
+                    <TableHead 
+                      className="cursor-pointer hover:bg-muted/50" 
+                      onClick={() => handleSort('expires_at')}
+                    >
+                      <div className="flex items-center">
+                        Expira em
+                        {getSortIcon('expires_at')}
+                      </div>
+                    </TableHead>
                     <TableHead>Usado em</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredCodes.map((code) => (
+                  {paginatedCodes.map((code) => (
                     <TableRow key={code.id}>
-                      <TableCell className="font-mono text-xs">{code.code_hash ? `${code.code_hash.substring(0, 12)}...` : 'N/A'}</TableCell>
                       <TableCell>{code.user_name}</TableCell>
                       <TableCell>{code.user_email}</TableCell>
                       <TableCell>{getStatusBadge(code)}</TableCell>
@@ -322,6 +375,15 @@ const ManageActivationCodes: React.FC = () => {
                   ))}
                 </TableBody>
               </Table>
+              
+              <PAEEPagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                totalCount={filteredCodes.length}
+                pageSize={pageSize}
+                onPageChange={setCurrentPage}
+                onPageSizeChange={setPageSize}
+              />
             </div>
           )}
         </CardContent>
