@@ -451,13 +451,55 @@ export const exportPAEEToPDF = (paeeData: any): jsPDF => {
       
       // MÓDULO 6: Autorização
       else if (moduleNumber === 6) {
-        const MODULE_6_FIELDS = [
-          { key: 'authorization_status', label: 'Status de Autorização' },
-          { key: 'confirmed', label: 'Confirmado', type: 'boolean' },
-          { key: 'confirmed_at', label: 'Confirmado em', type: 'date' }
-        ];
+        const responseData = filteredData.response_data || {};
         
-        MODULE_6_FIELDS.forEach(renderField);
+        // Status da Autorização
+        ({ yPos, pageNumber } = checkNewPage(doc, yPos, 30, pageNumber));
+        yPos = addSubsectionHeader(doc, 'Status da Autorização', yPos);
+        yPos += PDF_SPACING.afterSubsection;
+        
+        let statusText = '⏳ Pendente';
+        if (filteredData.authorization_status === 'authorized') {
+          statusText = '✅ Autorizado';
+        } else if (filteredData.authorization_status === 'denied') {
+          statusText = '❌ Não Autorizado';
+        }
+        yPos = addTextField(doc, 'Status', statusText, yPos);
+        yPos += 5;
+        
+        // Dados do Autorizador
+        if (responseData.nome_autorizador || responseData.cpf_autorizador) {
+          ({ yPos, pageNumber } = checkNewPage(doc, yPos, 40, pageNumber));
+          yPos = addSubsectionHeader(doc, 'Dados do Autorizador', yPos);
+          yPos += PDF_SPACING.afterSubsection;
+          
+          if (responseData.nome_autorizador) {
+            yPos = addTextField(doc, 'Nome do Autorizador', responseData.nome_autorizador, yPos);
+          }
+          if (responseData.cpf_autorizador) {
+            yPos = addTextField(doc, 'CPF do Autorizador', responseData.cpf_autorizador, yPos);
+          }
+          if (responseData.assinatura) {
+            yPos = addTextField(doc, 'Assinatura Digital', responseData.assinatura, yPos);
+          }
+          if (responseData.observacoes) {
+            yPos = addTextareaField(doc, 'Observações', responseData.observacoes, yPos);
+          }
+          yPos += 5;
+        }
+        
+        // Confirmação Administrativa
+        if (filteredData.confirmed) {
+          ({ yPos, pageNumber } = checkNewPage(doc, yPos, 30, pageNumber));
+          yPos = addSubsectionHeader(doc, 'Confirmação Administrativa', yPos);
+          yPos += PDF_SPACING.afterSubsection;
+          
+          yPos = addTextField(doc, 'Confirmado', 'Sim', yPos);
+          if (filteredData.confirmed_at) {
+            yPos = addTextField(doc, 'Data de Confirmação', formatDateField(filteredData.confirmed_at), yPos);
+          }
+          yPos += 5;
+        }
       }
       
       // Assinaturas
