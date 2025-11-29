@@ -163,51 +163,301 @@ export const exportPAEEToPDF = (paeeData: any): jsPDF => {
       delete filteredData.data_conclusao;
       delete filteredData.concluido_por;
       
-      // Renderização genérica para TODOS os módulos PAEE
-      // Itera sobre os dados reais sem depender de estruturas pré-definidas
-      if (Object.keys(filteredData).length > 0) {
-        Object.entries(filteredData).forEach(([key, value]) => {
-          // SEMPRE aplicar hasValue primeiro
-          if (!hasValue(value)) return;
-          
-          ({ yPos, pageNumber } = checkNewPage(doc, yPos, 15, pageNumber));
-          
-          const label = formatLabel(key);
-          
-          // ARRAYS: formatar CADA item
-          if (Array.isArray(value)) {
-            const formattedItems = value
-              .map(item => formatTextField(item))
-              .filter(item => item !== '-');
-            
-            if (formattedItems.length === 0) return;
-            
-            yPos = addArrayField(doc, label, formattedItems, yPos);
+      // ==========================================
+      // RENDERIZAÇÃO ESTRUTURADA POR MÓDULO PAEE
+      // ==========================================
+      
+      const moduleNumber = module.module_number;
+      
+      // Títulos dos módulos PAEE
+      const PAEE_MODULE_TITLES: Record<number, string> = {
+        1: 'Informações Educacionais Atuais',
+        2: 'Dados Pessoais do Estudante',
+        3: 'Dados Pessoais da Família',
+        4: 'Escolarização Prévia (Família)',
+        5: 'Escolarização (Instituição)',
+        6: 'Autorização para Criação do PEI'
+      };
+      
+      // Função auxiliar para formatar valores
+      const formatValue = (value: any, type?: string): string => {
+        if (!hasValue(value)) return '-';
+        
+        if (type === 'boolean') return formatBooleanField(value);
+        if (type === 'date') return formatDateField(String(value));
+        if (type === 'array') return formatArrayField(value);
+        
+        return formatTextField(value);
+      };
+      
+      // Helper para renderizar campo
+      const renderField = (field: { key: string; label: string; type?: string }) => {
+        if (field.type === 'responsaveis') {
+          const responsaveis = filteredData[field.key];
+          if (Array.isArray(responsaveis) && responsaveis.length > 0) {
+            yPos = renderResponsaveis(doc, responsaveis, yPos);
           }
-          // DATAS: detectar melhor (não só por 'data' no nome)
-          else if (key.includes('data') || key.includes('nascimento') || 
-                   (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value))) {
-            const formattedDate = formatDateField(String(value));
-            if (formattedDate !== '-') {
-              yPos = addTextField(doc, label, formattedDate, yPos);
-            }
-          }
-          // BOOLEANOS
-          else if (typeof value === 'boolean' || value === 'true' || value === 'false') {
-            yPos = addTextField(doc, label, formatBooleanField(value), yPos);
-          }
-          // TEXTOS LONGOS
-          else if (typeof value === 'string' && value.length > 100) {
-            yPos = addTextareaField(doc, label, formatTextField(value), yPos);
-          }
-          // TEXTOS CURTOS
-          else {
-            const formattedValue = formatTextField(value);
+        } else {
+          const value = filteredData[field.key];
+          if (hasValue(value)) {
+            const formattedValue = formatValue(value, field.type);
             if (formattedValue !== '-') {
-              yPos = addTextField(doc, label, formattedValue, yPos);
+              ({ yPos, pageNumber } = checkNewPage(doc, yPos, 15, pageNumber));
+              
+              if (field.type === 'array' && Array.isArray(value)) {
+                yPos = addArrayField(doc, field.label, value, yPos);
+              } else if (typeof value === 'string' && value.length > 100) {
+                yPos = addTextareaField(doc, field.label, formattedValue, yPos);
+              } else {
+                yPos = addTextField(doc, field.label, formattedValue, yPos);
+              }
             }
           }
+        }
+      };
+      
+      // MÓDULO 1: Lista simples de campos
+      if (moduleNumber === 1) {
+        const MODULE_1_FIELDS = [
+          { key: 'ano_ingresso', label: 'Ano de Ingresso' },
+          { key: 'escolaridade_atual', label: 'Escolaridade Atual' },
+          { key: 'situacao_academica', label: 'Situação Acadêmica' },
+          { key: 'motivo_encaminhamento', label: 'Motivo do Encaminhamento' },
+          { key: 'motivo_outro', label: 'Especificação do Motivo' }
+        ];
+        
+        MODULE_1_FIELDS.forEach(renderField);
+      }
+      
+      // MÓDULO 2: Seções organizadas
+      else if (moduleNumber === 2) {
+        const MODULE_2_SECTIONS: Record<string, Array<{ key: string; label: string; type?: string }>> = {
+          'Informações Pessoais': [
+            { key: 'nome_completo', label: 'Nome Completo' },
+            { key: 'data_nascimento', label: 'Data de Nascimento', type: 'date' },
+            { key: 'genero', label: 'Gênero' },
+            { key: 'genero_outro', label: 'Gênero (Outro)' },
+            { key: 'telefone_contato', label: 'Telefone para Contato' },
+            { key: 'email', label: 'E-mail' }
+          ],
+          'Situação Familiar e Social': [
+            { key: 'possui_filhos', label: 'Possui Filhos', type: 'boolean' },
+            { key: 'quantidade_filhos', label: 'Quantidade de Filhos' },
+            { key: 'trabalha', label: 'Trabalha', type: 'boolean' },
+            { key: 'horario_trabalho', label: 'Horário de Trabalho' },
+            { key: 'jornada_trabalho', label: 'Jornada de Trabalho' },
+            { key: 'dias_trabalho', label: 'Dias de Trabalho', type: 'array' },
+            { key: 'beneficiario_programa_social', label: 'Beneficiário de Programa Social', type: 'boolean' },
+            { key: 'beneficiario_outro', label: 'Outro Programa Social' }
+          ],
+          'Mapa de Interesses': [
+            { key: 'eu_sou', label: 'Eu Sou' },
+            { key: 'me_sinto_melhor_quando', label: 'Me Sinto Melhor Quando' },
+            { key: 'me_preocupa_atualmente', label: 'Me Preocupa Atualmente' },
+            { key: 'perco_calma_quando', label: 'Perco a Calma Quando' },
+            { key: 'fico_feliz_quando', label: 'Fico Feliz Quando' },
+            { key: 'tenho_medo_de', label: 'Tenho Medo De' },
+            { key: 'sinto_orgulho_quando', label: 'Sinto Orgulho Quando' },
+            { key: 'tres_palavras', label: 'Três Palavras que me Descrevem' },
+            { key: 'gostaria_aprender', label: 'Gostaria de Aprender' },
+            { key: 'as_vezes_preocupado', label: 'Às Vezes me Preocupo Com' },
+            { key: 'gostaria_de_ser', label: 'Gostaria de Ser' },
+            { key: 'fora_escola_gosto', label: 'Fora da Escola Gosto de' },
+            { key: 'faco_melhor', label: 'Faço Melhor' },
+            { key: 'me_divirto_quando', label: 'Me Divirto Quando' },
+            { key: 'penso_muito_em', label: 'Penso Muito Em' },
+            { key: 'aprendo_melhor_quando', label: 'Aprendo Melhor Quando' },
+            { key: 'nao_gosto_de', label: 'Não Gosto De' },
+            { key: 'me_sinto_desafiado', label: 'Me Sinto Desafiado Quando' },
+            { key: 'objetivos_escola', label: 'Objetivos na Escola' },
+            { key: 'meu_sonho', label: 'Meu Sonho' },
+            { key: 'objetivo_profissional', label: 'Objetivo Profissional' }
+          ],
+          'Autonomia - Comportamento': [
+            { key: 'comportamento_casa', label: 'Comportamento em Casa', type: 'array' },
+            { key: 'comportamento_casa_outro', label: 'Comportamento em Casa (Outro)' },
+            { key: 'comportamento_responsaveis', label: 'Comportamento com Responsáveis', type: 'array' },
+            { key: 'comportamento_responsaveis_outro', label: 'Comportamento com Responsáveis (Outro)' },
+            { key: 'comportamento_irmaos', label: 'Comportamento com Irmãos', type: 'array' },
+            { key: 'comportamento_irmaos_outro', label: 'Comportamento com Irmãos (Outro)' },
+            { key: 'comportamento_outras_pessoas', label: 'Comportamento com Outras Pessoas', type: 'array' },
+            { key: 'comportamento_outras_pessoas_outro', label: 'Comportamento com Outras Pessoas (Outro)' },
+            { key: 'comportamento_escola', label: 'Comportamento na Escola', type: 'array' },
+            { key: 'comportamento_escola_outro', label: 'Comportamento na Escola (Outro)' }
+          ],
+          'Lazer e Sono': [
+            { key: 'preferencia_lazer', label: 'Preferência de Lazer', type: 'array' },
+            { key: 'qual_lazer', label: 'Qual Lazer' },
+            { key: 'qualidade_sono', label: 'Qualidade do Sono' }
+          ],
+          'Independência nas AVDs': [
+            { key: 'alimentar_se', label: 'Alimentar-se' },
+            { key: 'dormir', label: 'Dormir' },
+            { key: 'acordar', label: 'Acordar' },
+            { key: 'locomover_casa', label: 'Locomover-se em Casa' },
+            { key: 'utilizar_banheiro', label: 'Utilizar Banheiro' },
+            { key: 'escovar_dentes', label: 'Escovar Dentes' },
+            { key: 'tomar_banho', label: 'Tomar Banho' },
+            { key: 'vestir_se', label: 'Vestir-se' },
+            { key: 'estudar', label: 'Estudar' },
+            { key: 'organizar_limpar_lar', label: 'Organizar/Limpar o Lar' },
+            { key: 'organizar_material_escolar', label: 'Organizar Material Escolar' },
+            { key: 'sair_casa_sozinho', label: 'Sair de Casa Sozinho' },
+            { key: 'ir_casa_parentes', label: 'Ir à Casa de Parentes' },
+            { key: 'ir_passeios', label: 'Ir a Passeios' },
+            { key: 'ir_escola', label: 'Ir à Escola' },
+            { key: 'interagir_pares', label: 'Interagir com Pares' },
+            { key: 'necessita_apoio_outra_atividade', label: 'Necessita Apoio em Outra Atividade', type: 'boolean' },
+            { key: 'qual_atividade_apoio', label: 'Qual Atividade Necessita Apoio' }
+          ]
+        };
+        
+        Object.entries(MODULE_2_SECTIONS).forEach(([sectionTitle, fields]) => {
+          ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber));
+          yPos = addSubsectionHeader(doc, sectionTitle, yPos);
+          yPos += PDF_SPACING.afterSubsection;
+          
+          fields.forEach(renderField);
         });
+      }
+      
+      // MÓDULO 3: Responsáveis + outras seções
+      else if (moduleNumber === 3) {
+        const MODULE_3_SECTIONS: Record<string, Array<{ key: string; label: string; type?: string }>> = {
+          'Responsáveis/Familiares': [
+            { key: 'responsaveis', label: 'Responsáveis/Familiares', type: 'responsaveis' }
+          ],
+          'Composição Familiar': [
+            { key: 'membros_convivem', label: 'Membros que Convivem', type: 'array' },
+            { key: 'possui_irmaos', label: 'Possui Irmãos', type: 'boolean' },
+            { key: 'quantidade_irmaos', label: 'Quantidade de Irmãos' },
+            { key: 'irmaos_mais_velhos', label: 'Irmãos Mais Velhos' },
+            { key: 'irmaos_mais_novos', label: 'Irmãos Mais Novos' }
+          ],
+          'Desenvolvimento e Saúde': [
+            { key: 'diagnostico_deficiencia_tea', label: 'Diagnóstico de Deficiência/TEA', type: 'boolean' },
+            { key: 'tipo_deficiencia', label: 'Tipo de Deficiência', type: 'array' },
+            { key: 'usa_medicamento', label: 'Usa Medicamento', type: 'boolean' },
+            { key: 'medicamentos_quais', label: 'Quais Medicamentos' },
+            { key: 'alergias', label: 'Possui Alergias', type: 'boolean' },
+            { key: 'alergias_quais', label: 'Quais Alergias' }
+          ],
+          'Acompanhamentos': [
+            { key: 'faz_acompanhamento', label: 'Faz Acompanhamento', type: 'boolean' },
+            { key: 'acompanhamento_quais', label: 'Quais Acompanhamentos', type: 'array' }
+          ],
+          'Expectativas': [
+            { key: 'expectativas_desenvolvimento', label: 'Expectativas de Desenvolvimento' },
+            { key: 'maior_desejo', label: 'Maior Desejo' },
+            { key: 'objetivos_educacionais', label: 'Objetivos Educacionais' }
+          ],
+          'Contexto Socioeconômico': [
+            { key: 'renda_familiar', label: 'Renda Familiar' },
+            { key: 'acesso_livros', label: 'Acesso a Livros', type: 'boolean' },
+            { key: 'acesso_internet', label: 'Acesso à Internet', type: 'boolean' },
+            { key: 'saneamento_basico', label: 'Saneamento Básico', type: 'boolean' }
+          ]
+        };
+        
+        Object.entries(MODULE_3_SECTIONS).forEach(([sectionTitle, fields]) => {
+          ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber));
+          yPos = addSubsectionHeader(doc, sectionTitle, yPos);
+          yPos += PDF_SPACING.afterSubsection;
+          
+          fields.forEach(renderField);
+        });
+      }
+      
+      // MÓDULO 4: Trajetória escolar
+      else if (moduleNumber === 4) {
+        const MODULE_4_SECTIONS: Record<string, Array<{ key: string; label: string; type?: string }>> = {
+          'Creche': [
+            { key: 'frequentou_creche', label: 'Frequentou Creche', type: 'boolean' },
+            { key: 'creche_instituicao', label: 'Instituição da Creche' },
+            { key: 'creche_periodo', label: 'Período na Creche' }
+          ],
+          'Pré-escola': [
+            { key: 'frequentou_preescola', label: 'Frequentou Pré-escola', type: 'boolean' },
+            { key: 'preescola_instituicao', label: 'Instituição da Pré-escola' }
+          ],
+          'Trajetória Escolar': [
+            { key: 'quantas_escolas', label: 'Quantas Escolas Frequentou' },
+            { key: 'ultima_escola_nome', label: 'Nome da Última Escola' },
+            { key: 'ultima_escola_tipo', label: 'Tipo da Última Escola' }
+          ],
+          'Reprovação': [
+            { key: 'ja_reprovou', label: 'Já Reprovou', type: 'boolean' },
+            { key: 'retencao_motivo', label: 'Motivo da Retenção' }
+          ],
+          'Sala de Recursos': [
+            { key: 'usava_srm', label: 'Usava Sala de Recursos Multifuncionais', type: 'boolean' },
+            { key: 'srm_frequencia', label: 'Frequência na SRM' }
+          ]
+        };
+        
+        Object.entries(MODULE_4_SECTIONS).forEach(([sectionTitle, fields]) => {
+          ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber));
+          yPos = addSubsectionHeader(doc, sectionTitle, yPos);
+          yPos += PDF_SPACING.afterSubsection;
+          
+          fields.forEach(renderField);
+        });
+      }
+      
+      // MÓDULO 5: Escolarização (Instituição)
+      else if (moduleNumber === 5) {
+        const MODULE_5_SECTIONS: Record<string, Array<{ key: string; label: string; type?: string }>> = {
+          'Histórico Escolar': [
+            { key: 'historico_escolar', label: 'Histórico Escolar' },
+            { key: 'disciplinas_dificuldade', label: 'Disciplinas com Dificuldade', type: 'array' },
+            { key: 'disciplinas_desempenho', label: 'Disciplinas com Bom Desempenho', type: 'array' }
+          ],
+          'Desenvolvimento': [
+            { key: 'registrou_desenvolvimento', label: 'Registrou Desenvolvimento', type: 'boolean' },
+            { key: 'dificuldades_facilidades_professores', label: 'Dificuldades e Facilidades' }
+          ],
+          'Tecnologia Assistiva': [
+            { key: 'escola_dispunha_ta', label: 'Escola Dispunha de Tecnologia Assistiva', type: 'boolean' },
+            { key: 'teve_apoio_ta', label: 'Teve Apoio de TA', type: 'boolean' },
+            { key: 'ta_quais', label: 'Quais Tecnologias', type: 'array' }
+          ],
+          'Comportamento': [
+            { key: 'demonstrava_interesse', label: 'Demonstrava Interesse', type: 'boolean' },
+            { key: 'bom_relacionamento', label: 'Bom Relacionamento', type: 'boolean' }
+          ],
+          'Comunicação': [
+            { key: 'forma_comunicacao', label: 'Forma de Comunicação', type: 'array' },
+            { key: 'linguagem_receptiva', label: 'Linguagem Receptiva' },
+            { key: 'linguagem_expressiva', label: 'Linguagem Expressiva' }
+          ],
+          'Avaliações': [
+            { key: 'precisava_prova_adaptada', label: 'Precisava de Prova Adaptada', type: 'boolean' },
+            { key: 'adaptacoes_feitas', label: 'Adaptações Feitas', type: 'array' }
+          ],
+          'Relatórios': [
+            { key: 'ha_relatorios_anteriores', label: 'Há Relatórios Anteriores', type: 'boolean' },
+            { key: 'envolvimento_familia', label: 'Envolvimento da Família' }
+          ]
+        };
+        
+        Object.entries(MODULE_5_SECTIONS).forEach(([sectionTitle, fields]) => {
+          ({ yPos, pageNumber } = checkNewPage(doc, yPos, 20, pageNumber));
+          yPos = addSubsectionHeader(doc, sectionTitle, yPos);
+          yPos += PDF_SPACING.afterSubsection;
+          
+          fields.forEach(renderField);
+        });
+      }
+      
+      // MÓDULO 6: Autorização
+      else if (moduleNumber === 6) {
+        const MODULE_6_FIELDS = [
+          { key: 'authorization_status', label: 'Status de Autorização' },
+          { key: 'confirmed', label: 'Confirmado', type: 'boolean' },
+          { key: 'confirmed_at', label: 'Confirmado em', type: 'date' }
+        ];
+        
+        MODULE_6_FIELDS.forEach(renderField);
       }
       
       // Assinaturas
