@@ -211,6 +211,25 @@ export const BatchGenerateCodesDialog: React.FC<BatchGenerateCodesDialogProps> =
       }
       
       setResult(result);
+      
+      // ✅ Download automático do CSV após geração bem-sucedida
+      if (result.csv) {
+        const blob = new Blob([result.csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        link.setAttribute('href', url);
+        link.setAttribute('download', `codigos_ativacao_${new Date().getTime()}.csv`);
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        toast({
+          title: "CSV baixado automaticamente",
+          description: `${result.generated} códigos foram gerados e o arquivo CSV foi baixado`,
+        });
+      }
+      
       setStep('result');
     } catch (error) {
       console.error('❌ Erro ao gerar códigos:', error);
