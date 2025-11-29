@@ -73,18 +73,25 @@ const Reports: React.FC = () => {
       
       switch (reportType) {
         case 'paees':
-          // OTIMIZADO: SELECT específico ao invés de *
+          // Buscar PAEE básico
           const { data: paeeData } = await supabase
             .from('paees')
             .select(`
               id, group_id, student_id, status, created_at, updated_at, created_by,
               student:users!paees_student_id_fkey(id, name, identifier),
-              creator:users!paees_created_by_fkey(id, name, email),
-              modules:paee_modules(id, module_number, module_data, completed)
+              creator:users!paees_created_by_fkey(id, name, email)
             `)
             .eq('id', selectedId)
             .single();
-          data = paeeData;
+          
+          // Buscar módulos via RPC segura (SECURITY DEFINER) para evitar bloqueio RLS
+          const { data: paeeModules, error: paeeModulesError } = await supabase
+            .rpc('get_paee_modules_secure', { p_paee_id: selectedId });
+          
+          if (paeeModulesError) throw paeeModulesError;
+          
+          // Combinar dados
+          data = { ...paeeData, modules: paeeModules || [] };
           break;
           
         case 'peis':
@@ -397,40 +404,24 @@ const Reports: React.FC = () => {
           </TabsList>
 
           <TabsContent value="export" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Exportar PDF</CardTitle>
-                <CardDescription>
-                  Clique em "Exportar PDF" para visualizar o documento no navegador
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {getDocumentList().length === 0 && !loading && (
+            {getDocumentList().length === 0 && !loading && (
+              <Card>
+                <CardContent className="py-6">
                   <div className="bg-muted/50 border border-border rounded-lg p-6 text-center">
                     <Info className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
                     <p className="text-sm text-muted-foreground">
                       Nenhum documento encontrado. Verifique se você tem permissão para acessar {reportType.toUpperCase()} ou entre em contato com o administrador.
                     </p>
                   </div>
-                )}
-                
-                <div className="flex justify-end">
-              <Button
-                onClick={handleExportPDF}
-                disabled={!documentData || loading}
-              >
-                <Download className="mr-2 h-4 w-4" />
-                Baixar PDF
-              </Button>
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            )}
 
             <Card>
               <CardHeader>
-                <CardTitle>Selecionar Estudante</CardTitle>
+                <CardTitle>Selecionar Documento</CardTitle>
                 <CardDescription>
-                  Escolha o tipo de documento do estudante que deseja exportar
+                  Escolha o tipo de documento que deseja baixar
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -450,7 +441,7 @@ const Reports: React.FC = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="document-select">Selecionar Estudante</Label>
+                  <Label htmlFor="document-select">Selecionar Documento</Label>
                   <StudentDocumentSelector
                     documents={getDocumentList()}
                     reportType={reportType}
@@ -463,14 +454,15 @@ const Reports: React.FC = () => {
             </Card>
 
             {documentData && (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Pré-visualização do Documento</CardTitle>
-                  <CardDescription>
-                    Dados que serão incluídos na exportação
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
+              <>
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Pré-visualização do Documento</CardTitle>
+                    <CardDescription>
+                      Dados que serão incluídos no PDF
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
                   <div className="space-y-4">
                     <div className="border rounded-md p-4">
                       <h3 className="font-semibold mb-2">Informações Básicas</h3>
@@ -532,9 +524,29 @@ const Reports: React.FC = () => {
                     </div>
                   </div>
                 </CardContent>
-            </Card>
-          )}
-        </TabsContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Baixar PDF</CardTitle>
+                  <CardDescription>
+                    Clique no botão abaixo para baixar o documento em PDF
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Button
+                    onClick={handleExportPDF}
+                    disabled={!documentData || loading}
+                    className="w-full"
+                  >
+                    <Download className="mr-2 h-4 w-4" />
+                    Baixar PDF
+                  </Button>
+                </CardContent>
+              </Card>
+              </>
+            )}
+          </TabsContent>
 
         {canViewStats && (
           <TabsContent value="stats" className="space-y-6">
