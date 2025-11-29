@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Search } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 
 interface AddBondDialogProps {
@@ -44,6 +45,7 @@ export const AddBondDialog: React.FC<AddBondDialogProps> = ({
   const [courses, setCourses] = useState<Course[]>([]);
   const [availableTurnos, setAvailableTurnos] = useState<string[]>([]);
   const [loadingCourses, setLoadingCourses] = useState(false);
+  const [courseSearch, setCourseSearch] = useState('');
 
   useEffect(() => {
     if (type === 'Estudante') {
@@ -77,6 +79,10 @@ export const AddBondDialog: React.FC<AddBondDialogProps> = ({
     }
   };
 
+  const filteredCourses = courses.filter(c => 
+    c.name.toLowerCase().includes(courseSearch.toLowerCase())
+  );
+
   const handleSubmit = async () => {
     if (!type || !identifier) return;
     
@@ -96,6 +102,7 @@ export const AddBondDialog: React.FC<AddBondDialogProps> = ({
       setIdentifier('');
       setCourseId('');
       setTurno('');
+      setCourseSearch('');
       onOpenChange(false);
     }
   };
@@ -145,16 +152,39 @@ export const AddBondDialog: React.FC<AddBondDialogProps> = ({
             <>
               <div className="space-y-2">
                 <Label>Curso</Label>
-                <Select value={courseId} onValueChange={setCourseId} disabled={loadingCourses}>
+                <div className="relative">
+                  <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Buscar curso por nome..."
+                    value={courseSearch}
+                    onChange={(e) => setCourseSearch(e.target.value)}
+                    disabled={loadingCourses}
+                    className="pl-9 mb-2"
+                  />
+                </div>
+                <Select 
+                  value={courseId} 
+                  onValueChange={(value) => {
+                    setCourseId(value);
+                    setCourseSearch('');
+                  }} 
+                  disabled={loadingCourses}
+                >
                   <SelectTrigger>
                     <SelectValue placeholder={loadingCourses ? "Carregando..." : "Selecione o curso"} />
                   </SelectTrigger>
-                  <SelectContent>
-                    {courses.map((course) => (
-                      <SelectItem key={course.id} value={course.id}>
-                        {course.name}
-                      </SelectItem>
-                    ))}
+                  <SelectContent className="max-h-[300px]">
+                    {filteredCourses.length === 0 ? (
+                      <div className="py-6 text-center text-sm text-muted-foreground">
+                        {courseSearch ? 'Nenhum curso encontrado.' : 'Nenhum curso disponível.'}
+                      </div>
+                    ) : (
+                      filteredCourses.map((course) => (
+                        <SelectItem key={course.id} value={course.id}>
+                          {course.name}
+                        </SelectItem>
+                      ))
+                    )}
                   </SelectContent>
                 </Select>
               </div>
