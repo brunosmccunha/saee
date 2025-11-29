@@ -32,13 +32,19 @@ export const formatTextField = (value: any): string => {
   // Tratar null, undefined, strings vazias
   if (value === null || value === undefined || value === '') return '-';
   
-  // Tratar booleanos que escaparam
-  if (value === true || value === 'true') return 'Sim';
-  if (value === false || value === 'false') return 'Não';
+  // Tratar booleanos reais
+  if (typeof value === 'boolean') return value ? 'Sim' : 'Não';
   
-  // Converter para string e limpar espaços
+  // Converter para string e normalizar
   const str = String(value).trim();
-  return str === '' ? '-' : str;
+  if (str === '') return '-';
+  const lower = str.toLowerCase();
+  
+  // Tratar variações de sim/não que chegam como texto
+  if (lower === 'sim' || lower === 'true') return 'Sim';
+  if (lower === 'nao' || lower === 'não' || lower === 'false') return 'Não';
+  
+  return str;
 };
 
 /**
