@@ -592,24 +592,317 @@ graph TD
     C --> D[Edge Function: create-user]
     D --> E[Criar em users + auth.users]
     E --> F[Sincronizar IDs]
-    F --> G[Gerar Código Ativação]
-    G --> H[Código expira em 7 dias]
-    H --> I[Usuário acessa /ativar-conta]
-    I --> J[Insere código + senha]
-    J --> K[Edge Function: activate-account]
-    K --> L[Validar código e senha]
-    L --> M[Ativar conta]
-    M --> N[Login automático]
-    N --> O[Conta ativada]
+    F --> G{Gerar código?}
+    G -->|Individual| H1[📱 Clique ícone QrCode na tabela]
+    G -->|Lote| H2[🔄 Ver batch-activation-codes-flow]
+    H1 --> I[Edge Function: generate-activation-code]
+    H2 --> J[Edge Function: batch-generate-codes]
+    I --> K[Gerar código único SHA-256 hash]
+    J --> K
+    K --> L[Armazenar APENAS HASH no banco]
+    L --> M[⚠️ Código real mostrado UMA VEZ]
+    M --> N[Admin envia código ao usuário]
+    N --> O[Usuário acessa /ativar-conta]
+    O --> P[Insere código + cria senha forte]
+    P --> Q[Edge Function: activate-account]
+    Q --> R[Validar código vs hash]
+    R --> S[Ativar conta]
+    S --> T[Login automático]
+    T --> U[Trocar senha no primeiro acesso]
+    U --> V[Conta ativada]
     
     style D fill:#4CAF50
-    style K fill:#4CAF50
-    style O fill:#2196F3`,
-    relatedTopics: ['user-create', 'activation-codes'],
+    style I fill:#4CAF50
+    style J fill:#4CAF50
+    style Q fill:#4CAF50
+    style M fill:#ff9800
+    style V fill:#2196F3`,
+    relatedTopics: ['user-create', 'activation-codes', 'batch-activation-codes', 'manage-activation-codes'],
     legend: [
       { color: '#4CAF50', label: 'Edge Functions' },
+      { color: '#ff9800', label: 'Atenção: código não recuperável' },
       { color: '#2196F3', label: 'Conclusão' }
-    ]
+    ],
+    example: {
+      title: 'Gerenciamento de Códigos',
+      description: 'Código perdido? Gere um novo!',
+      steps: [
+        'Admin cria usuário João Silva',
+        'Admin clica no ícone 📱 (QrCode) na tabela de usuários',
+        'Sistema gera código "ABC123XYZ" e mostra na tela',
+        'Admin copia e envia código para João via email/WhatsApp',
+        'Sistema armazena apenas o hash SHA-256 do código',
+        'Se João perder o código: Admin clica 📱 novamente para gerar NOVO código',
+        'Código antigo expira automaticamente após 7 dias',
+        'Acesse "Gerenciar Códigos" para ver status (pendente, usado, expirado) e filtros'
+      ]
+    }
+  },
+  {
+    id: 'batch-activation-codes-flow',
+    title: 'Geração de Códigos em Lote',
+    description: 'Como gerar códigos de ativação para múltiplos usuários de uma só vez',
+    category: 'management',
+    mermaidCode: `graph TD
+    A[Admin acessa Usuários] --> B[Selecionar múltiplos usuários]
+    B --> C[Filtrar: Usuários sem código ativo]
+    C --> D[Clique Gerar Códigos em Lote]
+    D --> E[Confirmar seleção]
+    E --> F[Edge Function: batch-generate-codes]
+    F --> G[Loop: Gerar código para cada usuário]
+    G --> H[SHA-256 hash de cada código]
+    H --> I[Armazenar APENAS hash no banco]
+    I --> J[Montar CSV com códigos REAIS]
+    J --> K[⬇️ Download automático do CSV]
+    K --> L[Admin distribui códigos aos usuários]
+    L --> M[Usuários ativam contas]
+    
+    style F fill:#4CAF50
+    style K fill:#2196F3
+    style I fill:#ff9800`,
+    relatedTopics: ['batch-activation-codes', 'activation-codes', 'user-create'],
+    legend: [
+      { color: '#4CAF50', label: 'Edge Function' },
+      { color: '#2196F3', label: 'Download automático' },
+      { color: '#ff9800', label: 'Segurança: hash no banco' }
+    ],
+    example: {
+      title: 'Exemplo Prático: 50 Novos Estudantes',
+      description: 'Como ativar uma turma inteira de uma vez',
+      steps: [
+        '1. Admin acessa Usuários e filtra "Status: Pendente"',
+        '2. Seleciona os 50 estudantes novos da turma 2025',
+        '3. Clica em "Gerar Códigos em Lote"',
+        '4. Sistema gera 50 códigos únicos em segundos',
+        '5. CSV é BAIXADO AUTOMATICAMENTE com colunas: Nome, Email, Código, Link',
+        '6. Admin abre CSV e vê todos os códigos reais (únicos)',
+        '7. Admin imprime ou envia CSV para coordenador da turma',
+        '8. Coordenador distribui códigos individualmente aos estudantes',
+        '9. Estudantes acessam /ativar-conta e inserem seus códigos',
+        '10. Admin acompanha status em "Gerenciar Códigos" (quantos ativaram, quantos pendentes)'
+      ]
+    }
+  },
+  {
+    id: 'module8-discipline-removal-flow',
+    title: 'Remoção de Disciplina do Módulo 8 (PEI)',
+    description: 'Processo de remover disciplina com validações e notificação ao professor',
+    category: 'students',
+    mermaidCode: `graph TD
+    A[Coordenador edita Módulo 8] --> B[Desmarca disciplina]
+    B --> C{Tem PEA/RAI?}
+    C -->|Não| D[Remove sem confirmação]
+    C -->|Sim| E[⚠️ Dialog: Confirmar remoção]
+    E --> F[Obrigatório: Campo Justificativa]
+    F --> G[Confirmar remoção]
+    G --> H[RPC: sync_pei_module8_disciplines]
+    H --> I[Capturar teacher_id do PEA]
+    I --> J[🗑️ Excluir PEA e RAI em cascata]
+    J --> K[Registrar em pei_discipline_removal_log]
+    K --> L[📧 Notificar professor]
+    L --> M[Professor recebe: disciplina + estudante + motivo]
+    M --> N[Remoção concluída]
+    
+    style E fill:#ff9800
+    style F fill:#ff9800
+    style J fill:#f44336
+    style L fill:#2196F3
+    style N fill:#4CAF50`,
+    relatedTopics: ['pei-create', 'pea-create', 'discipline-removal'],
+    legend: [
+      { color: '#ff9800', label: 'Ação obrigatória' },
+      { color: '#f44336', label: 'Exclusão cascata' },
+      { color: '#2196F3', label: 'Notificação automática' },
+      { color: '#4CAF50', label: 'Sucesso' }
+    ],
+    example: {
+      title: 'Exemplo: Estudante Mudou de Turma',
+      description: 'Como remover disciplina quando estudante não está mais na turma',
+      steps: [
+        '1. Coordenador abre PEI de Maria Silva',
+        '2. Acessa Módulo 8: Escolarização Atual',
+        '3. Vê disciplinas: Matemática (com PEA), Português (com PEA), História (sem PEA)',
+        '4. Coordenador desmarca "História" → Remove sem confirmação (não tem PEA)',
+        '5. Coordenador desmarca "Matemática" → Dialog aparece ⚠️',
+        '6. Dialog informa: "Esta disciplina possui PEA e RAI. Eles serão EXCLUÍDOS."',
+        '7. Coordenador preenche justificativa: "Estudante transferida para turma vespertino"',
+        '8. Sistema exclui PEA e RAI de Matemática',
+        '9. Sistema registra remoção no log com timestamp e motivo',
+        '10. Professora de Matemática recebe notificação: "Disciplina Matemática removida do PEI de Maria Silva. Motivo: Estudante transferida..."',
+        '11. PEA e RAI não podem ser recuperados - professor vê no histórico de remoções'
+      ]
+    }
+  },
+  {
+    id: 'teacher-workflow-flow',
+    title: 'Fluxo de Trabalho do Docente',
+    description: 'Como professores acessam suas disciplinas, veem PAEE e criam PEA/RAI',
+    category: 'students',
+    mermaidCode: `graph TD
+    A[👨‍🏫 Docente faz login] --> B[Menu: Disciplinas]
+    B --> C[Listar MINHAS disciplinas]
+    C --> D[Ver: Nome, Curso, Estudantes PAEE]
+    D --> E[Filtrar por nome ou status]
+    E --> F[Clique em disciplina]
+    F --> G[Ver detalhes + Estudantes PAEE]
+    G --> H{PEA existe?}
+    H -->|Não| I[Criar PEA]
+    H -->|Sim| J[Editar PEA existente]
+    I --> K[Preencher Módulo PEA]
+    J --> K
+    K --> L[Salvar PEA]
+    L --> M{PEA concluído?}
+    M -->|Sim| N[RAI criado automaticamente]
+    M -->|Não| O[Continuar preenchendo depois]
+    N --> P[Preencher RAI]
+    P --> Q[Documentar progresso do estudante]
+    Q --> R[Salvar RAI]
+    
+    style A fill:#ffccbc
+    style C fill:#e1f5fe
+    style I fill:#c5e1a5
+    style N fill:#fff9c4
+    style R fill:#4CAF50`,
+    relatedTopics: ['my-disciplines', 'pea-create', 'rai-create'],
+    legend: [
+      { color: '#ffccbc', label: 'Professor' },
+      { color: '#e1f5fe', label: 'Disciplinas' },
+      { color: '#c5e1a5', label: 'PEA' },
+      { color: '#fff9c4', label: 'RAI' },
+      { color: '#4CAF50', label: 'Conclusão' }
+    ],
+    example: {
+      title: 'Dia a Dia: Professora Carolina',
+      description: 'Como Carolina gerencia suas disciplinas e estudantes PAEE',
+      steps: [
+        '1. Carolina faz login no sistema',
+        '2. Menu lateral: clica em "Disciplinas"',
+        '3. Vê suas 2 disciplinas: Matemática I (3 estudantes PAEE), Matemática II (1 estudante PAEE)',
+        '4. Clica em "Matemática I"',
+        '5. Vê lista de 3 estudantes: João (PEA pendente), Maria (PEA completo), Pedro (sem PEA)',
+        '6. Clica em "João Silva" para criar PEA',
+        '7. Preenche adaptações necessárias para João em Matemática',
+        '8. Salva PEA (ainda não concluído)',
+        '9. Uma semana depois, Carolina finaliza PEA de João',
+        '10. Sistema cria automaticamente RAI para João',
+        '11. Carolina preenche RAI mensalmente documentando progresso',
+        '12. Recebe alertas em "Demandas" quando RAI está próximo do vencimento'
+      ]
+    }
+  },
+  {
+    id: 'consolidated-views-flow',
+    title: 'Visualizações Consolidadas e Exportação PDF',
+    description: 'Como acessar visão completa de documentos e exportar em PDF',
+    category: 'monitoring',
+    mermaidCode: `graph TD
+    A[Acessar documento] --> B[Clique Ver Consolidado]
+    B --> C{Tipo de documento?}
+    C -->|PAEE| D[Visão completa do estudante]
+    C -->|PEI| E[Módulos 7-11 + disciplinas]
+    C -->|PEA| F[Plano de ensino completo]
+    C -->|RAI| G[Relatório completo]
+    D --> H[Todos os 6 módulos PAEE]
+    E --> I[Todos os 5 módulos PEI]
+    F --> J[Estratégias e adaptações]
+    G --> K[Evolução e observações]
+    H --> L[Exportar PDF]
+    I --> L
+    J --> L
+    K --> L
+    L --> M[PDF gerado com formatação]
+    M --> N[Download automático]
+    
+    style B fill:#2196F3
+    style D fill:#e1bee7
+    style E fill:#c5e1a5
+    style F fill:#ffecb3
+    style G fill:#ffccbc
+    style N fill:#4CAF50`,
+    relatedTopics: ['paee-consolidated', 'pei-consolidated', 'pea-consolidated', 'rai-consolidated'],
+    legend: [
+      { color: '#2196F3', label: 'Visão Consolidada' },
+      { color: '#e1bee7', label: 'PAEE' },
+      { color: '#c5e1a5', label: 'PEI' },
+      { color: '#ffecb3', label: 'PEA' },
+      { color: '#ffccbc', label: 'RAI' },
+      { color: '#4CAF50', label: 'PDF exportado' }
+    ],
+    example: {
+      title: 'Reunião com Família',
+      description: 'Como preparar documentação completa para reunião',
+      steps: [
+        '1. Coordenador precisa apresentar situação de Maria aos pais',
+        '2. Acessa PAEE de Maria Silva',
+        '3. Clica em "Ver Consolidado" no topo da página',
+        '4. Sistema carrega TODOS os 6 módulos do PAEE em uma única página',
+        '5. Coordenador revisa informações: dados pessoais, família, histórico escolar',
+        '6. Clica em "Exportar PDF"',
+        '7. PDF é gerado com logo, cabeçalho, todos os campos formatados',
+        '8. Download automático: "PAEE_Maria_Silva_2025-01-15.pdf"',
+        '9. Coordenador também exporta PEI consolidado de Maria',
+        '10. Imprime ambos PDFs para levar à reunião com os pais'
+      ]
+    }
+  },
+  {
+    id: 'first-access-flow',
+    title: 'Primeiro Acesso e Ativação de Conta',
+    description: 'Processo completo de ativação de conta com código e troca de senha obrigatória',
+    category: 'management',
+    mermaidCode: `graph TD
+    A[Usuário recebe código] --> B[Acessar /ativar-conta]
+    B --> C[Inserir código de ativação]
+    C --> D{Código válido?}
+    D -->|Não| E[❌ Erro: código inválido/expirado]
+    D -->|Sim| F[Criar senha forte]
+    F --> G[Validar requisitos]
+    G --> H{Senha válida?}
+    H -->|Não| I[❌ Erro: senha fraca]
+    H -->|Sim| J[Edge Function: activate-account]
+    J --> K[Comparar código vs hash]
+    K --> L[Ativar conta em auth.users]
+    L --> M[Marcar código como usado]
+    M --> N[Login automático]
+    N --> O{Primeiro acesso?}
+    O -->|Sim| P[⚠️ Trocar senha obrigatória]
+    O -->|Não| Q[Dashboard]
+    P --> R[Criar nova senha]
+    R --> S[Confirmar nova senha]
+    S --> T[Senha atualizada]
+    T --> Q
+    
+    style E fill:#f44336
+    style I fill:#f44336
+    style J fill:#4CAF50
+    style P fill:#ff9800
+    style Q fill:#2196F3`,
+    relatedTopics: ['activation-codes', 'user-create', 'password-change'],
+    legend: [
+      { color: '#f44336', label: 'Erro' },
+      { color: '#4CAF50', label: 'Edge Function' },
+      { color: '#ff9800', label: 'Ação obrigatória' },
+      { color: '#2196F3', label: 'Sucesso' }
+    ],
+    example: {
+      title: 'João Ativa Sua Conta',
+      description: 'Passo a passo do primeiro acesso de um novo usuário',
+      steps: [
+        '1. Admin cria usuário João Silva e gera código "ABC123XYZ"',
+        '2. Admin envia código para João via email',
+        '3. João acessa o link https://sistema.edu/ativar-conta',
+        '4. João insere código "ABC123XYZ"',
+        '5. Sistema valida código (compara com hash armazenado)',
+        '6. João cria senha: "S3nh@Forte!123"',
+        '7. Sistema valida: mínimo 8 caracteres, maiúscula, minúscula, número, especial',
+        '8. Senha aceita: conta ativada automaticamente',
+        '9. João é redirecionado para tela de trocar senha (primeiro acesso)',
+        '10. João cria nova senha definitiva: "MinhaS3nh@2025"',
+        '11. João confirma nova senha',
+        '12. Sistema atualiza senha e redireciona para Dashboard',
+        '13. João pode usar o sistema normalmente'
+      ]
+    }
   },
   {
     id: 'responsible-linkage-flow',
