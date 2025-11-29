@@ -302,9 +302,10 @@ export const helpTopics: HelpTopic[] = [
       "Estudantes menores sem responsável não podem ter PAEE criado",
       "CPF e Email devem ser únicos",
       "Você pode vincular responsáveis depois em 'Gerenciar Vínculos'",
-      "Card no Dashboard mostra quantos códigos estão pendentes - clique para gerenciar"
+      "Card no Dashboard mostra quantos códigos estão pendentes - clique para gerenciar",
+      "Você pode gerar código de ativação diretamente da lista de usuários clicando no ícone 📱 (QR Code)"
     ],
-    relatedTopics: ["user-bonds", "permission-groups", "paee-create", "activation-codes-overview", "batch-activation-codes"],
+    relatedTopics: ["user-bonds", "permission-groups", "paee-create", "activation-codes-overview", "batch-activation-codes", "manage-activation-codes"],
     keywords: ["usuário", "adicionar", "cadastrar", "senha", "código", "ativação"]
   },
 
@@ -318,6 +319,11 @@ export const helpTopics: HelpTopic[] = [
       '✅ Usuários cadastrados no sistema'
     ],
     steps: [
+      '⚠️ IMPORTANTE: O código real aparece APENAS UMA VEZ',
+      '  • No momento da geração (individual ou em lote)',
+      '  • Após, sistema armazena apenas o hash (para segurança)',
+      '  • Se usuário perder o código: gere um NOVO',
+      '',
       'VISÃO GERAL:',
       '  • Códigos de ativação substituem senhas temporárias',
       '  • Mais seguro: usuário define própria senha',
@@ -354,6 +360,7 @@ export const helpTopics: HelpTopic[] = [
       'ONDE ENCONTRAR:',
       '  • Página "Usuários" → Card "X códigos pendentes"',
       '  • Botão "Códigos de Ativação" no topo da página',
+      '  • Tabela de Usuários → ícone 📱 (QR Code) para gerar código individual',
       '  • Ao criar novo usuário → escolher método de ativação'
     ],
     tips: [
@@ -361,14 +368,15 @@ export const helpTopics: HelpTopic[] = [
       'Um código só pode ser usado UMA vez',
       'Códigos usados ficam marcados no histórico com data/hora',
       'Códigos expirados aparecem em vermelho na lista',
-      'Você pode exportar CSV com: Nome, Email, Código, Link de Ativação',
+      'CSV é baixado automaticamente na geração em lote',
       'Links de ativação podem ser enviados via WhatsApp, email ou impressos',
       'Sistema envia notificação ao usuário quando código é gerado (futuro)',
       'Método MAIS SEGURO que senha temporária',
-      'Envio dos códigos é MANUAL por enquanto - você controla a distribuição'
+      'Envio dos códigos é MANUAL por enquanto - você controla a distribuição',
+      'O código original NÃO pode ser recuperado - apenas seu hash é armazenado'
     ],
     relatedTopics: ['batch-activation-codes', 'manage-activation-codes', 'user-create'],
-    keywords: ['código', 'ativação', 'senha', 'segurança', 'cadastro', 'usuário', 'manual']
+    keywords: ['código', 'ativação', 'senha', 'segurança', 'cadastro', 'usuário', 'manual', 'hash']
   },
 
   {
@@ -408,9 +416,10 @@ export const helpTopics: HelpTopic[] = [
       '',
       'PASSO 4 - RESULTADO:',
       '  • Veja estatísticas: "X gerados, Y erros"',
-      '  • Tabela mostra: Nome, Email, Código, Link, Status',
-      '  • Clique em "Baixar CSV" para exportar',
-      '  • Ou "Copiar todos os links" para colar em planilha',
+      '  • ⬇️ CSV é BAIXADO AUTOMATICAMENTE com os códigos',
+      '  • Arquivo contém: Nome, Email, Código (real), Link de Ativação',
+      '  • Guarde este arquivo com segurança - códigos não podem ser recuperados depois',
+      '  • Opção "Copiar todos os links" também disponível',
       '',
       'EXEMPLO DE USO:',
       '  Cenário: 92 novos estudantes sem conta ativa',
@@ -421,7 +430,9 @@ export const helpTopics: HelpTopic[] = [
       '  5. Imprima ou envie links via WhatsApp em grupo'
     ],
     tips: [
+      'O download do CSV é automático - salve o arquivo imediatamente',
       'CSV gerado contém: Nome | Email | Identificador | Código | Expira em | Link de Ativação',
+      'Códigos no CSV são os reais (usáveis) - diferentes dos hashes na página de gerenciamento',
       'Você pode imprimir o CSV e entregar fisicamente aos usuários',
       'Links podem ser enviados via WhatsApp em grupo',
       'Se houver erro em algum código, a linha aparecerá destacada na tabela',
@@ -455,42 +466,54 @@ export const helpTopics: HelpTopic[] = [
       '  • Nome do usuário',
       '  • Email',
       '  • Identificador (matrícula/CPF)',
-      '  • Código de ativação',
       '  • Status (badge colorido):',
       '    - 🟢 Verde: Usado (conta ativada)',
       '    - 🔴 Vermelho: Expirado (passou da data)',
       '    - 🟡 Amarelo: Pendente (aguardando uso)',
+      '  • Data de criação',
       '  • Data de expiração',
       '  • Data de uso (se aplicável)',
       '',
-      'FILTROS DISPONÍVEIS:',
+      'FILTROS E ORDENAÇÃO:',
       '  • Buscar por nome ou email',
       '  • Filtrar por status: Todos | Pendentes | Usados | Expirados',
-      '  • Ordenar por data de criação ou expiração',
+      '  • Ordenar colunas (clique no cabeçalho):',
+      '    - Usuário (A-Z ou Z-A)',
+      '    - Email (A-Z ou Z-A)',
+      '    - Status',
+      '    - Criado em (mais recente ou mais antigo)',
+      '    - Expira em (próximo de expirar ou mais distante)',
       '',
-      'AÇÕES DISPONÍVEIS:',
-      '  • Exportar CSV: baixe lista completa',
-      '  • Copiar código: clique no código para copiar',
-      '  • Copiar link: clique no ícone de link',
-      '  • Regenerar código: para códigos expirados (futuro)',
+      'PAGINAÇÃO:',
+      '  • Controle na parte inferior da tabela',
+      '  • Escolha quantos registros por página (10, 25, 50)',
+      '  • Navegue entre páginas com setas',
+      '',
+      'SE USUÁRIO PERDEU O CÓDIGO:',
+      '  ⚠️ Códigos NÃO podem ser recuperados (segurança)',
+      '  • Vá para página "Usuários"',
+      '  • Localize o usuário na tabela',
+      '  • Clique no ícone 📱 (QR Code) na linha do usuário',
+      '  • Gere um NOVO código de ativação',
       '',
       'NAVEGAÇÃO:',
-      '  • Use paginação na parte inferior',
       '  • Botão "← Voltar para Usuários" no topo'
     ],
     tips: [
       'Códigos em verde = usuário já ativou conta com sucesso',
       'Códigos em vermelho = expirados, precisam ser regerados',
       'Códigos em amarelo = ainda válidos, aguardando uso',
-      'Use busca para encontrar código de usuário específico',
-      'CSV exportado pode ser reimpresso se necessário',
+      'Use busca para encontrar usuário específico rapidamente',
+      'Ordenação facilita identificar códigos próximos de expirar',
+      'Paginação permite navegar grandes volumes de códigos',
+      'O código original NÃO fica armazenado - apenas seu hash',
+      'Se usuário perdeu código: gere um novo via ícone 📱 em Usuários',
       'Links de ativação seguem formato: /ativar-conta?code=CODIGO',
-      'Se usuário perdeu código, busque aqui e reenvie',
       'Histórico completo fica salvo no banco de dados',
       'Códigos usados NÃO podem ser reutilizados (segurança)'
     ],
-    relatedTopics: ['activation-codes-overview', 'batch-activation-codes'],
-    keywords: ['gerenciar', 'listar', 'filtrar', 'status', 'pendente', 'usado', 'expirado']
+    relatedTopics: ['activation-codes-overview', 'batch-activation-codes', 'user-create'],
+    keywords: ['gerenciar', 'listar', 'filtrar', 'status', 'pendente', 'usado', 'expirado', 'ordenar', 'paginar']
   },
 
   {
@@ -1095,6 +1118,43 @@ export const helpTopics: HelpTopic[] = [
     ],
     relatedTopics: ['pea-create', 'discipline-teachers', 'user-create', 'audit-center'],
     keywords: ['disciplinas', 'estudante', 'paee', 'adicionar', 'remover', 'docente', 'pea']
+  },
+
+  {
+    id: 'my-disciplines',
+    title: 'Minhas Disciplinas (Docentes)',
+    category: 'cursos',
+    description: 'Visualize suas disciplinas e os estudantes PAEE vinculados a cada uma.',
+    prerequisites: [
+      '✅ Perfil Docente',
+      '✅ Estar vinculado como docente em pelo menos uma disciplina'
+    ],
+    steps: [
+      'Acesse "Disciplinas" no menu',
+      '',
+      'VISÃO GERAL:',
+      '  • Lista todas as disciplinas onde você é docente',
+      '  • Mostra quantidade de estudantes PAEE em cada disciplina',
+      '  • Filtros por busca e status',
+      '',
+      'AÇÕES POR DISCIPLINA:',
+      '  • Ver detalhes: clique na disciplina',
+      '  • Ver estudantes PAEE: clique em "Estudantes PAEE"',
+      '  • Acessar PEA/RAI: clique no estudante para ir ao documento',
+      '',
+      'GERENCIAR ESTUDANTES PAEE:',
+      '  • Veja lista de estudantes PAEE matriculados',
+      '  • Clique no estudante para acessar PEA',
+      '  • Ícone de documento indica se PEA está preenchido'
+    ],
+    tips: [
+      'Disciplinas aparecem apenas se você for docente titular ou substituto',
+      'Estudantes PAEE são vinculados pelo Coordenador ou CLAI',
+      'Você pode editar apenas PEAs das suas disciplinas',
+      'Use a busca para encontrar disciplinas específicas'
+    ],
+    relatedTopics: ['pea-create', 'rai-create', 'discipline-teachers'],
+    keywords: ['disciplinas', 'docente', 'professor', 'estudantes', 'paee', 'pea']
   }
 ];
 
@@ -1194,5 +1254,9 @@ export const glossary = [
   {
     term: 'Notificações do Sistema',
     definition: 'Avisos automáticos enviados aos usuários sobre eventos importantes (prazos, novas atribuições, autorizações, comentários). Acessíveis pelo sino (🔔) no topo da página ou em /notifications.'
+  },
+  {
+    term: 'Hash de Código de Ativação',
+    definition: 'Versão criptografada do código de ativação armazenada no banco de dados. Por segurança, o sistema não armazena o código original - apenas seu hash. Se o usuário perder o código, um novo deve ser gerado.'
   }
 ];
