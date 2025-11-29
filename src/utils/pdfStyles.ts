@@ -54,11 +54,11 @@ export const PDF_SPACING = {
   afterHeader: 4,
   afterSection: 5,
   afterSubsection: 3,
-  afterField: 3.5,
-  afterTextarea: 4,
-  betweenModules: 7,
+  afterField: 6,
+  afterTextarea: 5,
+  betweenModules: 8,
   beforeSignatures: 6,
-  betweenSignatures: 3
+  betweenSignatures: 4
 };
 
 export const SYSTEM_NAME = 'Sistema SAEE';
@@ -342,7 +342,7 @@ export const addTextField = (
   
   if (splitText.length === 1 && labelWidth + doc.getTextWidth(value) < maxWidth) {
     // Cabe na mesma linha
-    doc.text(value, indent + labelWidth + 8, yPos);
+    doc.text(value, indent + labelWidth + 2, yPos);
     return yPos + PDF_SPACING.afterField;
   } else {
     // Quebrar em nova linha logo abaixo do label
