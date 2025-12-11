@@ -70,7 +70,8 @@ serve(async (req) => {
 
     // Verificar permissão para criar usuários
     const { data: canCreate, error: permError } = await supabaseClient.rpc('user_has_permission', {
-      permission_name: 'create_user'
+      p_user_id: requestUser.id,
+      p_permission: 'add_user'
     });
 
     if (permError || !canCreate) {
