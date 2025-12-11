@@ -5983,11 +5983,11 @@ export type Database = {
       }
       can_create_pei_v2:
         | {
-            Args: { _course_id: string; _paee_id: string; _user_email: string }
+            Args: { _course_id: string; _paee_id: string; _user_id: string }
             Returns: boolean
           }
         | {
-            Args: { _course_id: string; _paee_id: string; _user_id: string }
+            Args: { _course_id: string; _paee_id: string; _user_email: string }
             Returns: boolean
           }
       can_insert_pei: {
@@ -6155,8 +6155,8 @@ export type Database = {
       get_current_user_email: { Args: never; Returns: string }
       get_current_user_id: { Args: never; Returns: string }
       get_dashboard_stats:
-        | { Args: { p_user_id: string }; Returns: Json }
         | { Args: never; Returns: Json }
+        | { Args: { p_user_id: string }; Returns: Json }
       get_dashboard_stats_responsible: { Args: never; Returns: Json }
       get_deadline_alerts_enriched: {
         Args: never
@@ -6397,7 +6397,6 @@ export type Database = {
         }[]
       }
       get_pea_editing_data_secure:
-        | { Args: { p_pea_id: string; p_user_email: string }; Returns: Json }
         | {
             Args: { p_pea_id: string }
             Returns: {
@@ -6419,6 +6418,7 @@ export type Database = {
               turno: string
             }[]
           }
+        | { Args: { p_pea_id: string; p_user_email: string }; Returns: Json }
       get_peas_by_paee_id: {
         Args: { p_paee_id: string }
         Returns: {
@@ -7076,7 +7076,7 @@ export type Database = {
             Args: {
               p_module_id: string
               p_module_type: string
-              p_user_id: string
+              p_user_email: string
             }
             Returns: boolean
           }
@@ -7084,7 +7084,7 @@ export type Database = {
             Args: {
               p_module_id: string
               p_module_type: string
-              p_user_email: string
+              p_user_id: string
             }
             Returns: boolean
           }
@@ -7093,8 +7093,8 @@ export type Database = {
         Returns: boolean
       }
       user_can_view_paee:
-        | { Args: { paee_uuid: string }; Returns: boolean }
         | { Args: { _paee_id: string; _user_id: string }; Returns: boolean }
+        | { Args: { paee_uuid: string }; Returns: boolean }
       user_can_view_paee_by_teaching: {
         Args: { p_paee_id: string; p_user_email: string }
         Returns: boolean
@@ -7123,12 +7123,12 @@ export type Database = {
         Returns: boolean
       }
       user_can_view_pei_module:
-        | { Args: { p_module_id: string; p_user_id: string }; Returns: boolean }
         | { Args: { _pei_id: string; _user_email: string }; Returns: boolean }
+        | { Args: { p_module_id: string; p_user_id: string }; Returns: boolean }
       user_can_view_rai: { Args: { rai_uuid: string }; Returns: boolean }
       user_can_view_rai_module:
-        | { Args: { p_module_id: string; p_user_id: string }; Returns: boolean }
         | { Args: { _rai_id: string; _user_email: string }; Returns: boolean }
+        | { Args: { p_module_id: string; p_user_id: string }; Returns: boolean }
       user_can_view_sensitive_data: {
         Args: { target_user_id: string }
         Returns: boolean
@@ -7155,11 +7155,11 @@ export type Database = {
         Returns: boolean
       }
       user_is_course_coordinator:
+        | { Args: { _course_id: string; _user_id: string }; Returns: boolean }
         | {
             Args: { p_course_id: string; p_user_email: string }
             Returns: boolean
           }
-        | { Args: { _course_id: string; _user_id: string }; Returns: boolean }
       user_is_discipline_coordinator: {
         Args: { _discipline_id: string; _user_id: string }
         Returns: boolean
@@ -7215,15 +7215,6 @@ export type Database = {
       }
       validate_activation_code:
         | {
-            Args: { p_code_hash: string; p_ip_address?: unknown }
-            Returns: {
-              error_message: string
-              is_valid: boolean
-              user_email: string
-              user_id: string
-            }[]
-          }
-        | {
             Args: { p_code_hash: string }
             Returns: {
               code_id: string
@@ -7246,6 +7237,15 @@ export type Database = {
               user_name: string
             }[]
           }
+        | {
+            Args: { p_code_hash: string; p_ip_address?: unknown }
+            Returns: {
+              error_message: string
+              is_valid: boolean
+              user_email: string
+              user_id: string
+            }[]
+          }
       validate_activation_code_secure: {
         Args: { p_code: string; p_ip_address: unknown }
         Returns: {
@@ -7256,8 +7256,8 @@ export type Database = {
         }[]
       }
       validate_user_in_auth:
-        | { Args: { user_uuid: string }; Returns: boolean }
         | { Args: { user_email_param: string }; Returns: boolean }
+        | { Args: { user_uuid: string }; Returns: boolean }
     }
     Enums: {
       app_role:
