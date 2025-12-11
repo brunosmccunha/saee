@@ -171,7 +171,7 @@ Deno.serve(async (req) => {
     const { error: markUsedError } = await supabase
       .from('activation_codes')
       .update({ used_at: new Date().toISOString() })
-      .eq('code', code);
+      .eq('code_hash', codeHash);
 
     if (markUsedError) {
       console.error('ERRO CRÍTICO ao marcar código como usado:', markUsedError);
