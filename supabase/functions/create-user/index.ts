@@ -35,10 +35,38 @@ serve(async (req) => {
       }
     );
 
-    // Verificar autenticação
-    if (!authHeader || !requestUser) {
-      throw new Error('Não autenticado');
+    // Extrair token de autenticação
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: 'Token de autenticação não fornecido' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
+
+    // Criar cliente com token do usuário para verificar autenticação
+    const supabaseClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+      {
+        global: {
+          headers: { Authorization: authHeader }
+        }
+      }
+    );
+
+    // Obter usuário autenticado
+    const { data: { user: requestUser }, error: authError } = await supabaseClient.auth.getUser();
+
+    if (authError || !requestUser) {
+      console.log('❌ [CREATE-USER] Falha na autenticação:', authError?.message);
+      return new Response(
+        JSON.stringify({ error: 'Token inválido ou expirado' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    console.log('✅ [CREATE-USER] Usuário autenticado:', requestUser.email);
 
     // Verificar permissão para criar usuários
     const { data: canCreate, error: permError } = await supabaseAdmin.rpc('has_permission', {
