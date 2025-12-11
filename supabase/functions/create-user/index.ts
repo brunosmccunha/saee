@@ -68,8 +68,8 @@ serve(async (req) => {
 
     console.log('✅ [CREATE-USER] Usuário autenticado:', requestUser.email);
 
-    // Verificar permissão para criar usuários
-    const { data: canCreate, error: permError } = await supabaseClient.rpc('user_has_permission', {
+    // Verificar permissão para criar usuários (usando admin para evitar interferência de RLS)
+    const { data: canCreate, error: permError } = await supabaseAdmin.rpc('user_has_permission', {
       p_user_id: requestUser.id,
       p_permission: 'add_user'
     });
