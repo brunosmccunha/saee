@@ -7237,15 +7237,6 @@ export type Database = {
               user_name: string
             }[]
           }
-        | {
-            Args: { p_code_hash: string; p_ip_address?: unknown }
-            Returns: {
-              error_message: string
-              is_valid: boolean
-              user_email: string
-              user_id: string
-            }[]
-          }
       validate_activation_code_secure: {
         Args: { p_code: string; p_ip_address: unknown }
         Returns: {
