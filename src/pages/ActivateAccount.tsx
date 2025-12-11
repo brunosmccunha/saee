@@ -75,8 +75,8 @@ const ActivateAccount: React.FC = () => {
 
       if (!validationResult || !('is_valid' in validationResult) || !validationResult.is_valid) {
         // Mensagens de erro mais claras
-        const errorMessage = validationResult && 'error_message' in validationResult
-          ? validationResult.error_message
+        const errorMessage: string = validationResult && 'error_message' in validationResult
+          ? String(validationResult.error_message)
           : 'Código inválido';
         
         if (errorMessage.includes('já foi utilizado')) {
@@ -99,7 +99,11 @@ const ActivateAccount: React.FC = () => {
         return;
       }
 
-      // Buscar informações do usuário
+      // Buscar informações do usuário - user_identifier contém o email
+      const userEmail = 'user_identifier' in validationResult 
+        ? String(validationResult.user_identifier) 
+        : '';
+      
       const { data: userData } = await supabase
         .from('users')
         .select('name')
@@ -107,8 +111,8 @@ const ActivateAccount: React.FC = () => {
         .single();
 
       // Código válido! Armazenar dados e ir para próxima etapa
-      setEmail(validationResult.user_email);
-      setUserName(userData?.name || 'Usuário');
+      setEmail(userEmail);
+      setUserName(userData?.name || validationResult.user_name || 'Usuário');
       setUserId(validationResult.user_id);
       setStep('password');
       toast.success('Código validado! Agora defina sua senha.');
