@@ -99,9 +99,9 @@ const ActivateAccount: React.FC = () => {
         return;
       }
 
-      // Buscar informações do usuário - user_identifier contém o email
-      const userEmail = 'user_identifier' in validationResult 
-        ? String(validationResult.user_identifier) 
+      // Buscar email do usuário a partir da resposta da validação
+      const userEmail = 'user_email' in validationResult 
+        ? String(validationResult.user_email) 
         : '';
       
       const { data: userData } = await supabase
