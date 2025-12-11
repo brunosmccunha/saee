@@ -64,16 +64,10 @@ Deno.serve(async (req) => {
     const hashArray = Array.from(new Uint8Array(hashBuffer));
     const codeHash = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
 
-    // Extrair IP do cliente para rate limiting
-    const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0] || 
-                     req.headers.get('x-real-ip') || 
-                     '0.0.0.0';
-
-    // Validar código usando hash + rate limiting
+    // Validar código usando hash
     const { data: validation, error: validationError } = await supabase
       .rpc('validate_activation_code', { 
-        p_code_hash: codeHash,
-        p_ip_address: clientIp
+        p_code_hash: codeHash
       });
 
     if (validationError) {
