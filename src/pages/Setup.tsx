@@ -80,9 +80,9 @@ const Setup: React.FC = () => {
           return;
         }
         
-        // Verificar se há usuários na tabela users com tipo Administrador vinculados ao grupo
-        const { count, error: usersError } = await supabase
-          .from('users')
+        // Verificar se há usuários na tabela users com tipo Administrador
+        const { count, error: usersError } = await (supabase
+          .from('users') as any)
           .select('id', { count: 'exact', head: true })
           .eq('type', 'Administrador')
           .eq('active', true);
