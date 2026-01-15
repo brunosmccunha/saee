@@ -44,6 +44,7 @@ import ManageActivationCodes from "./pages/ManageActivationCodes";
 import PermissionDiagnostics from "./pages/PermissionDiagnostics";
 import PermissionsAuditReport from "./pages/PermissionsAuditReport";
 import AuditCenter from "./pages/AuditCenter";
+import Setup from "./pages/Setup";
 import { NotificationPanel } from "@/components/layout/NotificationPanel";
 import MainLayout from "./components/layout/MainLayout";
 import { RoleBasedAccess } from "@/components/auth/RoleBasedAccess";
@@ -70,6 +71,7 @@ const AppContent = () => {
     <Routes>
       {/* Rotas públicas */}
       <Route path="/login" element={<Login />} />
+      <Route path="/setup" element={<Setup />} />
       <Route path="/recuperar-senha" element={<PasswordRecovery />} />
       <Route path="/redefinir-senha" element={<ResetPassword />} />
       <Route path="/ativar-conta" element={<ActivateAccount />} />
