@@ -4378,6 +4378,7 @@ export type Database = {
       }
       users: {
         Row: {
+          active: boolean
           birth_date: string | null
           created_at: string
           default_role: string | null
@@ -4391,6 +4392,7 @@ export type Database = {
           type: string
         }
         Insert: {
+          active?: boolean
           birth_date?: string | null
           created_at?: string
           default_role?: string | null
@@ -4404,6 +4406,7 @@ export type Database = {
           type: string
         }
         Update: {
+          active?: boolean
           birth_date?: string | null
           created_at?: string
           default_role?: string | null
@@ -5719,6 +5722,7 @@ export type Database = {
       }
       users_safe_list: {
         Row: {
+          active: boolean | null
           birth_date: string | null
           created_at: string | null
           email: string | null
@@ -5730,6 +5734,7 @@ export type Database = {
           type: string | null
         }
         Insert: {
+          active?: boolean | null
           birth_date?: string | null
           created_at?: string | null
           email?: string | null
@@ -5741,6 +5746,7 @@ export type Database = {
           type?: string | null
         }
         Update: {
+          active?: boolean | null
           birth_date?: string | null
           created_at?: string | null
           email?: string | null
@@ -6962,6 +6968,7 @@ export type Database = {
       search_users_by_name: {
         Args: { search_term: string }
         Returns: {
+          active: boolean
           birth_date: string | null
           created_at: string
           default_role: string | null
