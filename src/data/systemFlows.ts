@@ -1030,5 +1030,62 @@ graph TD
       { color: '#4CAF50', label: 'Aceita' },
       { color: '#f44336', label: 'Recusa' }
     ]
+  },
+  {
+    id: 'user-deactivation-flow',
+    title: 'Desativação e Exclusão de Usuários',
+    description: 'Regras de negócio para desativar ou excluir usuários baseado em dependências com documentos do sistema',
+    category: 'management',
+    mermaidCode: `graph TD
+    A[Admin clica Desativar] --> B[Sistema verifica dependências]
+    B --> C[RPC: user_has_dependencies]
+    C --> D{Tem documentos?<br/>PAEE/PEI/PEA/RAI}
+    
+    D -->|Sim| E[Mostrar contagem<br/>de documentos]
+    E --> F["2 PAEEs, 1 PEI, 3 PEAs..."]
+    F --> G[Apenas DESATIVAÇÃO<br/>permitida]
+    G --> H[Soft delete:<br/>is_active = false]
+    H --> I[Dados preservados<br/>para histórico]
+    I --> J[Pode reativar<br/>depois]
+    
+    D -->|Não| K[Mostrar opções]
+    K --> L{Escolher ação}
+    L -->|Desativar| H
+    L -->|Excluir| M[Hard delete:<br/>remove do banco]
+    M --> N[Dados perdidos<br/>permanentemente]
+    
+    style E fill:#ff9800,color:#000
+    style G fill:#2196F3,color:#fff
+    style M fill:#f44336,color:#fff
+    style J fill:#4CAF50,color:#fff
+    style N fill:#f44336,color:#fff`,
+    legend: [
+      { color: '#ff9800', label: 'Dependências encontradas' },
+      { color: '#2196F3', label: 'Desativação (preserva dados)' },
+      { color: '#f44336', label: 'Exclusão permanente' },
+      { color: '#4CAF50', label: 'Ação reversível' }
+    ],
+    relatedTopics: ['user-deactivate', 'user-reactivate'],
+    example: {
+      title: 'Exemplo: Professor com documentos vs Estudante novo',
+      description: 'Comparando as opções disponíveis para diferentes cenários',
+      steps: [
+        'CENÁRIO 1: Professor Carlos (leciona disciplinas com PAEEs)',
+        '1. Admin tenta desativar Professor Carlos',
+        '2. Sistema verifica: 5 PAEEs, 8 PEAs, 12 RAIs vinculados',
+        '3. Dialog mostra: "Este usuário possui registros em documentos"',
+        '4. Única opção disponível: Desativar',
+        '5. Admin confirma - Carlos não pode mais logar',
+        '6. Todos os dados e documentos são preservados',
+        '',
+        'CENÁRIO 2: Estudante Maria (cadastrada mas sem PAEE)',
+        '1. Admin tenta desativar Estudante Maria',
+        '2. Sistema verifica: 0 documentos vinculados',
+        '3. Dialog mostra: "Escolha uma ação"',
+        '4. Admin tem duas opções: Desativar ou Excluir',
+        '5. Se escolher Excluir: Maria é removida permanentemente',
+        '6. Se escolher Desativar: Maria pode ser reativada depois'
+      ]
+    }
   }
 ];

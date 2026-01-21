@@ -637,6 +637,83 @@ export const helpTopics: HelpTopic[] = [
   },
 
   {
+    id: 'user-deactivate',
+    title: 'Desativar ou Excluir Usuários',
+    category: 'usuarios',
+    description: 'Entenda a diferença entre desativar e excluir um usuário e quando usar cada opção.',
+    prerequisites: [
+      '✅ Perfil Administrador ou CLAI',
+      '✅ Usuário não pode estar logado no momento'
+    ],
+    steps: [
+      'Acesse "Usuários"',
+      'Localize o usuário na tabela',
+      'Clique no botão "Desativar" (ícone de pausa)',
+      'O sistema verifica automaticamente as dependências do usuário',
+      '',
+      'SE USUÁRIO TEM REGISTROS EM DOCUMENTOS (PAEE, PEI, PEA, RAI):',
+      '  → Apenas DESATIVAÇÃO é permitida (dados preservados)',
+      '  → Dialog mostra quantos documentos estão vinculados',
+      '  → Exemplo: "2 PAEEs, 1 PEI, 3 PEAs, 5 RAIs"',
+      '',
+      'SE USUÁRIO NÃO TEM REGISTROS EM DOCUMENTOS:',
+      '  → Você pode escolher DESATIVAR ou EXCLUIR permanentemente',
+      '  → Vínculos com cursos/disciplinas NÃO impedem exclusão',
+      '',
+      'DESATIVAÇÃO (soft delete):',
+      '  • Usuário não pode mais fazer login',
+      '  • Dados são preservados para histórico',
+      '  • Pode ser reativado a qualquer momento',
+      '  • Vínculos e perfis são mantidos',
+      '',
+      'EXCLUSÃO PERMANENTE (hard delete):',
+      '  • Usuário é REMOVIDO do sistema',
+      '  • Dados NÃO podem ser recuperados',
+      '  • Só disponível para usuários SEM documentos',
+      '',
+      'Confirme a ação desejada no dialog'
+    ],
+    tips: [
+      'Vínculos institucionais (cursos, disciplinas) NÃO impedem exclusão',
+      'Apenas PAEE, PEI, PEA ou RAI impedem exclusão permanente',
+      'Usuários desativados aparecem com badge "Inativo" na lista',
+      'Use o filtro de status para ver apenas usuários inativos',
+      'Desativação é reversível; exclusão permanente NÃO é'
+    ],
+    relatedTopics: ['user-reactivate', 'user-create', 'recover-deleted-users'],
+    keywords: ['desativar', 'excluir', 'deletar', 'remover', 'inativar', 'inativo', 'dependências']
+  },
+
+  {
+    id: 'user-reactivate',
+    title: 'Reativar Usuários Desativados',
+    category: 'usuarios',
+    description: 'Como reativar um usuário que foi desativado anteriormente.',
+    prerequisites: [
+      '✅ Perfil Administrador ou CLAI',
+      '✅ Usuário previamente desativado (não excluído permanentemente)'
+    ],
+    steps: [
+      'Acesse "Usuários"',
+      'Use o filtro "Status" e selecione "Inativos"',
+      'Localize o usuário desativado na tabela',
+      '  → Usuários inativos têm badge "Inativo"',
+      'Clique no botão "Reativar" (ícone de play)',
+      'Confirme a reativação no dialog',
+      'Usuário volta a ter acesso ao sistema imediatamente'
+    ],
+    tips: [
+      'Reativação é instantânea',
+      'Usuário mantém mesmos perfis e permissões anteriores',
+      'Usuário mantém mesma senha (se lembrar)',
+      'Se usuário esqueceu senha, gere novo código de ativação',
+      'Vínculos com cursos e disciplinas são reativados automaticamente'
+    ],
+    relatedTopics: ['user-deactivate', 'activation-codes-overview'],
+    keywords: ['reativar', 'ativar', 'restaurar', 'voltar', 'acesso', 'inativo']
+  },
+
+  {
     id: "user-bonds",
     title: "Gerenciar Vínculos de Usuários",
     category: "usuarios",
@@ -1159,6 +1236,14 @@ export const helpTopics: HelpTopic[] = [
 ];
 
 export const glossary = [
+  {
+    term: 'Desativação de Usuário',
+    definition: 'Processo de tornar um usuário inativo no sistema, impedindo seu login mas preservando todos os dados e histórico. Pode ser revertido a qualquer momento através da reativação. Usuários com documentos (PAEE, PEI, PEA, RAI) vinculados só podem ser desativados, nunca excluídos permanentemente.'
+  },
+  {
+    term: 'Exclusão Permanente',
+    definition: 'Remoção definitiva de um usuário do sistema. Só é permitida para usuários que não possuem nenhum documento (PAEE, PEI, PEA, RAI) vinculado. Vínculos institucionais (cursos, disciplinas, perfis) não impedem a exclusão. Ação irreversível.'
+  },
   {
     term: 'Código de Ativação',
     definition: 'Código gerado pelo sistema para que o usuário ative sua conta e defina sua própria senha. Válido por 7 dias e pode ser usado apenas uma vez.'
