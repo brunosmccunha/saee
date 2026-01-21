@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { UsersTable } from '@/components/users/UsersTable';
@@ -13,6 +12,7 @@ import { LinkResponsibleDialog } from '@/components/users/LinkResponsibleDialog'
 import { ResetUserPasswordDialog } from '@/components/users/ResetUserPasswordDialog';
 import { RecoverUsersDialog } from '@/components/users/RecoverUsersDialog';
 import { OrphanUsersAlert } from '@/components/users/OrphanUsersAlert';
+import { ConfirmActionDialog } from '@/components/ui/confirm-action-dialog';
 import { PendingActivationCodesCard } from '@/components/users/PendingActivationCodesCard';
 import GenerateActivationCodeDialog from '@/components/users/GenerateActivationCodeDialog';
 import { useUsers, User, UsersSorting } from '@/hooks/useUsers';
@@ -43,6 +43,7 @@ const Users: React.FC = () => {
   const [showResetPasswordDialog, setShowResetPasswordDialog] = useState(false);
   const [showRecoverDialog, setShowRecoverDialog] = useState(false);
   const [showGenerateCodeDialog, setShowGenerateCodeDialog] = useState(false);
+  const [showReactivateDialog, setShowReactivateDialog] = useState(false);
   const [desynchronizedCount, setDesynchronizedCount] = useState(0);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -107,8 +108,16 @@ const Users: React.FC = () => {
     setShowDeactivateDialog(true);
   };
 
-  const handleReactivateUser = async (user: User) => {
-    await reactivateUser(user.id);
+  const handleReactivateUser = (user: User) => {
+    setSelectedUser(user);
+    setShowReactivateDialog(true);
+  };
+
+  const handleConfirmReactivate = async () => {
+    if (!selectedUser) return;
+    await reactivateUser(selectedUser.id);
+    setShowReactivateDialog(false);
+    setSelectedUser(null);
   };
 
   const handleResetPassword = async (user: User) => {
@@ -326,6 +335,16 @@ const Users: React.FC = () => {
             userName={selectedUser.name}
           />
         )}
+
+        <ConfirmActionDialog
+          open={showReactivateDialog}
+          onOpenChange={setShowReactivateDialog}
+          title="Reativar Usuário"
+          description={`Deseja realmente reativar o usuário "${selectedUser?.name}"? O usuário poderá fazer login novamente no sistema.`}
+          actionLabel="Reativar"
+          variant="default"
+          onConfirm={handleConfirmReactivate}
+        />
       </div>
     </MainLayout>
   );
