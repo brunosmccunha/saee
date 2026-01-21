@@ -37,6 +37,8 @@ export const DeactivateUserDialog: React.FC<DeactivateUserDialogProps> = ({
     has_dependencies: boolean;
     paee_count: number;
     pei_count: number;
+    pea_count: number;
+    rai_count: number;
     discipline_count: number;
     bond_count: number;
   } | null>(null);
@@ -63,20 +65,22 @@ export const DeactivateUserDialog: React.FC<DeactivateUserDialogProps> = ({
       
       if (error) {
         console.error('Erro ao verificar dependências:', error);
-        setDependencies({ has_dependencies: true, paee_count: 0, pei_count: 0, discipline_count: 0, bond_count: 0 });
+        setDependencies({ has_dependencies: true, paee_count: 0, pei_count: 0, pea_count: 0, rai_count: 0, discipline_count: 0, bond_count: 0 });
       } else {
         const result = data as {
           has_dependencies: boolean;
           paee_count: number;
           pei_count: number;
+          pea_count: number;
+          rai_count: number;
           discipline_count: number;
           bond_count: number;
         } | null;
-        setDependencies(result || { has_dependencies: false, paee_count: 0, pei_count: 0, discipline_count: 0, bond_count: 0 });
+        setDependencies(result || { has_dependencies: false, paee_count: 0, pei_count: 0, pea_count: 0, rai_count: 0, discipline_count: 0, bond_count: 0 });
       }
     } catch (error) {
       console.error('Erro ao verificar dependências:', error);
-      setDependencies({ has_dependencies: true, paee_count: 0, pei_count: 0, discipline_count: 0, bond_count: 0 });
+      setDependencies({ has_dependencies: true, paee_count: 0, pei_count: 0, pea_count: 0, rai_count: 0, discipline_count: 0, bond_count: 0 });
     } finally {
       setCheckingDependencies(false);
     }
@@ -134,7 +138,7 @@ export const DeactivateUserDialog: React.FC<DeactivateUserDialogProps> = ({
             {hasDependencies ? (
               <div className="bg-warning/10 border border-warning/30 rounded-md p-3 space-y-2">
                 <p className="text-sm text-warning-foreground">
-                  <strong>Este usuário possui registros associados</strong> e só pode ser <strong>desativado</strong>. 
+                  <strong>Este usuário possui registros em documentos do sistema</strong> e só pode ser <strong>desativado</strong>. 
                   Os dados serão preservados para histórico.
                 </p>
                 {dependencies && (
@@ -142,25 +146,25 @@ export const DeactivateUserDialog: React.FC<DeactivateUserDialogProps> = ({
                     {dependencies.paee_count > 0 && (
                       <li className="flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/50" />
-                        {dependencies.paee_count} PAEE{dependencies.paee_count > 1 ? 's' : ''} como estudante
+                        {dependencies.paee_count} PAEE{dependencies.paee_count > 1 ? 's' : ''}
                       </li>
                     )}
                     {dependencies.pei_count > 0 && (
                       <li className="flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/50" />
-                        {dependencies.pei_count} PEI{dependencies.pei_count > 1 ? 's' : ''} como coordenador
+                        {dependencies.pei_count} PEI{dependencies.pei_count > 1 ? 's' : ''}
                       </li>
                     )}
-                    {dependencies.discipline_count > 0 && (
+                    {dependencies.pea_count > 0 && (
                       <li className="flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/50" />
-                        {dependencies.discipline_count} disciplina{dependencies.discipline_count > 1 ? 's' : ''} vinculada{dependencies.discipline_count > 1 ? 's' : ''}
+                        {dependencies.pea_count} PEA{dependencies.pea_count > 1 ? 's' : ''}
                       </li>
                     )}
-                    {dependencies.bond_count > 0 && (
+                    {dependencies.rai_count > 0 && (
                       <li className="flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/50" />
-                        {dependencies.bond_count} vínculo{dependencies.bond_count > 1 ? 's' : ''} institucional{dependencies.bond_count > 1 ? 'is' : ''}
+                        {dependencies.rai_count} RAI{dependencies.rai_count > 1 ? 's' : ''}
                       </li>
                     )}
                   </ul>
@@ -169,7 +173,7 @@ export const DeactivateUserDialog: React.FC<DeactivateUserDialogProps> = ({
             ) : (
               <div className="space-y-3">
                 <p className="text-sm text-muted-foreground">
-                  Este usuário não possui registros associados. Escolha uma ação:
+                  Este usuário não possui registros em documentos do sistema. Escolha uma ação:
                 </p>
                 
                 <RadioGroup value={action} onValueChange={(v) => setAction(v as 'deactivate' | 'delete')}>
