@@ -13,11 +13,13 @@ export interface User {
   responsible_id: string | null;
   created_at: string;
   default_role?: 'titular' | 'substituto';
+  active?: boolean;
 }
 
 export interface UsersFilters {
   searchTerm: string;
   typeFilter: string;
+  statusFilter?: 'all' | 'active' | 'inactive';
 }
 
 export interface UsersSorting {
@@ -57,7 +59,14 @@ export const useUsers = () => {
       // ✅ SEGURANÇA: Usar view users_safe_list que ofusca dados sensíveis
       let query = supabase
         .from('users_safe_list')
-        .select('id, name, type, identifier, email, birth_date, responsible_id, created_at, force_password_change', { count: 'exact' });
+        .select('id, name, type, identifier, email, birth_date, responsible_id, created_at, force_password_change, active', { count: 'exact' });
+
+      // Filtro de status (ativo/inativo)
+      if (filters.statusFilter === 'active') {
+        query = query.eq('active', true);
+      } else if (filters.statusFilter === 'inactive') {
+        query = query.eq('active', false);
+      }
 
       // Apply filters
       if (filters.searchTerm) {
@@ -228,6 +237,60 @@ export const useUsers = () => {
       toast({
         variant: "destructive",
         title: "Erro ao excluir usuário",
+        description: error.message,
+      });
+      return false;
+    }
+  };
+
+  // Deactivate a user (soft delete)
+  const deactivateUser = async (id: string) => {
+    try {
+      const { error } = await supabase
+        .from('users')
+        .update({ active: false })
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Usuário desativado",
+        description: "O usuário foi desativado e não poderá mais acessar o sistema.",
+      });
+      
+      await fetchUsers();
+      return true;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao desativar usuário",
+        description: error.message,
+      });
+      return false;
+    }
+  };
+
+  // Reactivate a user
+  const reactivateUser = async (id: string) => {
+    try {
+      const { error } = await supabase
+        .from('users')
+        .update({ active: true })
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Usuário reativado",
+        description: "O usuário foi reativado e pode acessar o sistema novamente.",
+      });
+      
+      await fetchUsers();
+      return true;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao reativar usuário",
         description: error.message,
       });
       return false;
@@ -469,6 +532,8 @@ export const useUsers = () => {
     createUser,
     updateUser,
     deleteUser,
+    deactivateUser,
+    reactivateUser,
     resetUserPassword,
     fetchResponsibles,
     linkResponsible,

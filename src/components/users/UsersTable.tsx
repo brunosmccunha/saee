@@ -9,7 +9,8 @@ import {
   TableRow 
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { Eye, Pencil, Trash2, MoreHorizontal, ArrowUpDown, ArrowUp, ArrowDown, KeyRound, QrCode } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Eye, Pencil, UserMinus, MoreHorizontal, ArrowUpDown, ArrowUp, ArrowDown, KeyRound, QrCode, UserCheck } from 'lucide-react';
 import { User, UsersSorting } from '@/hooks/useUsers';
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
@@ -17,6 +18,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -26,7 +28,8 @@ interface UsersTableProps {
   users: User[];
   loading: boolean;
   sorting: UsersSorting;
-  onDelete: (userId: string) => void;
+  onRemove: (user: User) => void;
+  onReactivate?: (user: User) => void;
   onEdit?: (user: User) => void;
   onView?: (user: User) => void;
   onResetPassword?: (user: User) => void;
@@ -38,7 +41,8 @@ export const UsersTable: React.FC<UsersTableProps> = ({
   users,
   loading,
   sorting,
-  onDelete,
+  onRemove,
+  onReactivate,
   onEdit,
   onView,
   onResetPassword,
@@ -164,10 +168,15 @@ export const UsersTable: React.FC<UsersTableProps> = ({
         </TableHeader>
         <TableBody>
           {users.map(user => (
-            <TableRow key={user.id}>
+            <TableRow key={user.id} className={user.active === false ? 'opacity-60' : ''}>
               <TableCell className="font-medium">
                 <div>
-                  <div className="font-medium text-sm sm:text-base">{user.name}</div>
+                  <div className="font-medium text-sm sm:text-base flex items-center gap-2">
+                    {user.name}
+                    {user.active === false && (
+                      <Badge variant="secondary" className="text-xs">Inativo</Badge>
+                    )}
+                  </div>
                   {isMobile && (
                     <div className="text-xs text-muted-foreground mt-1 space-y-1">
                       <div className="flex items-center gap-1">
@@ -229,13 +238,24 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                           Gerar Código de Ativação
                         </DropdownMenuItem>
                       )}
-                      <DropdownMenuItem 
-                        onClick={() => onDelete(user.id)}
-                        className="text-red-600"
-                      >
-                        <Trash2 className="mr-2 h-4 w-4" />
-                        Excluir
-                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      {user.active === false ? (
+                        <DropdownMenuItem 
+                          onClick={() => onReactivate && onReactivate(user)}
+                          className="text-green-600"
+                        >
+                          <UserCheck className="mr-2 h-4 w-4" />
+                          Reativar
+                        </DropdownMenuItem>
+                      ) : (
+                        <DropdownMenuItem 
+                          onClick={() => onRemove(user)}
+                          className="text-destructive"
+                        >
+                          <UserMinus className="mr-2 h-4 w-4" />
+                          Desativar/Excluir
+                        </DropdownMenuItem>
+                      )}
                     </DropdownMenuContent>
                   </DropdownMenu>
                 ) : (
@@ -245,6 +265,7 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                       size="sm"
                       className="h-8 w-8 p-0"
                       onClick={() => onView && onView(user)}
+                      title="Visualizar"
                     >
                       <Eye className="h-3 w-3" />
                     </Button>
@@ -253,6 +274,7 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                       size="sm"
                       className="h-8 w-8 p-0"
                       onClick={() => onEdit && onEdit(user)}
+                      title="Editar"
                     >
                       <Pencil className="h-3 w-3" />
                     </Button>
@@ -276,14 +298,27 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                         <QrCode className="h-3 w-3" />
                       </Button>
                     )}
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      className="h-8 w-8 p-0 text-red-500 hover:text-red-700"
-                      onClick={() => onDelete(user.id)}
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </Button>
+                    {user.active === false ? (
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
+                        onClick={() => onReactivate && onReactivate(user)}
+                        title="Reativar usuário"
+                      >
+                        <UserCheck className="h-3 w-3" />
+                      </Button>
+                    ) : (
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                        onClick={() => onRemove(user)}
+                        title="Desativar/Excluir usuário"
+                      >
+                        <UserMinus className="h-3 w-3" />
+                      </Button>
+                    )}
                   </div>
                 )}
               </TableCell>

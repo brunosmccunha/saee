@@ -8,7 +8,7 @@ import { UsersPagination } from '@/components/users/UsersPagination';
 import { NewUserForm } from '@/components/users/NewUserForm';
 import { EditUserDialog } from '@/components/users/EditUserDialog';
 import { UserDetailsDialog } from '@/components/users/UserDetailsDialog';
-import { DeleteUserDialog } from '@/components/users/DeleteUserDialog';
+import { DeactivateUserDialog } from '@/components/users/DeactivateUserDialog';
 import { LinkResponsibleDialog } from '@/components/users/LinkResponsibleDialog';
 import { ResetUserPasswordDialog } from '@/components/users/ResetUserPasswordDialog';
 import { RecoverUsersDialog } from '@/components/users/RecoverUsersDialog';
@@ -29,14 +29,16 @@ const Users: React.FC = () => {
     fetchUsers, 
     createUser, 
     updateUser, 
-    deleteUser, 
+    deleteUser,
+    deactivateUser,
+    reactivateUser, 
     resetUserPassword,
     getDesynchronizedUsers,
   } = useUsers();
   const [showNewUserForm, setShowNewUserForm] = useState(false);
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [showDetailsDialog, setShowDetailsDialog] = useState(false);
-  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [showDeactivateDialog, setShowDeactivateDialog] = useState(false);
   const [showLinkDialog, setShowLinkDialog] = useState(false);
   const [showResetPasswordDialog, setShowResetPasswordDialog] = useState(false);
   const [showRecoverDialog, setShowRecoverDialog] = useState(false);
@@ -47,6 +49,7 @@ const Users: React.FC = () => {
   const [filters, setFilters] = useState({
     search: '',
     type: '',
+    status: 'all' as 'all' | 'active' | 'inactive',
   });
   const [sorting, setSorting] = useState<UsersSorting>({
     sortBy: 'created_at',
@@ -65,7 +68,7 @@ const Users: React.FC = () => {
       fetchUsers(
         pagination,
         sorting,
-        { searchTerm: filters.search, typeFilter: filters.type }
+        { searchTerm: filters.search, typeFilter: filters.type, statusFilter: filters.status }
       );
     }, filters.search ? 300 : 0); // 300ms debounce for search, immediate for other changes
 
@@ -99,12 +102,13 @@ const Users: React.FC = () => {
     setShowDetailsDialog(true);
   };
 
-  const handleDeleteUser = (userId: string) => {
-    const user = users.find(u => u.id === userId);
-    if (user) {
-      setSelectedUser(user);
-      setShowDeleteDialog(true);
-    }
+  const handleRemoveUser = (user: User) => {
+    setSelectedUser(user);
+    setShowDeactivateDialog(true);
+  };
+
+  const handleReactivateUser = async (user: User) => {
+    await reactivateUser(user.id);
   };
 
   const handleResetPassword = async (user: User) => {
@@ -168,6 +172,13 @@ const Users: React.FC = () => {
     }
   };
 
+  const handleDeactivateUser = async () => {
+    if (!selectedUser) return;
+    await deactivateUser(selectedUser.id);
+    setShowDeactivateDialog(false);
+    setSelectedUser(null);
+  };
+
   const handleConfirmDelete = async () => {
     if (!selectedUser) return;
     
@@ -175,14 +186,9 @@ const Users: React.FC = () => {
     try {
       const success = await deleteUser(selectedUser.id);
       if (success) {
-        setShowDeleteDialog(false);
+        setShowDeactivateDialog(false);
         setSelectedUser(null);
-        // Reload current page
-        fetchUsers(pagination, sorting, { searchTerm: filters.search, typeFilter: filters.type });
-        toast({
-          title: "Usuário excluído",
-          description: "Usuário excluído com sucesso",
-        });
+        fetchUsers(pagination, sorting, { searchTerm: filters.search, typeFilter: filters.type, statusFilter: filters.status });
       }
     } finally {
       setIsSubmitting(false);
@@ -205,9 +211,9 @@ const Users: React.FC = () => {
     setPagination({ page: 1, pageSize });
   };
 
-  const handleFiltersChange = (newFilters: { search: string; type: string }) => {
-    setFilters(newFilters);
-    setPagination({ ...pagination, page: 1 }); // Reset to first page when filters change
+  const handleFiltersChange = (newFilters: { search: string; type: string; status?: 'all' | 'active' | 'inactive' }) => {
+    setFilters({ ...filters, ...newFilters });
+    setPagination({ ...pagination, page: 1 });
   };
 
   const handleGenerateCode = (user: User) => {
@@ -245,7 +251,8 @@ const Users: React.FC = () => {
             onView={handleViewUser}
             onResetPassword={handleResetPassword}
             onGenerateCode={handleGenerateCode}
-            onDelete={handleDeleteUser}
+            onRemove={handleRemoveUser}
+            onReactivate={handleReactivateUser}
             onSort={handleSort}
           />
           
@@ -280,10 +287,13 @@ const Users: React.FC = () => {
           user={selectedUser}
         />
 
-        <DeleteUserDialog
-          isOpen={showDeleteDialog}
-          onOpenChange={setShowDeleteDialog}
-          onConfirm={handleConfirmDelete}
+        <DeactivateUserDialog
+          isOpen={showDeactivateDialog}
+          onOpenChange={setShowDeactivateDialog}
+          userId={selectedUser?.id}
+          userName={selectedUser?.name}
+          onDeactivate={handleDeactivateUser}
+          onDelete={handleConfirmDelete}
         />
 
         <LinkResponsibleDialog
@@ -302,7 +312,7 @@ const Users: React.FC = () => {
           open={showRecoverDialog}
           onOpenChange={setShowRecoverDialog}
           onRecoveryComplete={() => {
-            fetchUsers(pagination, sorting, { searchTerm: filters.search, typeFilter: filters.type });
+            fetchUsers(pagination, sorting, { searchTerm: filters.search, typeFilter: filters.type, statusFilter: filters.status });
             loadDesynchronizedCount();
           }}
         />

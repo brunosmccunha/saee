@@ -20,12 +20,19 @@ export const userTypeOptions = [
   { value: 'Colaborador externo', label: 'Colaborador externo' },
 ];
 
+export const userStatusOptions = [
+  { value: 'all', label: 'Todos' },
+  { value: 'active', label: 'Ativos' },
+  { value: 'inactive', label: 'Inativos' },
+];
+
 interface UsersFiltersProps {
   filters: {
     search: string;
     type: string;
+    status?: 'all' | 'active' | 'inactive';
   };
-  onFiltersChange: (filters: { search: string; type: string }) => void;
+  onFiltersChange: (filters: { search: string; type: string; status?: 'all' | 'active' | 'inactive' }) => void;
 }
 
 export const UsersFilters: React.FC<UsersFiltersProps> = ({
@@ -64,6 +71,13 @@ export const UsersFilters: React.FC<UsersFiltersProps> = ({
     });
   };
 
+  const handleStatusChange = (value: string) => {
+    onFiltersChange({
+      ...filters,
+      status: value as 'all' | 'active' | 'inactive'
+    });
+  };
+
   return (
     <div className="flex flex-col sm:flex-row gap-4">
       <div className="relative flex-1 sm:max-w-md">
@@ -83,6 +97,21 @@ export const UsersFilters: React.FC<UsersFiltersProps> = ({
         <SelectContent>
           <SelectGroup>
             {userTypeOptions.map(option => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+
+      <Select value={filters.status || 'all'} onValueChange={handleStatusChange}>
+        <SelectTrigger className="w-full sm:w-36">
+          <SelectValue placeholder="Status" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
+            {userStatusOptions.map(option => (
               <SelectItem key={option.value} value={option.value}>
                 {option.label}
               </SelectItem>
