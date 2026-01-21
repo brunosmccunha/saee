@@ -556,7 +556,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       
       const { data: userData, error: userError } = await supabase
         .from('users')
-        .select('id, force_password_change')
+        .select('id, force_password_change, active')
         .eq('id', newSession!.user.id)  // ✅ Usar auth.uid() da sessão (compatível com RLS)
         .single();
 
@@ -617,8 +617,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       logger.debug('✅ [AuthContext.signIn] Dados do usuário encontrados', {
         userId: userData.id,
-        force_password_change: userData.force_password_change
+        force_password_change: userData.force_password_change,
+        active: userData.active
       });
+
+      // 4.5 Verificar se usuário está ativo
+      if (userData.active === false) {
+        logger.warn('🚫 [AuthContext.signIn] Usuário desativado tentando login:', {
+          userId: userData.id,
+          email: newSession!.user.email
+        });
+        
+        // Fazer logout imediato
+        await supabase.auth.signOut({ scope: 'local' });
+        setSession(null);
+        setUser(null);
+        setUserId(null);
+        setLoading(false);
+        
+        toast({
+          variant: 'destructive',
+          title: 'Conta desativada',
+          description: 'Sua conta foi desativada. Entre em contato com o administrador.'
+        });
+        
+        throw new Error('Sua conta foi desativada. Entre em contato com o administrador.');
+      }
 
       // 5. Update state and complete login - CRITICAL: set forcePasswordChange BEFORE returning
       logger.debug('🔄 [AuthContext.signIn] Atualizando estados do contexto...');
