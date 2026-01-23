@@ -6425,6 +6425,37 @@ export type Database = {
             }[]
           }
         | { Args: { p_pea_id: string; p_user_email: string }; Returns: Json }
+      get_pea_full_data_by_id: {
+        Args: { p_pea_id: string }
+        Returns: {
+          course_id: string
+          course_name: string
+          course_period_id: string
+          dias_aviso_antecipado: number
+          discipline_id: string
+          discipline_name: string
+          paee_id: string
+          pea_created_at: string
+          pea_id: string
+          pea_status: string
+          pea_updated_at: string
+          pei_discipline_id: string
+          pei_id: string
+          period_number: number
+          period_type: string
+          periodicidade_avaliacao: string
+          prazo_conclusao: string
+          school_semester: string
+          school_year: number
+          student_id: string
+          student_identifier: string
+          student_name: string
+          teacher_email: string
+          teacher_id: string
+          teacher_name: string
+          turno: string
+        }[]
+      }
       get_peas_by_paee_id: {
         Args: { p_paee_id: string }
         Returns: {

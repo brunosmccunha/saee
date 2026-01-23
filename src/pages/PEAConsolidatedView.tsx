@@ -41,32 +41,12 @@ export default function PEAConsolidatedView() {
       try {
         console.log('🚀 [PEAConsolidatedView] Iniciando carregamento do PEA:', pea_id);
         
-      const { data, error } = await supabase
-        .from('peas')
-        .select(`
-          *,
-          teacher:users!peas_teacher_id_fkey(id, name, email),
-          pei_discipline:pei_disciplines(
-            id,
-            discipline:disciplines(id, name),
-            pei:peis(
-              id,
-              paee:paees(
-                id,
-                student:users!paees_student_id_fkey(id, name, identifier)
-              ),
-              course:courses(id, name),
-              school_year,
-              school_semester,
-              turno
-            )
-          )
-        `)
-        .eq('id', pea_id)
-        .maybeSingle();
+        // Usar RPC com SECURITY DEFINER para bypassar RLS nas tabelas aninhadas
+        const { data, error } = await supabase
+          .rpc('get_pea_full_data_by_id', { p_pea_id: pea_id });
 
         if (error) {
-          console.error('❌ [PEAConsolidatedView] Erro na query do PEA:', {
+          console.error('❌ [PEAConsolidatedView] Erro na RPC do PEA:', {
             pea_id,
             errorMessage: error.message,
             errorCode: error.code,
@@ -77,14 +57,71 @@ export default function PEAConsolidatedView() {
           throw error;
         }
         
+        // A RPC retorna um array, pegar o primeiro item
+        const row = Array.isArray(data) ? data[0] : data;
+        
+        if (!row) {
+          console.warn('⚠️ [PEAConsolidatedView] PEA não encontrado ou sem permissão:', pea_id);
+          setPeaInfo(null);
+          setLoading(false);
+          return;
+        }
+        
+        // Transformar dados da RPC para o formato esperado pelo componente
+        const peaInfo = {
+          id: row.pea_id,
+          status: row.pea_status,
+          created_at: row.pea_created_at,
+          updated_at: row.pea_updated_at,
+          periodicidade_avaliacao: row.periodicidade_avaliacao,
+          prazo_conclusao: row.prazo_conclusao,
+          dias_aviso_antecipado: row.dias_aviso_antecipado,
+          teacher: row.teacher_id ? {
+            id: row.teacher_id,
+            name: row.teacher_name,
+            email: row.teacher_email
+          } : null,
+          pei_discipline: {
+            id: row.pei_discipline_id,
+            discipline: {
+              id: row.discipline_id,
+              name: row.discipline_name
+            },
+            pei: {
+              id: row.pei_id,
+              school_year: row.school_year,
+              school_semester: row.school_semester,
+              turno: row.turno,
+              course: row.course_id ? {
+                id: row.course_id,
+                name: row.course_name
+              } : null,
+              course_period: row.course_period_id ? {
+                id: row.course_period_id,
+                period_number: row.period_number,
+                period_type: row.period_type
+              } : null,
+              paee: {
+                id: row.paee_id,
+                student: {
+                  id: row.student_id,
+                  name: row.student_name,
+                  identifier: row.student_identifier
+                }
+              }
+            }
+          }
+        };
+        
         console.log('✅ [PEAConsolidatedView] PEA carregado com sucesso:', {
-          pea_id: data?.id,
-          teacher: data?.teacher?.name,
-          discipline: data?.pei_discipline?.discipline?.name,
-          student: data?.pei_discipline?.pei?.paee?.student?.name
+          pea_id: peaInfo.id,
+          teacher: peaInfo.teacher?.name,
+          discipline: peaInfo.pei_discipline?.discipline?.name,
+          student: peaInfo.pei_discipline?.pei?.paee?.student?.name,
+          course: peaInfo.pei_discipline?.pei?.course?.name
         });
         
-        setPeaInfo(data);
+        setPeaInfo(peaInfo);
       } catch (error: any) {
         console.error('❌ [PEAConsolidatedView] ERRO CRÍTICO ao carregar PEA:', error);
         toast({
