@@ -1,104 +1,84 @@
 
 
-## Plano: Criar Documento Descritivo Completo do SAEE para Dissertacao de Mestrado
+## Plano: Reescrever INSTALACAO.md com Self-Hosting e Correções Críticas
 
-### Objetivo
+### Resumo das Alterações
 
-Criar um documento academico detalhado (`docs/DESCRITIVO_SAEE_DISSERTACAO.md`) com linguagem formal adequada para uma dissertacao de mestrado, cobrindo todos os aspectos do sistema: objetivo, justificativa, publico-alvo, arquitetura tecnica, design visual, fluxos operacionais, funcionalidades e diferenciais.
+Reescrita completa do `INSTALACAO.md` adicionando seções faltantes e corrigindo lacunas críticas que impediriam uma instituição de instalar o sistema de forma independente.
 
-### Estrutura do Documento
+### Alterações Principais
 
-O documento sera organizado nas seguintes secoes:
+**1. Correção Crítica: client.ts hardcoded (nova seção 5.3)**
+- O arquivo `src/integrations/supabase/client.ts` tem URL e chave Anon **hardcoded** (não lê do `.env`). O guia precisa instruir o usuário a editar este arquivo manualmente com as credenciais do seu Supabase.
 
----
+**2. Nova seção: Configuração do Supabase Auth (entre seções 7 e 8)**
+- Configurar **Site URL** em Authentication > URL Configuration
+- Adicionar **Redirect URLs** permitidas
+- **Desabilitar "Confirm email"** em Authentication > Providers > Email (o SAEE usa fluxo próprio com códigos de ativação)
 
-**1. Introducao e Objetivo do Sistema**
-- Definicao do SAEE (Sistema para Atendimento Educacional Especializado)
-- Problema que resolve: gestao manual e fragmentada de documentos do AEE em instituicoes de ensino
-- Objetivo geral e objetivos especificos
-- Fundamentacao legal (Politica Nacional de Educacao Especial)
+**3. Nova seção: Atualizar config.toml (entre seções 6 e 7)**
+- Instruir o usuário a editar `supabase/config.toml` trocando o `project_id` pelo seu
 
-**2. Publico-Alvo e Perfis de Usuario**
-- 8 perfis identificados no sistema: Administrador Geral, Administrador de Grupo, CLAI, Coordenador, Professor, Estudante maior de 18, Estudante menor de 18, Responsavel
-- Descricao do papel de cada perfil no fluxo documental
-- Tabela comparativa de permissoes por perfil
+**4. Opções de Hospedagem expandidas (seção 12)**
 
-**3. Arquitetura e Stack Tecnologica**
-- Frontend: React 18, TypeScript, Vite, Tailwind CSS, Shadcn/UI (Radix UI)
-- Backend: Supabase (PostgreSQL, Auth, Edge Functions em Deno/TypeScript)
-- Gerenciamento de estado: TanStack React Query com cache persistente
-- Seguranca: Row Level Security (RLS), SECURITY DEFINER em RPCs, hashing SHA-256 para codigos de ativacao
-- Deploy: Lovable Cloud com ambientes de teste e producao separados
+Reorganizar em 5 opções:
 
-**4. Identidade Visual e Design**
-- Paleta de cores institucional: verde Brasil (#009c3b) como cor primaria
-- Suporte a tema claro e escuro (dark mode)
-- Design system baseado em Shadcn/UI com componentes Radix UI acessiveis
-- Layout responsivo: sidebar colapsavel, adaptacao mobile com menu hamburger
-- Tipografia e espacamento consistentes via Tailwind CSS
-- Icones do pacote Lucide React
+- **Opção A: VPS Linux (nginx)** - já existe, melhorar com instruções de firewall e systemd
+- **Opção B: VPS Windows (IIS)** - NOVA: configuração do IIS com URL Rewrite e `web.config` para SPA routing
+- **Opção C: Docker** - NOVA: Dockerfile com nginx + build estático, docker-compose.yml
+- **Opção D: Nuvem (Vercel/Netlify)** - consolidar as duas opções existentes
+- **Opção E: Lovable** - manter como está
 
-**5. Estrutura Documental do AEE**
-- Hierarquia: PAEE -> PEI -> PEA -> RAI
-- PAEE (6 modulos): Informacoes educacionais, dados pessoais, familia, escolarizacao previa, escolarizacao na instituicao, autorizacao
-- PEI (5 modulos, numerados 7-11): Etapas de elaboracao, componentes curriculares, equipe, caracterizacao, plano de acao
-- PEA: Plano de adaptacao por disciplina, preenchido pelo professor
-- RAI: Relatorio de acompanhamento com satisfacao, habilidades e progresso
+**5. Nova seção: Self-Hosting Completo (Supabase + Frontend)**
+- Instruções para rodar Supabase localmente via `supabase start` (Docker obrigatório)
+- Alternativa: Supabase self-hosted com docker-compose oficial
+- Mapeamento das variáveis locais vs cloud
+- Quando usar self-hosted vs cloud
 
-**6. Fluxos Operacionais Detalhados**
-- Fluxo de criacao e autorizacao do PAEE (incluindo re-autorizacao aos 18 anos)
-- Fluxo de criacao do PEI com periodicidade e alertas
-- Fluxo automatico PEA -> RAI (criacao em cascata)
-- Hierarquia de periodicidade (PEI >= PEA >= RAI)
-- Fluxo de remocao de disciplinas com auditoria
-- Fluxo de comentarios e colaboracao entre usuarios
-- Fluxo de cadastro com codigos de ativacao (individual e em lote)
-- Fluxo de notificacoes e demandas
+**6. Nova seção: Backup e Restauração**
+- Backup via Dashboard (Database > Backups)
+- Backup manual com `pg_dump`
+- Backup do Storage
+- Restauração
 
-**7. Funcionalidades do Sistema (por modulo)**
-- Dashboard: estatisticas, alertas de autorizacao, prazos, notificacoes
-- PAEE/PEI: gestao completa do ciclo documental
-- Usuarios: cadastro, ativacao por codigo, vinculos responsavel-estudante, reset de senha
-- Grupos de Permissao: grupos, perfis, permissoes granulares (35+ tipos de permissao)
-- Cursos: hierarquia Curso -> Periodo -> Turno -> Disciplina -> Professor
-- Disciplinas: catalogo, vinculos com cursos e professores
-- Relatorios: exportacao PDF (PAEE, PEI, PEA, RAI) e relatorios estatisticos
-- Demandas e Prazos: monitoramento de documentos com alertas visuais
-- Central de Ajuda: tutoriais, fluxos interativos (Mermaid), glossario
-- Configuracoes: perfil, conta, notificacoes, aparencia
-- Diagnostico de Permissoes: verificacao pessoal de acessos
-- Central de Auditoria: permissoes, acoes (INSERT/UPDATE/DELETE), remocoes de disciplinas
-- Notificacoes: autorizacao, atribuicao de PEA/RAI, prazos, comentarios
+**7. Nova seção: Atualização do Sistema**
+- `git pull` para atualizações
+- `npm install` para dependências
+- `supabase db push` para novas migrations
+- Re-deploy das edge functions
+- Rebuild e re-deploy do frontend
 
-**8. Seguranca e Controle de Acesso**
-- Autenticacao via Supabase Auth com JWT
-- Row Level Security em todas as tabelas
-- Edge Functions com SECURITY DEFINER para operacoes sensiveis
-- Timeout por inatividade (30 minutos)
-- Hashing SHA-256 para codigos de ativacao
-- Auditoria completa de acoes (audit_logs)
-- Separacao de ambientes (teste e producao)
+**8. Limites do Supabase Free vs Pro (adição na seção 3)**
+- 500MB banco, 1GB storage, 500K invocações/mês no Free
+- Recomendação de Pro para produção institucional
 
-**9. Visoes Consolidadas e Exportacao**
-- Visao consolidada do PAEE, PEI, PEA e RAI
-- Exportacao em PDF com formatacao profissional (jsPDF + jspdf-autotable)
-- Secoes de assinaturas nos documentos
+**9. Checklist atualizado**
+- Incluir novos passos: edição do client.ts, configuração do Auth, config.toml
 
-**10. Diferenciais e Contribuicoes**
-- Digitalizacao completa do fluxo AEE
-- Automacao de criacao de documentos em cascata
-- Sistema de alertas e prazos com periodicidade configuravel
-- Colaboracao em tempo real via comentarios
-- Rastreabilidade total via auditoria
-- Acessibilidade (componentes Radix UI com ARIA)
+### Arquivo Alterado
 
----
+| Arquivo | Alteração |
+|---------|-----------|
+| `INSTALACAO.md` | Reescrita completa (~950 linhas) |
 
-### Detalhes Tecnicos de Implementacao
+### Estrutura Final do Índice
 
-- **Arquivo criado**: `docs/DESCRITIVO_SAEE_DISSERTACAO.md`
-- **Formato**: Markdown com estrutura academica (secoes numeradas, tabelas, listas)
-- **Extensao estimada**: ~2500-3000 palavras
-- **Linguagem**: Formal, adequada para dissertacao de mestrado
-- **Conteudo baseado em**: analise direta do codigo-fonte, hooks, componentes, tipos, fluxos e dados de ajuda do sistema
+1. Visão Geral
+2. Pré-requisitos
+3. Criação do Projeto Supabase (+ limites Free/Pro)
+4. Clonando o Repositório
+5. Configuração do Projeto Local (`.env` + `client.ts` + `config.toml`)
+6. Instalação do Supabase CLI
+7. Aplicando as Migrations
+8. Configuração do Supabase Auth
+9. Configurando os Secrets das Edge Functions
+10. Deploy das Edge Functions
+11. Primeiro Acesso - Criando o Administrador
+12. Configuração Inicial do Sistema
+13. Opções de Hospedagem do Frontend (Linux/nginx, Windows/IIS, Docker, Nuvem, Lovable)
+14. Self-Hosting Completo (Supabase Local)
+15. Backup e Restauração
+16. Atualização do Sistema
+17. Troubleshooting
+18. Suporte e Contribuição
 
