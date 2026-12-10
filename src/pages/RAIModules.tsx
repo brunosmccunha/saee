@@ -62,7 +62,6 @@ const RAIModules: React.FC = () => {
 
   useEffect(() => {
     if (module?.module_data && Object.keys(module.module_data).length > 0) {
-      console.log('[RAIModules] Populando formData:', module.module_data);
       setFormData(module.module_data);
     } else if (module && !module.module_data) {
       console.warn('[RAIModules] module_data vazio ou indefinido');

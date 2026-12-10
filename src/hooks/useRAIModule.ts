@@ -19,7 +19,6 @@ export const useRAIModule = (raiId: string) => {
 
     // 1. PRIMEIRO: Verificar se já está fetching
     if (isFetchingRef.current) {
-      console.log('⏭️ [useRAIModule] Fetch já em andamento, ignorando...');
       return;
     }
 
@@ -45,13 +44,8 @@ export const useRAIModule = (raiId: string) => {
       }, 10000);
 
       setLoading(true);
-      console.log('🔍 [useRAIModule] Iniciando busca do RAI:', raiId);
       
       const { data: { user } } = await supabase.auth.getUser();
-      console.log('🔍 [useRAIModule] Usuário atual:', {
-        uid: user?.id,
-        email: user?.email
-      });
 
       // Query 1: Módulo RAI via RPC SECURITY DEFINER (raw query)
       const { data: moduleRows, error: moduleError } = await supabase
@@ -61,19 +55,10 @@ export const useRAIModule = (raiId: string) => {
       // Como é RETURNS TABLE, vem como array
       const moduleRow = moduleRows && moduleRows.length > 0 ? moduleRows[0] : null;
 
-      console.log('[useRAIModule] 🔍 RPC get_rai_module_full_by_id result:', {
-        found: !!moduleRow,
-        error: moduleError,
-        raiId,
-        moduleDataKeys: moduleRow?.module_data ? Object.keys(moduleRow.module_data) : [],
-        hasSkillsData: moduleRow?.module_data ? 
-          Object.keys(moduleRow.module_data).some(k => k.startsWith('habilidade_')) : false
-      });
 
       if (moduleError && moduleError.code !== 'PGRST116') throw moduleError;
 
       // Query 2: RAI full data via RPC OTIMIZADA (query direta, não materialized view)
-      console.log('🔍 [useRAIModule] Buscando dados completos via RPC otimizada...');
       const startTime = Date.now();
       
       const { data: raiFullData, error: raiFullError } = await supabase
@@ -82,7 +67,6 @@ export const useRAIModule = (raiId: string) => {
         .maybeSingle();
 
       const queryTime = Date.now() - startTime;
-      console.log(`✅ [useRAIModule] RPC executada em ${queryTime}ms`);
 
       if (raiFullError && raiFullError.code !== 'PGRST116') {
         console.error('❌ [useRAIModule] Erro ao buscar dados do RAI:', {
@@ -124,11 +108,6 @@ export const useRAIModule = (raiId: string) => {
           .eq('id', raiId)
           .maybeSingle();
         
-        console.log('[useRAIModule] 🔍 RAI básico encontrado:', {
-          exists: !!raiBasic,
-          raiData: raiBasic,
-          error: checkError
-        });
         
         if (raiBasic) {
           setRaiBasicInfo(raiBasic);
@@ -233,11 +212,6 @@ export const useRAIModule = (raiId: string) => {
   const saveModule = useCallback(async (moduleData: RAIModuleData, completed: boolean = false) => {
     if (!raiId) return false;
 
-    console.log('[useRAIModule] 🔄 Iniciando salvamento:', {
-      raiId,
-      completed,
-      dataKeys: Object.keys(moduleData)
-    });
 
     try {
       // Buscar user atual
@@ -287,7 +261,6 @@ export const useRAIModule = (raiId: string) => {
 
       let result;
       if (existingModule) {
-        console.log('[useRAIModule] ♻️ Atualizando módulo existente:', existingModule.id);
         result = await supabase
           .from('rai_modules')
           .update({
@@ -300,7 +273,6 @@ export const useRAIModule = (raiId: string) => {
           .select()
           .single();
       } else {
-        console.log('[useRAIModule] ➕ Criando novo módulo RAI');
         result = await supabase
           .from('rai_modules')
           .insert({
@@ -314,11 +286,6 @@ export const useRAIModule = (raiId: string) => {
           .single();
       }
 
-      console.log('[useRAIModule] 📊 Resultado da operação:', { 
-        error: result.error, 
-        hasData: !!result.data,
-        operation: existingModule ? 'UPDATE' : 'INSERT'
-      });
 
       if (result.error) {
         console.error('[useRAIModule] ❌ Erro SQL:', result.error);
@@ -334,7 +301,6 @@ export const useRAIModule = (raiId: string) => {
         throw new Error(errorMsg);
       }
 
-      console.log('[useRAIModule] ✅ Módulo salvo com sucesso:', result.data.id);
 
       // Registrar histórico de edição
       const changedFields = Object.keys(moduleData);

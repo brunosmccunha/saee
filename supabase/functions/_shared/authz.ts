@@ -32,15 +32,15 @@ export async function canManagePaee(admin: any, userId: string, email: string, p
   if (await isSystemAdmin(admin, email)) return true;
   const { data: paee } = await admin.from('paees').select('group_id').eq('id', paeeId).maybeSingle();
   if (!paee) return false;
-  const perms = await getPermissions(admin, email);
-  if (!perms.includes('edit_paee')) return false;
-  const { data: membership } = await admin
+  // The edit_paee permission must come from a profile that belongs to the PAEE's group.
+  const { data: rows } = await admin
     .from('user_profiles')
-    .select('id, profiles!inner(group_id)')
+    .select('profile_id, profiles!inner(group_id, permissions!inner(permission))')
     .eq('user_id', userId)
     .eq('profiles.group_id', paee.group_id)
+    .eq('profiles.permissions.permission', 'edit_paee')
     .limit(1);
-  return !!(membership && membership.length > 0);
+  return !!(rows && rows.length > 0);
 }
 
 /** The person entitled to answer a PAEE authorization: the adult student or the minor's guardian. */

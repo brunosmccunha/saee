@@ -47,11 +47,9 @@ const AddUserForm: React.FC<AddUserFormProps> = ({
       
       if (Array.isArray(result)) {
         // Múltiplos usuários encontrados (busca por nome)
-        console.log(`${result.length} usuários encontrados`);
         setFoundUsers(result);
       } else if (result) {
         // Usuário único encontrado (busca por identifier)
-        console.log('Usuário único encontrado:', result);
         await handleSelectUser(result, searchTerm);
       } else {
         setError('Usuário não encontrado. Verifique o identificador ou nome e tente novamente.');
@@ -173,7 +171,6 @@ const AddUserForm: React.FC<AddUserFormProps> = ({
     
     setIsAdding(true);
     try {
-      console.log('Adicionando usuário ao perfil:', selectedUser.id, profile.id);
       await onAdd(profile.id, selectedUser.id);
       resetForm();
       onClose();

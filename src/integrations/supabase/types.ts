@@ -6116,6 +6116,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      current_app_user_id: { Args: Record<PropertyKey, never>; Returns: string }
       current_user_has_role: {
         Args: { _role: Database["public"]["Enums"]["app_role"] }
         Returns: boolean
@@ -6146,14 +6147,30 @@ export type Database = {
         }[]
       }
       debug_paee_permissions: { Args: { _group_id: string }; Returns: Json }
-      delete_paee:
+      delete_paee: {
+        Args: { force_delete_peis?: boolean; paee_id_param: string }
+        Returns: Json
+      }
+      delete_paee_unguarded:
         | { Args: { paee_id_param: string }; Returns: Json }
         | {
             Args: { force_delete_peis?: boolean; paee_id_param: string }
             Returns: Json
           }
       delete_pei: { Args: { pei_id_param: string }; Returns: Json }
+      delete_pei_unguarded: { Args: { pei_id_param: string }; Returns: Json }
       detect_permission_inconsistencies: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          description: string
+          inconsistency_type: string
+          severity: string
+          user_email: string
+          user_id: string
+          user_name: string
+        }[]
+      }
+      detect_permission_inconsistencies_unguarded: {
         Args: Record<PropertyKey, never>
         Returns: {
           description: string
@@ -6557,6 +6574,29 @@ export type Database = {
           teacher_name: string
         }[]
       }
+      get_peas_by_paee_id_unguarded: {
+        Args: { p_paee_id: string }
+        Returns: {
+          course_id: string
+          course_name: string
+          discipline_id: string
+          discipline_name: string
+          pea_created_at: string
+          pea_id: string
+          pea_pei_discipline_id: string
+          pea_periodicidade_avaliacao: string
+          pea_prazo_conclusao: string
+          pea_status: string
+          pea_teacher_id: string
+          pea_updated_at: string
+          pei_id: string
+          school_semester: string
+          school_year: number
+          teacher_email: string
+          teacher_id: string
+          teacher_name: string
+        }[]
+      }
       get_peas_with_relations: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -6608,6 +6648,10 @@ export type Database = {
         }[]
       }
       get_pei_with_peas_and_rais: {
+        Args: { p_paee_id: string; user_email: string }
+        Returns: Json
+      }
+      get_pei_with_peas_and_rais_unguarded: {
         Args: { p_paee_id: string; user_email: string }
         Returns: Json
       }
@@ -6713,6 +6757,36 @@ export type Database = {
         }[]
       }
       get_rai_full_data_by_id: {
+        Args: { p_rai_id: string }
+        Returns: {
+          course_id: string
+          course_name: string
+          course_period_id: string
+          discipline_id: string
+          discipline_name: string
+          paee_id: string
+          pea_id: string
+          pea_id_full: string
+          pei_discipline_id: string
+          pei_id: string
+          period_number: number
+          period_type: string
+          prazo_conclusao: string
+          rai_created_at: string
+          rai_id: string
+          rai_status: string
+          school_semester: string
+          school_year: number
+          student_id: string
+          student_identifier: string
+          student_name: string
+          teacher_email: string
+          teacher_id: string
+          teacher_name: string
+          turno: string
+        }[]
+      }
+      get_rai_full_data_by_id_unguarded: {
         Args: { p_rai_id: string }
         Returns: {
           course_id: string

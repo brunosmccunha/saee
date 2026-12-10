@@ -8,14 +8,12 @@ import { toast } from '@/hooks/use-toast';
 export const findUser = async (searchTerm: string) => {
   try {
     const trimmedSearch = searchTerm.trim();
-    console.log('Buscando usuário:', trimmedSearch);
     
     // Detectar se é busca por nome (contém letras)
     const isNameSearch = /[a-zA-ZÀ-ÿ]/.test(trimmedSearch);
     
     if (isNameSearch) {
       // BUSCA POR NOME (insensível a acentos) - retorna array de usuários
-      console.log('Buscando por nome (insensível a acentos)...');
       
       const { data: users, error } = await supabase
         .rpc('search_users_by_name', { search_term: trimmedSearch });
@@ -26,7 +24,6 @@ export const findUser = async (searchTerm: string) => {
       }
       
       if (users && users.length > 0) {
-        console.log(`${users.length} usuário(s) encontrado(s) por nome`);
         return users;
       }
       
@@ -38,7 +35,6 @@ export const findUser = async (searchTerm: string) => {
       return null;
     } else {
       // BUSCA POR IDENTIFIER - retorna usuário único
-      console.log('Buscando por identificador...');
       
       // ETAPA 1: Buscar o identificador em qualquer vínculo (ativo ou não)
       const { data: bondData, error: bondError } = await supabase
@@ -53,7 +49,6 @@ export const findUser = async (searchTerm: string) => {
       
       // Se encontrou um vínculo, buscar o usuário pelo user_id
       if (bondData?.user_id) {
-        console.log('Vínculo encontrado, buscando usuário:', bondData.user_id);
         
         const { data: userData, error: userError } = await supabase
           .from('users')
@@ -67,13 +62,11 @@ export const findUser = async (searchTerm: string) => {
         }
         
         if (userData) {
-          console.log('Usuário encontrado via vínculo:', userData);
           return userData;
         }
       }
       
       // ETAPA 2: Fallback - buscar diretamente na tabela users
-      console.log('Vínculo não encontrado, buscando na tabela users...');
       const { data: userData, error: userError } = await supabase
         .from('users')
         .select('*')
@@ -86,7 +79,6 @@ export const findUser = async (searchTerm: string) => {
       }
       
       if (userData) {
-        console.log('Usuário encontrado na tabela users:', userData);
         return userData;
       }
       

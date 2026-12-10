@@ -150,7 +150,6 @@ const PEIModulesPage: React.FC = () => {
     try {
       // ✅ Salvar dados pendentes do módulo atual antes de finalizar
       if (pendingModuleData && hasModuleChanges(currentModule, pendingModuleData)) {
-        console.log(`[PEI] Salvando módulo ${currentModule} antes de finalizar`);
         await saveModule(currentModule, pendingModuleData, false, true);
         setPendingModuleData(null);
       }
@@ -164,9 +163,6 @@ const PEIModulesPage: React.FC = () => {
         (id: string) => id && typeof id === 'string' && id.trim().length > 0
       );
 
-      console.log('[PEIModules] Module 8 data:', module8Data);
-      console.log('[PEIModules] Raw selected IDs:', rawSelectedIds);
-      console.log('[PEIModules] Cleaned selected discipline IDs:', selectedDisciplineIds);
 
       if (selectedDisciplineIds.length === 0) {
         toast({
@@ -195,7 +191,6 @@ const PEIModulesPage: React.FC = () => {
         throw new Error(`Algumas disciplinas selecionadas não existem no sistema. Encontradas: ${disciplineDetails.length} de ${selectedDisciplineIds.length}`);
       }
 
-      console.log('[PEIModules] Disciplinas validadas:', disciplineDetails);
 
       // 2. Buscar dados do usuário logado
       const { data: { user } } = await supabase.auth.getUser();
@@ -379,7 +374,6 @@ const PEIModulesPage: React.FC = () => {
     try {
       // ✅ Salvar dados pendentes do módulo atual antes de atualizar
       if (pendingModuleData && hasModuleChanges(currentModule, pendingModuleData)) {
-        console.log(`[PEI] Salvando módulo ${currentModule} antes de atualizar`);
         await saveModule(currentModule, pendingModuleData, false, true);
         setPendingModuleData(null);
       }
@@ -403,16 +397,12 @@ const PEIModulesPage: React.FC = () => {
         .select('id, discipline_id')
         .eq('pei_id', pei_id);
 
-      console.log('[DEBUG] Existing pei_disciplines:', existingPeiDiscs);
 
       const existingDisciplineIds = (existingPeiDiscs?.map(d => String(d.discipline_id)) || []);
-      console.log('[DEBUG] Existing discipline IDs:', existingDisciplineIds);
-      console.log('[DEBUG] Selected discipline IDs:', selectedDisciplineIds);
 
       const removedDisciplineIds = existingDisciplineIds.filter(
         (id: string) => !selectedDisciplineIds.map(sid => String(sid)).includes(id)
       );
-      console.log('[DEBUG] Removed discipline IDs:', removedDisciplineIds);
 
       if (removedDisciplineIds.length > 0) {
         const removalInfo = await checkPEARAIBeforeRemoval(
@@ -439,7 +429,6 @@ const PEIModulesPage: React.FC = () => {
         .map(id => String(id))
         .filter((id: string) => !existingDisciplineIds.includes(id));
       
-      console.log('[DEBUG] New discipline IDs to insert:', newDisciplineIds);
 
       const { data: userData } = await supabase.auth.getUser();
       const { data: currentUserData } = await supabase
@@ -578,10 +567,8 @@ const PEIModulesPage: React.FC = () => {
   const handleModuleChange = async (newModule: number) => {
     // ✅ Só salvar se houver alterações REAIS
     if (pendingModuleData && hasModuleChanges(currentModule, pendingModuleData)) {
-      console.log(`[PEI] Salvando módulo ${currentModule} (alterações detectadas)`);
       await saveModule(currentModule, pendingModuleData, false, true);
     } else if (pendingModuleData) {
-      console.log(`[PEI] Módulo ${currentModule} não modificado, pulando salvamento`);
     }
     
     // Sempre limpar dados pendentes
@@ -619,9 +606,6 @@ const PEIModulesPage: React.FC = () => {
 
     const moduleData = modules.modules[currentModule]?.data || {};
     
-    console.log('[PEI] Rendering module:', currentModule);
-    console.log('[PEI] Module data from DB:', moduleData);
-    console.log('[PEI] All modules:', modules);
     
     switch (currentModule) {
       case 7:

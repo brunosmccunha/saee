@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.current_app_user_id() FROM authenticated;

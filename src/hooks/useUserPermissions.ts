@@ -15,10 +15,8 @@ export const useUserPermissions = () => {
     queryKey: ['user-permissions', user?.email],
     queryFn: async () => {
       const startTime = Date.now();
-      console.log('🔐 [useUserPermissions] Iniciando busca de permissões para:', user?.email);
       
       if (!user?.email) {
-        console.log('⚠️ [useUserPermissions] Sem email de usuário');
         return [];
       }
 
@@ -33,7 +31,6 @@ export const useUserPermissions = () => {
         }
 
         const perms = (data || []).map((r: any) => r.permission as PermissionType);
-        console.log(`✅ [useUserPermissions] Permissões carregadas em ${Date.now() - startTime}ms para ${user.email}:`, perms);
         return perms;
       } catch (error) {
         console.error(`❌ [useUserPermissions] Exceção após ${Date.now() - startTime}ms:`, error);
