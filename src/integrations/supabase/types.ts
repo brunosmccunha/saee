@@ -7010,6 +7010,7 @@ export type Database = {
         Args: { p_pea_id: string; p_user_id: string }
         Returns: boolean
       }
+      is_self_or_privileged: { Args: { p_user_id: string }; Returns: boolean }
       is_system_admin:
         | { Args: { _user_email: string }; Returns: boolean }
         | { Args: { _user_id: string }; Returns: boolean }

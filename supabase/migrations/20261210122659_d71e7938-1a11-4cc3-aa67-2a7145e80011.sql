@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.is_self_or_privileged(uuid) FROM authenticated;
