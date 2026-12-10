@@ -198,9 +198,20 @@ Deno.serve(async (req) => {
 
     // Gerar CSV apenas para os códigos gerados com sucesso
     const csvHeader = 'Email,Nome,Identificador,Código,Expira em,Link de Ativação\n';
-    const csvRows = results.map(r => 
-      `${r.userEmail},"${r.userName}",${r.identifier},${r.code},${new Date(r.expiresAt).toLocaleDateString('pt-BR')},"${req.headers.get('origin')}/ativar-conta?code=${r.code}"`
-    ).join('\n');
+    const csvCell = (value: unknown): string => {
+      let v = value === null || value === undefined ? '' : String(value);
+      if (/^[=+\-@\t\r]/.test(v)) v = `'${v}`;
+      return `"${v.replace(/"/g, '""')}"`;
+    };
+    const origin = req.headers.get('origin') || '';
+    const csvRows = results.map(r => [
+      r.userEmail,
+      r.userName,
+      r.identifier,
+      r.code,
+      new Date(r.expiresAt).toLocaleDateString('pt-BR'),
+      `${origin}/ativar-conta?code=${encodeURIComponent(r.code)}`,
+    ].map(csvCell).join(',')).join('\n');
     const csvContent = csvHeader + csvRows;
 
     return new Response(

@@ -2,7 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-setup-token',
 };
 
 interface SetupRequest {
@@ -25,6 +25,16 @@ Deno.serve(async (req) => {
       return new Response(
         JSON.stringify({ error: 'Método não permitido' }),
         { status: 405, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Exige o código de instalação configurado no servidor
+    const expectedToken = Deno.env.get('INITIAL_SETUP_TOKEN');
+    const providedToken = req.headers.get('x-setup-token') || '';
+    if (!expectedToken || expectedToken.length < 16 || providedToken !== expectedToken) {
+      return new Response(
+        JSON.stringify({ error: 'Configuração inicial desabilitada ou código de instalação inválido' }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 

@@ -34,7 +34,6 @@ serve(async (req) => {
                      req.headers.get('x-real-ip') || 
                      '0.0.0.0';
 
-    console.log('📍 [Password Recovery] Client IP:', clientIp);
 
     const supabaseAdmin = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',

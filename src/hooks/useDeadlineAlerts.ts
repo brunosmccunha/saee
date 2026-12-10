@@ -45,17 +45,11 @@ export const useDeadlineAlerts = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  console.log('🔍 [useDeadlineAlerts] Hook executado:', {
-    hasUser: !!user,
-    userEmail: user?.email,
-    userId: user?.id
-  });
 
   // Query usando RPC com permissões hierárquicas
   const { data: enrichedAlerts = [], isLoading: loading } = useQuery({
     queryKey: ['deadline-alerts-enriched', user?.email],
     queryFn: async () => {
-      console.log('🔍 [useDeadlineAlerts] QueryFn executada para:', user?.email);
       
       if (!user?.email) {
         console.warn('🔍 [useDeadlineAlerts] User ou email não encontrado');
@@ -67,15 +61,6 @@ export const useDeadlineAlerts = () => {
         const { data, error } = await supabase
           .rpc('get_user_deadline_alerts');
 
-        console.log('🔍 [useDeadlineAlerts] DEBUG Alertas RPC:', {
-          total: data?.length || 0,
-          userEmail: user.email,
-          userId: user.id,
-          error: error?.message,
-          hasData: !!data,
-          firstAlert: data?.[0],
-          allAlertIds: data?.map((a: any) => a.id)
-        });
 
         if (error) {
           console.error('❌ [useDeadlineAlerts] Erro na RPC:', error);

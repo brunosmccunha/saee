@@ -37,7 +37,6 @@ export const useAuthorizationData = (paeeId: string | undefined) => {
 
       try {
         setLoading(true);
-        console.log('📡 Buscando dados de autorização para PAEE:', paeeId);
 
         // Buscar a solicitação mais recente ATIVA/COMPLETA usando RPC seguro
         const { data: requestDataArray, error: requestError } = await supabase
@@ -46,7 +45,6 @@ export const useAuthorizationData = (paeeId: string | undefined) => {
         if (requestError) throw requestError;
         
         const requestData = requestDataArray?.[0] || null;
-        console.log('📄 Solicitação encontrada:', requestData);
 
         // Buscar histórico de autorização usando RPC seguro
         const { data: historyDataArray, error: historyError } = await supabase
@@ -55,7 +53,6 @@ export const useAuthorizationData = (paeeId: string | undefined) => {
         if (historyError) throw historyError;
         
         const historyData = historyDataArray?.[0] || null;
-        console.log('📜 Histórico encontrado:', historyData);
 
         // Buscar refusal_declaration_data do PAEE
         const { data: paeeData, error: paeeError } = await supabase
@@ -101,7 +98,6 @@ export const useAuthorizationData = (paeeId: string | undefined) => {
           refusalDeclarationData: paeeData?.refusal_declaration_data || null,
         };
 
-        console.log('✅ Dados de autorização processados:', resultData);
         setData(resultData);
       } catch (error: any) {
         console.error('❌ Erro ao buscar dados de autorização:', error);

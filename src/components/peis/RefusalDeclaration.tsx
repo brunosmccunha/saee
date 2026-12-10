@@ -51,7 +51,8 @@ export const RefusalDeclaration: React.FC<RefusalDeclarationProps> = ({
 }) => {
   const [uploadedFile, setUploadedFile] = useState<{
     name: string;
-    url: string;
+    url?: string;
+    path?: string;
     size: number;
   } | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -121,14 +122,10 @@ export const RefusalDeclaration: React.FC<RefusalDeclarationProps> = ({
 
       if (error) throw error;
 
-      // Obter URL pública
-      const { data: urlData } = supabase.storage
-        .from('paee-refusal-declarations')
-        .getPublicUrl(filePath);
-
+      // Bucket privado: guardar apenas o caminho do arquivo
       const fileData = {
         name: file.name,
-        url: urlData.publicUrl,
+        path: filePath,
         size: file.size
       };
 
@@ -168,8 +165,8 @@ export const RefusalDeclaration: React.FC<RefusalDeclarationProps> = ({
     
     try {
       // Extrair path do URL
-      const urlParts = uploadedFile.url.split('/');
-      const filePath = urlParts.slice(-2).join('/');
+      const filePath = uploadedFile.path
+        || (uploadedFile.url ? uploadedFile.url.split('/').slice(-2).join('/') : '');
 
       // Deletar do storage
       await supabase.storage

@@ -52,8 +52,6 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
   const { data: authorizationData, loading: authLoading } = useAuthorizationData(paeeId);
   
   // DEBUG: Log de permissões
-  console.log('[PAEEDetails] hasPermission add_pei:', hasPermission('add_pei'));
-  console.log('[PAEEDetails] Todas permissões:', permissions);
 
   // Extrair PEA IDs dos PEIs carregados
   const peaIds = useMemo(() => {
@@ -77,7 +75,6 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
 
   useEffect(() => {
     if (open && paeeId) {
-      console.log('[PAEEDetails] Dialog aberto, recarregando dados...');
       fetchData();
     } else {
       // Limpar dados ao fechar
@@ -88,7 +85,6 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
 
   const fetchStudentBonds = async (studentId: string) => {
     try {
-      console.log('🔗 [DEBUG] fetchStudentBonds - Student ID:', studentId);
       
       const { data, error } = await supabase
         .from('user_bonds')
@@ -100,7 +96,6 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
         .eq('type', 'Estudante')
         .eq('active', true);
       
-      console.log('🔗 [DEBUG] Quantidade de bonds:', data?.length);
       
       if (!error && data) {
         setStudentBonds(data);
@@ -112,13 +107,6 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
 
 
   const handleCreatePEI = async () => {
-    console.log('🔍 [DEBUG] ========== INICIANDO CRIAÇÃO DE PEI ==========');
-    console.log('📋 [DEBUG] PAEE ID recebido:', paeeId);
-    console.log('📋 [DEBUG] PAEE Data completo:', paeeData);
-    console.log('📋 [DEBUG] Student ID do PAEE:', paeeData?.student_id);
-    console.log('📋 [DEBUG] Selected Bond ID:', selectedBondId);
-    console.log('📋 [DEBUG] School Semester:', schoolSemester);
-    console.log('📋 [DEBUG] Todos os bonds disponíveis:', studentBonds);
     
     // FASE 3: Validar autorização antes de criar PEI
     if (paeeData?.authorization_status !== 'authorized') {
@@ -152,16 +140,12 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
       setCreatingPEI(true);
       
       // 1. Buscar dados do vínculo selecionado
-      console.log('🎓 [DEBUG] Buscando dados do bond ID:', selectedBondId);
       const { data: bondData, error: bondError } = await supabase
         .from('user_bonds')
         .select('id, course_id, turno')
         .eq('id', selectedBondId)
         .single();
       
-      console.log('🎓 [DEBUG] Bond Data retornado do banco:', bondData);
-      console.log('🎓 [DEBUG] Course ID do bond:', bondData?.course_id);
-      console.log('🎓 [DEBUG] Turno do bond:', bondData?.turno);
 
       if (bondError || !bondData) {
         throw new Error('Vínculo não encontrado');
@@ -176,8 +160,6 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
 
       // 3. Buscar dados do usuário logado
       const { data: { user } } = await supabase.auth.getUser();
-      console.log('👤 [DEBUG] User autenticado (auth.users):', user?.email);
-      console.log('👤 [DEBUG] auth.uid():', user?.id);
       
       if (!user?.email) throw new Error('Usuário não autenticado');
 
@@ -187,7 +169,6 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
         .eq('email', user.email)
         .single();
 
-      console.log('👤 [DEBUG] User ID (public.users):', currentUserData?.id);
       
       if (userError || !currentUserData) {
         throw new Error('Dados do usuário não encontrados');
@@ -210,17 +191,6 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
         status: 'Em elaboração'
       };
       
-      console.log('💾 [DEBUG] ========== OBJETO A SER INSERIDO ==========');
-      console.log('💾 [DEBUG] Objeto completo:', insertObject);
-      console.log('💾 [DEBUG] paee_id:', insertObject.paee_id);
-      console.log('💾 [DEBUG] course_id:', insertObject.course_id);
-      console.log('💾 [DEBUG] bond_id:', insertObject.bond_id);
-      console.log('💾 [DEBUG] coordinator_id:', insertObject.coordinator_id);
-      console.log('💾 [DEBUG] created_by:', insertObject.created_by);
-      console.log('💾 [DEBUG] school_semester:', insertObject.school_semester);
-      console.log('💾 [DEBUG] school_year:', insertObject.school_year);
-      console.log('💾 [DEBUG] turno:', insertObject.turno);
-      console.log('💾 [DEBUG] status:', insertObject.status);
 
       // VALIDAÇÃO CRÍTICA: Verificar se coordinator_id e created_by estão presentes
       if (!insertObject.coordinator_id) {
@@ -359,18 +329,8 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
 
       if (modulesError) throw modulesError;
 
-      console.log('[PAEEDetails] ========== ANTES DO REDUCE ==========');
-      console.log('[PAEEDetails] modulesData raw:', modulesData);
       modulesData.forEach((m: any) => {
-        console.log(`[PAEEDetails] Módulo ${m.module_number}:`, {
-          completed: m.completed,
-          hasData: !!m.module_data,
-          dataType: typeof m.module_data,
-          dataKeys: m.module_data ? Object.keys(m.module_data).length : 0,
-          firstKeys: m.module_data ? Object.keys(m.module_data).slice(0, 5) : []
-        });
       });
-      console.log('[PAEEDetails] =======================================');
       
       // Supabase já retorna JSONB como objeto, não precisa parse
       const modulesMap = modulesData.reduce((acc: any, module: any) => {
@@ -381,17 +341,8 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
         return acc;
       }, {});
 
-      console.log('[PAEEDetails] ========== DEPOIS DO REDUCE ==========');
-      console.log('[PAEEDetails] modulesMap:', modulesMap);
       Object.keys(modulesMap).forEach(key => {
-        console.log(`[PAEEDetails] Módulo ${key}:`, {
-          completed: modulesMap[key].completed,
-          hasModuleData: !!modulesMap[key].module_data,
-          moduleDataType: typeof modulesMap[key].module_data,
-          moduleDataKeys: modulesMap[key].module_data ? Object.keys(modulesMap[key].module_data) : []
-        });
       });
-      console.log('[PAEEDetails] ==========================================');
 
       setModules(modulesMap);
     } catch (error) {
@@ -1203,7 +1154,6 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
           </div>
         );
       case 2:
-        console.log('[PAEEDetails] Renderizando case 2, dados:', Object.keys(data));
         return (
           <div className="space-y-6">
             {/* Autonomia nas AVDs */}
@@ -1508,13 +1458,10 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
           </div>
         );
       case 3:
-        console.log('[PAEEDetails] Renderizando case 3 (renderModule4), dados:', Object.keys(data));
         return renderModule4(data);
       case 4:
-        console.log('[PAEEDetails] Renderizando case 4 (renderModule5), dados:', Object.keys(data));
         return renderModule5(data);
       case 5:
-        console.log('[PAEEDetails] Renderizando case 5 (renderModule6), dados:', Object.keys(data));
         return renderModule6(data);
       case 6:
         if (authLoading) {
@@ -1804,11 +1751,6 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
                       if (!module) return null;
                       
                       // Debug
-                      console.log(`[PAEEDetails] Módulo ${moduleNum}:`, {
-                        hasModuleData: !!module.module_data,
-                        dataKeys: module.module_data ? Object.keys(module.module_data).length : 0,
-                        completed: module.completed
-                      });
                       
                       // Módulo 2: verificar completed flag
                       if (moduleNum === 2) {
@@ -1832,10 +1774,6 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
                 <AccordionContent>
                   {(() => {
                     const moduleData = modules[moduleNum]?.module_data;
-                    console.log(`[PAEEDetails] Renderizando módulo ${moduleNum}:`, {
-                      exists: !!moduleData,
-                      keys: moduleData ? Object.keys(moduleData) : []
-                    });
                     return renderModuleContent(moduleNum, moduleData);
                   })()}
                 </AccordionContent>

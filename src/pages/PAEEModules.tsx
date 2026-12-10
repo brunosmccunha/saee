@@ -353,10 +353,8 @@ const PAEEModules: React.FC = () => {
   // Debounced save para módulo 1 (salvamento automático)
   const debouncedSaveModule1 = useMemo(
     () => debounce(async (data: any) => {
-      console.log('[PAEEModules] Salvando módulo 1:', { data });
       const completed = isModuleComplete(1, data);
       const success = await saveModule(1, data, completed);
-      console.log('[PAEEModules] Módulo 1 salvo:', { success, completed });
     }, 1000),
     [saveModule]
   );

@@ -20,6 +20,7 @@ const Setup: React.FC = () => {
   const [checkError, setCheckError] = useState<string | null>(null);
   
   // Estados do formulário
+  const [setupToken, setSetupToken] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -47,6 +48,7 @@ const Setup: React.FC = () => {
   
   // Formulário válido
   const formIsValid = 
+    setupToken.trim().length > 0 &&
     name.trim().length >= 3 &&
     emailIsValid &&
     passwordIsStrong &&
@@ -130,6 +132,7 @@ const Setup: React.FC = () => {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            'x-setup-token': setupToken.trim(),
             'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImllY2N6cHV3Ynh3aHlzZ3d3bmdkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDM4OTAyMTEsImV4cCI6MjA1OTQ2NjIxMX0.WHUHOXz6avIUYJ82cN-pXuItslX9wcoQrZsipaLBq6k',
           },
           body: JSON.stringify({
@@ -276,6 +279,20 @@ const Setup: React.FC = () => {
               </Alert>
             )}
             
+            {/* Código de instalação */}
+            <div className="space-y-2">
+              <Label htmlFor="setupToken">Código de instalação *</Label>
+              <Input
+                id="setupToken"
+                type="password"
+                placeholder="Definido pelo responsável técnico (INITIAL_SETUP_TOKEN)"
+                value={setupToken}
+                onChange={(e) => setSetupToken(e.target.value)}
+                disabled={isSubmitting}
+                required
+              />
+            </div>
+
             {/* Nome */}
             <div className="space-y-2">
               <Label htmlFor="name">Nome Completo *</Label>

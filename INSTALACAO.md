@@ -467,6 +467,8 @@ O servidor iniciará em `http://localhost:5173` (ou outra porta se ocupada).
 
 ### Passo 2: Acessar a Página de Setup
 
+> **Obrigatório:** antes, defina o segredo `INITIAL_SETUP_TOKEN` (mínimo 16 caracteres) nas *Edge Function Secrets* do Supabase. Ele será pedido no campo "Código de instalação". Sem ele, a configuração inicial fica desabilitada. Após criar o administrador, apague o segredo.
+
 Abra o navegador e acesse:
 
 ```

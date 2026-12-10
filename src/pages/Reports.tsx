@@ -202,12 +202,10 @@ const Reports: React.FC = () => {
           
         case 'rais':
           // Usar RPC otimizada para buscar RAI - evita timeout
-          console.log('🔍 [DEBUG] Buscando RAI via RPC:', selectedId);
           
           const { data: rpcData, error: rpcError } = await supabase
             .rpc('get_rai_for_export', { p_rai_id: selectedId });
           
-          console.log('📦 [DEBUG] RPC Response:', { rpcData, rpcError });
           
           if (rpcError) {
             console.error('❌ [DEBUG] RPC Error:', rpcError);
@@ -225,7 +223,6 @@ const Reports: React.FC = () => {
             return;
           }
           
-          console.log('✅ [DEBUG] RAI carregado com sucesso');
           
           // Buscar módulos do RAI separadamente
           const { data: modulesData, error: modulesError } = await supabase
