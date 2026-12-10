@@ -7343,6 +7343,7 @@ export type Database = {
         Args: { _student_id: string; _teacher_id: string }
         Returns: boolean
       }
+      user_profile_visible: { Args: { _profile_id: string }; Returns: boolean }
       validar_periodicidade_hierarquica: {
         Args: { periodicidade_filho: string; periodicidade_pai: string }
         Returns: boolean
