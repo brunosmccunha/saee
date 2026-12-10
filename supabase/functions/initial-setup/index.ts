@@ -90,10 +90,10 @@ Deno.serve(async (req) => {
     }
 
     // Verificar se já existe admin
+    // O setup só é permitido enquanto o sistema não tiver NENHUM usuário cadastrado
     const { data: existingAdmins, error: checkError } = await supabaseAdmin
-      .from('user_groups')
-      .select('user_id')
-      .eq('group_id', adminGroup.id)
+      .from('users')
+      .select('id')
       .limit(1);
 
     if (checkError) {
@@ -104,7 +104,8 @@ Deno.serve(async (req) => {
       );
     }
 
-    if (existingAdmins && existingAdmins.length > 0) {
+    const { data: authPage } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 1 });
+    if ((existingAdmins && existingAdmins.length > 0) || (authPage?.users?.length ?? 0) > 0) {
       console.warn('⚠️ [initial-setup] Sistema já possui administrador');
       return new Response(
         JSON.stringify({ error: 'Sistema já possui um administrador configurado' }),

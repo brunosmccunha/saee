@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.4';
+import { getCaller, isSystemAdmin, getPermissions, json } from '../_shared/authz.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -25,15 +26,11 @@ serve(async (req) => {
       }
     );
 
-    // ✅ FASE 2: Rate Limiting - Verificar número de requisições
-    const authHeader = req.headers.get('Authorization');
-    let userEmail = 'anonymous';
-    
-    if (authHeader) {
-      const token = authHeader.replace('Bearer ', '');
-      const { data: { user: requestUser } } = await supabaseAdmin.auth.getUser(token);
-      if (requestUser?.email) userEmail = requestUser.email;
-    }
+    // Exige usuário autenticado com permissão de editar usuários
+    const caller = await getCaller(supabaseAdmin, req);
+    if (!caller) return json({ error: 'Não autenticado' }, 401, corsHeaders);
+    const requestUser = caller.authUser;
+    const userEmail = requestUser.email!;
 
     // Contar requisições nos últimos 60 segundos
     const { count } = await supabaseAdmin
@@ -44,7 +41,7 @@ serve(async (req) => {
       .gte('created_at', new Date(Date.now() - 60000).toISOString());
 
     if (count && count >= 10) {
-      console.log('⚠️ Rate limit excedido para:', userEmail);
+      console.log('⚠️ Rate limit excedido');
       return new Response(
         JSON.stringify({ error: 'Muitas requisições. Aguarde 1 minuto antes de tentar novamente.' }),
         { status: 429, headers: corsHeaders }
@@ -68,6 +65,22 @@ serve(async (req) => {
       );
     }
 
+    if (typeof newPassword !== 'string' || newPassword.length < 8) {
+      return json({ error: 'A nova senha deve ter pelo menos 8 caracteres' }, 400, corsHeaders);
+    }
+
+    const callerIsAdmin = await isSystemAdmin(supabaseAdmin, userEmail);
+    if (!callerIsAdmin) {
+      const perms = await getPermissions(supabaseAdmin, userEmail);
+      const { data: canManage } = await supabaseAdmin.rpc('user_can_manage_user', {
+        _manager_id: caller.user.id,
+        _target_user_id: userId,
+      });
+      if (!perms.includes('edit_user') || !canManage) {
+        return json({ error: 'Acesso negado' }, 403, corsHeaders);
+      }
+    }
+
     // PASSO 1: Buscar email do usuário na tabela users
     const { data: userData, error: userError } = await supabaseAdmin
       .from('users')
@@ -83,7 +96,7 @@ serve(async (req) => {
       );
     }
 
-    console.log('✅ [RESET-PASSWORD] Usuário encontrado:', userData.email);
+    console.log('✅ [RESET-PASSWORD] Usuário encontrado');
 
     // PASSO 2: Tentar atualizar senha diretamente usando o userId fornecido
     console.log('🔧 [RESET-PASSWORD] Tentando atualizar senha com userId:', userId);
@@ -162,7 +175,6 @@ serve(async (req) => {
       console.warn('⚠️ [RESET-PASSWORD] INCONSISTÊNCIA DETECTADA!');
       console.warn(`  - ID na tabela users: ${userId}`);
       console.warn(`  - ID no auth.users: ${authUserId}`);
-      console.warn(`  - Email: ${userData.email}`);
       console.warn('  ⚡ RECOMENDAÇÃO: Execute a função sync-user-ids para corrigir');
       
       // NÃO tentar corrigir automaticamente - apenas logar e continuar
@@ -198,7 +210,7 @@ serve(async (req) => {
       table_name: 'users',
       action: 'PASSWORD_RESET',
       record_id: userId,
-      user_id: requestUser?.id || 'system',
+      user_id: caller.user.id,
       user_email: userEmail,
       new_data: {
         target_user_id: userId,

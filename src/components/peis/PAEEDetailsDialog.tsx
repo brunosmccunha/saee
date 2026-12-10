@@ -100,7 +100,6 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
         .eq('type', 'Estudante')
         .eq('active', true);
       
-      console.log('🔗 [DEBUG] Bonds retornados do banco:', data);
       console.log('🔗 [DEBUG] Quantidade de bonds:', data?.length);
       
       if (!error && data) {
@@ -348,8 +347,6 @@ export function PAEEDetailsDialog({ open, onOpenChange, paeeId, onPEIDeleted }: 
       };
       
       setPaeeData(enrichedPaee);
-      console.log('[PAEEDetails] Student data:', enrichedPaee.student);
-      console.log('[PAEEDetails] Identifier:', enrichedPaee.student?.identifier);
 
       // Fetch student bonds
       if (enrichedPaee?.student_id) {

@@ -67,7 +67,6 @@ const DisciplineTeachersManager: React.FC<DisciplineTeachersManagerProps> = ({
 
       if (error) throw error;
 
-      console.log('Docentes carregados:', data);
       setTeachers(data as unknown as Teacher[]);
     } catch (error: any) {
       console.error('Erro ao carregar docentes:', error);
@@ -206,7 +205,6 @@ const DisciplineTeachersManager: React.FC<DisciplineTeachersManagerProps> = ({
 
       if (error) throw error;
 
-      console.log('Docente adicionado:', data);
       await loadTeachers(); // Recarregar lista para garantir estado correto
       setSelectedUserId('');
       setSelectedRole('titular');

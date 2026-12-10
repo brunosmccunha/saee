@@ -61,7 +61,7 @@ serve(async (req) => {
       );
     }
 
-    console.log('✅ [DIAGNOSE] Admin verificado:', requestUser.email);
+    console.log('✅ [DIAGNOSE] Admin verificado');
 
     // PASSO 1: Buscar todos os usuários da tabela users
     const { data: usersData, error: usersError } = await supabaseAdmin

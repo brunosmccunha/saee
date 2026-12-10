@@ -54,7 +54,6 @@ export const addUserToProfile = async (profileId: string, userId: string) => {
       return false;
     }
     
-    console.log('Usuário encontrado:', userData);
     
     // Check if user already has this profile
     const { data: existingUsers, error: checkError } = await supabase

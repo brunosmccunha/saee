@@ -39,19 +39,21 @@ Deno.serve(async (req) => {
       throw new Error('Não autenticado');
     }
 
-    // Verificar permissão create_user (admin)
-    const { data: perms } = await supabase
-      .rpc('get_user_permissions', { _user_email: user.email });
-
-    const hasPermission = perms?.some((p: any) => p.permission === 'create_user');
+    // Apenas administradores do sistema podem recuperar contas
+    const { data: permsData } = await supabase
+      .rpc('get_all_user_permissions_data', { user_email: user.email });
+    const hasPermission = !!(permsData?.is_system_admin || permsData?.is_administracao_geral);
     if (!hasPermission) {
       throw new Error('Sem permissão para recuperar usuários');
     }
 
     const payload: RecoverPayload = await req.json();
-    console.log('📦 [RECOVER] Payload recebido:', payload);
-
     let targetUserIds: string[] = [];
+
+    // Somente usuários realmente dessincronizados (sem conta de acesso) podem ser recuperados
+    const { data: desyncAll, error: desyncAllError } = await supabase.rpc('get_desynchronized_users');
+    if (desyncAllError) throw desyncAllError;
+    const desyncIds = new Set((desyncAll || []).map((u: any) => u.user_id));
 
     if (payload.all) {
       // Buscar todos os usuários dessincronizados
@@ -63,7 +65,7 @@ Deno.serve(async (req) => {
       targetUserIds = (desyncUsers || []).map((u: any) => u.user_id);
       console.log(`🔍 [RECOVER] ${targetUserIds.length} usuários dessincronizados encontrados`);
     } else if (payload.user_ids && payload.user_ids.length > 0) {
-      targetUserIds = payload.user_ids;
+      targetUserIds = payload.user_ids.filter((id) => typeof id === 'string' && desyncIds.has(id));
       console.log(`🔍 [RECOVER] ${targetUserIds.length} usuários específicos solicitados`);
     } else {
       throw new Error('Nenhum usuário especificado para recuperação');
@@ -104,7 +106,7 @@ Deno.serve(async (req) => {
         });
 
       if (recoveryError) {
-        console.error(`❌ [RECOVER] Erro ao recuperar ${userData.email}:`, recoveryError);
+        console.error(`❌ [RECOVER] Erro ao recuperar ${userId}:`, recoveryError);
         results.push({
           email: userData.email,
           temp_password: '',
@@ -115,7 +117,7 @@ Deno.serve(async (req) => {
       }
 
       if (!recoveryResult || !recoveryResult.success) {
-        console.error(`❌ [RECOVER] Falha na função SQL para ${userData.email}:`, recoveryResult?.error);
+        console.error(`❌ [RECOVER] Falha na função SQL para ${userId}:`, recoveryResult?.error);
         results.push({
           email: userData.email,
           temp_password: '',
@@ -140,7 +142,7 @@ Deno.serve(async (req) => {
           }
         });
 
-      console.log(`✅ [RECOVER] ${userData.email} recuperado com sucesso`);
+      console.log(`✅ [RECOVER] ${userId} recuperado com sucesso`);
       results.push({
         email: userData.email,
         temp_password: tempPassword,

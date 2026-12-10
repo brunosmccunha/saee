@@ -38,13 +38,13 @@ serve(async (req) => {
 
     // Parse do body para verificar se é sincronização de usuário específico
     let specificEmail: string | null = null;
-    let requiresAuth = true;
+    let requiresAuth = true; // eslint-disable-line prefer-const
     
     try {
       const body = await req.json();
-      specificEmail = body.email || null;
-      // Se tem email específico, não requer autenticação de admin (auto-sync no login)
-      requiresAuth = !specificEmail;
+      specificEmail = typeof body.email === 'string' ? body.email : null;
+      // Sempre exige administrador (a senha temporária nunca é entregue a quem não está autenticado)
+      requiresAuth = true;
     } catch {
       // Sem body, é sincronização completa - requer auth
       requiresAuth = true;
@@ -81,16 +81,16 @@ serve(async (req) => {
       const isAdmin = permissionsData?.is_system_admin || permissionsData?.is_administracao_geral;
       
       if (!isAdmin) {
-        console.log('❌ [SYNC-USERS-AUTH] Acesso negado para:', user.email);
+        console.log('❌ [SYNC-USERS-AUTH] Acesso negado');
         return new Response(
           JSON.stringify({ error: 'Acesso negado. Apenas administradores do sistema podem executar esta função.' }),
           { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
 
-      console.log('✅ [SYNC-USERS-AUTH] Verificação de admin OK:', user.email);
+      console.log('✅ [SYNC-USERS-AUTH] Verificação de admin OK');
     } else {
-      console.log('🔓 [SYNC-USERS-AUTH] Sincronização automática para:', specificEmail);
+      console.log('🔓 [SYNC-USERS-AUTH] Sincronização de usuário específico');
     }
 
     // 1. Buscar usuários da tabela users (todos ou específico)
@@ -180,11 +180,11 @@ serve(async (req) => {
 
       if (existsInAuth) {
         result.users_in_auth++;
-        console.log(`✅ Usuário ${user.email} existe no Auth`);
+        
       } else {
         orphanUsers.push(user);
         result.orphan_users++;
-        console.log(`⚠️ Usuário órfão encontrado: ${user.email} (NÃO está em ${authEmailsSet.size} emails do Auth)`);
+        
       }
     }
 
@@ -196,7 +196,7 @@ serve(async (req) => {
         // Gerar senha temporária forte
         const tempPassword = generateStrongPassword();
 
-        console.log(`🔧 [SYNC-USERS-AUTH] Criando usuário no Auth: ${user.email}`);
+        console.log(`🔧 [SYNC-USERS-AUTH] Criando usuário no Auth: ${user.id}`);
 
         // Criar usuário no Auth
         const { data: createdUser, error: createError } = await supabaseAdmin.auth.admin.createUser({
@@ -212,7 +212,7 @@ serve(async (req) => {
           throw createError;
         }
 
-        console.log(`✅ [SYNC-USERS-AUTH] Usuário criado no Auth com sucesso: ${user.email}`);
+        console.log(`✅ [SYNC-USERS-AUTH] Usuário criado no Auth: ${user.id}`);
 
         // Atualizar force_password_change e last_password_reset
         const { error: updateError } = await supabaseAdmin
@@ -244,10 +244,10 @@ serve(async (req) => {
           temp_password: tempPassword
         });
 
-        console.log(`📝 [SYNC-USERS-AUTH] Auditoria registrada para: ${user.email}`);
+        console.log(`📝 [SYNC-USERS-AUTH] Auditoria registrada: ${user.id}`);
 
       } catch (error: any) {
-        console.error(`❌ [SYNC-USERS-AUTH] Falha ao sincronizar ${user.email}:`, error.message);
+        console.error(`❌ [SYNC-USERS-AUTH] Falha ao sincronizar ${user.id}:`, error.message);
         result.failed_users.push({
           email: user.email,
           name: user.name,

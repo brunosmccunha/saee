@@ -26,7 +26,6 @@ export function CourseReport() {
 
     const data = await fetchCourseReport(selectedCourseId);
     if (data) {
-      console.log('Relatório do curso:', data);
       generateCoursePDF(data);
       toast({
         title: "PDF gerado com sucesso!",

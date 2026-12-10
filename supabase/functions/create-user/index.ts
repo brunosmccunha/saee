@@ -66,7 +66,7 @@ serve(async (req) => {
       );
     }
 
-    console.log('✅ [CREATE-USER] Usuário autenticado:', requestUser.email);
+    console.log('✅ [CREATE-USER] Usuário autenticado');
 
     // Verificar permissão para criar usuários (usando admin para evitar interferência de RLS)
     const { data: canCreate, error: permError } = await supabaseAdmin.rpc('user_has_permission', {
@@ -75,7 +75,7 @@ serve(async (req) => {
     });
 
     if (permError || !canCreate) {
-      console.log('❌ [CREATE-USER] Acesso negado para:', requestUser.email);
+      console.log('❌ [CREATE-USER] Acesso negado');
       return new Response(
         JSON.stringify({ error: 'Acesso negado. Você não tem permissão para criar usuários.' }),
         { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -84,11 +84,7 @@ serve(async (req) => {
 
     // Obter dados do body
     const payload: CreateUserPayload = await req.json();
-    console.log('📝 [CREATE-USER] Dados recebidos:', { 
-      email: payload.email, 
-      name: payload.name,
-      type: payload.type 
-    });
+    console.log('📝 [CREATE-USER] Dados recebidos:', { type: payload.type });
 
     // Validar campos obrigatórios
     if (!payload.name || !payload.email || !payload.type || !payload.identifier) {
@@ -114,15 +110,15 @@ serve(async (req) => {
     }
 
     // Verificar unicidade de email e identifier
-    const { data: existingUser, error: checkError } = await supabaseAdmin
-      .from('users')
-      .select('email, identifier')
-      .or(`email.eq.${payload.email},identifier.eq.${payload.identifier}`)
-      .limit(1)
-      .maybeSingle();
-
-    if (checkError) {
-      throw checkError;
+    const { data: byEmail, error: emailCheckError } = await supabaseAdmin
+      .from('users').select('email, identifier').eq('email', payload.email).limit(1).maybeSingle();
+    if (emailCheckError) throw emailCheckError;
+    let existingUser = byEmail;
+    if (!existingUser) {
+      const { data: byIdent, error: identCheckError } = await supabaseAdmin
+        .from('users').select('email, identifier').eq('identifier', String(payload.identifier)).limit(1).maybeSingle();
+      if (identCheckError) throw identCheckError;
+      existingUser = byIdent;
     }
 
     if (existingUser) {

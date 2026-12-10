@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { canManagePaee, isPaeeAuthorizer } from '../_shared/authz.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -59,6 +60,13 @@ serve(async (req) => {
 
     if (!request) throw new Error('Request not found or already answered');
 
+    if (!userData || !(await isPaeeAuthorizer(supabaseClient, userData.id, request.paee_id))) {
+      return new Response(JSON.stringify({ error: 'Forbidden' }), {
+        status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    if (typeof response !== 'string' || response.length > 50) throw new Error('Invalid response');
+
     // Atualizar solicitação
     await supabaseClient
       .from('paee_authorization_requests')
@@ -87,7 +95,7 @@ serve(async (req) => {
         authorizer_was_minor: age < 18,
         authorizer_age_at_time: age,
         authorizer_type: age < 18 ? 'responsible' : 'student',
-        notes: responseData.notes,
+        notes: responseData?.notes ?? null,
         authorization_date: new Date().toISOString(),
       });
 

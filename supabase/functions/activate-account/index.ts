@@ -106,6 +106,30 @@ Deno.serve(async (req) => {
       );
     }
 
+    if (typeof password !== 'string' || password.length < 8) {
+      return new Response(
+        JSON.stringify({ error: 'A senha deve ter pelo menos 8 caracteres' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Consumir o código de forma atômica ANTES de alterar a conta (impede reuso/corrida)
+    const { data: claimed, error: claimError } = await supabase
+      .from('activation_codes')
+      .update({ used_at: new Date().toISOString() })
+      .eq('code_hash', codeHash)
+      .eq('user_id', validationResult.user_id)
+      .is('used_at', null)
+      .gt('expires_at', new Date().toISOString())
+      .select('id');
+
+    if (claimError || !claimed || claimed.length === 0) {
+      return new Response(
+        JSON.stringify({ error: 'Código inválido, expirado ou já utilizado' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     // Criar usuário no auth.users com a senha escolhida
     const { data: authUserData, error: createError } = await supabase.auth.admin.createUser({
       email,
@@ -113,7 +137,6 @@ Deno.serve(async (req) => {
       email_confirm: true,
       user_metadata: {
         activated_via_code: true,
-        activation_code: code,
         activated_at: new Date().toISOString(),
       },
     });
@@ -140,8 +163,7 @@ Deno.serve(async (req) => {
             email_confirm: true,
             user_metadata: {
               activated_via_code: true,
-              activation_code: code,
-              reactivated_at: new Date().toISOString(),
+                    reactivated_at: new Date().toISOString(),
             }
           }
         );
@@ -167,16 +189,6 @@ Deno.serve(async (req) => {
       }
     }
 
-    // CRÍTICO: Marcar código como usado IMEDIATAMENTE após criar usuário
-    const { error: markUsedError } = await supabase
-      .from('activation_codes')
-      .update({ used_at: new Date().toISOString() })
-      .eq('code_hash', codeHash);
-
-    if (markUsedError) {
-      console.error('ERRO CRÍTICO ao marcar código como usado:', markUsedError);
-      // Não falhar aqui, pois usuário já foi criado
-    }
 
     // Atualizar tabela users: remover force_password_change e atualizar last_password_reset
     const { error: updateUserError } = await supabase
@@ -200,7 +212,6 @@ Deno.serve(async (req) => {
       user_id: validationResult.user_id,
       user_email: email,
       new_data: {
-        code,
         activated_at: new Date().toISOString(),
         auth_user_id: newAuthUser.user?.id,
       },

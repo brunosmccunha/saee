@@ -60,7 +60,7 @@ serve(async (req) => {
     }
 
     const { userEmail, dryRun = false } = await req.json();
-    console.log('📝 [SYNC-IDS] Parâmetros:', { userEmail, dryRun });
+    console.log('📝 [SYNC-IDS] Parâmetros:', { specificUser: !!userEmail, dryRun });
 
     // PASSO 1: Buscar usuários para sincronizar
     let usersToSync = [];
@@ -151,7 +151,7 @@ serve(async (req) => {
         continue;
       }
 
-      console.log(`⚠️ [SYNC-IDS] Inconsistência detectada para ${user.email}`);
+      console.log(`⚠️ [SYNC-IDS] Inconsistência detectada para ${user.id}`);
       console.log(`  - ID na tabela users: ${user.id}`);
       console.log(`  - ID no auth.users: ${authId}`);
 
@@ -229,10 +229,10 @@ serve(async (req) => {
           action: 'synced'
         });
 
-        console.log(`✅ [SYNC-IDS] Sincronização concluída para ${user.email}`);
+        console.log(`✅ [SYNC-IDS] Sincronização concluída para ${user.id}`);
 
       } catch (error: any) {
-        console.error(`❌ [SYNC-IDS] Erro ao sincronizar ${user.email}:`, error);
+        console.error(`❌ [SYNC-IDS] Erro ao sincronizar ${user.id}:`, error);
         results.push({
           email: user.email,
           users_table_id: user.id,

@@ -1,3 +1,4 @@
+import { csvCell } from '@/lib/csvSafe';
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -85,7 +86,6 @@ export const usePermissionsAuditReport = () => {
         throw error;
       }
 
-      console.log('✅ Relatório recebido:', data);
       
       // Parse do JSONB retornado
       const reportData = Array.isArray(data) ? data : [];
@@ -212,7 +212,7 @@ export const usePermissionsAuditReport = () => {
 
     const csv = [
       headers.join(','),
-      ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
+      ...rows.map(row => row.map(cell => csvCell(cell)).join(','))
     ].join('\n');
 
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });

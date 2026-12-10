@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { canManagePaee, isPaeeAuthorizer } from '../_shared/authz.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -59,6 +60,12 @@ serve(async (req) => {
       .single();
 
     if (!request) throw new Error('Request not found or already confirmed');
+
+    if (!userData || !(await canManagePaee(supabaseClient, userData.id, user.email!, request.paee_id))) {
+      return new Response(JSON.stringify({ error: 'Forbidden' }), {
+        status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
     // Buscar dados adicionais para declaração de recusa
     const { data: paeeFullData } = await supabaseClient

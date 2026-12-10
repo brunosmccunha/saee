@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { getCaller, isSystemAdmin, json } from '../_shared/authz.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -17,6 +18,16 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
       { auth: { persistSession: false } }
     );
+
+    // Apenas o agendador (chave de serviço) ou administradores do sistema
+    const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+    const bearer = req.headers.get('Authorization')?.replace('Bearer ', '') ?? '';
+    if (!(serviceKey && bearer === serviceKey)) {
+      const caller = await getCaller(supabaseClient, req);
+      if (!caller || !(await isSystemAdmin(supabaseClient, caller.authUser.email!))) {
+        return json({ error: 'Acesso negado' }, 403, corsHeaders);
+      }
+    }
 
     // Arquivar notificações com mais de 6 meses
     const sixMonthsAgo = new Date();

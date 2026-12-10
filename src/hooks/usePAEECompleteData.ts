@@ -53,7 +53,6 @@ export const usePAEECompleteData = (paeeId: string | undefined) => {
               code: studentError.code
             });
           } else if (student) {
-            console.log('[PAEE Complete Data] ✅ Student encontrado:', student);
             studentData = student;
           } else {
             console.warn('[PAEE Complete Data] ⚠️ Student não encontrado');

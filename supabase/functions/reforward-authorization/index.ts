@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { canManagePaee, isPaeeAuthorizer } from '../_shared/authz.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -32,7 +33,12 @@ serve(async (req) => {
       .eq('email', user.email)
       .single();
 
-    console.log('🔄 Verificando solicitações existentes para PAEE:', paeeId);
+
+    if (!paeeId || !userData || !(await canManagePaee(supabaseClient, userData.id, user.email!, paeeId))) {
+      return new Response(JSON.stringify({ error: 'Forbidden' }), {
+        status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
     // Verificar se já existe solicitação ativa
     const { data: existingRequest } = await supabaseClient

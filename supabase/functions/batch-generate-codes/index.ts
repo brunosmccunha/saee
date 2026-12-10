@@ -53,7 +53,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    console.log('[batch-generate-codes] Usuário autenticado:', user.email);
+    console.log('[batch-generate-codes] Usuário autenticado');
 
     // ✅ Verificar se é admin usando a nova função unificada
     const { data: permissionsData } = await supabase.rpc('get_all_user_permissions_data', { user_email: user.email });
@@ -62,7 +62,7 @@ Deno.serve(async (req) => {
     console.log('[batch-generate-codes] Verificação admin:', isAdmin);
     
     if (!isAdmin) {
-      console.error('[batch-generate-codes] Usuário não é admin:', user.email);
+      console.error('[batch-generate-codes] Usuário não é admin');
       return new Response(
         JSON.stringify({ error: 'Apenas administradores podem gerar códigos em lote' }),
         { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -109,7 +109,7 @@ Deno.serve(async (req) => {
     // Gerar códigos para cada usuário
     for (const targetUser of users) {
       try {
-        console.log('[batch-generate-codes] Gerando código para:', targetUser.email);
+        console.log('[batch-generate-codes] Gerando código para:', targetUser.id);
         
         // Gerar código único
         const { data: codeData } = await supabase.rpc('generate_unique_activation_code');
@@ -127,7 +127,7 @@ Deno.serve(async (req) => {
           });
 
         if (insertError) {
-          console.error('[batch-generate-codes] Erro ao inserir código para', targetUser.email, ':', insertError);
+          console.error('[batch-generate-codes] Erro ao inserir código para', targetUser.id, ':', insertError);
           errors.push({
             userId: targetUser.id,
             userEmail: targetUser.email,
@@ -147,7 +147,7 @@ Deno.serve(async (req) => {
         });
 
       } catch (error) {
-        console.error('[batch-generate-codes] Exceção ao processar', targetUser.email, ':', error);
+        console.error('[batch-generate-codes] Exceção ao processar', targetUser.id, ':', error);
         errors.push({
           userId: targetUser.id,
           userEmail: targetUser.email,

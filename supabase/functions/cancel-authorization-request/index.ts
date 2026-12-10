@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { canManagePaee, isPaeeAuthorizer } from '../_shared/authz.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -41,8 +42,17 @@ serve(async (req) => {
 
     if (!request) throw new Error('Request not found');
 
+    const isManager = !!userData && await canManagePaee(supabaseClient, userData.id, user.email!, request.paee_id);
+    const isAuthorizer = !!userData && await isPaeeAuthorizer(supabaseClient, userData.id, request.paee_id);
+    const wantsAdmin = cancelledBy === 'admin';
+    if ((wantsAdmin && !isManager) || (!wantsAdmin && !isAuthorizer)) {
+      return new Response(JSON.stringify({ error: 'Forbidden' }), {
+        status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     // Atualizar status da solicitação para 'cancelled' (NÃO deletar)
-    const newStatus = cancelledBy === 'admin' ? 'cancelled_by_admin' : 'cancelled_by_authorizer';
+    const newStatus = wantsAdmin ? 'cancelled_by_admin' : 'cancelled_by_authorizer';
     await supabaseClient
       .from('paee_authorization_requests')
       .update({
@@ -63,7 +73,8 @@ serve(async (req) => {
       .from('notifications')
       .delete()
       .eq('document_id', request.paee_id)
-      .eq('document_type', 'paee');
+      .eq('document_type', 'paee')
+      .in('type', ['authorization_required', 'authorization_pending_confirmation', 'authorization_response_pending']);
 
     // ✅ FASE 1: Registrar cancelamento no audit log
     await supabaseClient.from('audit_logs').insert({

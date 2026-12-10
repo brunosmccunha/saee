@@ -1,4 +1,5 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { getCaller, isSystemAdmin, json } from '../_shared/authz.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -34,6 +35,12 @@ Deno.serve(async (req) => {
         },
       }
     );
+
+    const caller = await getCaller(supabaseAdmin, req);
+    if (!caller) return json({ success: false, error: 'Não autenticado', users: [], count: 0 }, 401, corsHeaders);
+    if (!(await isSystemAdmin(supabaseAdmin, caller.authUser.email!))) {
+      return json({ success: false, error: 'Acesso negado', users: [], count: 0 }, 403, corsHeaders);
+    }
 
     // Chamar a função SQL que retorna usuários dessincronizados
     const { data, error } = await supabaseAdmin.rpc('get_desynchronized_users');

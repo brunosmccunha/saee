@@ -129,8 +129,6 @@ const PEIModulesPage: React.FC = () => {
       }
 
       if (peiData) {
-        console.log('[PEI] Student data:', studentData);
-        console.log('[PEI] Identifier:', (studentData as any)?.student?.identifier);
         
         setStudentInfo({
           paeeId: peiData.paee_id,

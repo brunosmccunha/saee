@@ -95,7 +95,6 @@ const AddUserForm: React.FC<AddUserFormProps> = ({
     
     // Se ainda não encontrou vínculo, criar automaticamente se o usuário tiver identifier
     if (!searchedBond && user.identifier && profile) {
-      console.log('Criando vínculo automático para usuário:', user.name);
       
       const { data: newBond, error: bondError } = await supabase
         .from('user_bonds')
