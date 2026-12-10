@@ -6159,6 +6159,7 @@ export type Database = {
           }
       delete_pei: { Args: { pei_id_param: string }; Returns: Json }
       delete_pei_unguarded: { Args: { pei_id_param: string }; Returns: Json }
+      delete_permission_group: { Args: { p_group_id: string }; Returns: Json }
       detect_permission_inconsistencies: {
         Args: Record<PropertyKey, never>
         Returns: {

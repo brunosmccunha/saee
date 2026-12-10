@@ -196,7 +196,7 @@ const GroupsList: React.FC<GroupsListProps> = ({
           <AlertDialogHeader>
             <AlertDialogTitle className={isMobile ? 'text-base' : ''}>Confirmar exclusão</AlertDialogTitle>
             <AlertDialogDescription className={isMobile ? 'text-sm' : ''}>
-              Tem certeza que deseja excluir o grupo "{groupToDelete?.name}"? Esta ação não pode ser desfeita.
+              Tem certeza que deseja excluir o grupo "{groupToDelete?.name}"? Os perfis do grupo também serão removidos. Esta ação não pode ser desfeita e ficará registrada na Central de Auditoria.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className={isMobile ? 'flex-col space-y-2' : ''}>
@@ -216,7 +216,7 @@ const GroupsList: React.FC<GroupsListProps> = ({
           <AlertDialogHeader>
             <AlertDialogTitle className={isMobile ? 'text-base' : ''}>Confirmar exclusão múltipla</AlertDialogTitle>
             <AlertDialogDescription className={isMobile ? 'text-sm' : ''}>
-              Tem certeza que deseja excluir {selectedGroupIds.length} {selectedGroupIds.length === 1 ? 'grupo' : 'grupos'}? Esta ação não pode ser desfeita.
+              Tem certeza que deseja excluir {selectedGroupIds.length} {selectedGroupIds.length === 1 ? 'grupo' : 'grupos'}? Os perfis do grupo também serão removidos. Esta ação não pode ser desfeita e ficará registrada na Central de Auditoria.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className={isMobile ? 'flex-col space-y-2' : ''}>

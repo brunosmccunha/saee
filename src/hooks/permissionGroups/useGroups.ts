@@ -171,70 +171,9 @@ export const useGroups = (): UseGroupsReturn => {
   // Delete a group
   const deleteGroup = async (id: string) => {
     try {
-      console.log('Excluindo grupo:', id);
-      
-      // Buscar informações do grupo
-      const { data: group, error: fetchError } = await supabase
-        .from('groups')
-        .select('is_protected, name')
-        .eq('id', id)
-        .single();
-      
-      if (fetchError) {
-        console.error('Erro ao buscar grupo:', fetchError);
-        throw fetchError;
-      }
-      
-      // Se o grupo é "Administração Geral", não pode ser excluído (nem mesmo por admins)
-      if (group?.name === 'Administração Geral') {
-        toast({
-          variant: "destructive",
-          title: "Grupo protegido",
-          description: `O grupo "Administração Geral" não pode ser excluído`,
-        });
-        return false;
-      }
-      
-      // Se o grupo está protegido E o usuário NÃO é admin da Administração Geral, bloquear
-      if (group?.is_protected && !isAdministracaoGeral) {
-        toast({
-          variant: "destructive",
-          title: "Grupo protegido",
-          description: `O grupo "${group.name}" não pode ser excluído`,
-        });
-        return false;
-      }
-      
-      // Check if group has profiles
-      const { data: profiles, error: checkError } = await supabase
-        .from('profiles')
-        .select('id')
-        .eq('group_id', id);
-      
-      if (checkError) {
-        console.error('Erro ao verificar perfis do grupo:', checkError);
-        throw checkError;
-      }
-      
-      if (profiles && profiles.length > 0) {
-        toast({
-          variant: "destructive",
-          title: "Grupo possui perfis",
-          description: `O grupo possui ${profiles.length} perfil(is) associado(s). Remova os perfis antes de excluir o grupo.`,
-        });
-        return false;
-      }
+      const { error } = await supabase.rpc('delete_permission_group' as any, { p_group_id: id });
+      if (error) throw error;
 
-      const { error } = await supabase
-        .from('groups')
-        .delete()
-        .eq('id', id);
-
-      if (error) {
-        console.error('Erro ao excluir grupo:', error);
-        throw error;
-      }
-      
       toast({
         title: "Grupo excluído",
         description: "Grupo excluído com sucesso",
@@ -255,99 +194,25 @@ export const useGroups = (): UseGroupsReturn => {
   // Delete multiple groups
   const deleteMultipleGroups = async (groupIds: string[]) => {
     try {
-      // Buscar informações dos grupos
-      const { data: groups, error: fetchError } = await supabase
-        .from('groups')
-        .select('id, is_protected, name')
-        .in('id', groupIds);
-      
-      if (fetchError) throw fetchError;
-      
-      // Sempre bloquear exclusão do grupo "Administração Geral"
-      const adminGeralGroup = groups?.find(g => g.name === 'Administração Geral');
-      if (adminGeralGroup) {
+      let ok = 0;
+      const failures: string[] = [];
+      for (const id of groupIds) {
+        const { error } = await supabase.rpc('delete_permission_group' as any, { p_group_id: id });
+        if (error) failures.push(error.message); else ok++;
+      }
+      if (failures.length > 0) {
         toast({
           variant: "destructive",
-          title: "Grupo protegido",
-          description: `O grupo "Administração Geral" não pode ser excluído`,
+          title: `${failures.length} grupo(s) não excluído(s)`,
+          description: failures.join(' '),
         });
       }
-      
-      // Filtrar grupos deletáveis
-      const deletableIds = groups
-        ?.filter(g => {
-          // Nunca deletar "Administração Geral"
-          if (g.name === 'Administração Geral') return false;
-          
-          // Se é admin da Administração Geral, pode deletar qualquer outro grupo
-          if (isAdministracaoGeral) return true;
-          
-          // Se não é admin, só pode deletar grupos não protegidos
-          return !g.is_protected;
-        })
-        .map(g => g.id) || [];
-      
-      // Grupos bloqueados (protegidos + não admin)
-      const blockedGroups = groups?.filter(g => 
-        g.name === 'Administração Geral' || 
-        (g.is_protected && !isAdministracaoGeral)
-      ) || [];
-      
-      // Notificar sobre grupos bloqueados
-      if (blockedGroups.length > 0) {
+      if (ok > 0) {
         toast({
-          variant: "destructive",
-          title: "Grupos protegidos",
-          description: `${blockedGroups.length} grupo(s) não podem ser excluídos: ${blockedGroups.map(g => g.name).join(', ')}`,
+          title: "Grupos excluídos",
+          description: `${ok} grupo(s) excluído(s) com sucesso`,
         });
       }
-      
-      // Se não há grupos deletáveis, retornar
-      if (deletableIds.length === 0) {
-        return false;
-      }
-      
-      // Verificar se algum grupo tem perfis
-      const { data: profiles, error: checkError } = await supabase
-        .from('profiles')
-        .select('group_id')
-        .in('group_id', deletableIds);
-      
-      if (checkError) throw checkError;
-      
-      const groupsWithProfiles = new Set(profiles?.map(p => p.group_id) || []);
-      const finalDeletableIds = deletableIds.filter(id => !groupsWithProfiles.has(id));
-      
-      if (groupsWithProfiles.size > 0) {
-        const groupsWithProfilesNames = groups
-          ?.filter(g => groupsWithProfiles.has(g.id))
-          .map(g => g.name)
-          .join(', ');
-        
-        toast({
-          variant: "destructive",
-          title: "Grupos com perfis",
-          description: `${groupsWithProfiles.size} grupo(s) possuem perfis associados e não podem ser excluídos: ${groupsWithProfilesNames}`,
-        });
-      }
-      
-      if (finalDeletableIds.length === 0) {
-        return false;
-      }
-      
-      // Deletar grupos
-      const { error } = await supabase
-        .from('groups')
-        .delete()
-        .in('id', finalDeletableIds);
-      
-      if (error) throw error;
-      
-      toast({
-        title: "Grupos excluídos",
-        description: `${finalDeletableIds.length} grupo(s) excluído(s) com sucesso`,
-      });
-      
       await fetchGroups();
       return true;
     } catch (error: any) {
