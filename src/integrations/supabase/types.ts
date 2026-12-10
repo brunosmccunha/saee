@@ -22,6 +22,7 @@ export type Database = {
           ip_address: unknown
           success: boolean | null
         }
+        ComputedFields: never
         Insert: {
           attempted_at?: string
           code_hash: string
@@ -48,6 +49,7 @@ export type Database = {
           used_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           code_hash?: string | null
           created_at?: string
@@ -235,6 +237,7 @@ export type Database = {
           user_email: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string | null
@@ -267,6 +270,7 @@ export type Database = {
           discipline_id: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           course_period_id?: string | null
@@ -308,6 +312,7 @@ export type Database = {
           period_type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           course_id: string
@@ -346,6 +351,7 @@ export type Database = {
           turno: string[] | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           course_year_id: string
@@ -387,6 +393,7 @@ export type Database = {
           turnos: string[] | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           coordenador_id?: string | null
@@ -511,6 +518,7 @@ export type Database = {
           status: string
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           coordenador_id?: string | null
@@ -710,6 +718,7 @@ export type Database = {
           title: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           assigned_to?: string | null
           completed_at?: string | null
@@ -960,6 +969,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -998,6 +1008,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           comment: string
           created_at?: string | null
@@ -1104,6 +1115,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1130,6 +1142,7 @@ export type Database = {
           module_id: string
           module_type: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           edited_at?: string | null
@@ -1245,6 +1258,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           archived?: boolean
           archived_at?: string | null
@@ -1452,6 +1466,7 @@ export type Database = {
           paee_id: string
           user_agent: string | null
         }
+        ComputedFields: never
         Insert: {
           access_type: string
           accessed_at?: string
@@ -1502,6 +1517,7 @@ export type Database = {
           notes: string | null
           paee_id: string
         }
+        ComputedFields: never
         Insert: {
           authorization_date?: string
           authorized: boolean
@@ -1639,6 +1655,7 @@ export type Database = {
           status: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           cancel_reason?: string | null
           cancelled_at?: string | null
@@ -2006,17 +2023,18 @@ export type Database = {
           created_at: string
           id: string
           last_updated_by: string | null
-          module_data: Json
+          module_data: NonNullable<Json>
           module_number: number
           paee_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           completed?: boolean
           created_at?: string
           id?: string
           last_updated_by?: string | null
-          module_data?: Json
+          module_data?: NonNullable<Json>
           module_number: number
           paee_id: string
           updated_at?: string
@@ -2026,7 +2044,7 @@ export type Database = {
           created_at?: string
           id?: string
           last_updated_by?: string | null
-          module_data?: Json
+          module_data?: NonNullable<Json>
           module_number?: number
           paee_id?: string
           updated_at?: string
@@ -2139,6 +2157,7 @@ export type Database = {
           student_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           authorization_status?: string | null
           created_at?: string
@@ -2340,6 +2359,7 @@ export type Database = {
           status: string | null
           user_identifier: string
         }
+        ComputedFields: never
         Insert: {
           handled_at?: string | null
           handled_by?: string | null
@@ -2446,17 +2466,18 @@ export type Database = {
           created_at: string
           id: string
           last_updated_by: string | null
-          module_data: Json
+          module_data: NonNullable<Json>
           module_number: number
           pea_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           completed?: boolean
           created_at?: string
           id?: string
           last_updated_by?: string | null
-          module_data?: Json
+          module_data?: NonNullable<Json>
           module_number?: number
           pea_id: string
           updated_at?: string
@@ -2466,7 +2487,7 @@ export type Database = {
           created_at?: string
           id?: string
           last_updated_by?: string | null
-          module_data?: Json
+          module_data?: NonNullable<Json>
           module_number?: number
           pea_id?: string
           updated_at?: string
@@ -2575,6 +2596,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           comment: string
           created_at?: string | null
@@ -2716,6 +2738,7 @@ export type Database = {
           teacher_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -2936,6 +2959,7 @@ export type Database = {
           removed_at: string
           removed_by: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           discipline_id: string
@@ -3073,6 +3097,7 @@ export type Database = {
           needs_adaptation: boolean
           pei_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -3198,17 +3223,18 @@ export type Database = {
           created_at: string
           id: string
           last_updated_by: string | null
-          module_data: Json
+          module_data: NonNullable<Json>
           module_number: number
           pei_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           completed?: boolean
           created_at?: string
           id?: string
           last_updated_by?: string | null
-          module_data?: Json
+          module_data?: NonNullable<Json>
           module_number: number
           pei_id: string
           updated_at?: string
@@ -3218,7 +3244,7 @@ export type Database = {
           created_at?: string
           id?: string
           last_updated_by?: string | null
-          module_data?: Json
+          module_data?: NonNullable<Json>
           module_number?: number
           pei_id?: string
           updated_at?: string
@@ -3336,6 +3362,7 @@ export type Database = {
           turno: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           bond_id?: string | null
           coordinator_id?: string | null
@@ -3573,6 +3600,7 @@ export type Database = {
           operation: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           duration_ms: number
@@ -3598,6 +3626,7 @@ export type Database = {
           permission: Database["public"]["Enums"]["permission_type"]
           profile_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -3630,6 +3659,7 @@ export type Database = {
           profile_type: Database["public"]["Enums"]["profile_type"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           group_id: string
@@ -3664,17 +3694,18 @@ export type Database = {
           created_at: string
           id: string
           last_updated_by: string | null
-          module_data: Json
+          module_data: NonNullable<Json>
           module_number: number
           rai_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           completed?: boolean
           created_at?: string
           id?: string
           last_updated_by?: string | null
-          module_data?: Json
+          module_data?: NonNullable<Json>
           module_number?: number
           rai_id: string
           updated_at?: string
@@ -3684,7 +3715,7 @@ export type Database = {
           created_at?: string
           id?: string
           last_updated_by?: string | null
-          module_data?: Json
+          module_data?: NonNullable<Json>
           module_number?: number
           rai_id?: string
           updated_at?: string
@@ -3795,6 +3826,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -3919,6 +3951,7 @@ export type Database = {
           ip_address: string | null
           user_email: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           function_name: string
@@ -3948,6 +3981,7 @@ export type Database = {
           used_in_history: boolean | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           course_id?: string | null
@@ -4070,6 +4104,7 @@ export type Database = {
           turno: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -4192,6 +4227,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           is_administracao_geral?: boolean | null
           is_system_admin?: boolean | null
@@ -4215,6 +4251,7 @@ export type Database = {
           profile_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -4323,6 +4360,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           group_id?: string | null
@@ -4358,18 +4396,19 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          is_clai_admin?: boolean | null
-          is_group_admin?: boolean | null
-          is_system_admin?: boolean | null
+          is_clai_admin?: never
+          is_group_admin?: never
+          is_system_admin?: never
           roles?: Database["public"]["Enums"]["app_role"][]
           updated_at?: string | null
           user_id: string
         }
         Update: {
-          is_clai_admin?: boolean | null
-          is_group_admin?: boolean | null
-          is_system_admin?: boolean | null
+          is_clai_admin?: never
+          is_group_admin?: never
+          is_system_admin?: never
           roles?: Database["public"]["Enums"]["app_role"][]
           updated_at?: string | null
           user_id?: string
@@ -4391,6 +4430,7 @@ export type Database = {
           responsible_id: string | null
           type: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           birth_date?: string | null
@@ -4517,6 +4557,7 @@ export type Database = {
           user_identifier: string | null
           user_name: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "activation_codes_created_by_fkey"
@@ -4686,6 +4727,7 @@ export type Database = {
           responsible_id: string | null
           type: string | null
         }
+        ComputedFields: never
         Insert: {
           birth_date?: string | null
           created_at?: string | null
@@ -4808,6 +4850,7 @@ export type Database = {
           tipo: string | null
           turno: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "deadline_alerts_coordenador_id_fkey"
@@ -4977,6 +5020,7 @@ export type Database = {
           responsible_id: string | null
           type: string | null
         }
+        ComputedFields: never
         Insert: {
           birth_date?: string | null
           created_at?: string | null
@@ -5091,6 +5135,7 @@ export type Database = {
           responsible_id: string | null
           type: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "users_responsible_id_fkey"
@@ -5199,6 +5244,7 @@ export type Database = {
           teacher_name: string | null
           turno: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "paees_student_id_fkey"
@@ -5414,6 +5460,7 @@ export type Database = {
           type: string | null
           user_type: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       students_with_paee_safe_list: {
@@ -5431,6 +5478,7 @@ export type Database = {
           responsible_id: string | null
           type: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "users_responsible_id_fkey"
@@ -5523,6 +5571,7 @@ export type Database = {
           responsible_id: string | null
           type: string | null
         }
+        ComputedFields: never
         Insert: {
           birth_date?: string | null
           created_at?: string | null
@@ -5640,6 +5689,7 @@ export type Database = {
           responsible_id: string | null
           type: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "users_responsible_id_fkey"
@@ -5733,6 +5783,7 @@ export type Database = {
           responsible_id: string | null
           type: string | null
         }
+        ComputedFields: never
         Insert: {
           active?: boolean | null
           birth_date?: string | null
@@ -5847,6 +5898,7 @@ export type Database = {
           responsible_id: string | null
           type: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "users_responsible_id_fkey"
@@ -5935,6 +5987,7 @@ export type Database = {
           name: string | null
           type: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       view_responsibles: {
@@ -5945,6 +5998,7 @@ export type Database = {
           name: string | null
           type: string | null
         }
+        ComputedFields: never
         Insert: {
           email?: string | null
           id?: string | null
@@ -6032,14 +6086,23 @@ export type Database = {
         Args: { p_ip_address: unknown }
         Returns: boolean
       }
-      check_is_group_admin: { Args: never; Returns: boolean }
+      check_is_group_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       check_password_recovery_rate_limit: {
         Args: { p_ip: unknown }
         Returns: boolean
       }
       check_password_strength: { Args: { password: string }; Returns: boolean }
-      cleanup_expired_activation_codes: { Args: never; Returns: number }
-      cleanup_old_activation_attempts: { Args: never; Returns: undefined }
+      cleanup_expired_activation_codes: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      cleanup_old_activation_attempts: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       course_has_dependencies: {
         Args: { course_uuid: string }
         Returns: boolean
@@ -6049,7 +6112,10 @@ export type Database = {
         Returns: boolean
       }
       course_has_paees: { Args: { course_uuid: string }; Returns: boolean }
-      create_missing_peas: { Args: never; Returns: undefined }
+      create_missing_peas: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       current_user_has_role: {
         Args: { _role: Database["public"]["Enums"]["app_role"] }
         Returns: boolean
@@ -6070,7 +6136,7 @@ export type Database = {
             Returns: boolean
           }
       debug_my_permissions: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           is_admin_geral: boolean
           is_system_admin: boolean
@@ -6088,7 +6154,7 @@ export type Database = {
           }
       delete_pei: { Args: { pei_id_param: string }; Returns: Json }
       detect_permission_inconsistencies: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           description: string
           inconsistency_type: string
@@ -6107,9 +6173,12 @@ export type Database = {
         Returns: boolean
       }
       f_unaccent: { Args: { "": string }; Returns: string }
-      generate_unique_activation_code: { Args: never; Returns: string }
+      generate_unique_activation_code: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       get_all_rais_for_export: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           course_name: string
           discipline_name: string
@@ -6148,9 +6217,12 @@ export type Database = {
           updated_at: string
         }[]
       }
-      get_current_auth_context: { Args: never; Returns: Json }
+      get_current_auth_context: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_current_user_basic: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           email: string
           id: string
@@ -6158,14 +6230,20 @@ export type Database = {
           type: string
         }[]
       }
-      get_current_user_email: { Args: never; Returns: string }
-      get_current_user_id: { Args: never; Returns: string }
+      get_current_user_email: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      get_current_user_id: { Args: Record<PropertyKey, never>; Returns: string }
       get_dashboard_stats:
-        | { Args: never; Returns: Json }
+        | { Args: Record<PropertyKey, never>; Returns: Json }
         | { Args: { p_user_id: string }; Returns: Json }
-      get_dashboard_stats_responsible: { Args: never; Returns: Json }
+      get_dashboard_stats_responsible: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_deadline_alerts_enriched: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           atualizado_em: string
           coordenador_id: string
@@ -6188,7 +6266,7 @@ export type Database = {
         }[]
       }
       get_deadline_alerts_for_user: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           atualizado_em: string | null
           coordenador_id: string | null
@@ -6243,7 +6321,7 @@ export type Database = {
         }[]
       }
       get_desynchronized_users: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
           email: string
@@ -6266,7 +6344,7 @@ export type Database = {
         }[]
       }
       get_materialized_views_info: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           definition: string
           has_indexes: boolean
@@ -6279,7 +6357,7 @@ export type Database = {
         Returns: string
       }
       get_own_user_profile: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           email: string
           force_password_change: boolean
@@ -6288,7 +6366,7 @@ export type Database = {
         }[]
       }
       get_own_user_profile_complete: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           birth_date: string
           created_at: string
@@ -6368,7 +6446,7 @@ export type Database = {
         }[]
       }
       get_paees_with_relations: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           paee_created_at: string
           paee_group_id: string
@@ -6480,7 +6558,7 @@ export type Database = {
         }[]
       }
       get_peas_with_relations: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           course_id: string
           course_name: string
@@ -6712,13 +6790,13 @@ export type Database = {
         }[]
       }
       get_rais_stats: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           status: string
         }[]
       }
       get_rais_with_relations: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           course_id: string
           course_name: string
@@ -6744,7 +6822,7 @@ export type Database = {
       }
       get_user_active_bond: { Args: { user_email: string }; Returns: string }
       get_user_deadline_alerts: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           atualizado_em: string
           coordenador_email: string
@@ -6810,7 +6888,10 @@ export type Database = {
         Returns: string[]
       }
       get_user_id_by_email: { Args: { user_email: string }; Returns: string }
-      get_user_id_from_auth: { Args: never; Returns: string }
+      get_user_id_from_auth: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       get_user_minor_students: {
         Args: { responsible_user_id: string }
         Returns: {
@@ -6892,7 +6973,10 @@ export type Database = {
       is_administracao_geral_admin:
         | { Args: { _user_id: string }; Returns: boolean }
         | { Args: { user_email: string }; Returns: boolean }
-      is_administracao_geral_member: { Args: never; Returns: boolean }
+      is_administracao_geral_member: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       is_coordinator_of_course: {
         Args: { _course_id: string; _user_id: string }
         Returns: boolean
@@ -6969,9 +7053,18 @@ export type Database = {
         Args: { p_email: string; p_temp_password: string; p_user_id: string }
         Returns: Json
       }
-      refresh_deadline_alerts: { Args: never; Returns: undefined }
-      refresh_rai_full_data: { Args: never; Returns: undefined }
-      refresh_recent_activity_summary: { Args: never; Returns: undefined }
+      refresh_deadline_alerts: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      refresh_rai_full_data: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      refresh_recent_activity_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       save_pei_module_secure: {
         Args: {
           p_completed: boolean
@@ -6984,7 +7077,7 @@ export type Database = {
           created_at: string
           id: string
           last_updated_by: string | null
-          module_data: Json
+          module_data: NonNullable<Json>
           module_number: number
           pei_id: string
           updated_at: string
@@ -7019,9 +7112,12 @@ export type Database = {
           isSetofReturn: true
         }
       }
-      show_limit: { Args: never; Returns: number }
+      show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
-      sync_missing_user_cache: { Args: never; Returns: number }
+      sync_missing_user_cache: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       sync_pei_module8_disciplines: {
         Args: {
           p_discipline_ids: string[]
@@ -7363,12 +7459,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -7392,11 +7488,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -7417,11 +7513,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -7442,11 +7538,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -7459,11 +7555,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
